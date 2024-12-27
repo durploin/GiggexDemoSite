@@ -17,10 +17,10 @@ interface JobCardProps {
 export default function JobCard({ job }: JobCardProps) {
   return (
     <Card className="group hover:shadow-md transition-shadow">
-      <CardHeader>
+      <CardHeader className="pb-2">
         <div className="flex justify-between items-start">
           <div>
-            <h3 className="text-lg font-semibold">{job.title}</h3>
+            <h3 className="font-medium">{job.title}</h3>
             <p className="text-sm text-muted-foreground">{job.hospital}</p>
           </div>
           <span className="px-2 py-1 text-xs rounded-full bg-primary/10 text-primary">
@@ -28,26 +28,26 @@ export default function JobCard({ job }: JobCardProps) {
           </span>
         </div>
       </CardHeader>
-      
-      <CardContent>
-        <div className="space-y-2">
+
+      <CardContent className="pb-2">
+        <div className="space-y-1.5">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <MapPin className="h-4 w-4" />
+            <MapPin className="h-4 w-4 shrink-0" />
             <span>Location details available</span>
           </div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <DollarSign className="h-4 w-4" />
+            <DollarSign className="h-4 w-4 shrink-0" />
             <span>${job.salary.toLocaleString()}/week</span>
           </div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Calendar className="h-4 w-4" />
+            <Calendar className="h-4 w-4 shrink-0" />
             <span>{job.duration}</span>
           </div>
         </div>
       </CardContent>
 
-      <CardFooter>
-        <Button className="w-full">View Details</Button>
+      <CardFooter className="pt-2">
+        <Button className="w-full" variant="default">View Details</Button>
       </CardFooter>
     </Card>
   );
