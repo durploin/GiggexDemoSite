@@ -22,6 +22,10 @@ export function registerRoutes(app: Express): Server {
 
   app.get("/api/jobs", async (req, res) => {
     try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
       const lat = parseFloat(req.query.lat as string);
       const lng = parseFloat(req.query.lng as string);
       const radius = parseFloat(req.query.radius as string);
