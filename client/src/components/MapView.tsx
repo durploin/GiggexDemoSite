@@ -60,10 +60,11 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         pitchWithRotate: false,
         pitch: 0,
         bearing: 0,
-        cooperativeGestures: true,
         preserveDrawingBuffer: true,
         antialias: true,
-        renderWorldCopies: false
+        renderWorldCopies: false,
+        minZoom: 3,
+        maxZoom: 15
       });
 
       map.current = mapInstance;
@@ -113,10 +114,13 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
           circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
 
+          // Calculate zoom level based on radius
+          const zoomLevel = Math.max(3, Math.min(15, 9 - Math.log2(radius/10)));
+
           // After setup, fly to the initial center point
           mapInstance.flyTo({
             center: [center.lng, center.lat],
-            zoom: 8,
+            zoom: zoomLevel,
             essential: true
           });
         } catch (err) {
@@ -142,10 +146,13 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         console.log('New center selected:', newCenter);
         onCenterChange(newCenter);
 
+        // Calculate zoom level based on radius
+        const zoomLevel = Math.max(3, Math.min(15, 9 - Math.log2(radius/10)));
+
         // Fly to the new center
         mapInstance?.flyTo({
           center: [newCenter.lng, newCenter.lat],
-          zoom: 8,
+          zoom: zoomLevel,
           essential: true
         });
       });
@@ -174,6 +181,16 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     try {
       console.log('Updating circle position:', center);
       circle.current.setData(createCircleData(center, radius));
+
+      // Update zoom level when radius changes
+      if (map.current) {
+        const zoomLevel = Math.max(3, Math.min(15, 9 - Math.log2(radius/10)));
+        map.current.flyTo({
+          center: [center.lng, center.lat],
+          zoom: zoomLevel,
+          essential: true
+        });
+      }
     } catch (err) {
       console.error('Error updating circle:', err);
       setError('Failed to update map visualization.');
