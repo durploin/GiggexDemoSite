@@ -165,13 +165,17 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       };
 
       const onClick = (e: mapboxgl.MapMouseEvent) => {
-        if (!isInitialized) return;
-        const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
-        onCenterChange(newCenter);
+        try {
+          if (!map.current?.loaded()) return;
+          const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
+          onCenterChange(newCenter);
+        } catch (err) {
+          console.error('Error handling map click:', err);
+        }
       };
 
-      const onError = (e: ErrorEvent) => {
-        console.error('Mapbox error:', e);
+      const onError = (e: mapboxgl.ErrorEvent) => {
+        console.error('Mapbox error:', e.error);
         setError('Map encountered an error. Please refresh the page.');
       };
 
