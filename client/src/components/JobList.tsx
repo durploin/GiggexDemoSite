@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import JobCard from "@/components/JobCard";
+import type { Job, JobResponse } from "@/lib/types";
 
 interface JobListProps {
   center: { lat: number; lng: number };
@@ -8,7 +9,7 @@ interface JobListProps {
 }
 
 export default function JobList({ center, radius }: JobListProps) {
-  const { data: jobs = [], isLoading } = useQuery({
+  const { data: jobs = [], isLoading, error } = useQuery<JobResponse>({
     queryKey: [`/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}`],
   });
 
@@ -26,9 +27,25 @@ export default function JobList({ center, radius }: JobListProps) {
     );
   }
 
+  if (error) {
+    return (
+      <div className="p-4 rounded-lg border border-destructive/50 bg-destructive/10 text-destructive">
+        Error loading jobs. Please try again later.
+      </div>
+    );
+  }
+
+  if (jobs.length === 0) {
+    return (
+      <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
+        No jobs found in this area. Try adjusting your search radius.
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      {jobs.map((job: any) => (
+      {jobs.map((job: Job) => (
         <JobCard key={job.id} job={job} />
       ))}
     </div>

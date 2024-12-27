@@ -18,27 +18,42 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
 
 export function registerRoutes(app: Express): Server {
   app.get("/api/jobs", async (req, res) => {
-    const lat = parseFloat(req.query.lat as string);
-    const lng = parseFloat(req.query.lng as string);
-    const radius = parseFloat(req.query.radius as string);
+    try {
+      const lat = parseFloat(req.query.lat as string);
+      const lng = parseFloat(req.query.lng as string);
+      const radius = parseFloat(req.query.radius as string);
 
-    if (isNaN(lat) || isNaN(lng) || isNaN(radius)) {
-      return res.status(400).json({ error: "Invalid parameters" });
+      if (isNaN(lat) || isNaN(lng) || isNaN(radius)) {
+        return res.status(400).json({ 
+          error: "Invalid parameters",
+          details: { lat, lng, radius }
+        });
+      }
+
+      console.log(`Searching for jobs within ${radius} miles of ${lat},${lng}`);
+
+      const allJobs = await db.select().from(jobs);
+      console.log(`Found ${allJobs.length} total jobs`);
+
+      const filteredJobs = allJobs.filter(job => {
+        const distance = calculateDistance(
+          lat,
+          lng,
+          job.location.lat,
+          job.location.lng
+        );
+        return distance <= radius;
+      });
+
+      console.log(`Returning ${filteredJobs.length} jobs within radius`);
+      res.json(filteredJobs);
+    } catch (error) {
+      console.error('Error in /api/jobs:', error);
+      res.status(500).json({ 
+        error: "Failed to fetch jobs",
+        details: error instanceof Error ? error.message : String(error)
+      });
     }
-
-    const allJobs = await db.select().from(jobs);
-    
-    const filteredJobs = allJobs.filter(job => {
-      const distance = calculateDistance(
-        lat,
-        lng,
-        job.location.lat,
-        job.location.lng
-      );
-      return distance <= radius;
-    });
-
-    res.json(filteredJobs);
   });
 
   const httpServer = createServer(app);
