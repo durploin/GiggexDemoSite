@@ -18,34 +18,33 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
   useEffect(() => {
     if (!mapContainer.current) return;
 
-    // Check for Mapbox token
-    if (!import.meta.env.VITE_MAPBOX_ACCESS_TOKEN) {
+    const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
+    console.log('MapBox Token Status:', token ? 'Present' : 'Missing');
+
+    if (!token) {
       console.error('Mapbox token missing');
       setError('Mapbox access token is missing. Please check environment configuration.');
       return;
     }
 
     try {
-      // Set access token
-      mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
+      mapboxgl.accessToken = token;
       console.log('Initializing map with center:', center);
 
-      // Initialize map
-      map.current = new mapboxgl.Map({
+      const mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
-        style: 'mapbox://styles/mapbox/streets-v12', // Changed to streets style for better visibility
+        style: 'mapbox://styles/mapbox/streets-v12',
         center: [center.lng, center.lat],
         zoom: 10,
         attributionControl: true,
       });
 
-      // Add handlers
-      map.current.on('load', () => {
-        console.log('Map loaded successfully');
-        if (!map.current) return;
+      map.current = mapInstance;
 
-        // Add the search radius circle
-        map.current.addSource('search-radius', {
+      mapInstance.on('load', () => {
+        console.log('Map loaded successfully');
+
+        mapInstance.addSource('search-radius', {
           type: 'geojson',
           data: {
             type: 'Feature',
@@ -59,7 +58,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
           },
         });
 
-        map.current.addLayer({
+        mapInstance.addLayer({
           id: 'search-radius-fill',
           type: 'circle',
           source: 'search-radius',
@@ -70,22 +69,22 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
           },
         });
 
-        circle.current = map.current.getSource('search-radius') as mapboxgl.GeoJSONSource;
+        circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
       });
 
-      map.current.on('error', (e) => {
+      mapInstance.on('error', (e) => {
         console.error('Mapbox error:', e);
         setError('Failed to load map resources. Please check your internet connection.');
       });
 
-      map.current.on('moveend', () => {
-        if (!map.current) return;
-        const newCenter = map.current.getCenter();
+      mapInstance.on('moveend', () => {
+        if (!mapInstance) return;
+        const newCenter = mapInstance.getCenter();
         onCenterChange({ lat: newCenter.lat, lng: newCenter.lng });
       });
 
       return () => {
-        map.current?.remove();
+        mapInstance.remove();
       };
     } catch (err) {
       console.error('Map initialization error:', err);
