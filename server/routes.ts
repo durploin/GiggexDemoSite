@@ -1,8 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
-import { jobs } from "@db/schema";
+import { jobs, favoriteJobs } from "@db/schema";
 import { setupAuth } from "./auth";
+import { eq, and } from "drizzle-orm";
 
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 3959; // Earth's radius in miles
@@ -20,6 +21,7 @@ export function registerRoutes(app: Express): Server {
   // Setup authentication routes
   setupAuth(app);
 
+  // Get available jobs
   app.get("/api/jobs", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -60,6 +62,108 @@ export function registerRoutes(app: Express): Server {
         error: "Failed to fetch jobs",
         details: error instanceof Error ? error.message : String(error)
       });
+    }
+  });
+
+  // Save a job as favorite
+  app.post("/api/jobs/:jobId/favorite", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const jobId = parseInt(req.params.jobId);
+      if (isNaN(jobId)) {
+        return res.status(400).json({ error: "Invalid job ID" });
+      }
+
+      const [existing] = await db
+        .select()
+        .from(favoriteJobs)
+        .where(
+          and(
+            eq(favoriteJobs.userId, req.user.id),
+            eq(favoriteJobs.jobId, jobId)
+          )
+        )
+        .limit(1);
+
+      if (existing) {
+        return res.status(400).json({ error: "Job already favorited" });
+      }
+
+      const [favorite] = await db
+        .insert(favoriteJobs)
+        .values({
+          userId: req.user.id,
+          jobId: jobId,
+        })
+        .returning();
+
+      res.json(favorite);
+    } catch (error) {
+      console.error('Error in favorite job:', error);
+      res.status(500).json({ error: "Failed to favorite job" });
+    }
+  });
+
+  // Remove a job from favorites
+  app.delete("/api/jobs/:jobId/favorite", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const jobId = parseInt(req.params.jobId);
+      if (isNaN(jobId)) {
+        return res.status(400).json({ error: "Invalid job ID" });
+      }
+
+      await db
+        .delete(favoriteJobs)
+        .where(
+          and(
+            eq(favoriteJobs.userId, req.user.id),
+            eq(favoriteJobs.jobId, jobId)
+          )
+        );
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error removing favorite:', error);
+      res.status(500).json({ error: "Failed to remove favorite" });
+    }
+  });
+
+  // Get user's favorite jobs
+  app.get("/api/jobs/favorites", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const favorites = await db
+        .select({
+          id: jobs.id,
+          title: jobs.title,
+          hospital: jobs.hospital,
+          description: jobs.description,
+          location: jobs.location,
+          salary: jobs.salary,
+          duration: jobs.duration,
+          specialty: jobs.specialty,
+          requirements: jobs.requirements,
+          postedAt: jobs.postedAt,
+          favoriteId: favoriteJobs.id,
+        })
+        .from(favoriteJobs)
+        .innerJoin(jobs, eq(jobs.id, favoriteJobs.jobId))
+        .where(eq(favoriteJobs.userId, req.user.id));
+
+      res.json(favorites);
+    } catch (error) {
+      console.error('Error fetching favorites:', error);
+      res.status(500).json({ error: "Failed to fetch favorites" });
     }
   });
 
