@@ -62,16 +62,29 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
           job.location.lng
         );
 
-        // Create marker element with different styles based on distance
+        // Create marker element with pin design
         const el = document.createElement('div');
-        el.className = `w-4 h-4 rounded-full border-2 cursor-pointer transition-all duration-200 ${
-          distance <= radius
-            ? 'bg-primary border-white shadow-lg'
-            : 'bg-primary/30 border-primary/50'
-        }`;
+        el.innerHTML = `
+          <div class="relative">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${
+              distance <= radius ? 'text-primary' : 'text-primary/50'
+            }">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+            <div class="absolute inset-0 ${
+              distance <= radius 
+                ? 'bg-primary shadow-lg' 
+                : 'bg-primary/30'
+            } opacity-20 rounded-full"></div>
+          </div>
+        `;
+        el.className = 'map-marker';
+        el.style.width = '24px';
+        el.style.height = '24px';
 
         // Create popup
-        const popup = new mapboxgl.Popup({ offset: 25 }).setHTML(`
+        const popup = new mapboxgl.Popup({ offset: [0, -20] }).setHTML(`
           <div class="p-2">
             <h3 class="font-medium">${job.title}</h3>
             <p class="text-sm text-gray-600">${job.hospital}</p>
@@ -83,7 +96,10 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
         `);
 
         // Add marker to map
-        const marker = new mapboxgl.Marker(el)
+        const marker = new mapboxgl.Marker({
+          element: el,
+          anchor: 'bottom',
+        })
           .setLngLat([job.location.lng, job.location.lat])
           .setPopup(popup)
           .addTo(map.current!);
