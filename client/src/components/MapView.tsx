@@ -47,7 +47,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
         center: [center.lng, center.lat],
-        zoom: 10,
+        zoom: 9,
         attributionControl: true,
       });
 
@@ -69,29 +69,27 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
           mapInstance.addSource('search-radius', {
             type: 'geojson',
-            data: {
-              type: 'Feature',
-              geometry: {
-                type: 'Point',
-                coordinates: [center.lng, center.lat],
-              },
-              properties: {
-                radius: radius,
-              },
-            },
+            data: createCircleData(center, radius),
           });
 
           mapInstance.addLayer({
             id: 'search-radius-fill',
-            type: 'circle',
+            type: 'fill',
             source: 'search-radius',
             paint: {
-              'circle-radius': ['*', ['get', 'radius'], 50],
-              'circle-color': '#ff0000', // Red color
-              'circle-opacity': 0.15, // Light transparency
-              'circle-stroke-width': 2,
-              'circle-stroke-color': '#ff0000',
-              'circle-stroke-opacity': 0.3,
+              'fill-color': '#ff0000',
+              'fill-opacity': 0.15,
+            },
+          });
+
+          mapInstance.addLayer({
+            id: 'search-radius-border',
+            type: 'line',
+            source: 'search-radius',
+            paint: {
+              'line-color': '#ff0000',
+              'line-width': 2,
+              'line-opacity': 0.6,
             },
           });
 
@@ -125,28 +123,17 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         onCenterChange(newCenter);
       });
 
-      mapInstance.on('moveend', () => {
-        if (!mapInstance?.loaded()) {
-          console.warn('Map not loaded during moveend event');
-          return;
+      // Cleanup
+      return () => {
+        if (mapInstance?.loaded()) {
+          console.log('Cleaning up map instance');
+          mapInstance.remove();
         }
-        const newCenter = mapInstance.getCenter();
-        console.log('Map moved to:', newCenter);
-        onCenterChange({ lat: newCenter.lat, lng: newCenter.lng });
-      });
-
+      };
     } catch (err) {
       console.error('Map initialization error:', err);
       setError('Failed to initialize map. Please ensure you have a valid Mapbox token and try again.');
     }
-
-    // Cleanup
-    return () => {
-      if (mapInstance?.loaded()) {
-        console.log('Cleaning up map instance');
-        mapInstance.remove();
-      }
-    };
   }, []); // Empty dependency array as we only want to initialize once
 
   // Update circle when center or radius changes
@@ -158,21 +145,46 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
     try {
       console.log('Updating circle position:', center);
-      circle.current.setData({
-        type: 'Feature',
-        geometry: {
-          type: 'Point',
-          coordinates: [center.lng, center.lat],
-        },
-        properties: {
-          radius: radius,
-        },
-      });
+      circle.current.setData(createCircleData(center, radius));
     } catch (err) {
       console.error('Error updating circle:', err);
       setError('Failed to update map visualization.');
     }
   }, [center, radius]);
+
+  // Helper function to create circle GeoJSON
+  function createCircleData(center: { lat: number; lng: number }, radiusMiles: number) {
+    const points = 64;
+    const km = radiusMiles * 1.60934; // Convert miles to kilometers
+    const coords = {
+      latitude: center.lat,
+      longitude: center.lng
+    };
+    const ret = [];
+    const distanceX = km/(111.320*Math.cos(coords.latitude*Math.PI/180));
+    const distanceY = km/110.574;
+
+    let theta;
+    let x;
+    let y;
+
+    for(let i=0; i<points; i++) {
+      theta = (i/points)*(2*Math.PI);
+      x = coords.longitude + distanceX*Math.cos(theta);
+      y = coords.latitude + distanceY*Math.sin(theta);
+      ret.push([x, y]);
+    }
+    ret.push(ret[0]); // Close the circle
+
+    return {
+      type: 'Feature',
+      geometry: {
+        type: 'Polygon',
+        coordinates: [ret]
+      },
+      properties: {}
+    };
+  }
 
   if (error) {
     return (
