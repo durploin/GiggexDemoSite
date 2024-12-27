@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
 import { jobs } from "@db/schema";
-import { eq, and } from "drizzle-orm";
+import { setupAuth } from "./auth";
 
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 3959; // Earth's radius in miles
@@ -17,6 +17,9 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
 }
 
 export function registerRoutes(app: Express): Server {
+  // Setup authentication routes
+  setupAuth(app);
+
   app.get("/api/jobs", async (req, res) => {
     try {
       const lat = parseFloat(req.query.lat as string);
