@@ -16,14 +16,19 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background">
       <main className="container py-6">
-        <div className="grid lg:grid-cols-[1fr_400px] gap-6">
+        <div className="grid lg:grid-cols-2 gap-6">
           {/* Map Section */}
-          <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Job Selection Radius</CardTitle>
-              </CardHeader>
-              <CardContent className="h-[600px] pt-0">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Job Selection Radius</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 pt-0">
+              <SearchControls
+                radius={radius}
+                onRadiusChange={setRadius}
+                onResetLocation={() => setCenter(DEFAULT_CENTER)}
+              />
+              <div className="h-[600px]">
                 <MapErrorBoundary>
                   <MapView
                     center={center}
@@ -31,38 +36,22 @@ export default function Home() {
                     onCenterChange={setCenter}
                   />
                 </MapErrorBoundary>
-              </CardContent>
-            </Card>
-          </div>
+              </div>
+            </CardContent>
+          </Card>
 
-          <div className="space-y-6">
-            {/* Search Controls Section */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Job Selection Match</CardTitle>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <SearchControls
-                  radius={radius}
-                  onRadiusChange={setRadius}
-                  onResetLocation={() => setCenter(DEFAULT_CENTER)}
-                />
-              </CardContent>
-            </Card>
-
-            {/* Jobs List Section */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Available Jobs</CardTitle>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <JobList
-                  center={center}
-                  radius={radius}
-                />
-              </CardContent>
-            </Card>
-          </div>
+          {/* Jobs List Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Available Jobs</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <JobList
+                center={center}
+                radius={radius}
+              />
+            </CardContent>
+          </Card>
         </div>
       </main>
     </div>
