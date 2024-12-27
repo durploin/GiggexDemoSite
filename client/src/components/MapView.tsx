@@ -35,116 +35,86 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
   const markers = useRef<mapboxgl.Marker[]>([]);
   const circle = useRef<mapboxgl.GeoJSONSource | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [mapLoaded, setMapLoaded] = useState(false);
+  const [isMapReady, setIsMapReady] = useState(false);
 
   // Clear existing markers
   const clearMarkers = useCallback(() => {
+    console.log('Clearing markers:', markers.current.length);
     markers.current.forEach(marker => marker.remove());
     markers.current = [];
   }, []);
 
   // Create circle data
   const createCircleData = useCallback((center: { lat: number; lng: number }, radiusMiles: number) => {
-    const points = 64;
-    const km = radiusMiles * 1.60934;
-    const coords = {
-      latitude: center.lat,
-      longitude: center.lng,
-    };
-    const ret = [];
-    const distanceX = km / (111.320 * Math.cos(coords.latitude * Math.PI / 180));
-    const distanceY = km / 110.574;
+    try {
+      const points = 64;
+      const km = radiusMiles * 1.60934;
+      const coords = {
+        latitude: center.lat,
+        longitude: center.lng,
+      };
+      const ret = [];
+      const distanceX = km / (111.320 * Math.cos(coords.latitude * Math.PI / 180));
+      const distanceY = km / 110.574;
 
-    let theta, x, y;
-    for (let i = 0; i < points; i++) {
-      theta = (i / points) * (2 * Math.PI);
-      x = coords.longitude + distanceX * Math.cos(theta);
-      y = coords.latitude + distanceY * Math.sin(theta);
-      ret.push([x, y]);
+      let theta, x, y;
+      for (let i = 0; i < points; i++) {
+        theta = (i / points) * (2 * Math.PI);
+        x = coords.longitude + distanceX * Math.cos(theta);
+        y = coords.latitude + distanceY * Math.sin(theta);
+        ret.push([x, y]);
+      }
+      ret.push(ret[0]);
+
+      return {
+        type: 'Feature',
+        geometry: {
+          type: 'Polygon',
+          coordinates: [ret],
+        },
+        properties: {},
+      } as GeoJSON.Feature<GeoJSON.Polygon>;
+    } catch (error) {
+      console.error('Error creating circle data:', error);
+      throw error;
     }
-    ret.push(ret[0]);
-
-    return {
-      type: 'Feature',
-      geometry: {
-        type: 'Polygon',
-        coordinates: [ret],
-      },
-      properties: {},
-    } as GeoJSON.Feature<GeoJSON.Polygon>;
   }, []);
-
-  // Update markers
-  const updateMarkers = useCallback(() => {
-    if (!map.current || !mapLoaded) return;
-
-    clearMarkers();
-
-    jobs.forEach(job => {
-      const el = document.createElement('div');
-      el.className = 'marker';
-      el.style.backgroundColor = '#FF0000';
-      el.style.width = '20px';
-      el.style.height = '20px';
-      el.style.borderRadius = '50%';
-      el.style.border = '2px solid white';
-      el.style.boxShadow = '0 0 4px rgba(0,0,0,0.3)';
-
-      const marker = new mapboxgl.Marker({ element: el })
-        .setLngLat([job.location.lng, job.location.lat])
-        .addTo(map.current!);
-
-      markers.current.push(marker);
-    });
-  }, [jobs, mapLoaded, clearMarkers]);
-
-  // Update circle
-  const updateCircle = useCallback(() => {
-    if (!circle.current || !mapLoaded) return;
-
-    const circleData = createCircleData(center, radius);
-    circle.current.setData(circleData);
-
-    // Calculate bounds
-    const radiusInDegrees = radius / 69;
-    const bounds = new mapboxgl.LngLatBounds(
-      [center.lng - radiusInDegrees, center.lat - radiusInDegrees],
-      [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
-    );
-
-    map.current?.fitBounds(bounds, {
-      padding: 50,
-      maxZoom: 12
-    });
-  }, [center, radius, createCircleData, mapLoaded]);
 
   // Initialize map
   useEffect(() => {
     if (!mapContainer.current || map.current) return;
 
-    try {
-      const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
-      if (!token) {
-        throw new Error('Mapbox token is missing');
-      }
+    let isMounted = true;
 
-      mapboxgl.accessToken = token;
+    const initializeMap = async () => {
+      try {
+        console.log('Starting map initialization');
+        const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
+        if (!token) {
+          throw new Error('Mapbox token is missing');
+        }
 
-      const mapInstance = new mapboxgl.Map({
-        container: mapContainer.current,
-        style: 'mapbox://styles/mapbox/streets-v12',
-        center: [center.lng, center.lat],
-        zoom: 9,
-        maxBounds: US_BOUNDS
-      });
+        mapboxgl.accessToken = token;
 
-      map.current = mapInstance;
+        const mapInstance = new mapboxgl.Map({
+          container: mapContainer.current!,
+          style: 'mapbox://styles/mapbox/streets-v12',
+          center: [center.lng, center.lat],
+          zoom: 9,
+          maxBounds: US_BOUNDS,
+        });
 
-      mapInstance.on('load', () => {
-        // Add circle layer
+        await new Promise((resolve, reject) => {
+          mapInstance.once('load', resolve);
+          mapInstance.once('error', reject);
+        });
+
+        console.log('Map loaded, initializing layers');
+
+        // Add circle source and layers
         mapInstance.addSource('search-radius', {
           type: 'geojson',
-          data: createCircleData(center, radius)
+          data: createCircleData(center, radius),
         });
 
         mapInstance.addLayer({
@@ -153,8 +123,8 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
           source: 'search-radius',
           paint: {
             'fill-color': '#ff0000',
-            'fill-opacity': 0.15
-          }
+            'fill-opacity': 0.15,
+          },
         });
 
         mapInstance.addLayer({
@@ -164,38 +134,102 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
           paint: {
             'line-color': '#ff0000',
             'line-width': 2,
-            'line-opacity': 0.6
+            'line-opacity': 0.6,
+          },
+        });
+
+        if (isMounted) {
+          map.current = mapInstance;
+          circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
+          setIsMapReady(true);
+          console.log('Map initialization complete');
+        }
+
+        mapInstance.on('click', (e) => {
+          if (isMounted) {
+            onCenterChange({ lat: e.lngLat.lat, lng: e.lngLat.lng });
           }
         });
 
-        circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
-        setMapLoaded(true);
-      });
+      } catch (error) {
+        console.error('Map initialization error:', error);
+        if (isMounted) {
+          setError('Failed to initialize map. Please refresh the page.');
+        }
+      }
+    };
 
-      mapInstance.on('click', (e) => {
-        onCenterChange({ lat: e.lngLat.lat, lng: e.lngLat.lng });
-      });
+    initializeMap();
 
-      return () => {
+    return () => {
+      isMounted = false;
+      if (map.current) {
         clearMarkers();
-        mapInstance.remove();
+        map.current.remove();
         map.current = null;
         circle.current = null;
-        setMapLoaded(false);
-      };
-    } catch (err) {
-      console.error('Map initialization error:', err);
-      setError('Failed to initialize map. Please refresh the page.');
-    }
+        setIsMapReady(false);
+      }
+    };
   }, [center, radius, createCircleData, clearMarkers, onCenterChange]);
 
-  // Update map when dependencies change
+  // Update map
   useEffect(() => {
-    if (!mapLoaded) return;
+    if (!isMapReady || !map.current || !circle.current) {
+      console.log('Map not ready for updates:', { isMapReady, hasMap: !!map.current, hasCircle: !!circle.current });
+      return;
+    }
 
-    updateCircle();
-    updateMarkers();
-  }, [mapLoaded, updateCircle, updateMarkers]);
+    console.log('Updating map with:', { center, radius, jobCount: jobs.length });
+
+    try {
+      // Update circle
+      const circleData = createCircleData(center, radius);
+      circle.current.setData(circleData);
+
+      // Clear existing markers
+      clearMarkers();
+
+      // Add markers
+      jobs.forEach(job => {
+        try {
+          const el = document.createElement('div');
+          el.className = 'map-marker';
+          el.style.backgroundColor = '#ff0000';
+          el.style.width = '20px';
+          el.style.height = '20px';
+          el.style.borderRadius = '50%';
+          el.style.border = '2px solid white';
+          el.style.boxShadow = '0 0 4px rgba(0,0,0,0.3)';
+
+          const marker = new mapboxgl.Marker({ element: el })
+            .setLngLat([job.location.lng, job.location.lat])
+            .addTo(map.current!);
+
+          markers.current.push(marker);
+        } catch (err) {
+          console.error('Error adding marker:', err);
+        }
+      });
+
+      // Update bounds
+      const radiusInDegrees = radius / 69;
+      const bounds = new mapboxgl.LngLatBounds(
+        [center.lng - radiusInDegrees, center.lat - radiusInDegrees],
+        [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
+      );
+
+      map.current.fitBounds(bounds, {
+        padding: 50,
+        maxZoom: 12,
+      });
+
+      console.log('Map update complete');
+    } catch (error) {
+      console.error('Error updating map:', error);
+      setError('Failed to update map visualization');
+    }
+  }, [center, radius, jobs, isMapReady, createCircleData, clearMarkers]);
 
   if (error) {
     return (
