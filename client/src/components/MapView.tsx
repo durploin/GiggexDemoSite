@@ -15,8 +15,12 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
   const circle = useRef<mapboxgl.GeoJSONSource | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Initialize map
   useEffect(() => {
-    if (!mapContainer.current) return;
+    if (!mapContainer.current) {
+      console.error('Map container not found');
+      return;
+    }
 
     const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
     console.log('MapBox Token Status:', token ? 'Present' : 'Missing');
@@ -27,11 +31,13 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       return;
     }
 
+    let mapInstance: mapboxgl.Map | null = null;
+
     try {
       mapboxgl.accessToken = token;
       console.log('Initializing map with center:', center);
 
-      const mapInstance = new mapboxgl.Map({
+      mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
         center: [center.lng, center.lat],
@@ -41,35 +47,48 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
       map.current = mapInstance;
 
+      // Setup event listeners
+      const setupMapSources = () => {
+        if (!mapInstance) return;
+        console.log('Setting up map sources');
+
+        try {
+          mapInstance.addSource('search-radius', {
+            type: 'geojson',
+            data: {
+              type: 'Feature',
+              geometry: {
+                type: 'Point',
+                coordinates: [center.lng, center.lat],
+              },
+              properties: {
+                radius: radius,
+              },
+            },
+          });
+
+          mapInstance.addLayer({
+            id: 'search-radius-fill',
+            type: 'circle',
+            source: 'search-radius',
+            paint: {
+              'circle-radius': ['*', ['get', 'radius'], 50],
+              'circle-color': 'hsl(187, 56%, 45%)',
+              'circle-opacity': 0.2,
+            },
+          });
+
+          circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
+          console.log('Map sources setup complete');
+        } catch (err) {
+          console.error('Error setting up map sources:', err);
+          setError('Failed to setup map layers. Please refresh the page.');
+        }
+      };
+
       mapInstance.on('load', () => {
         console.log('Map loaded successfully');
-
-        mapInstance.addSource('search-radius', {
-          type: 'geojson',
-          data: {
-            type: 'Feature',
-            geometry: {
-              type: 'Point',
-              coordinates: [center.lng, center.lat],
-            },
-            properties: {
-              radius: radius,
-            },
-          },
-        });
-
-        mapInstance.addLayer({
-          id: 'search-radius-fill',
-          type: 'circle',
-          source: 'search-radius',
-          paint: {
-            'circle-radius': ['*', ['get', 'radius'], 50],
-            'circle-color': 'hsl(187, 56%, 45%)',
-            'circle-opacity': 0.2,
-          },
-        });
-
-        circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
+        setupMapSources();
       });
 
       mapInstance.on('error', (e) => {
@@ -83,29 +102,42 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         onCenterChange({ lat: newCenter.lat, lng: newCenter.lng });
       });
 
-      return () => {
-        mapInstance.remove();
-      };
     } catch (err) {
       console.error('Map initialization error:', err);
       setError('Failed to initialize map. Please ensure you have a valid Mapbox token and try again.');
     }
+
+    // Cleanup
+    return () => {
+      if (mapInstance) {
+        console.log('Cleaning up map instance');
+        mapInstance.remove();
+      }
+    };
   }, []);
 
   // Update circle when center or radius changes
   useEffect(() => {
-    if (!circle.current) return;
+    if (!circle.current) {
+      console.log('Circle source not yet initialized');
+      return;
+    }
 
-    circle.current.setData({
-      type: 'Feature',
-      geometry: {
-        type: 'Point',
-        coordinates: [center.lng, center.lat],
-      },
-      properties: {
-        radius: radius,
-      },
-    });
+    try {
+      circle.current.setData({
+        type: 'Feature',
+        geometry: {
+          type: 'Point',
+          coordinates: [center.lng, center.lat],
+        },
+        properties: {
+          radius: radius,
+        },
+      });
+      console.log('Updated circle position:', center);
+    } catch (err) {
+      console.error('Error updating circle:', err);
+    }
   }, [center, radius]);
 
   if (error) {

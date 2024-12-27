@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import MapView from "@/components/MapView";
+import { MapErrorBoundary } from "@/components/MapErrorBoundary";
 import JobList from "@/components/JobList";
 import SearchControls from "@/components/SearchControls";
 
@@ -26,11 +27,13 @@ export default function Home() {
       <main className="container py-6">
         <div className="grid lg:grid-cols-[1fr_400px] gap-6">
           <Card className="p-4 h-[600px]">
-            <MapView
-              center={center}
-              radius={radius}
-              onCenterChange={setCenter}
-            />
+            <MapErrorBoundary>
+              <MapView
+                center={center}
+                radius={radius}
+                onCenterChange={setCenter}
+              />
+            </MapErrorBoundary>
           </Card>
 
           <div className="space-y-6">
