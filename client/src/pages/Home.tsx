@@ -20,7 +20,7 @@ export default function Home() {
           {/* Map Section */}
           <Card className="shadow-none border-0 lg:border">
             <CardHeader className="px-2 py-2">
-              <CardTitle className="text-xs font-medium">Job Selection Radius</CardTitle>
+              <CardTitle className="text-base font-medium">Job Selection Map</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 p-2">
               <SearchControls
@@ -43,7 +43,7 @@ export default function Home() {
           {/* Jobs List Section */}
           <Card className="shadow-none border-0 lg:border">
             <CardHeader className="px-2 py-2 sticky top-0 bg-background z-10">
-              <CardTitle className="text-xs font-medium">Available Jobs</CardTitle>
+              <CardTitle className="text-base font-medium">Available Jobs</CardTitle>
             </CardHeader>
             <CardContent className="p-2">
               <div className="h-[460px] overflow-y-auto">

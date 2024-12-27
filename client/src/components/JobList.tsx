@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import JobCard from "@/components/JobCard";
 import type { Job, JobResponse } from "@/lib/types";
+import { useState } from "react";
 
 interface JobListProps {
   center: { lat: number; lng: number };
@@ -9,9 +12,18 @@ interface JobListProps {
 }
 
 export default function JobList({ center, radius }: JobListProps) {
+  const [expandedJobs, setExpandedJobs] = useState<Set<number>>(new Set());
   const { data: jobs = [], isLoading, error } = useQuery<JobResponse>({
     queryKey: [`/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}`],
   });
+
+  const toggleAll = (expand: boolean) => {
+    if (expand) {
+      setExpandedJobs(new Set(jobs.map(job => job.id)));
+    } else {
+      setExpandedJobs(new Set());
+    }
+  };
 
   if (isLoading) {
     return (
@@ -45,9 +57,44 @@ export default function JobList({ center, radius }: JobListProps) {
 
   return (
     <div className="space-y-4">
-      {jobs.map((job: Job) => (
-        <JobCard key={job.id} job={job} />
-      ))}
+      <div className="flex justify-end gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => toggleAll(true)}
+          className="h-8"
+        >
+          <ChevronDown className="h-4 w-4 mr-1" />
+          Expand All
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => toggleAll(false)}
+          className="h-8"
+        >
+          <ChevronUp className="h-4 w-4 mr-1" />
+          Collapse All
+        </Button>
+      </div>
+      <div className="space-y-4">
+        {jobs.map((job: Job) => (
+          <JobCard 
+            key={job.id} 
+            job={job}
+            isExpanded={expandedJobs.has(job.id)}
+            onToggle={(expanded) => {
+              const newExpandedJobs = new Set(expandedJobs);
+              if (expanded) {
+                newExpandedJobs.add(job.id);
+              } else {
+                newExpandedJobs.delete(job.id);
+              }
+              setExpandedJobs(newExpandedJobs);
+            }}
+          />
+        ))}
+      </div>
     </div>
   );
 }

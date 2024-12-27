@@ -1,6 +1,7 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { MapPin, DollarSign, Calendar } from "lucide-react";
+import { useEffect } from "react";
 
 interface JobCardProps {
   job: {
@@ -12,11 +13,28 @@ interface JobCardProps {
     location: { lat: number; lng: number };
     specialty: string;
   };
+  isExpanded: boolean;
+  onToggle: (expanded: boolean) => void;
 }
 
-export default function JobCard({ job }: JobCardProps) {
+export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
+  useEffect(() => {
+    // Sync the accordion state with parent's expanded state
+    const value = isExpanded ? `job-${job.id}` : "";
+    const trigger = document.querySelector(`[data-state][value="job-${job.id}"]`);
+    if (trigger) {
+      trigger.setAttribute("data-state", isExpanded ? "open" : "closed");
+    }
+  }, [isExpanded, job.id]);
+
   return (
-    <Accordion type="single" collapsible className="w-full">
+    <Accordion 
+      type="single" 
+      collapsible 
+      className="w-full"
+      value={isExpanded ? `job-${job.id}` : ""}
+      onValueChange={(value) => onToggle(value === `job-${job.id}`)}
+    >
       <AccordionItem value={`job-${job.id}`} className="border rounded-lg mb-2">
         <AccordionTrigger className="px-3 py-2 hover:no-underline">
           <div className="flex justify-between items-center w-full">
