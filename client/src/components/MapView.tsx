@@ -24,38 +24,44 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
   // Calculate appropriate zoom level based on radius
   const calculateZoomLevel = useCallback((radiusMiles: number): number => {
-    return Math.max(3, Math.min(15, 11 - Math.log2(radiusMiles/5)));
+    // Adjusted formula to ensure the circle is fully visible
+    return Math.max(3, Math.min(15, 12 - Math.log2(radiusMiles/2)));
   }, []);
 
   // Create circle data
   const createCircleData = useCallback((center: { lat: number; lng: number }, radiusMiles: number) => {
-    const points = 64;
-    const km = radiusMiles * 1.60934;
-    const coords = {
-      latitude: center.lat,
-      longitude: center.lng
-    };
-    const ret = [];
-    const distanceX = km/(111.320*Math.cos(coords.latitude*Math.PI/180));
-    const distanceY = km/110.574;
+    try {
+      const points = 64;
+      const km = radiusMiles * 1.60934;
+      const coords = {
+        latitude: center.lat,
+        longitude: center.lng
+      };
+      const ret = [];
+      const distanceX = km/(111.320*Math.cos(coords.latitude*Math.PI/180));
+      const distanceY = km/110.574;
 
-    let theta, x, y;
-    for(let i=0; i<points; i++) {
-      theta = (i/points)*(2*Math.PI);
-      x = coords.longitude + distanceX*Math.cos(theta);
-      y = coords.latitude + distanceY*Math.sin(theta);
-      ret.push([x, y]);
+      let theta, x, y;
+      for(let i=0; i<points; i++) {
+        theta = (i/points)*(2*Math.PI);
+        x = coords.longitude + distanceX*Math.cos(theta);
+        y = coords.latitude + distanceY*Math.sin(theta);
+        ret.push([x, y]);
+      }
+      ret.push(ret[0]); // Close the circle
+
+      return {
+        type: 'Feature',
+        geometry: {
+          type: 'Polygon',
+          coordinates: [ret]
+        },
+        properties: {}
+      } as GeoJSON.Feature<GeoJSON.Polygon>;
+    } catch (err) {
+      console.error('Error creating circle data:', err);
+      throw new Error('Failed to create search radius visualization');
     }
-    ret.push(ret[0]); // Close the circle
-
-    return {
-      type: 'Feature',
-      geometry: {
-        type: 'Polygon',
-        coordinates: [ret]
-      },
-      properties: {}
-    } as GeoJSON.Feature<GeoJSON.Polygon>;
   }, []);
 
   // Update map view
@@ -75,7 +81,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       });
     } catch (err) {
       console.error('Error updating map view:', err);
-      setError('Failed to update map visualization.');
+      setError('Failed to update map visualization');
     }
   }, [center, radius, calculateZoomLevel, createCircleData, isInitialized]);
 
@@ -83,9 +89,12 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
   useEffect(() => {
     if (!mapContainer.current) return;
 
+    // Reset initialization state
+    setIsInitialized(false);
+
     const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
     if (!token) {
-      setError('Mapbox access token is missing. Please check environment configuration.');
+      setError('Mapbox access token is missing');
       return;
     }
 
@@ -116,10 +125,11 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       mapInstance.dragRotate.disable();
       mapInstance.touchZoomRotate.disableRotation();
 
-      const onMapLoad = () => {
+      const onMapLoad = async () => {
         if (!mapInstance?.loaded()) return;
 
         try {
+          // Add circle source and layers
           mapInstance.addSource('search-radius', {
             type: 'geojson',
             data: createCircleData(center, radius)
@@ -150,27 +160,45 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
           setIsInitialized(true);
         } catch (err) {
           console.error('Error setting up map layers:', err);
-          setError('Failed to initialize map layers.');
+          setError('Failed to initialize map visualization');
         }
       };
 
       const onClick = (e: mapboxgl.MapMouseEvent) => {
+        if (!isInitialized) return;
         const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
         onCenterChange(newCenter);
       };
 
+      const onError = (e: ErrorEvent) => {
+        console.error('Mapbox error:', e);
+        setError('Map encountered an error. Please refresh the page.');
+      };
+
+      // Set up event listeners
       mapInstance.on('load', onMapLoad);
       mapInstance.on('click', onClick);
+      mapInstance.on('error', onError);
 
       return () => {
+        // Clean up event listeners
         mapInstance?.off('load', onMapLoad);
         mapInstance?.off('click', onClick);
-        mapInstance?.remove();
+        mapInstance?.off('error', onError);
+
+        // Remove the map
+        if (mapInstance?.loaded()) {
+          mapInstance.remove();
+        }
+
+        // Reset refs and state
+        map.current = null;
+        circle.current = null;
         setIsInitialized(false);
       };
     } catch (err) {
       console.error('Map initialization error:', err);
-      setError('Failed to initialize map. Please ensure you have a valid Mapbox token and try again.');
+      setError('Failed to initialize map. Please refresh the page.');
     }
   }, [radius, calculateZoomLevel, createCircleData, center.lat, center.lng]);
 
