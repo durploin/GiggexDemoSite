@@ -13,7 +13,7 @@ interface MapViewProps {
 const US_BOUNDS = [
   [-125.0011, 24.9493], // Southwest coordinates
   [-66.9326, 49.5904]   // Northeast coordinates
-];
+] as mapboxgl.LngLatBoundsLike; // Type assertion to fix bounds type error
 
 export default function MapView({ center, radius, onCenterChange }: MapViewProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -55,11 +55,15 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         center: [-98.5795, 39.8283], // Center of US
         zoom: 3.5, // Zoom level to show entire US
         attributionControl: true,
-        maxBounds: US_BOUNDS, // Restrict map panning to US bounds
-        dragRotate: false, // Disable rotation when dragging
-        bearing: 0, // Keep north up
-        pitchWithRotate: false, // Disable pitch with rotation
-        touchZoomRotate: false // Disable rotation on touch devices
+        maxBounds: US_BOUNDS,
+        dragRotate: false,
+        pitchWithRotate: false,
+        pitch: 0,
+        bearing: 0,
+        cooperativeGestures: true,
+        preserveDrawingBuffer: true,
+        antialias: true,
+        renderWorldCopies: false
       });
 
       map.current = mapInstance;
@@ -78,11 +82,13 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
             return;
           }
 
+          // Add the circle source
           mapInstance.addSource('search-radius', {
             type: 'geojson',
-            data: createCircleData(center, radius),
+            data: createCircleData(center, radius)
           });
 
+          // Add fill layer for the circle
           mapInstance.addLayer({
             id: 'search-radius-fill',
             type: 'fill',
@@ -93,6 +99,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
             },
           });
 
+          // Add border layer for the circle
           mapInstance.addLayer({
             id: 'search-radius-border',
             type: 'line',
@@ -105,7 +112,13 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
           });
 
           circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
-          console.log('Map sources and layers setup complete');
+
+          // After setup, fly to the initial center point
+          mapInstance.flyTo({
+            center: [center.lng, center.lat],
+            zoom: 8,
+            essential: true
+          });
         } catch (err) {
           console.error('Error in setupMapSources:', err);
           setError('Failed to setup map visualization. Please refresh the page.');
@@ -123,15 +136,18 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         setError('Failed to load map resources. Please check your internet connection.');
       });
 
-      mapInstance.on('style.load', () => {
-        console.log('Map style loaded successfully');
-      });
-
       // Add click handler for selecting new center point
       mapInstance.on('click', (e) => {
         const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
         console.log('New center selected:', newCenter);
         onCenterChange(newCenter);
+
+        // Fly to the new center
+        mapInstance?.flyTo({
+          center: [newCenter.lng, newCenter.lat],
+          zoom: 8,
+          essential: true
+        });
       });
 
     } catch (err) {
@@ -195,7 +211,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         coordinates: [ret]
       },
       properties: {}
-    };
+    } as GeoJSON.Feature<GeoJSON.Polygon>;
   }
 
   if (error) {
