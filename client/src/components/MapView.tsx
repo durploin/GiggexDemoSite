@@ -76,8 +76,8 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       map.current.easeTo({
         center: [center.lng, center.lat],
         zoom: currentZoom, // Explicitly maintain current zoom
-        duration: 2000, // Increased duration for smoother animation
-        easing: (t) => t * (2 - t)
+        duration: 1500, // Slightly reduced duration for more direct movement
+        easing: t => t, // Linear easing for consistent speed
       });
     } catch (err) {
       console.error('Error updating map view:', err);
