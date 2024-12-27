@@ -17,6 +17,18 @@ const US_BOUNDS = [
   [-66.9326, 49.5904]   // Northeast coordinates
 ] as mapboxgl.LngLatBoundsLike;
 
+function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 3959; // Earth's radius in miles
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = 
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+    Math.sin(dLon/2) * Math.sin(dLon/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
+
 export default function MapView({ center, radius, onCenterChange, jobs = [] }: MapViewProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
@@ -27,7 +39,7 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
 
   // Clear existing markers
   const clearMarkers = useCallback(() => {
-    markers.current.forEach(marker => marker.remove());
+    markers.current.forEach((marker) => marker.remove());
     markers.current = [];
   }, []);
 
@@ -37,10 +49,21 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
 
     clearMarkers();
 
-    jobs.forEach(job => {
-      // Create marker element
+    jobs.forEach((job) => {
+      const distance = calculateDistance(
+        center.lat,
+        center.lng,
+        job.location.lat,
+        job.location.lng
+      );
+
+      // Create marker element with different styles based on distance
       const el = document.createElement('div');
-      el.className = 'w-6 h-6 bg-primary rounded-full border-2 border-white shadow-lg cursor-pointer';
+      el.className = `w-4 h-4 rounded-full border-2 cursor-pointer transition-all duration-200 ${
+        distance <= radius
+          ? 'bg-primary border-white shadow-lg'
+          : 'bg-primary/30 border-primary/50'
+      }`;
 
       // Create popup
       const popup = new mapboxgl.Popup({ offset: 25 }).setHTML(`
@@ -48,6 +71,9 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
           <h3 class="font-medium">${job.title}</h3>
           <p class="text-sm text-gray-600">${job.hospital}</p>
           <p class="text-sm text-gray-600">$${job.salary}/week</p>
+          <p class="text-xs text-muted-foreground mt-1">
+            ${Math.round(distance)} miles from search center
+          </p>
         </div>
       `);
 
@@ -59,7 +85,7 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
 
       markers.current.push(marker);
     });
-  }, [jobs]);
+  }, [jobs, center, radius]);
 
   // Calculate appropriate zoom level based on radius
   const calculateZoomLevel = useCallback((radiusMiles: number): number => {
@@ -70,40 +96,43 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
   }, []);
 
   // Create circle data
-  const createCircleData = useCallback((center: { lat: number; lng: number }, radiusMiles: number) => {
-    try {
-      const points = 64;
-      const km = radiusMiles * 1.60934;
-      const coords = {
-        latitude: center.lat,
-        longitude: center.lng
-      };
-      const ret = [];
-      const distanceX = km/(111.320*Math.cos(coords.latitude*Math.PI/180));
-      const distanceY = km/110.574;
+  const createCircleData = useCallback(
+    (center: { lat: number; lng: number }, radiusMiles: number) => {
+      try {
+        const points = 64;
+        const km = radiusMiles * 1.60934;
+        const coords = {
+          latitude: center.lat,
+          longitude: center.lng,
+        };
+        const ret = [];
+        const distanceX = km / (111.320 * Math.cos(coords.latitude * Math.PI / 180));
+        const distanceY = km / 110.574;
 
-      let theta, x, y;
-      for(let i=0; i<points; i++) {
-        theta = (i/points)*(2*Math.PI);
-        x = coords.longitude + distanceX*Math.cos(theta);
-        y = coords.latitude + distanceY*Math.sin(theta);
-        ret.push([x, y]);
+        let theta, x, y;
+        for (let i = 0; i < points; i++) {
+          theta = (i / points) * (2 * Math.PI);
+          x = coords.longitude + distanceX * Math.cos(theta);
+          y = coords.latitude + distanceY * Math.sin(theta);
+          ret.push([x, y]);
+        }
+        ret.push(ret[0]); // Close the circle
+
+        return {
+          type: 'Feature',
+          geometry: {
+            type: 'Polygon',
+            coordinates: [ret],
+          },
+          properties: {},
+        } as GeoJSON.Feature<GeoJSON.Polygon>;
+      } catch (err) {
+        console.error('Error creating circle data:', err);
+        throw new Error('Failed to create search radius visualization');
       }
-      ret.push(ret[0]); // Close the circle
-
-      return {
-        type: 'Feature',
-        geometry: {
-          type: 'Polygon',
-          coordinates: [ret]
-        },
-        properties: {}
-      } as GeoJSON.Feature<GeoJSON.Polygon>;
-    } catch (err) {
-      console.error('Error creating circle data:', err);
-      throw new Error('Failed to create search radius visualization');
-    }
-  }, []);
+    },
+    []
+  );
 
   // Update map view
   const updateMapView = useCallback(() => {
@@ -114,27 +143,38 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
       const circleData = createCircleData(center, radius);
       circle.current.setData(circleData);
 
-      // Calculate bounds for the circle
+      // Calculate bounds that include all markers and the search radius
+      const bounds = new mapboxgl.LngLatBounds();
+
+      // Include search radius bounds
       const radiusInDegrees = radius / 69;
-      const bounds = [
+      bounds.extend([
         [center.lng - radiusInDegrees, center.lat - radiusInDegrees],
-        [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
-      ] as mapboxgl.LngLatBoundsLike;
+        [center.lng + radiusInDegrees, center.lat + radiusInDegrees],
+      ]);
+
+      // Include all job markers
+      jobs.forEach((job) => {
+        bounds.extend([job.location.lng, job.location.lat]);
+      });
 
       // Calculate the required zoom level based on the radius
       const newZoom = calculateZoomLevel(radius);
 
-      // Fit the map to the circle bounds with padding
+      // Fit the map to include all markers with padding
       map.current.fitBounds(bounds, {
         padding: { top: 50, bottom: 50, left: 50, right: 50 },
         duration: 1500,
-        maxZoom: newZoom
+        maxZoom: newZoom,
       });
+
+      // Update marker styles based on new center/radius
+      updateMarkers();
     } catch (err) {
       console.error('Error updating map view:', err);
       setError('Failed to update map visualization');
     }
-  }, [center, radius, createCircleData, calculateZoomLevel, isInitialized]);
+  }, [center, radius, jobs, createCircleData, calculateZoomLevel, updateMarkers, isInitialized]);
 
   // Initialize map
   useEffect(() => {
@@ -162,7 +202,7 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
         bearing: 0,
         minZoom: 3,
         maxZoom: 15,
-        scrollZoom: true
+        scrollZoom: true,
       });
 
       map.current = mapInstance;
@@ -178,7 +218,7 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
           // Add circle source and layers
           mapInstance.addSource('search-radius', {
             type: 'geojson',
-            data: createCircleData(center, radius)
+            data: createCircleData(center, radius),
           });
 
           mapInstance.addLayer({
@@ -254,17 +294,21 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
       console.error('Map initialization error:', err);
       setError('Failed to initialize map. Please refresh the page.');
     }
-  }, []); // Empty dependency array since we only want to initialize once
+  }, [center, radius, createCircleData, calculateZoomLevel, updateMarkers]);
 
   // Update markers when jobs change
   useEffect(() => {
-    updateMarkers();
-  }, [jobs, updateMarkers]);
+    if (isInitialized) {
+      updateMarkers();
+    }
+  }, [jobs, updateMarkers, isInitialized]);
 
   // Update map when center or radius changes
   useEffect(() => {
-    updateMapView();
-  }, [updateMapView]);
+    if (isInitialized) {
+      updateMapView();
+    }
+  }, [updateMapView, isInitialized]);
 
   if (error) {
     return (
