@@ -9,8 +9,6 @@ interface MapViewProps {
   onCenterChange: (center: { lat: number; lng: number }) => void;
 }
 
-const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
-
 export default function MapView({ center, radius, onCenterChange }: MapViewProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
@@ -19,24 +17,34 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
   useEffect(() => {
     if (!mapContainer.current) return;
-    if (!MAPBOX_TOKEN) {
+
+    // Check for Mapbox token
+    if (!import.meta.env.VITE_MAPBOX_ACCESS_TOKEN) {
+      console.error('Mapbox token missing');
       setError('Mapbox access token is missing. Please check environment configuration.');
       return;
     }
 
     try {
-      mapboxgl.accessToken = MAPBOX_TOKEN;
+      // Set access token
+      mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
+      console.log('Initializing map with center:', center);
 
+      // Initialize map
       map.current = new mapboxgl.Map({
         container: mapContainer.current,
-        style: 'mapbox://styles/mapbox/light-v11',
+        style: 'mapbox://styles/mapbox/streets-v12', // Changed to streets style for better visibility
         center: [center.lng, center.lat],
-        zoom: 9,
+        zoom: 10,
+        attributionControl: true,
       });
 
+      // Add handlers
       map.current.on('load', () => {
+        console.log('Map loaded successfully');
         if (!map.current) return;
 
+        // Add the search radius circle
         map.current.addSource('search-radius', {
           type: 'geojson',
           data: {
@@ -65,19 +73,27 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         circle.current = map.current.getSource('search-radius') as mapboxgl.GeoJSONSource;
       });
 
+      map.current.on('error', (e) => {
+        console.error('Mapbox error:', e);
+        setError('Failed to load map resources. Please check your internet connection.');
+      });
+
       map.current.on('moveend', () => {
         if (!map.current) return;
         const newCenter = map.current.getCenter();
         onCenterChange({ lat: newCenter.lat, lng: newCenter.lng });
       });
 
-      return () => map.current?.remove();
+      return () => {
+        map.current?.remove();
+      };
     } catch (err) {
-      setError('Failed to initialize map. Please try again later.');
       console.error('Map initialization error:', err);
+      setError('Failed to initialize map. Please ensure you have a valid Mapbox token and try again.');
     }
   }, []);
 
+  // Update circle when center or radius changes
   useEffect(() => {
     if (!circle.current) return;
 
@@ -105,6 +121,6 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
   }
 
   return (
-    <div ref={mapContainer} className="w-full h-full rounded-lg" />
+    <div ref={mapContainer} className="w-full h-full rounded-lg overflow-hidden" />
   );
 }
