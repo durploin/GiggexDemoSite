@@ -34,9 +34,15 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     let mapInstance: mapboxgl.Map | null = null;
 
     try {
+      console.log('Starting map initialization...');
       mapboxgl.accessToken = token;
-      console.log('Initializing map with center:', center);
 
+      // Verify token was set
+      if (mapboxgl.accessToken !== token) {
+        throw new Error('Failed to set Mapbox access token');
+      }
+
+      console.log('Creating map instance with center:', center);
       mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
@@ -47,12 +53,20 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
       map.current = mapInstance;
 
-      // Setup event listeners
+      // Setup map sources and layers
       const setupMapSources = () => {
-        if (!mapInstance) return;
-        console.log('Setting up map sources');
+        if (!mapInstance) {
+          console.error('Map instance not available for setup');
+          return;
+        }
 
+        console.log('Setting up map sources and layers...');
         try {
+          if (!mapInstance.loaded()) {
+            console.error('Map not fully loaded when setting up sources');
+            return;
+          }
+
           mapInstance.addSource('search-radius', {
             type: 'geojson',
             data: {
@@ -79,26 +93,35 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
           });
 
           circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
-          console.log('Map sources setup complete');
+          console.log('Map sources and layers setup complete');
         } catch (err) {
-          console.error('Error setting up map sources:', err);
-          setError('Failed to setup map layers. Please refresh the page.');
+          console.error('Error in setupMapSources:', err);
+          setError('Failed to setup map visualization. Please refresh the page.');
         }
       };
 
+      // Event Listeners
       mapInstance.on('load', () => {
-        console.log('Map loaded successfully');
+        console.log('Map loaded event fired');
         setupMapSources();
       });
 
       mapInstance.on('error', (e) => {
-        console.error('Mapbox error:', e);
+        console.error('Mapbox error event:', e);
         setError('Failed to load map resources. Please check your internet connection.');
       });
 
+      mapInstance.on('style.load', () => {
+        console.log('Map style loaded successfully');
+      });
+
       mapInstance.on('moveend', () => {
-        if (!mapInstance) return;
+        if (!mapInstance?.loaded()) {
+          console.warn('Map not loaded during moveend event');
+          return;
+        }
         const newCenter = mapInstance.getCenter();
+        console.log('Map moved to:', newCenter);
         onCenterChange({ lat: newCenter.lat, lng: newCenter.lng });
       });
 
@@ -109,12 +132,12 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
     // Cleanup
     return () => {
-      if (mapInstance) {
+      if (mapInstance?.loaded()) {
         console.log('Cleaning up map instance');
         mapInstance.remove();
       }
     };
-  }, []);
+  }, []); // Empty dependency array as we only want to initialize once
 
   // Update circle when center or radius changes
   useEffect(() => {
@@ -124,6 +147,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     }
 
     try {
+      console.log('Updating circle position:', center);
       circle.current.setData({
         type: 'Feature',
         geometry: {
@@ -134,9 +158,9 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
           radius: radius,
         },
       });
-      console.log('Updated circle position:', center);
     } catch (err) {
       console.error('Error updating circle:', err);
+      setError('Failed to update map visualization.');
     }
   }, [center, radius]);
 
