@@ -15,20 +15,20 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background">
-      <main className="container py-6">
-        <div className="grid lg:grid-cols-2 gap-6">
+      <main className="py-2">
+        <div className="grid lg:grid-cols-2 gap-4 px-4">
           {/* Map Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Job Selection Radius</CardTitle>
+          <Card className="shadow-none border-0 lg:border">
+            <CardHeader className="px-0 lg:px-4 py-2">
+              <CardTitle className="text-sm font-medium">Job Selection Radius</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4 pt-0">
+            <CardContent className="space-y-3 p-0 lg:p-4">
               <SearchControls
                 radius={radius}
                 onRadiusChange={setRadius}
                 onResetLocation={() => setCenter(DEFAULT_CENTER)}
               />
-              <div className="h-[600px]">
+              <div className="h-[500px]">
                 <MapErrorBoundary>
                   <MapView
                     center={center}
@@ -41,11 +41,11 @@ export default function Home() {
           </Card>
 
           {/* Jobs List Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Available Jobs</CardTitle>
+          <Card className="shadow-none border-0 lg:border">
+            <CardHeader className="px-0 lg:px-4 py-2">
+              <CardTitle className="text-sm font-medium">Available Jobs</CardTitle>
             </CardHeader>
-            <CardContent className="pt-0">
+            <CardContent className="p-0 lg:p-4">
               <JobList
                 center={center}
                 radius={radius}
