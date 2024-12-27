@@ -72,9 +72,11 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       circle.current.setData(createCircleData(center, radius));
 
       // Smoothly animate to new center while preserving zoom
+      const currentZoom = map.current.getZoom();
       map.current.easeTo({
         center: [center.lng, center.lat],
-        duration: 1000,
+        zoom: currentZoom, // Explicitly maintain current zoom
+        duration: 2000, // Increased duration for smoother animation
         easing: (t) => t * (2 - t)
       });
     } catch (err) {
@@ -83,9 +85,9 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     }
   }, [center, radius, createCircleData, isInitialized]);
 
-  // Initialize map (only runs once and when token changes)
+  // Initialize map (only runs once)
   useEffect(() => {
-    if (!mapContainer.current) return;
+    if (!mapContainer.current || map.current) return; // Only initialize once
 
     const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
     if (!token) {
@@ -199,7 +201,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       console.error('Map initialization error:', err);
       setError('Failed to initialize map. Please refresh the page.');
     }
-  }, [radius, calculateInitialZoom, createCircleData, center.lat, center.lng]);
+  }, []); // Empty dependency array since we only want to initialize once
 
   // Update map when center or radius changes
   useEffect(() => {
