@@ -22,9 +22,15 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
   const [error, setError] = useState<string | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
 
-  // Calculate appropriate zoom level based on radius (only used for initial setup)
-  const calculateInitialZoom = useCallback((radiusMiles: number): number => {
-    return Math.max(3, Math.min(15, 12 - Math.log2(radiusMiles/2)));
+  // Calculate appropriate zoom level based on radius
+  const calculateZoomLevel = useCallback((radiusMiles: number): number => {
+    // Using an inverse logarithmic relationship between radius and zoom
+    // Smaller radius = higher zoom level
+    const baseZoom = 12;
+    const zoomLevel = baseZoom - Math.log2(radiusMiles/10);
+
+    // Ensure zoom stays within reasonable bounds
+    return Math.max(3, Math.min(15, zoomLevel));
   }, []);
 
   // Create circle data
@@ -69,25 +75,28 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
     try {
       // Update circle data
-      circle.current.setData(createCircleData(center, radius));
+      const circleData = createCircleData(center, radius);
+      circle.current.setData(circleData);
 
-      // Smoothly animate to new center while preserving zoom
-      const currentZoom = map.current.getZoom();
+      // Calculate the required zoom level based on the radius
+      const newZoom = calculateZoomLevel(radius);
+
+      // Smoothly animate to new center and zoom
       map.current.easeTo({
         center: [center.lng, center.lat],
-        zoom: currentZoom, // Explicitly maintain current zoom
-        duration: 1500, // Slightly reduced duration for more direct movement
-        easing: t => t, // Linear easing for consistent speed
+        zoom: newZoom,
+        duration: 1500,
+        easing: t => t,
       });
     } catch (err) {
       console.error('Error updating map view:', err);
       setError('Failed to update map visualization');
     }
-  }, [center, radius, createCircleData, isInitialized]);
+  }, [center, radius, createCircleData, calculateZoomLevel, isInitialized]);
 
-  // Initialize map (only runs once)
+  // Initialize map
   useEffect(() => {
-    if (!mapContainer.current || map.current) return; // Only initialize once
+    if (!mapContainer.current || map.current) return;
 
     const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
     if (!token) {
@@ -104,7 +113,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
         center: [center.lng, center.lat],
-        zoom: calculateInitialZoom(radius),
+        zoom: calculateZoomLevel(radius),
         maxBounds: US_BOUNDS,
         dragRotate: false,
         pitchWithRotate: false,
