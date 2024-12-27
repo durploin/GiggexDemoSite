@@ -22,15 +22,21 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
   const [error, setError] = useState<string | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
 
-  // Calculate appropriate zoom level based on radius
+  // Calculate appropriate zoom level based on radius and viewport
   const calculateZoomLevel = useCallback((radiusMiles: number): number => {
-    // Using an inverse logarithmic relationship between radius and zoom
-    // Smaller radius = higher zoom level
-    const baseZoom = 12;
-    const zoomLevel = baseZoom - Math.log2(radiusMiles/10);
+    // Convert radius to approximate degrees (rough estimation)
+    // 1 degree is approximately 69 miles at the equator
+    const radiusInDegrees = radiusMiles / 69;
 
-    // Ensure zoom stays within reasonable bounds
-    return Math.max(3, Math.min(15, zoomLevel));
+    // Calculate the diameter of our circle in degrees
+    const diameter = radiusInDegrees * 2;
+
+    // Base zoom calculation using the inverse of the diameter
+    // Smaller diameter = higher zoom level
+    // The constants are tuned to give appropriate zoom levels for our use case
+    const zoomLevel = Math.max(3, Math.min(15, 9.5 - Math.log2(diameter)));
+
+    return zoomLevel;
   }, []);
 
   // Create circle data
@@ -81,12 +87,18 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       // Calculate the required zoom level based on the radius
       const newZoom = calculateZoomLevel(radius);
 
-      // Smoothly animate to new center and zoom
-      map.current.easeTo({
-        center: [center.lng, center.lat],
-        zoom: newZoom,
+      // Calculate bounds for the circle
+      const radiusInDegrees = radius / 69;
+      const bounds = [
+        [center.lng - radiusInDegrees, center.lat - radiusInDegrees],
+        [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
+      ] as mapboxgl.LngLatBoundsLike;
+
+      // Fit the map to the circle bounds with padding
+      map.current.fitBounds(bounds, {
+        padding: { top: 50, bottom: 50, left: 50, right: 50 },
         duration: 1500,
-        easing: t => t,
+        maxZoom: newZoom
       });
     } catch (err) {
       console.error('Error updating map view:', err);
