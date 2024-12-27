@@ -87,8 +87,11 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
             source: 'search-radius',
             paint: {
               'circle-radius': ['*', ['get', 'radius'], 50],
-              'circle-color': 'hsl(187, 56%, 45%)',
-              'circle-opacity': 0.2,
+              'circle-color': '#ff0000', // Red color
+              'circle-opacity': 0.15, // Light transparency
+              'circle-stroke-width': 2,
+              'circle-stroke-color': '#ff0000',
+              'circle-stroke-opacity': 0.3,
             },
           });
 
@@ -113,6 +116,13 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
       mapInstance.on('style.load', () => {
         console.log('Map style loaded successfully');
+      });
+
+      // Add click handler for selecting new center point
+      mapInstance.on('click', (e) => {
+        const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
+        console.log('New center selected:', newCenter);
+        onCenterChange(newCenter);
       });
 
       mapInstance.on('moveend', () => {
