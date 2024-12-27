@@ -39,7 +39,6 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
 
   // Clear existing markers
   const clearMarkers = useCallback(() => {
-    console.log('Clearing markers:', markers.current.length);
     markers.current.forEach(marker => marker.remove());
     markers.current = [];
   }, []);
@@ -80,15 +79,35 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
     }
   }, []);
 
+  // Calculate the bounds that include all jobs
+  const calculateJobsBounds = useCallback(() => {
+    const bounds = new mapboxgl.LngLatBounds();
+
+    // Include all job locations
+    jobs.forEach(job => {
+      bounds.extend([job.location.lng, job.location.lat]);
+    });
+
+    // Include the search area
+    const radiusInDegrees = radius / 69;
+    bounds.extend([
+      center.lng - radiusInDegrees,
+      center.lat - radiusInDegrees
+    ]);
+    bounds.extend([
+      center.lng + radiusInDegrees,
+      center.lat + radiusInDegrees
+    ]);
+
+    return bounds;
+  }, [jobs, center, radius]);
+
   // Initialize map
   useEffect(() => {
     if (!mapContainer.current || map.current) return;
 
-    let isMounted = true;
-
     const initializeMap = async () => {
       try {
-        console.log('Starting map initialization');
         const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
         if (!token) {
           throw new Error('Mapbox token is missing');
@@ -96,11 +115,13 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
 
         mapboxgl.accessToken = token;
 
+        // Calculate initial bounds to show all jobs
+        const bounds = calculateJobsBounds();
+
         const mapInstance = new mapboxgl.Map({
           container: mapContainer.current!,
           style: 'mapbox://styles/mapbox/streets-v12',
-          center: [center.lng, center.lat],
-          zoom: 9,
+          bounds: bounds,
           maxBounds: US_BOUNDS,
         });
 
@@ -108,8 +129,6 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
           mapInstance.once('load', resolve);
           mapInstance.once('error', reject);
         });
-
-        console.log('Map loaded, initializing layers');
 
         // Add circle source and layers
         mapInstance.addSource('search-radius', {
@@ -138,31 +157,22 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
           },
         });
 
-        if (isMounted) {
-          map.current = mapInstance;
-          circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
-          setIsMapReady(true);
-          console.log('Map initialization complete');
-        }
+        map.current = mapInstance;
+        circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
+        setIsMapReady(true);
 
         mapInstance.on('click', (e) => {
-          if (isMounted) {
-            onCenterChange({ lat: e.lngLat.lat, lng: e.lngLat.lng });
-          }
+          onCenterChange({ lat: e.lngLat.lat, lng: e.lngLat.lng });
         });
-
       } catch (error) {
         console.error('Map initialization error:', error);
-        if (isMounted) {
-          setError('Failed to initialize map. Please refresh the page.');
-        }
+        setError('Failed to initialize map. Please refresh the page.');
       }
     };
 
     initializeMap();
 
     return () => {
-      isMounted = false;
       if (map.current) {
         clearMarkers();
         map.current.remove();
@@ -171,16 +181,11 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
         setIsMapReady(false);
       }
     };
-  }, [center, radius, createCircleData, clearMarkers, onCenterChange]);
+  }, [center, radius, createCircleData, clearMarkers, onCenterChange, calculateJobsBounds]);
 
   // Update map
   useEffect(() => {
-    if (!isMapReady || !map.current || !circle.current) {
-      console.log('Map not ready for updates:', { isMapReady, hasMap: !!map.current, hasCircle: !!circle.current });
-      return;
-    }
-
-    console.log('Updating map with:', { center, radius, jobCount: jobs.length });
+    if (!isMapReady || !map.current || !circle.current) return;
 
     try {
       // Update circle
@@ -190,17 +195,25 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
       // Clear existing markers
       clearMarkers();
 
-      // Add markers
+      // Add markers for all jobs
       jobs.forEach(job => {
         try {
+          const isWithinRadius = calculateDistance(
+            center.lat,
+            center.lng,
+            job.location.lat,
+            job.location.lng
+          ) <= radius;
+
           const el = document.createElement('div');
           el.className = 'map-marker';
-          el.style.backgroundColor = '#ff0000';
+          el.style.backgroundColor = isWithinRadius ? '#ff0000' : '#666666';
           el.style.width = '20px';
           el.style.height = '20px';
           el.style.borderRadius = '50%';
           el.style.border = '2px solid white';
           el.style.boxShadow = '0 0 4px rgba(0,0,0,0.3)';
+          el.style.opacity = isWithinRadius ? '1' : '0.6';
 
           const marker = new mapboxgl.Marker({ element: el })
             .setLngLat([job.location.lng, job.location.lat])
@@ -212,24 +225,17 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
         }
       });
 
-      // Update bounds
-      const radiusInDegrees = radius / 69;
-      const bounds = new mapboxgl.LngLatBounds(
-        [center.lng - radiusInDegrees, center.lat - radiusInDegrees],
-        [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
-      );
-
+      // Update bounds to include all jobs and search area
+      const bounds = calculateJobsBounds();
       map.current.fitBounds(bounds, {
         padding: 50,
         maxZoom: 12,
       });
-
-      console.log('Map update complete');
     } catch (error) {
       console.error('Error updating map:', error);
       setError('Failed to update map visualization');
     }
-  }, [center, radius, jobs, isMapReady, createCircleData, clearMarkers]);
+  }, [center, radius, jobs, isMapReady, createCircleData, clearMarkers, calculateJobsBounds]);
 
   if (error) {
     return (
