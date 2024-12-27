@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { AlertTriangle } from 'lucide-react';
@@ -20,118 +20,15 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
   const map = useRef<mapboxgl.Map | null>(null);
   const circle = useRef<mapboxgl.GeoJSONSource | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isInitialized, setIsInitialized] = useState(false);
 
   // Calculate appropriate zoom level based on radius
-  function calculateZoomLevel(radiusMiles: number): number {
-    // Adjusted zoom calculation for better visibility
+  const calculateZoomLevel = useCallback((radiusMiles: number): number => {
     return Math.max(3, Math.min(15, 11 - Math.log2(radiusMiles/5)));
-  }
+  }, []);
 
-  // Initialize map
-  useEffect(() => {
-    if (!mapContainer.current) return;
-
-    const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
-    if (!token) {
-      setError('Mapbox access token is missing. Please check environment configuration.');
-      return;
-    }
-
-    mapboxgl.accessToken = token;
-
-    try {
-      const initialZoom = calculateZoomLevel(radius);
-      const mapInstance = new mapboxgl.Map({
-        container: mapContainer.current,
-        style: 'mapbox://styles/mapbox/streets-v12',
-        center: [center.lng, center.lat],
-        zoom: initialZoom,
-        maxBounds: US_BOUNDS,
-        dragRotate: false,
-        pitchWithRotate: false,
-        touchZoomRotate: false,
-        pitch: 0,
-        bearing: 0,
-        minZoom: 3,
-        maxZoom: 15,
-        // Enable direct mousewheel zoom without requiring Ctrl key
-        scrollZoom: true
-      });
-
-      map.current = mapInstance;
-
-      mapInstance.on('load', () => {
-        if (!mapInstance.loaded()) return;
-
-        mapInstance.addSource('search-radius', {
-          type: 'geojson',
-          data: createCircleData(center, radius)
-        });
-
-        mapInstance.addLayer({
-          id: 'search-radius-fill',
-          type: 'fill',
-          source: 'search-radius',
-          paint: {
-            'fill-color': '#ff0000',
-            'fill-opacity': 0.15,
-          },
-        });
-
-        mapInstance.addLayer({
-          id: 'search-radius-border',
-          type: 'line',
-          source: 'search-radius',
-          paint: {
-            'line-color': '#ff0000',
-            'line-width': 2,
-            'line-opacity': 0.6,
-          },
-        });
-
-        circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
-      });
-
-      // Disable map rotation
-      mapInstance.dragRotate.disable();
-      mapInstance.touchZoomRotate.disableRotation();
-
-      mapInstance.on('click', (e) => {
-        const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
-        onCenterChange(newCenter);
-      });
-
-      return () => {
-        mapInstance.remove();
-      };
-    } catch (err) {
-      console.error('Map initialization error:', err);
-      setError('Failed to initialize map. Please ensure you have a valid Mapbox token and try again.');
-    }
-  }, [radius]); // Include radius in dependencies to reinitialize with correct zoom when radius changes
-
-  // Update circle and map view when center or radius changes
-  useEffect(() => {
-    if (!circle.current || !map.current) return;
-
-    try {
-      // Update circle data
-      circle.current.setData(createCircleData(center, radius));
-
-      // Smoothly animate to new center and zoom
-      map.current.easeTo({
-        center: [center.lng, center.lat],
-        zoom: calculateZoomLevel(radius),
-        duration: 1000, // 1 second animation
-        easing: (t) => t * (2 - t) // Ease out quad
-      });
-    } catch (err) {
-      console.error('Error updating circle:', err);
-      setError('Failed to update map visualization.');
-    }
-  }, [center.lat, center.lng, radius]);
-
-  function createCircleData(center: { lat: number; lng: number }, radiusMiles: number) {
+  // Create circle data
+  const createCircleData = useCallback((center: { lat: number; lng: number }, radiusMiles: number) => {
     const points = 64;
     const km = radiusMiles * 1.60934;
     const coords = {
@@ -159,7 +56,128 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       },
       properties: {}
     } as GeoJSON.Feature<GeoJSON.Polygon>;
-  }
+  }, []);
+
+  // Update map view
+  const updateMapView = useCallback(() => {
+    if (!map.current || !circle.current || !isInitialized) return;
+
+    try {
+      // Update circle data
+      circle.current.setData(createCircleData(center, radius));
+
+      // Smoothly animate to new center and zoom
+      map.current.easeTo({
+        center: [center.lng, center.lat],
+        zoom: calculateZoomLevel(radius),
+        duration: 1000,
+        easing: (t) => t * (2 - t)
+      });
+    } catch (err) {
+      console.error('Error updating map view:', err);
+      setError('Failed to update map visualization.');
+    }
+  }, [center, radius, calculateZoomLevel, createCircleData, isInitialized]);
+
+  // Initialize map
+  useEffect(() => {
+    if (!mapContainer.current) return;
+
+    const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
+    if (!token) {
+      setError('Mapbox access token is missing. Please check environment configuration.');
+      return;
+    }
+
+    let mapInstance: mapboxgl.Map | null = null;
+
+    try {
+      mapboxgl.accessToken = token;
+
+      mapInstance = new mapboxgl.Map({
+        container: mapContainer.current,
+        style: 'mapbox://styles/mapbox/streets-v12',
+        center: [center.lng, center.lat],
+        zoom: calculateZoomLevel(radius),
+        maxBounds: US_BOUNDS,
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchZoomRotate: false,
+        pitch: 0,
+        bearing: 0,
+        minZoom: 3,
+        maxZoom: 15,
+        scrollZoom: true
+      });
+
+      map.current = mapInstance;
+
+      // Disable rotation
+      mapInstance.dragRotate.disable();
+      mapInstance.touchZoomRotate.disableRotation();
+
+      const onMapLoad = () => {
+        if (!mapInstance?.loaded()) return;
+
+        try {
+          mapInstance.addSource('search-radius', {
+            type: 'geojson',
+            data: createCircleData(center, radius)
+          });
+
+          mapInstance.addLayer({
+            id: 'search-radius-fill',
+            type: 'fill',
+            source: 'search-radius',
+            paint: {
+              'fill-color': '#ff0000',
+              'fill-opacity': 0.15,
+            },
+          });
+
+          mapInstance.addLayer({
+            id: 'search-radius-border',
+            type: 'line',
+            source: 'search-radius',
+            paint: {
+              'line-color': '#ff0000',
+              'line-width': 2,
+              'line-opacity': 0.6,
+            },
+          });
+
+          circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
+          setIsInitialized(true);
+        } catch (err) {
+          console.error('Error setting up map layers:', err);
+          setError('Failed to initialize map layers.');
+        }
+      };
+
+      const onClick = (e: mapboxgl.MapMouseEvent) => {
+        const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
+        onCenterChange(newCenter);
+      };
+
+      mapInstance.on('load', onMapLoad);
+      mapInstance.on('click', onClick);
+
+      return () => {
+        mapInstance?.off('load', onMapLoad);
+        mapInstance?.off('click', onClick);
+        mapInstance?.remove();
+        setIsInitialized(false);
+      };
+    } catch (err) {
+      console.error('Map initialization error:', err);
+      setError('Failed to initialize map. Please ensure you have a valid Mapbox token and try again.');
+    }
+  }, [radius, calculateZoomLevel, createCircleData, center.lat, center.lng]);
+
+  // Update map when center or radius changes
+  useEffect(() => {
+    updateMapView();
+  }, [updateMapView]);
 
   if (error) {
     return (

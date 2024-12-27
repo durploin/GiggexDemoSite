@@ -1,5 +1,5 @@
-import { db } from "@db";
-import { users } from "@db/schema";
+import { db } from "../db";
+import { users } from "../db/schema";
 import { scrypt, randomBytes } from "crypto";
 import { promisify } from "util";
 
@@ -13,12 +13,12 @@ async function hashPassword(password: string) {
 
 async function createDemoUser() {
   const hashedPassword = await hashPassword("1234");
-  
+
   await db.insert(users).values({
     username: "demo",
     password: hashedPassword,
   });
-  
+
   console.log("Demo user created successfully");
 }
 
