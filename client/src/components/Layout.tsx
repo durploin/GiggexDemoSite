@@ -65,7 +65,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
             >
-              <span className="text-[20px] font-medium">{currentPage}</span>
+              <span className="text-[16px] font-medium">{currentPage}</span>
             </motion.div>
           </div>
 
