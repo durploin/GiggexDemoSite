@@ -4,16 +4,22 @@ import MapView from "@/components/MapView";
 import JobList from "@/components/JobList";
 import SearchControls from "@/components/SearchControls";
 
+// NYC coordinates
+const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
+const DEFAULT_RADIUS = 50;
+
 export default function Home() {
-  const [radius, setRadius] = useState(50);
-  const [center, setCenter] = useState({ lat: 40.7128, lng: -74.0060 });
+  const [radius, setRadius] = useState(DEFAULT_RADIUS);
+  const [center, setCenter] = useState(DEFAULT_CENTER);
 
   return (
     <div className="min-h-screen bg-background">
       <header className="bg-primary/10 py-6">
         <div className="container">
           <h1 className="text-3xl font-bold text-primary">Travel Nurse Jobs</h1>
-          <p className="text-muted-foreground mt-2">Find your next nursing assignment</p>
+          <p className="text-muted-foreground mt-2">
+            Showing jobs within {radius} miles of selected location
+          </p>
         </div>
       </header>
 
@@ -31,6 +37,7 @@ export default function Home() {
             <SearchControls
               radius={radius}
               onRadiusChange={setRadius}
+              onResetLocation={() => setCenter(DEFAULT_CENTER)}
             />
             <JobList
               center={center}
