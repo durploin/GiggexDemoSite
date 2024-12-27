@@ -1,0 +1,46 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { db } from "@db";
+import { jobs } from "@db/schema";
+import { eq, and } from "drizzle-orm";
+
+function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 3959; // Earth's radius in miles
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = 
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+    Math.sin(dLon/2) * Math.sin(dLon/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
+
+export function registerRoutes(app: Express): Server {
+  app.get("/api/jobs", async (req, res) => {
+    const lat = parseFloat(req.query.lat as string);
+    const lng = parseFloat(req.query.lng as string);
+    const radius = parseFloat(req.query.radius as string);
+
+    if (isNaN(lat) || isNaN(lng) || isNaN(radius)) {
+      return res.status(400).json({ error: "Invalid parameters" });
+    }
+
+    const allJobs = await db.select().from(jobs);
+    
+    const filteredJobs = allJobs.filter(job => {
+      const distance = calculateDistance(
+        lat,
+        lng,
+        job.location.lat,
+        job.location.lng
+      );
+      return distance <= radius;
+    });
+
+    res.json(filteredJobs);
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
