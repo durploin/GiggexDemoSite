@@ -15,8 +15,9 @@
 /* Map marker styles */
 .map-marker {
   cursor: pointer;
-  transform-origin: bottom center;
-  transform: scale(1);
+  width: 24px;
+  height: 24px;
+  transform-origin: bottom;
   transition: transform 0.2s ease-out;
 }
 

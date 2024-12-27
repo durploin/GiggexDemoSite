@@ -35,56 +35,55 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
   const markers = useRef<mapboxgl.Marker[]>([]);
   const circle = useRef<mapboxgl.GeoJSONSource | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const mapInitialized = useRef(false);
 
   // Clear existing markers
   const clearMarkers = useCallback(() => {
+    console.log('Clearing existing markers:', markers.current.length);
     markers.current.forEach((marker) => marker.remove());
     markers.current = [];
   }, []);
 
   // Add markers for jobs
   const updateMarkers = useCallback(() => {
-    if (!map.current) return;
+    if (!map.current || !mapInitialized.current) {
+      console.warn('Map not ready for markers:', { 
+        mapExists: !!map.current,
+        initialized: mapInitialized.current
+      });
+      return;
+    }
 
+    console.log('Updating markers for jobs:', jobs.length);
     clearMarkers();
 
+    // Create a basic marker first to verify functionality
     jobs.forEach((job) => {
-      // Create marker element with pin design
+      // Create a simple div element for the marker
       const el = document.createElement('div');
-      el.innerHTML = `
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-8 h-8 text-primary">
-          <path fill-rule="evenodd" d="M11.54 22.351l.07.04.028.016a.76.76 0 00.723 0l.028-.015.071-.041a16.975 16.975 0 001.144-.742 19.58 19.58 0 002.683-2.282c1.944-1.99 3.963-4.98 3.963-8.827a8.25 8.25 0 00-16.5 0c0 3.846 2.02 6.837 3.963 8.827a19.58 19.58 0 002.682 2.282 16.975 16.975 0 001.145.742zM12 13.5a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd" />
-        </svg>
-      `;
+      el.innerHTML = '📍'; // Simple pin emoji for initial testing
+      el.style.fontSize = '24px';
+      el.style.cursor = 'pointer';
       el.className = 'map-marker';
 
-      // Create popup
-      const popup = new mapboxgl.Popup({ 
-        offset: 25,
-        closeButton: false 
-      }).setHTML(`
-        <div class="p-3">
-          <h3 class="font-medium">${job.title}</h3>
-          <p class="text-sm text-muted-foreground">${job.hospital}</p>
-          <p class="text-sm mt-2">$${job.salary.toLocaleString()}/week</p>
-        </div>
-      `);
+      console.log('Adding marker for job:', {
+        title: job.title,
+        location: job.location,
+        element: el
+      });
 
-      // Add marker to map
-      const marker = new mapboxgl.Marker({ element: el })
+      const marker = new mapboxgl.Marker({
+        element: el,
+        anchor: 'bottom'
+      })
         .setLngLat([job.location.lng, job.location.lat])
-        .setPopup(popup)
-        .addTo(map.current);
+        .addTo(map.current!);
 
       markers.current.push(marker);
     });
-  }, [jobs]);
 
-  // Calculate zoom level based on radius
-  const calculateZoomLevel = useCallback((radiusInMiles: number) => {
-    const radiusInDegrees = radiusInMiles / 69;
-    return Math.max(3, Math.min(15, 9.5 - Math.log2(radiusInDegrees * 2)));
-  }, []);
+    console.log('Added markers:', markers.current.length);
+  }, [jobs]);
 
   // Create circle data
   const createCircleData = useCallback((center: { lat: number; lng: number }, radiusMiles: number) => {
@@ -119,41 +118,42 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
 
   // Update map view
   const updateMapView = useCallback(() => {
-    if (!map.current || !circle.current) return;
+    if (!map.current || !circle.current) {
+      console.warn('Cannot update map view:', {
+        mapExists: !!map.current,
+        circleExists: !!circle.current
+      });
+      return;
+    }
+
+    console.log('Updating map view:', { center, radius });
 
     // Update circle data
     const circleData = createCircleData(center, radius);
     circle.current.setData(circleData);
 
-    // Calculate bounds that include all markers and the search radius
-    const bounds = new mapboxgl.LngLatBounds();
-
-    // Include search radius bounds
+    // Calculate bounds
     const radiusInDegrees = radius / 69;
-    bounds.extend([
+    const bounds = new mapboxgl.LngLatBounds(
       [center.lng - radiusInDegrees, center.lat - radiusInDegrees],
-      [center.lng + radiusInDegrees, center.lat + radiusInDegrees],
-    ]);
+      [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
+    );
 
-    // Include all job markers
-    jobs.forEach((job) => {
-      bounds.extend([job.location.lng, job.location.lat]);
-    });
-
-    // Fit the map to include all markers with padding
+    // Fit map to bounds
     map.current.fitBounds(bounds, {
-      padding: { top: 50, bottom: 50, left: 50, right: 50 },
-      duration: 1000,
-      maxZoom: calculateZoomLevel(radius),
+      padding: 50,
+      duration: 1000
     });
 
-    // Update markers
+    // Update markers after view change
     updateMarkers();
-  }, [center, radius, jobs, createCircleData, calculateZoomLevel, updateMarkers]);
+  }, [center, radius, createCircleData, updateMarkers]);
 
   // Initialize map
   useEffect(() => {
     if (!mapContainer.current || map.current) return;
+
+    console.log('Starting map initialization');
 
     const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
     if (!token) {
@@ -168,22 +168,15 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
         center: [center.lng, center.lat],
-        zoom: calculateZoomLevel(radius),
-        maxBounds: US_BOUNDS,
-        dragRotate: false,
-        pitchWithRotate: false,
-        touchZoomRotate: false,
-        pitch: 0,
-        bearing: 0,
+        zoom: 9,
+        maxBounds: US_BOUNDS
       });
 
       map.current = mapInstance;
 
-      // Disable rotation
-      mapInstance.dragRotate.disable();
-      mapInstance.touchZoomRotate.disableRotation();
-
       mapInstance.on('load', () => {
+        console.log('Map loaded, setting up circle layer');
+
         // Add circle source and layers
         mapInstance.addSource('search-radius', {
           type: 'geojson',
@@ -212,31 +205,34 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
         });
 
         circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
+        mapInitialized.current = true;
 
-        // Add initial markers
+        console.log('Map initialization complete, adding initial markers');
         updateMarkers();
       });
 
       mapInstance.on('click', (e) => {
-        const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
-        onCenterChange(newCenter);
+        onCenterChange({ lat: e.lngLat.lat, lng: e.lngLat.lng });
       });
 
       return () => {
+        console.log('Cleaning up map instance');
         clearMarkers();
         mapInstance.remove();
         map.current = null;
         circle.current = null;
+        mapInitialized.current = false;
       };
     } catch (err) {
       console.error('Map initialization error:', err);
       setError('Failed to initialize map. Please refresh the page.');
     }
-  }, [center, radius, createCircleData, calculateZoomLevel, updateMarkers, clearMarkers, onCenterChange]);
+  }, [center, radius, createCircleData, updateMarkers, clearMarkers, onCenterChange]);
 
-  // Update map when dependencies change
+  // Update view when dependencies change
   useEffect(() => {
     if (map.current?.loaded() && circle.current) {
+      console.log('Dependencies changed, updating map view');
       updateMapView();
     }
   }, [updateMapView]);
