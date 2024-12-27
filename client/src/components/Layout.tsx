@@ -1,5 +1,5 @@
-import { Link } from "wouter";
-import { MenuIcon, UserCircle } from "lucide-react";
+import { Link, useLocation } from "wouter";
+import { MenuIcon, UserCircle, ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/use-user";
@@ -8,6 +8,7 @@ import {
   SheetContent,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { motion } from "framer-motion";
 
 const menuItems = [
   { name: "Job Selection", href: "/" },
@@ -16,6 +17,9 @@ const menuItems = [
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useUser();
+  const [location] = useLocation();
+  const currentPage = location === "/" ? "Job Selection" : "My Schedule";
+  const showBackButton = location !== "/";
 
   return (
     <div className="min-h-screen bg-background">
@@ -44,7 +48,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                         className={cn(
                           "flex items-center px-4 py-3 text-sm font-medium rounded-md transition-colors cursor-pointer",
                           "hover:bg-accent hover:text-accent-foreground",
-                          window.location.pathname === item.href 
+                          location === item.href 
                             ? "bg-accent text-accent-foreground" 
                             : "text-muted-foreground"
                         )}
@@ -66,6 +70,27 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </span>
             </Link>
           </div>
+
+          {/* Dynamic Navigation Title */}
+          <motion.div 
+            key={location}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="ml-6 flex items-center"
+          >
+            {showBackButton && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="mr-2"
+                onClick={() => window.history.back()}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+            )}
+            <span className="text-sm font-medium">{currentPage}</span>
+          </motion.div>
+
           <div className="ml-auto flex items-center space-x-4">
             <Button
               variant="ghost"
@@ -81,15 +106,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Main content */}
       <main>
-        {/* Breadcrumb */}
-        <div className="border-b px-4 py-2">
-          <nav className="text-sm text-muted-foreground">
-            {window.location.pathname === "/" ? "Job Selection" : "My Schedule"}
-          </nav>
-        </div>
-        <div className="p-4">
+        <motion.div 
+          key={location}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.2 }}
+          className="p-4"
+        >
           {children}
-        </div>
+        </motion.div>
       </main>
     </div>
   );
