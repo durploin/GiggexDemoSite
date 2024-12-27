@@ -2,11 +2,13 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { AlertTriangle } from 'lucide-react';
+import type { Job } from '@/lib/types';
 
 interface MapViewProps {
   center: { lat: number; lng: number };
   radius: number;
   onCenterChange: (center: { lat: number; lng: number }) => void;
+  jobs?: Job[];
 }
 
 // US bounds
@@ -15,27 +17,55 @@ const US_BOUNDS = [
   [-66.9326, 49.5904]   // Northeast coordinates
 ] as mapboxgl.LngLatBoundsLike;
 
-export default function MapView({ center, radius, onCenterChange }: MapViewProps) {
+export default function MapView({ center, radius, onCenterChange, jobs = [] }: MapViewProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
+  const markers = useRef<mapboxgl.Marker[]>([]);
   const circle = useRef<mapboxgl.GeoJSONSource | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
 
-  // Calculate appropriate zoom level based on radius and viewport
+  // Clear existing markers
+  const clearMarkers = useCallback(() => {
+    markers.current.forEach(marker => marker.remove());
+    markers.current = [];
+  }, []);
+
+  // Add markers for jobs
+  const updateMarkers = useCallback(() => {
+    if (!map.current?.loaded()) return;
+
+    clearMarkers();
+
+    jobs.forEach(job => {
+      // Create marker element
+      const el = document.createElement('div');
+      el.className = 'w-6 h-6 bg-primary rounded-full border-2 border-white shadow-lg cursor-pointer';
+
+      // Create popup
+      const popup = new mapboxgl.Popup({ offset: 25 }).setHTML(`
+        <div class="p-2">
+          <h3 class="font-medium">${job.title}</h3>
+          <p class="text-sm text-gray-600">${job.hospital}</p>
+          <p class="text-sm text-gray-600">$${job.salary}/week</p>
+        </div>
+      `);
+
+      // Add marker to map
+      const marker = new mapboxgl.Marker(el)
+        .setLngLat([job.location.lng, job.location.lat])
+        .setPopup(popup)
+        .addTo(map.current!);
+
+      markers.current.push(marker);
+    });
+  }, [jobs]);
+
+  // Calculate appropriate zoom level based on radius
   const calculateZoomLevel = useCallback((radiusMiles: number): number => {
-    // Convert radius to approximate degrees (rough estimation)
-    // 1 degree is approximately 69 miles at the equator
     const radiusInDegrees = radiusMiles / 69;
-
-    // Calculate the diameter of our circle in degrees
     const diameter = radiusInDegrees * 2;
-
-    // Base zoom calculation using the inverse of the diameter
-    // Smaller diameter = higher zoom level
-    // The constants are tuned to give appropriate zoom levels for our use case
     const zoomLevel = Math.max(3, Math.min(15, 9.5 - Math.log2(diameter)));
-
     return zoomLevel;
   }, []);
 
@@ -84,15 +114,15 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       const circleData = createCircleData(center, radius);
       circle.current.setData(circleData);
 
-      // Calculate the required zoom level based on the radius
-      const newZoom = calculateZoomLevel(radius);
-
       // Calculate bounds for the circle
       const radiusInDegrees = radius / 69;
       const bounds = [
         [center.lng - radiusInDegrees, center.lat - radiusInDegrees],
         [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
       ] as mapboxgl.LngLatBoundsLike;
+
+      // Calculate the required zoom level based on the radius
+      const newZoom = calculateZoomLevel(radius);
 
       // Fit the map to the circle bounds with padding
       map.current.fitBounds(bounds, {
@@ -116,12 +146,10 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       return;
     }
 
-    let mapInstance: mapboxgl.Map | null = null;
-
     try {
       mapboxgl.accessToken = token;
 
-      mapInstance = new mapboxgl.Map({
+      const mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
         center: [center.lng, center.lat],
@@ -176,6 +204,9 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
           circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
           setIsInitialized(true);
+
+          // Add markers for initial jobs
+          updateMarkers();
         } catch (err) {
           console.error('Error setting up map layers:', err);
           setError('Failed to initialize map visualization');
@@ -207,6 +238,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         mapInstance?.off('load', onMapLoad);
         mapInstance?.off('click', onClick);
         mapInstance?.off('error', onError);
+        clearMarkers();
 
         // Remove the map
         if (mapInstance?.loaded()) {
@@ -223,6 +255,11 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       setError('Failed to initialize map. Please refresh the page.');
     }
   }, []); // Empty dependency array since we only want to initialize once
+
+  // Update markers when jobs change
+  useEffect(() => {
+    updateMarkers();
+  }, [jobs, updateMarkers]);
 
   // Update map when center or radius changes
   useEffect(() => {

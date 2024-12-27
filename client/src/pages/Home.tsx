@@ -4,6 +4,8 @@ import MapView from "@/components/MapView";
 import { MapErrorBoundary } from "@/components/MapErrorBoundary";
 import JobList from "@/components/JobList";
 import SearchControls from "@/components/SearchControls";
+import { useQuery } from "@tanstack/react-query";
+import type { JobResponse } from "@/lib/types";
 
 // NYC coordinates
 const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
@@ -12,6 +14,10 @@ const DEFAULT_RADIUS = 50;
 export default function Home() {
   const [radius, setRadius] = useState(DEFAULT_RADIUS);
   const [center, setCenter] = useState(DEFAULT_CENTER);
+
+  const { data: jobs = [] } = useQuery<JobResponse>({
+    queryKey: [`/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}`],
+  });
 
   return (
     <div className="min-h-screen bg-background">
@@ -34,6 +40,7 @@ export default function Home() {
                     center={center}
                     radius={radius}
                     onCenterChange={setCenter}
+                    jobs={jobs}
                   />
                 </MapErrorBoundary>
               </div>
