@@ -35,55 +35,13 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
   const markers = useRef<mapboxgl.Marker[]>([]);
   const circle = useRef<mapboxgl.GeoJSONSource | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const mapInitialized = useRef(false);
+  const [mapLoaded, setMapLoaded] = useState(false);
 
   // Clear existing markers
   const clearMarkers = useCallback(() => {
-    console.log('Clearing existing markers:', markers.current.length);
-    markers.current.forEach((marker) => marker.remove());
+    markers.current.forEach(marker => marker.remove());
     markers.current = [];
   }, []);
-
-  // Add markers for jobs
-  const updateMarkers = useCallback(() => {
-    if (!map.current || !mapInitialized.current) {
-      console.warn('Map not ready for markers:', { 
-        mapExists: !!map.current,
-        initialized: mapInitialized.current
-      });
-      return;
-    }
-
-    console.log('Updating markers for jobs:', jobs.length);
-    clearMarkers();
-
-    // Create a basic marker first to verify functionality
-    jobs.forEach((job) => {
-      // Create a simple div element for the marker
-      const el = document.createElement('div');
-      el.innerHTML = '📍'; // Simple pin emoji for initial testing
-      el.style.fontSize = '24px';
-      el.style.cursor = 'pointer';
-      el.className = 'map-marker';
-
-      console.log('Adding marker for job:', {
-        title: job.title,
-        location: job.location,
-        element: el
-      });
-
-      const marker = new mapboxgl.Marker({
-        element: el,
-        anchor: 'bottom'
-      })
-        .setLngLat([job.location.lng, job.location.lat])
-        .addTo(map.current!);
-
-      markers.current.push(marker);
-    });
-
-    console.log('Added markers:', markers.current.length);
-  }, [jobs]);
 
   // Create circle data
   const createCircleData = useCallback((center: { lat: number; lng: number }, radiusMiles: number) => {
@@ -116,19 +74,34 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
     } as GeoJSON.Feature<GeoJSON.Polygon>;
   }, []);
 
-  // Update map view
-  const updateMapView = useCallback(() => {
-    if (!map.current || !circle.current) {
-      console.warn('Cannot update map view:', {
-        mapExists: !!map.current,
-        circleExists: !!circle.current
-      });
-      return;
-    }
+  // Update markers
+  const updateMarkers = useCallback(() => {
+    if (!map.current || !mapLoaded) return;
 
-    console.log('Updating map view:', { center, radius });
+    clearMarkers();
 
-    // Update circle data
+    jobs.forEach(job => {
+      const el = document.createElement('div');
+      el.className = 'marker';
+      el.style.backgroundColor = '#FF0000';
+      el.style.width = '20px';
+      el.style.height = '20px';
+      el.style.borderRadius = '50%';
+      el.style.border = '2px solid white';
+      el.style.boxShadow = '0 0 4px rgba(0,0,0,0.3)';
+
+      const marker = new mapboxgl.Marker({ element: el })
+        .setLngLat([job.location.lng, job.location.lat])
+        .addTo(map.current!);
+
+      markers.current.push(marker);
+    });
+  }, [jobs, mapLoaded, clearMarkers]);
+
+  // Update circle
+  const updateCircle = useCallback(() => {
+    if (!circle.current || !mapLoaded) return;
+
     const circleData = createCircleData(center, radius);
     circle.current.setData(circleData);
 
@@ -139,29 +112,22 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
       [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
     );
 
-    // Fit map to bounds
-    map.current.fitBounds(bounds, {
+    map.current?.fitBounds(bounds, {
       padding: 50,
-      duration: 1000
+      maxZoom: 12
     });
-
-    // Update markers after view change
-    updateMarkers();
-  }, [center, radius, createCircleData, updateMarkers]);
+  }, [center, radius, createCircleData, mapLoaded]);
 
   // Initialize map
   useEffect(() => {
     if (!mapContainer.current || map.current) return;
 
-    console.log('Starting map initialization');
-
-    const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
-    if (!token) {
-      setError('Mapbox access token is missing');
-      return;
-    }
-
     try {
+      const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
+      if (!token) {
+        throw new Error('Mapbox token is missing');
+      }
+
       mapboxgl.accessToken = token;
 
       const mapInstance = new mapboxgl.Map({
@@ -175,12 +141,10 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
       map.current = mapInstance;
 
       mapInstance.on('load', () => {
-        console.log('Map loaded, setting up circle layer');
-
-        // Add circle source and layers
+        // Add circle layer
         mapInstance.addSource('search-radius', {
           type: 'geojson',
-          data: createCircleData(center, radius),
+          data: createCircleData(center, radius)
         });
 
         mapInstance.addLayer({
@@ -189,8 +153,8 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
           source: 'search-radius',
           paint: {
             'fill-color': '#ff0000',
-            'fill-opacity': 0.15,
-          },
+            'fill-opacity': 0.15
+          }
         });
 
         mapInstance.addLayer({
@@ -200,15 +164,12 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
           paint: {
             'line-color': '#ff0000',
             'line-width': 2,
-            'line-opacity': 0.6,
-          },
+            'line-opacity': 0.6
+          }
         });
 
         circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
-        mapInitialized.current = true;
-
-        console.log('Map initialization complete, adding initial markers');
-        updateMarkers();
+        setMapLoaded(true);
       });
 
       mapInstance.on('click', (e) => {
@@ -216,26 +177,25 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
       });
 
       return () => {
-        console.log('Cleaning up map instance');
         clearMarkers();
         mapInstance.remove();
         map.current = null;
         circle.current = null;
-        mapInitialized.current = false;
+        setMapLoaded(false);
       };
     } catch (err) {
       console.error('Map initialization error:', err);
       setError('Failed to initialize map. Please refresh the page.');
     }
-  }, [center, radius, createCircleData, updateMarkers, clearMarkers, onCenterChange]);
+  }, [center, radius, createCircleData, clearMarkers, onCenterChange]);
 
-  // Update view when dependencies change
+  // Update map when dependencies change
   useEffect(() => {
-    if (map.current?.loaded() && circle.current) {
-      console.log('Dependencies changed, updating map view');
-      updateMapView();
-    }
-  }, [updateMapView]);
+    if (!mapLoaded) return;
+
+    updateCircle();
+    updateMarkers();
+  }, [mapLoaded, updateCircle, updateMarkers]);
 
   if (error) {
     return (
