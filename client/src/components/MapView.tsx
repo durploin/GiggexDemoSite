@@ -55,7 +55,11 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         center: [-98.5795, 39.8283], // Center of US
         zoom: 3.5, // Zoom level to show entire US
         attributionControl: true,
-        maxBounds: US_BOUNDS // Restrict map panning to US bounds
+        maxBounds: US_BOUNDS, // Restrict map panning to US bounds
+        dragRotate: false, // Disable rotation when dragging
+        bearing: 0, // Keep north up
+        pitchWithRotate: false, // Disable pitch with rotation
+        touchZoomRotate: false // Disable rotation on touch devices
       });
 
       map.current = mapInstance;
