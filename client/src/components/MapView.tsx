@@ -21,6 +21,12 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
   const circle = useRef<mapboxgl.GeoJSONSource | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Calculate appropriate zoom level based on radius
+  function calculateZoomLevel(radiusMiles: number): number {
+    // Adjusted zoom calculation for better visibility
+    return Math.max(3, Math.min(15, 11 - Math.log2(radiusMiles/5)));
+  }
+
   // Initialize map
   useEffect(() => {
     if (!mapContainer.current) return;
@@ -34,21 +40,22 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     mapboxgl.accessToken = token;
 
     try {
+      const initialZoom = calculateZoomLevel(radius);
       const mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
         center: [center.lng, center.lat],
-        zoom: calculateZoomLevel(radius),
+        zoom: initialZoom,
         maxBounds: US_BOUNDS,
         dragRotate: false,
         pitchWithRotate: false,
+        touchZoomRotate: false,
         pitch: 0,
         bearing: 0,
         minZoom: 3,
         maxZoom: 15,
-        scrollZoom: {
-          around: 'center'
-        }
+        // Enable direct mousewheel zoom without requiring Ctrl key
+        scrollZoom: true
       });
 
       map.current = mapInstance;
@@ -85,6 +92,10 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
       });
 
+      // Disable map rotation
+      mapInstance.dragRotate.disable();
+      mapInstance.touchZoomRotate.disableRotation();
+
       mapInstance.on('click', (e) => {
         const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
         onCenterChange(newCenter);
@@ -97,28 +108,28 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       console.error('Map initialization error:', err);
       setError('Failed to initialize map. Please ensure you have a valid Mapbox token and try again.');
     }
-  }, [center.lat, center.lng]); // Only reinitialize if center changes
+  }, [radius]); // Include radius in dependencies to reinitialize with correct zoom when radius changes
 
-  // Update circle when center or radius changes
+  // Update circle and map view when center or radius changes
   useEffect(() => {
     if (!circle.current || !map.current) return;
 
     try {
+      // Update circle data
       circle.current.setData(createCircleData(center, radius));
-      map.current.flyTo({
+
+      // Smoothly animate to new center and zoom
+      map.current.easeTo({
         center: [center.lng, center.lat],
         zoom: calculateZoomLevel(radius),
-        essential: true
+        duration: 1000, // 1 second animation
+        easing: (t) => t * (2 - t) // Ease out quad
       });
     } catch (err) {
       console.error('Error updating circle:', err);
       setError('Failed to update map visualization.');
     }
   }, [center.lat, center.lng, radius]);
-
-  function calculateZoomLevel(radiusMiles: number): number {
-    return Math.max(3, Math.min(15, 9 - Math.log2(radiusMiles/10)));
-  }
 
   function createCircleData(center: { lat: number; lng: number }, radiusMiles: number) {
     const points = 64;
@@ -132,7 +143,6 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     const distanceY = km/110.574;
 
     let theta, x, y;
-
     for(let i=0; i<points; i++) {
       theta = (i/points)*(2*Math.PI);
       x = coords.longitude + distanceX*Math.cos(theta);
