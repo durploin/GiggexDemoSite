@@ -45,47 +45,58 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
 
   // Add markers for jobs
   const updateMarkers = useCallback(() => {
-    if (!map.current?.loaded()) return;
+    if (!map.current?.loaded()) {
+      console.log('Map not loaded yet, skipping marker update');
+      return;
+    }
 
-    clearMarkers();
+    try {
+      console.log(`Updating markers for ${jobs.length} jobs`);
+      clearMarkers();
 
-    jobs.forEach((job) => {
-      const distance = calculateDistance(
-        center.lat,
-        center.lng,
-        job.location.lat,
-        job.location.lng
-      );
+      jobs.forEach((job) => {
+        const distance = calculateDistance(
+          center.lat,
+          center.lng,
+          job.location.lat,
+          job.location.lng
+        );
 
-      // Create marker element with different styles based on distance
-      const el = document.createElement('div');
-      el.className = `w-4 h-4 rounded-full border-2 cursor-pointer transition-all duration-200 ${
-        distance <= radius
-          ? 'bg-primary border-white shadow-lg'
-          : 'bg-primary/30 border-primary/50'
-      }`;
+        // Create marker element with different styles based on distance
+        const el = document.createElement('div');
+        el.className = `w-4 h-4 rounded-full border-2 cursor-pointer transition-all duration-200 ${
+          distance <= radius
+            ? 'bg-primary border-white shadow-lg'
+            : 'bg-primary/30 border-primary/50'
+        }`;
 
-      // Create popup
-      const popup = new mapboxgl.Popup({ offset: 25 }).setHTML(`
-        <div class="p-2">
-          <h3 class="font-medium">${job.title}</h3>
-          <p class="text-sm text-gray-600">${job.hospital}</p>
-          <p class="text-sm text-gray-600">$${job.salary}/week</p>
-          <p class="text-xs text-muted-foreground mt-1">
-            ${Math.round(distance)} miles from search center
-          </p>
-        </div>
-      `);
+        // Create popup
+        const popup = new mapboxgl.Popup({ offset: 25 }).setHTML(`
+          <div class="p-2">
+            <h3 class="font-medium">${job.title}</h3>
+            <p class="text-sm text-gray-600">${job.hospital}</p>
+            <p class="text-sm text-gray-600">$${job.salary}/week</p>
+            <p class="text-xs text-muted-foreground mt-1">
+              ${Math.round(distance)} miles from search center
+            </p>
+          </div>
+        `);
 
-      // Add marker to map
-      const marker = new mapboxgl.Marker(el)
-        .setLngLat([job.location.lng, job.location.lat])
-        .setPopup(popup)
-        .addTo(map.current!);
+        // Add marker to map
+        const marker = new mapboxgl.Marker(el)
+          .setLngLat([job.location.lng, job.location.lat])
+          .setPopup(popup)
+          .addTo(map.current!);
 
-      markers.current.push(marker);
-    });
-  }, [jobs, center, radius]);
+        markers.current.push(marker);
+      });
+
+      console.log(`Added ${markers.current.length} markers to the map`);
+    } catch (error) {
+      console.error('Error updating markers:', error);
+      setError('Failed to update job markers on the map');
+    }
+  }, [jobs, center, radius, clearMarkers]);
 
   // Calculate appropriate zoom level based on radius
   const calculateZoomLevel = useCallback((radiusMiles: number): number => {
@@ -136,9 +147,13 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
 
   // Update map view
   const updateMapView = useCallback(() => {
-    if (!map.current || !circle.current || !isInitialized) return;
+    if (!map.current || !circle.current) {
+      console.log('Map or circle source not initialized yet');
+      return;
+    }
 
     try {
+      console.log('Updating map view with new center/radius');
       // Update circle data
       const circleData = createCircleData(center, radius);
       circle.current.setData(circleData);
@@ -174,7 +189,7 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
       console.error('Error updating map view:', err);
       setError('Failed to update map visualization');
     }
-  }, [center, radius, jobs, createCircleData, calculateZoomLevel, updateMarkers, isInitialized]);
+  }, [center, radius, jobs, createCircleData, calculateZoomLevel, updateMarkers]);
 
   // Initialize map
   useEffect(() => {
@@ -187,6 +202,7 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
     }
 
     try {
+      console.log('Initializing map...');
       mapboxgl.accessToken = token;
 
       const mapInstance = new mapboxgl.Map({
@@ -211,10 +227,9 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
       mapInstance.dragRotate.disable();
       mapInstance.touchZoomRotate.disableRotation();
 
-      const onMapLoad = async () => {
-        if (!mapInstance?.loaded()) return;
-
+      const onMapLoad = () => {
         try {
+          console.log('Map loaded, setting up layers...');
           // Add circle source and layers
           mapInstance.addSource('search-radius', {
             type: 'geojson',
@@ -244,6 +259,7 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
 
           circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
           setIsInitialized(true);
+          console.log('Map initialization complete');
 
           // Add markers for initial jobs
           updateMarkers();
@@ -255,7 +271,6 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
 
       const onClick = (e: mapboxgl.MapMouseEvent) => {
         try {
-          if (!map.current?.loaded()) return;
           const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
           onCenterChange(newCenter);
         } catch (err) {
@@ -294,11 +309,12 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
       console.error('Map initialization error:', err);
       setError('Failed to initialize map. Please refresh the page.');
     }
-  }, [center, radius, createCircleData, calculateZoomLevel, updateMarkers]);
+  }, [center, radius, createCircleData, calculateZoomLevel, updateMarkers, clearMarkers]);
 
   // Update markers when jobs change
   useEffect(() => {
-    if (isInitialized) {
+    if (isInitialized && jobs.length > 0) {
+      console.log(`Jobs data updated: ${jobs.length} jobs available`);
       updateMarkers();
     }
   }, [jobs, updateMarkers, isInitialized]);
