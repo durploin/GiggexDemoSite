@@ -9,6 +9,12 @@ interface MapViewProps {
   onCenterChange: (center: { lat: number; lng: number }) => void;
 }
 
+// US bounds
+const US_BOUNDS = [
+  [-125.0011, 24.9493], // Southwest coordinates
+  [-66.9326, 49.5904]   // Northeast coordinates
+];
+
 export default function MapView({ center, radius, onCenterChange }: MapViewProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
@@ -46,9 +52,10 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
-        center: [center.lng, center.lat],
-        zoom: 9,
+        center: [-98.5795, 39.8283], // Center of US
+        zoom: 3.5, // Zoom level to show entire US
         attributionControl: true,
+        maxBounds: US_BOUNDS // Restrict map panning to US bounds
       });
 
       map.current = mapInstance;
@@ -123,17 +130,18 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         onCenterChange(newCenter);
       });
 
-      // Cleanup
-      return () => {
-        if (mapInstance?.loaded()) {
-          console.log('Cleaning up map instance');
-          mapInstance.remove();
-        }
-      };
     } catch (err) {
       console.error('Map initialization error:', err);
       setError('Failed to initialize map. Please ensure you have a valid Mapbox token and try again.');
     }
+
+    // Cleanup
+    return () => {
+      if (mapInstance?.loaded()) {
+        console.log('Cleaning up map instance');
+        mapInstance.remove();
+      }
+    };
   }, []); // Empty dependency array as we only want to initialize once
 
   // Update circle when center or radius changes
