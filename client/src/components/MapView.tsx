@@ -22,9 +22,8 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
   const [error, setError] = useState<string | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
 
-  // Calculate appropriate zoom level based on radius
-  const calculateZoomLevel = useCallback((radiusMiles: number): number => {
-    // Adjusted formula to ensure the circle is fully visible
+  // Calculate appropriate zoom level based on radius (only used for initial setup)
+  const calculateInitialZoom = useCallback((radiusMiles: number): number => {
     return Math.max(3, Math.min(15, 12 - Math.log2(radiusMiles/2)));
   }, []);
 
@@ -72,7 +71,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       // Update circle data
       circle.current.setData(createCircleData(center, radius));
 
-      // Smoothly animate to new center only, preserving current zoom
+      // Smoothly animate to new center while preserving zoom
       map.current.easeTo({
         center: [center.lng, center.lat],
         duration: 1000,
@@ -84,12 +83,9 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     }
   }, [center, radius, createCircleData, isInitialized]);
 
-  // Initialize map
+  // Initialize map (only runs once and when token changes)
   useEffect(() => {
     if (!mapContainer.current) return;
-
-    // Reset initialization state
-    setIsInitialized(false);
 
     const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
     if (!token) {
@@ -106,7 +102,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
         center: [center.lng, center.lat],
-        zoom: calculateZoomLevel(radius),
+        zoom: calculateInitialZoom(radius),
         maxBounds: US_BOUNDS,
         dragRotate: false,
         pitchWithRotate: false,
@@ -203,7 +199,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       console.error('Map initialization error:', err);
       setError('Failed to initialize map. Please refresh the page.');
     }
-  }, [radius, calculateZoomLevel, createCircleData, center.lat, center.lng]);
+  }, [radius, calculateInitialZoom, createCircleData, center.lat, center.lng]);
 
   // Update map when center or radius changes
   useEffect(() => {
