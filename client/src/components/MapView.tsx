@@ -72,10 +72,9 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       // Update circle data
       circle.current.setData(createCircleData(center, radius));
 
-      // Smoothly animate to new center and zoom
+      // Smoothly animate to new center only, preserving current zoom
       map.current.easeTo({
         center: [center.lng, center.lat],
-        zoom: calculateZoomLevel(radius),
         duration: 1000,
         easing: (t) => t * (2 - t)
       });
@@ -83,7 +82,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       console.error('Error updating map view:', err);
       setError('Failed to update map visualization');
     }
-  }, [center, radius, calculateZoomLevel, createCircleData, isInitialized]);
+  }, [center, radius, createCircleData, isInitialized]);
 
   // Initialize map
   useEffect(() => {
