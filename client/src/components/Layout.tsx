@@ -40,9 +40,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <nav className="flex flex-col p-2">
                   {menuItems.map((item) => (
                     <Link key={item.href} href={item.href}>
-                      <a 
+                      <span 
                         className={cn(
-                          "flex items-center px-4 py-3 text-sm font-medium rounded-md transition-colors",
+                          "flex items-center px-4 py-3 text-sm font-medium rounded-md transition-colors cursor-pointer",
                           "hover:bg-accent hover:text-accent-foreground",
                           window.location.pathname === item.href 
                             ? "bg-accent text-accent-foreground" 
@@ -50,20 +50,20 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                         )}
                       >
                         {item.name}
-                      </a>
+                      </span>
                     </Link>
                   ))}
                 </nav>
               </SheetContent>
             </Sheet>
             <Link href="/">
-              <a className="flex items-center">
+              <span className="flex items-center cursor-pointer">
                 <img 
                   src="/giggex-logo.png" 
                   alt="Giggex" 
                   className="h-6 w-auto"
                 />
-              </a>
+              </span>
             </Link>
           </div>
           <div className="ml-auto flex items-center space-x-4">
