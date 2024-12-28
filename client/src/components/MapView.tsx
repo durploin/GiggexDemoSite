@@ -250,15 +250,27 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     }, []);
 
     const updateHospitalMarkers = useCallback(() => {
-      hospitalMarkers.current.forEach(marker => {
-        marker.remove();
-      });
+      // Remove existing markers
+      hospitalMarkers.current.forEach(marker => marker.remove());
       hospitalMarkers.current = [];
 
+      // Only show markers if map is loaded and center is selected
       if (!map.current?.loaded() || !center) return;
 
       try {
-        HOSPITALS.forEach(hospital => {
+        // Show hospitals within or near the selected radius
+        const visibleHospitals = HOSPITALS.filter(hospital => {
+          const distance = calculateDistance(
+            center.lat,
+            center.lng,
+            hospital.coordinates.lat,
+            hospital.coordinates.lng
+          );
+          // Show hospitals within radius + small buffer for context
+          return distance <= radius * 1.2;
+        });
+
+        visibleHospitals.forEach(hospital => {
           const el = document.createElement('div');
           el.className = 'hospital-marker';
           el.style.backgroundColor = '#4A90E2';
@@ -298,7 +310,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
       } catch (err) {
         console.error('Error updating hospital markers:', err);
       }
-    }, [center, onCenterChange]);
+    }, [center, radius, onCenterChange]);
 
     const updateMapView = useCallback(() => {
       if (!map.current || !circle.current || !isInitialized || !center) return;
