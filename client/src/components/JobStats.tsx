@@ -33,7 +33,12 @@ export default function JobStats({ center, radius }: JobStatsProps) {
   // Calculate statistics
   const totalJobs = jobs.length;
   const uniqueHospitals = new Set(jobs.map(job => job.hospital)).size;
-  const averageSalary = jobs.reduce((acc, job) => acc + job.salary, 0) / (totalJobs || 1);
+  const averageSalary = Math.round(
+    jobs.reduce((acc, job) => acc + job.salary, 0) / (totalJobs || 1)
+  ).toLocaleString('en-US', {
+    style: 'decimal',
+    maximumFractionDigits: 0,
+  });
   const specialtyCounts = jobs.reduce((acc: Record<string, number>, job) => {
     acc[job.specialty] = (acc[job.specialty] || 0) + 1;
     return acc;
@@ -60,7 +65,7 @@ export default function JobStats({ center, radius }: JobStatsProps) {
     },
     {
       title: "Avg Salary",
-      value: `$${Math.round(averageSalary).toLocaleString()}`,
+      value: `$${averageSalary}`,
       subtext: "per week",
       Icon: DollarSign,
       iconColor: "text-yellow-600",

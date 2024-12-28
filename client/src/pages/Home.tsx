@@ -13,6 +13,15 @@ const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
 type Center = { lat: number; lng: number } | null;
 const DEFAULT_RADIUS = 50;
 
+// City names mapping
+const CITY_NAMES: Record<string, string> = {
+  "40.7128,-73.9060": "New York City",
+  "34.0522,-118.2437": "Los Angeles",
+  "41.8781,-87.6298": "Chicago",
+  "29.7604,-95.3698": "Houston",
+  "39.7392,-104.9903": "Denver",
+};
+
 export default function Home() {
   const [radius, setRadius] = useState(DEFAULT_RADIUS);
   const [center, setCenter] = useState<Center>(null);
@@ -22,14 +31,28 @@ export default function Home() {
     setCenter(newCenter);
   };
 
+  const getLocationName = () => {
+    if (!center) return "Available Jobs";
+    const key = `${center.lat.toFixed(4)},${center.lng.toFixed(4)}`;
+    const closestCity = Object.entries(CITY_NAMES).reduce((closest, [coords, name]) => {
+      const [lat, lng] = coords.split(",").map(Number);
+      const distance = Math.sqrt(
+        Math.pow(center.lat - lat, 2) + Math.pow(center.lng - lng, 2)
+      );
+      return distance < closest.distance ? { name, distance } : closest;
+    }, { name: "Selected Area", distance: Infinity });
+
+    return `Jobs in ${closestCity.name}`;
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <main>
         <div className="grid lg:grid-cols-2 gap-2">
-          {/* Jobs List Section - Moved to top */}
+          {/* Jobs List Section */}
           <Card className="shadow-none border-0 lg:border">
             <CardHeader className="px-2 py-2 sticky top-0 bg-background z-10">
-              <CardTitle className="text-base font-medium">Available Jobs</CardTitle>
+              <CardTitle className="text-base font-medium">{getLocationName()}</CardTitle>
             </CardHeader>
             <CardContent className="p-2">
               <div className="h-[460px] overflow-y-auto">
@@ -57,37 +80,37 @@ export default function Home() {
                 <CardTitle className="text-base font-medium">
                   {showStats ? "Job Statistics" : "Job Selection Map"}
                 </CardTitle>
-                {center && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8"
-                    onClick={() => setShowStats(!showStats)}
-                  >
-                    {showStats ? (
-                      <>
-                        <MapPin className="h-4 w-4 mr-2" />
-                        Show Map
-                      </>
-                    ) : (
-                      <>
-                        <BarChart className="h-4 w-4 mr-2" />
-                        Show Stats
-                      </>
-                    )}
-                  </Button>
-                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8"
+                  onClick={() => setShowStats(!showStats)}
+                >
+                  {showStats ? (
+                    <>
+                      <MapPin className="h-4 w-4 mr-2" />
+                      Show Map
+                    </>
+                  ) : (
+                    <>
+                      <BarChart className="h-4 w-4 mr-2" />
+                      Show Stats
+                    </>
+                  )}
+                </Button>
               </div>
             </CardHeader>
             <CardContent className="space-y-2 p-2">
-              <SearchControls
-                radius={radius}
-                onRadiusChange={setRadius}
-                onResetLocation={() => {
-                  setCenter(DEFAULT_CENTER);
-                  setRadius(DEFAULT_RADIUS);
-                }}
-              />
+              {!showStats && (
+                <SearchControls
+                  radius={radius}
+                  onRadiusChange={setRadius}
+                  onResetLocation={() => {
+                    setCenter(DEFAULT_CENTER);
+                    setRadius(DEFAULT_RADIUS);
+                  }}
+                />
+              )}
               <div className="h-[400px]">
                 {showStats && center ? (
                   <JobStats center={center} radius={radius} />
