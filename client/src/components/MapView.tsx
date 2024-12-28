@@ -19,19 +19,20 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
   useEffect(() => {
     if (!mapContainer.current) return;
 
+    const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
+    if (!token) {
+      setError('Mapbox token is missing');
+      return;
+    }
+
+    mapboxgl.accessToken = token;
+
+    // Clean up existing map if it exists
+    if (map.current) {
+      map.current.remove();
+    }
+
     try {
-      const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
-      if (!token) {
-        setError('Mapbox token is missing');
-        return;
-      }
-
-      mapboxgl.accessToken = token;
-
-      if (map.current) {
-        map.current.remove();
-      }
-
       const mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
@@ -39,18 +40,21 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         zoom: 8
       });
 
-      mapInstance.on('click', (e) => {
-        onCenterChange({ lat: e.lngLat.lat, lng: e.lngLat.lng });
-      });
-
       map.current = mapInstance;
 
+      mapInstance.on('load', () => {
+        mapInstance.on('click', (e) => {
+          onCenterChange({ lat: e.lngLat.lat, lng: e.lngLat.lng });
+        });
+      });
+
       return () => {
-        if (mapInstance) {
-          mapInstance.remove();
+        if (map.current) {
+          map.current.remove();
         }
       };
     } catch (err) {
+      console.error('Map error:', err);
       setError('Failed to initialize map');
     }
   }, [center, onCenterChange]);
