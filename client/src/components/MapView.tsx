@@ -9,10 +9,10 @@ interface MapViewProps {
   onCenterChange: (center: { lat: number; lng: number }) => void;
 }
 
-// US bounds - expanded to ensure visibility of both coasts
+// US bounds - significantly expanded to ensure visibility of both coasts
 const US_BOUNDS = [
-  [-125.0011, 24.9493], // Southwest coordinates - Pacific coast
-  [-66.9326, 49.5904]   // Northeast coordinates - Atlantic coast
+  [-180.0011, 24.9493], // Far Southwest coordinates - Beyond Pacific coast
+  [-50.9326, 49.5904]   // Far Northeast coordinates - Beyond Atlantic coast
 ] as mapboxgl.LngLatBoundsLike;
 
 // Major cities with their hospitals
@@ -131,7 +131,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
   const calculateZoomLevel = useCallback((radiusMiles: number): number => {
     const radiusInDegrees = radiusMiles / 69;
     const diameter = radiusInDegrees * 2;
-    const zoomLevel = Math.max(3, Math.min(15, 9.5 - Math.log2(diameter)));
+    const zoomLevel = Math.max(1.8, Math.min(15, 9.5 - Math.log2(diameter)));
     return zoomLevel;
   }, []);
 
@@ -268,18 +268,23 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       const mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
-        center: [-96.5795, 39.8283], // Adjusted to be more centered between coasts
-        zoom: 2, // Further reduced zoom to show more area
-        maxBounds: US_BOUNDS,
+        center: [-95.0, 39.8283], // Center point moved west to better center the US
+        zoom: 3, // Much lower zoom level to show more area
         dragRotate: false,
         pitchWithRotate: false,
         touchZoomRotate: false,
         pitch: 0,
         bearing: 0,
-        minZoom: 2,
+        minZoom: 1.8,
         maxZoom: 15,
-        scrollZoom: true,
-        padding: { top: 100, bottom: 100, left: 100, right: 100 } // Added default padding
+        scrollZoom: true
+      });
+
+      mapInstance.once('load', () => {
+        mapInstance.fitBounds(US_BOUNDS, {
+          padding: { top: 20, bottom: 20, left: 20, right: 20 },
+          duration: 0
+        });
       });
 
       const onMapLoad = async () => {
@@ -367,6 +372,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       mapInstance.on('click', onClick);
       mapInstance.on('error', onError);
 
+      map.current = mapInstance;
       return () => {
         mapInstance?.off('load', onMapLoad);
         mapInstance?.off('click', onClick);
