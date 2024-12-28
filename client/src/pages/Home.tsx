@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import MapView from "@/components/MapView";
+import MapView, { type MapViewHandle } from "@/components/MapView";
 import { MapErrorBoundary } from "@/components/MapErrorBoundary";
 import JobList from "@/components/JobList";
 import JobStats from "@/components/JobStats";
@@ -33,7 +33,7 @@ export default function Home() {
   const [radius, setRadius] = useState(DEFAULT_RADIUS);
   const [center, setCenter] = useState<Center>(null);
   const [showStats, setShowStats] = useState(false);
-  const mapRef = useRef<{ zoomIn: () => void; zoomOut: () => void; }>(null);
+  const mapRef = useRef<MapViewHandle>(null);
 
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
@@ -151,8 +151,8 @@ export default function Home() {
                     setRadius(DEFAULT_RADIUS);
                   }}
                   onNextRegion={handleNextRegion}
-                  onZoomIn={handleZoomIn}
-                  onZoomOut={handleZoomOut}
+                  onZoomIn={() => mapRef.current?.zoomIn()}
+                  onZoomOut={() => mapRef.current?.zoomOut()}
                 />
               )}
               <div className="h-[400px]">

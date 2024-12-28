@@ -9,7 +9,6 @@ interface Job {
   salary: number;
   duration: string;
   specialty: string;
-  location: { lat: number; lng: number };
 }
 
 export default function JobStats() {
