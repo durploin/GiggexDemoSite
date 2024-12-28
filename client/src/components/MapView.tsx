@@ -11,8 +11,8 @@ interface MapViewProps {
 
 // US bounds - adjusted to show just continental US
 const US_BOUNDS = [
-  [-130, 24.396308], // Southwest coordinates - Includes California coast
-  [-66.885444, 50]   // Northeast coordinates - Includes Maine coast
+  [-125, 24.396308], // Southwest coordinates - Extended west to include San Francisco
+  [-66.885444, 45]   // Northeast coordinates - Includes Boston/NYC region
 ] as mapboxgl.LngLatBoundsLike;
 
 // Major cities with their hospitals
@@ -268,8 +268,8 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       const mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
-        center: [-100, 40], // Adjusted center to better encompass all cities
-        zoom: 3.5, // Adjusted zoom level for better visibility of all cities
+        center: [-96, 38], // Centered slightly west to balance coast visibility
+        zoom: 4, // Increased zoom level to show cities more clearly
         dragRotate: false,
         pitchWithRotate: false,
         touchZoomRotate: false,
@@ -282,7 +282,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
       mapInstance.once('load', () => {
         mapInstance.fitBounds(US_BOUNDS, {
-          padding: { top: 40, bottom: 40, left: 40, right: 40 },
+          padding: { top: 20, bottom: 20, left: 20, right: 20 },
           duration: 0
         });
       });
