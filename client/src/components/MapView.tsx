@@ -21,106 +21,123 @@ const US_BOUNDS = [
   [-55, 49]   // Northeast coordinates - Extended even further east to fully show east coast
 ] as mapboxgl.LngLatBoundsLike;
 
-// Major cities with their hospitals
+// Updated CITIES constant with complete hospital data from database
+const HOSPITALS = [
+  {
+    name: "Mount Sinai Hospital",
+    coordinates: { lat: 40.79, lng: -73.9527 }
+  },
+  {
+    name: "NYU Langone Medical Center",
+    coordinates: { lat: 40.7421, lng: -73.9739 }
+  },
+  {
+    name: "Boston Children's Hospital",
+    coordinates: { lat: 42.3375, lng: -71.1043 }
+  },
+  {
+    name: "Massachusetts General Hospital",
+    coordinates: { lat: 42.3626, lng: -71.0686 }
+  },
+  {
+    name: "Cleveland Clinic",
+    coordinates: { lat: 41.5024, lng: -81.621 }
+  },
+  {
+    name: "Hospital of the University of Pennsylvania",
+    coordinates: { lat: 39.9496, lng: -75.1927 }
+  },
+  {
+    name: "Thomas Jefferson University Hospital",
+    coordinates: { lat: 39.9489, lng: -75.1566 }
+  },
+  {
+    name: "Johns Hopkins Hospital",
+    coordinates: { lat: 39.2964, lng: -76.5926 }
+  },
+  {
+    name: "Northwestern Memorial Hospital",
+    coordinates: { lat: 41.8946, lng: -87.6205 }
+  },
+  {
+    name: "Mayo Clinic",
+    coordinates: { lat: 44.0225, lng: -92.4669 }
+  },
+  {
+    name: "Vanderbilt University Medical Center",
+    coordinates: { lat: 36.1447, lng: -86.8027 }
+  },
+  {
+    name: "Houston Methodist Hospital",
+    coordinates: { lat: 29.707, lng: -95.4008 }
+  },
+  {
+    name: "University of Miami Hospital",
+    coordinates: { lat: 25.789, lng: -80.2149 }
+  },
+  {
+    name: "UCHealth University of Colorado Hospital",
+    coordinates: { lat: 39.7446, lng: -104.8378 }
+  },
+  {
+    name: "Seattle Children's Hospital",
+    coordinates: { lat: 47.6632, lng: -122.2833 }
+  },
+  {
+    name: "UCSF Medical Center",
+    coordinates: { lat: 37.7629, lng: -122.4577 }
+  },
+  {
+    name: "Cedars-Sinai Medical Center",
+    coordinates: { lat: 34.0758, lng: -118.3804 }
+  }
+];
+
+// Major cities for the city markers
 const CITIES = [
   {
     name: "New York",
-    coordinates: { lat: 40.7128, lng: -73.9060 },
-    hospitals: [
-      {
-        name: "Mount Sinai Hospital",
-        coordinates: { lat: 40.7900, lng: -73.9527 }
-      },
-      {
-        name: "NYU Langone Medical Center",
-        coordinates: { lat: 40.7421, lng: -73.9740 }
-      }
-    ]
+    coordinates: { lat: 40.7128, lng: -74.0060 }
   },
   {
     name: "Boston",
-    coordinates: { lat: 42.3601, lng: -71.0589 },
-    hospitals: [
-      {
-        name: "Massachusetts General Hospital",
-        coordinates: { lat: 42.3626, lng: -71.0686 }
-      }
-    ]
-  },
-  {
-    name: "Chicago",
-    coordinates: { lat: 41.8781, lng: -87.6298 },
-    hospitals: [
-      {
-        name: "Northwestern Memorial Hospital",
-        coordinates: { lat: 41.8946, lng: -87.6209 }
-      }
-    ]
-  },
-  {
-    name: "Los Angeles",
-    coordinates: { lat: 34.0522, lng: -118.2437 },
-    hospitals: [
-      {
-        name: "Cedars-Sinai Medical Center",
-        coordinates: { lat: 34.0753, lng: -118.3804 }
-      }
-    ]
-  },
-  {
-    name: "Miami",
-    coordinates: { lat: 25.7617, lng: -80.1918 },
-    hospitals: [
-      {
-        name: "Jackson Memorial Hospital",
-        coordinates: { lat: 25.7917, lng: -80.2127 }
-      }
-    ]
-  },
-  {
-    name: "Houston",
-    coordinates: { lat: 29.7604, lng: -95.3698 },
-    hospitals: [
-      {
-        name: "MD Anderson Cancer Center",
-        coordinates: { lat: 29.7070, lng: -95.3971 }
-      }
-    ]
-  },
-  {
-    name: "San Francisco",
-    coordinates: { lat: 37.7749, lng: -122.4194 },
-    hospitals: [
-      {
-        name: "UCSF Medical Center",
-        coordinates: { lat: 37.7629, lng: -122.4580 }
-      }
-    ]
-  },
-  {
-    name: "Seattle",
-    coordinates: { lat: 47.6062, lng: -122.3321 },
-    hospitals: [
-      {
-        name: "Harborview Medical Center",
-        coordinates: { lat: 47.6037, lng: -122.3215 }
-      }
-    ]
-  },
-  {
-    name: "Denver",
-    coordinates: { lat: 39.7392, lng: -104.9903 },
-    hospitals: [
-      {
-        name: "Denver Health Medical Center",
-        coordinates: { lat: 39.7274, lng: -104.9903 }
-      }
-    ]
+    coordinates: { lat: 42.3601, lng: -71.0589 }
   },
   {
     name: "Philadelphia",
-    coordinates: { lat: 39.9526, lng: -75.1652 },
-    hospitals: []
+    coordinates: { lat: 39.9526, lng: -75.1652 }
+  },
+  {
+    name: "Baltimore",
+    coordinates: { lat: 39.2904, lng: -76.6122 }
+  },
+  {
+    name: "Miami",
+    coordinates: { lat: 25.7617, lng: -80.1918 }
+  },
+  {
+    name: "Chicago",
+    coordinates: { lat: 41.8781, lng: -87.6298 }
+  },
+  {
+    name: "Houston",
+    coordinates: { lat: 29.7604, lng: -95.3698 }
+  },
+  {
+    name: "Denver",
+    coordinates: { lat: 39.7392, lng: -104.9903 }
+  },
+  {
+    name: "Seattle",
+    coordinates: { lat: 47.6062, lng: -122.3321 }
+  },
+  {
+    name: "San Francisco",
+    coordinates: { lat: 37.7749, lng: -122.4194 }
+  },
+  {
+    name: "Los Angeles",
+    coordinates: { lat: 34.0522, lng: -118.2437 }
   }
 ];
 
@@ -177,36 +194,60 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
       }
     }, []);
 
+    // Updated updateHospitalMarkers to show all hospitals
     const updateHospitalMarkers = useCallback(() => {
       hospitalMarkers.current.forEach(marker => {
         marker.remove();
       });
       hospitalMarkers.current = [];
 
-      if (selectedCity) {
-        const city = CITIES.find(c => c.name === selectedCity);
-        if (city) {
-          console.log(`Creating markers for ${city.hospitals.length} hospitals in ${city.name}`);
-          city.hospitals.forEach(hospital => {
-            const el = document.createElement('div');
-            el.className = 'hospital-marker';
-            el.style.backgroundColor = '#4A90E2';
-            el.style.width = '12px';
-            el.style.height = '12px';
-            el.style.borderRadius = '50%';
-            el.style.border = '2px solid white';
-            el.style.boxShadow = '0 0 2px rgba(0,0,0,0.3)';
+      if (!map.current) return;
 
-            const marker = new mapboxgl.Marker({ element: el })
-              .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat])
-              .addTo(map.current!);
+      // Create markers for all hospitals
+      HOSPITALS.forEach(hospital => {
+        const el = document.createElement('div');
+        el.className = 'hospital-marker';
+        el.style.backgroundColor = '#4A90E2';
+        el.style.width = '12px';
+        el.style.height = '12px';
+        el.style.borderRadius = '50%';
+        el.style.border = '2px solid white';
+        el.style.boxShadow = '0 0 2px rgba(0,0,0,0.3)';
+        el.style.cursor = 'pointer';
 
-            hospitalMarkers.current.push(marker);
-          });
-          console.log(`Created ${hospitalMarkers.current.length} hospital markers`);
-        }
-      }
-    }, [selectedCity]);
+        // Create the marker
+        const marker = new mapboxgl.Marker({ element: el })
+          .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat]);
+
+        // Add popup for hospital name
+        const popup = new mapboxgl.Popup({
+          closeButton: false,
+          closeOnClick: false,
+          offset: 15,
+          className: 'hospital-popup'
+        }).setHTML(`<div class="text-sm font-medium">${hospital.name}</div>`);
+
+        // Show popup on hover
+        el.addEventListener('mouseenter', () => {
+          marker.setPopup(popup);
+          popup.addTo(map.current!);
+        });
+
+        el.addEventListener('mouseleave', () => {
+          popup.remove();
+        });
+
+        // Add click handler to center on hospital
+        el.addEventListener('click', () => {
+          onCenterChange(hospital.coordinates);
+        });
+
+        marker.addTo(map.current!);
+        hospitalMarkers.current.push(marker);
+      });
+
+      console.log(`Created ${hospitalMarkers.current.length} hospital markers`);
+    }, [onCenterChange]);
 
     const updateMapView = useCallback(() => {
       if (!map.current || !circle.current || !isInitialized || !center) return;
