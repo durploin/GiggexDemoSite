@@ -13,17 +13,17 @@ const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
 type Center = { lat: number; lng: number } | null;
 const DEFAULT_RADIUS = 50;
 
-// Major city coordinates for cycling
+// Ordered list of cities for geographical progression (East to West)
 const CITY_COORDINATES = [
-  { name: "New York City", lat: 40.7128, lng: -74.0060 },
-  { name: "Los Angeles", lat: 34.0522, lng: -118.2437 },
-  { name: "Chicago", lat: 41.8781, lng: -87.6298 },
-  { name: "Houston", lat: 29.7604, lng: -95.3698 },
-  { name: "San Francisco", lat: 37.7749, lng: -122.4194 },
+  { name: "New York City", lat: 40.7128, lng: -74.0060 }, // Start East Coast
   { name: "Boston", lat: 42.3601, lng: -71.0589 },
-  { name: "Seattle", lat: 47.6062, lng: -122.3321 },
-  { name: "Miami", lat: 25.7617, lng: -80.1918 },
-  { name: "Denver", lat: 39.7392, lng: -104.9903 },
+  { name: "Miami", lat: 25.7617, lng: -80.1918 }, // South East
+  { name: "Chicago", lat: 41.8781, lng: -87.6298 }, // Mid West
+  { name: "Houston", lat: 29.7604, lng: -95.3698 }, // South
+  { name: "Denver", lat: 39.7392, lng: -104.9903 }, // Mountain region
+  { name: "Seattle", lat: 47.6062, lng: -122.3321 }, // Pacific Northwest
+  { name: "San Francisco", lat: 37.7749, lng: -122.4194 }, // West Coast
+  { name: "Los Angeles", lat: 34.0522, lng: -118.2437 }, // End West Coast
 ];
 
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
@@ -33,7 +33,7 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
   return R * c;
 }
 
@@ -45,7 +45,7 @@ export default function Home() {
 
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
-    setShowStats(false); // Reset to map view when location changes
+    setShowStats(false);
   };
 
   const handleNextRegion = () => {
@@ -54,25 +54,24 @@ export default function Home() {
       return;
     }
 
-    // Find distances from current location to all cities
-    const citiesWithDistances = CITY_COORDINATES.map((city) => ({
-      ...city,
-      distance: calculateDistance(center.lat, center.lng, city.lat, city.lng),
-    }));
-
-    // Sort by distance
-    citiesWithDistances.sort((a, b) => a.distance - b.distance);
-
-    // Find current city index
-    const currentCityIndex = citiesWithDistances.findIndex(
-      (city) => Math.abs(city.lat - center.lat) < 0.1 && Math.abs(city.lng - center.lng) < 0.1
+    // Find current city in the sequence
+    const currentIndex = CITY_COORDINATES.findIndex(
+      city => Math.abs(city.lat - center.lat) < 0.1 && Math.abs(city.lng - center.lng) < 0.1
     );
 
-    // Get next city (wrapping around to start if at end)
-    const nextIndex = (currentCityIndex + 1) % citiesWithDistances.length;
-    const nextCity = citiesWithDistances[nextIndex];
-
-    setCenter({ lat: nextCity.lat, lng: nextCity.lng });
+    // If not at a major city or at the end, find the closest next city in sequence
+    if (currentIndex === -1) {
+      // Find the next logical city based on longitude (moving west)
+      const nextCity = CITY_COORDINATES.find(city => city.lng < center.lng) || CITY_COORDINATES[0];
+      setCenter({ lat: nextCity.lat, lng: nextCity.lng });
+    } else {
+      // Move to next city in sequence, or wrap around to first
+      const nextIndex = (currentIndex + 1) % CITY_COORDINATES.length;
+      setCenter({ 
+        lat: CITY_COORDINATES[nextIndex].lat, 
+        lng: CITY_COORDINATES[nextIndex].lng 
+      });
+    }
   };
 
   const getLocationName = () => {
@@ -85,14 +84,6 @@ export default function Home() {
     }, { name: "Selected Area", distance: Infinity });
 
     return `Jobs in ${closestCity.distance <= 50 ? closestCity.name : "Selected Area"} (${radius} mile radius)`;
-  };
-
-  const handleZoomIn = () => {
-    mapRef.current?.zoomIn();
-  };
-
-  const handleZoomOut = () => {
-    mapRef.current?.zoomOut();
   };
 
   return (
@@ -165,7 +156,7 @@ export default function Home() {
               )}
               <div className="h-[400px]">
                 {showStats && center ? (
-                  <JobStats center={center} radius={radius} />
+                  <JobStats />
                 ) : (
                   <MapErrorBoundary>
                     <MapView
