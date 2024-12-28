@@ -128,33 +128,27 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
   const [isInitialized, setIsInitialized] = useState(false);
   const [selectedCity, setSelectedCity] = useState<string | null>(null);
 
-  // Calculate appropriate zoom level based on radius
   const calculateZoomLevel = useCallback((radiusMiles: number): number => {
     const radiusInDegrees = radiusMiles / 69;
     const diameter = radiusInDegrees * 2;
     return Math.max(3, Math.min(15, 9.5 - Math.log2(diameter)));
   }, []);
 
-  // Create circle data
   const createCircleData = useCallback((center: { lat: number; lng: number }, radiusMiles: number) => {
     const points = 64;
     const km = radiusMiles * 1.60934;
-    const coords = {
-      latitude: center.lat,
-      longitude: center.lng
-    };
     const ret = [];
-    const distanceX = km/(111.320*Math.cos(coords.latitude*Math.PI/180));
+    const distanceX = km/(111.320*Math.cos(center.lat*Math.PI/180));
     const distanceY = km/110.574;
 
     let theta, x, y;
     for(let i=0; i<points; i++) {
       theta = (i/points)*(2*Math.PI);
-      x = coords.longitude + distanceX*Math.cos(theta);
-      y = coords.latitude + distanceY*Math.sin(theta);
+      x = center.lng + distanceX*Math.cos(theta);
+      y = center.lat + distanceY*Math.sin(theta);
       ret.push([x, y]);
     }
-    ret.push(ret[0]); // Close the circle
+    ret.push(ret[0]);
 
     return {
       type: 'Feature',
@@ -166,36 +160,54 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     } as GeoJSON.Feature<GeoJSON.Polygon>;
   }, []);
 
-  // Clean up map resources
-  const cleanupMap = useCallback(() => {
-    if (!map.current) return;
-
-    // Remove markers
+  // Cleanup function
+  const cleanup = useCallback(() => {
+    // Remove markers first
     cityMarkers.current.forEach(marker => marker.remove());
     hospitalMarkers.current.forEach(marker => marker.remove());
     cityMarkers.current = [];
     hospitalMarkers.current = [];
 
-    // Remove layers and sources
-    if (map.current.getLayer('search-radius-fill')) {
-      map.current.removeLayer('search-radius-fill');
-    }
-    if (map.current.getLayer('search-radius-border')) {
-      map.current.removeLayer('search-radius-border');
-    }
-    if (map.current.getSource('search-radius')) {
-      map.current.removeSource('search-radius');
+    // Only cleanup map if it exists and is loaded
+    if (map.current) {
+      // Store reference to avoid race conditions
+      const mapInstance = map.current;
+
+      try {
+        if (mapInstance.loaded()) {
+          // Remove layers first
+          if (mapInstance.getLayer('search-radius-fill')) {
+            mapInstance.removeLayer('search-radius-fill');
+          }
+          if (mapInstance.getLayer('search-radius-border')) {
+            mapInstance.removeLayer('search-radius-border');
+          }
+
+          // Then remove sources
+          if (mapInstance.getSource('search-radius')) {
+            mapInstance.removeSource('search-radius');
+          }
+        }
+      } catch (e) {
+        console.error('Error cleaning up map layers:', e);
+      }
+
+      // Finally remove the map
+      try {
+        mapInstance.remove();
+      } catch (e) {
+        console.error('Error removing map:', e);
+      }
     }
 
-    // Remove map
-    map.current.remove();
+    // Reset all refs and state
     map.current = null;
     circle.current = null;
     setIsInitialized(false);
   }, []);
 
   // Initialize map
-  const initializeMap = useCallback(() => {
+  const initMap = useCallback(() => {
     if (!mapContainer.current || map.current) return;
 
     const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
@@ -228,7 +240,8 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       mapInstance.dragRotate.disable();
       mapInstance.touchZoomRotate.disableRotation();
 
-      mapInstance.on('load', () => {
+      // Set up load handler
+      mapInstance.once('load', () => {
         if (!mapInstance.loaded()) return;
 
         // Add city markers
@@ -284,10 +297,10 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         setIsInitialized(true);
       });
 
+      // Set up click handler
       mapInstance.on('click', (e) => {
         if (!mapInstance.loaded()) return;
-        const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
-        onCenterChange(newCenter);
+        onCenterChange({ lat: e.lngLat.lat, lng: e.lngLat.lng });
       });
 
     } catch (err) {
@@ -326,9 +339,9 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
   // Initialize map
   useEffect(() => {
-    initializeMap();
-    return () => cleanupMap();
-  }, [initializeMap, cleanupMap]);
+    initMap();
+    return () => cleanup();
+  }, [initMap, cleanup]);
 
   // Update circle when center or radius changes
   useEffect(() => {
