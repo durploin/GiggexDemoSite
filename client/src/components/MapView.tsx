@@ -14,109 +14,6 @@ const US_BOUNDS = [
   [-66.9326, 49.5904]   // Northeast coordinates
 ] as mapboxgl.LngLatBoundsLike;
 
-// Major cities with their hospitals
-const CITIES = [
-  {
-    name: "New York",
-    coordinates: { lat: 40.7128, lng: -73.9060 },
-    hospitals: [
-      {
-        name: "Mount Sinai Hospital",
-        coordinates: { lat: 40.7900, lng: -73.9527 }
-      },
-      {
-        name: "NYU Langone Medical Center",
-        coordinates: { lat: 40.7421, lng: -73.9740 }
-      }
-    ]
-  },
-  {
-    name: "Boston",
-    coordinates: { lat: 42.3601, lng: -71.0589 },
-    hospitals: [
-      {
-        name: "Massachusetts General Hospital",
-        coordinates: { lat: 42.3626, lng: -71.0686 }
-      }
-    ]
-  },
-  {
-    name: "Chicago",
-    coordinates: { lat: 41.8781, lng: -87.6298 },
-    hospitals: [
-      {
-        name: "Northwestern Memorial Hospital",
-        coordinates: { lat: 41.8946, lng: -87.6209 }
-      }
-    ]
-  },
-  {
-    name: "Los Angeles",
-    coordinates: { lat: 34.0522, lng: -118.2437 },
-    hospitals: [
-      {
-        name: "Cedars-Sinai Medical Center",
-        coordinates: { lat: 34.0753, lng: -118.3804 }
-      }
-    ]
-  },
-  {
-    name: "Miami",
-    coordinates: { lat: 25.7617, lng: -80.1918 },
-    hospitals: [
-      {
-        name: "Jackson Memorial Hospital",
-        coordinates: { lat: 25.7917, lng: -80.2127 }
-      }
-    ]
-  },
-  {
-    name: "Houston",
-    coordinates: { lat: 29.7604, lng: -95.3698 },
-    hospitals: [
-      {
-        name: "MD Anderson Cancer Center",
-        coordinates: { lat: 29.7070, lng: -95.3971 }
-      }
-    ]
-  },
-  {
-    name: "San Francisco",
-    coordinates: { lat: 37.7749, lng: -122.4194 },
-    hospitals: [
-      {
-        name: "UCSF Medical Center",
-        coordinates: { lat: 37.7629, lng: -122.4580 }
-      }
-    ]
-  },
-  {
-    name: "Seattle",
-    coordinates: { lat: 47.6062, lng: -122.3321 },
-    hospitals: [
-      {
-        name: "Harborview Medical Center",
-        coordinates: { lat: 47.6037, lng: -122.3215 }
-      }
-    ]
-  },
-  {
-    name: "Denver",
-    coordinates: { lat: 39.7392, lng: -104.9903 },
-    hospitals: [
-      {
-        name: "Denver Health Medical Center",
-        coordinates: { lat: 39.7274, lng: -104.9903 }
-      }
-    ]
-  },
-  {
-    name: "Philadelphia",
-    coordinates: { lat: 39.9526, lng: -75.1652 },
-    hospitals: []
-  }
-];
-
 function createCircleData(center: { lat: number; lng: number }, radiusMiles: number) {
   const points = 64;
   const km = radiusMiles * 1.60934;
@@ -209,13 +106,18 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         markers.current.push(marker);
       });
 
-      // Add click handler
-      mapInstance.on('click', (e) => {
+      // Store click handler reference
+      const handleClick = (e: mapboxgl.MapMouseEvent) => {
         onCenterChange({ lat: e.lngLat.lat, lng: e.lngLat.lng });
-      });
+      };
+
+      // Add click handler
+      mapInstance.on('click', handleClick);
 
       // Add circle on load
-      mapInstance.once('load', () => {
+      const handleLoad = () => {
+        if (!mapInstance.loaded()) return;
+
         mapInstance.addSource('search-radius', {
           type: 'geojson',
           data: createCircleData(center, radius)
@@ -241,15 +143,49 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
             'line-opacity': 0.6,
           },
         });
-      });
+      };
 
+      mapInstance.once('load', handleLoad);
+
+      // Cleanup function
       return () => {
+        // Remove event listeners first
+        if (mapInstance) {
+          mapInstance.off('click', handleClick);
+          mapInstance.off('load', handleLoad);
+        }
+
+        // Remove markers
         markers.current.forEach(marker => marker.remove());
         markers.current = [];
-        if (map.current) {
-          map.current.remove();
-          map.current = null;
+
+        // If map is loaded, remove layers and sources
+        if (mapInstance && mapInstance.loaded()) {
+          try {
+            if (mapInstance.getLayer('search-radius-border')) {
+              mapInstance.removeLayer('search-radius-border');
+            }
+            if (mapInstance.getLayer('search-radius-fill')) {
+              mapInstance.removeLayer('search-radius-fill');
+            }
+            if (mapInstance.getSource('search-radius')) {
+              mapInstance.removeSource('search-radius');
+            }
+          } catch (e) {
+            console.error('Error removing layers:', e);
+          }
         }
+
+        // Finally remove the map
+        if (mapInstance) {
+          try {
+            mapInstance.remove();
+          } catch (e) {
+            console.error('Error removing map:', e);
+          }
+        }
+
+        map.current = null;
       };
     } catch (err) {
       console.error('Map initialization error:', err);
@@ -259,10 +195,11 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
   // Update circle when center or radius changes
   useEffect(() => {
-    if (!map.current?.loaded()) return;
+    const mapInstance = map.current;
+    if (!mapInstance?.loaded()) return;
 
     try {
-      const source = map.current.getSource('search-radius') as mapboxgl.GeoJSONSource;
+      const source = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
       if (source) {
         source.setData(createCircleData(center, radius));
 
@@ -271,7 +208,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
           [center.lng + radius/69, center.lat + radius/69]
         ] as mapboxgl.LngLatBoundsLike;
 
-        map.current.fitBounds(bounds, {
+        mapInstance.fitBounds(bounds, {
           padding: { top: 50, bottom: 50, left: 50, right: 50 },
           maxZoom: calculateZoomLevel(radius)
         });
