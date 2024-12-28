@@ -11,36 +11,38 @@ interface MapViewProps {
   jobs?: Job[];
 }
 
-// Continental US bounds
-const US_BOUNDS: mapboxgl.LngLatBoundsLike = [
-  [-124.848974, 24.396308], // Southwest coordinates
-  [-66.885444, 49.384358]   // Northeast coordinates
-];
-
 export default function MapView({ center, radius, onCenterChange }: MapViewProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!mapContainer.current) return;
+    console.log('MapView: Starting initialization');
+
+    if (!mapContainer.current) {
+      console.error('MapView: Container ref is null');
+      return;
+    }
 
     try {
       const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
+      console.log('MapView: Token available:', !!token);
+
       if (!token) {
-        setError('Mapbox token is missing');
-        return;
+        throw new Error('Mapbox token is missing');
       }
 
       mapboxgl.accessToken = token;
+      console.log('MapView: Set access token');
 
       // Clean up existing map
       if (map.current) {
+        console.log('MapView: Cleaning up existing map');
         map.current.remove();
         map.current = null;
       }
 
-      // Basic map initialization
+      console.log('MapView: Creating new map instance');
       const mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
@@ -48,21 +50,33 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         zoom: 8
       });
 
-      // Set up click handler
+      mapInstance.on('error', (e) => {
+        console.error('MapView: Mapbox error:', e);
+        setError('Map error occurred. Please refresh the page.');
+      });
+
+      mapInstance.on('load', () => {
+        console.log('MapView: Map loaded successfully');
+      });
+
       mapInstance.on('click', (e) => {
+        console.log('MapView: Click event', e.lngLat);
         onCenterChange({ lat: e.lngLat.lat, lng: e.lngLat.lng });
       });
 
       map.current = mapInstance;
+      console.log('MapView: Initialization complete');
 
       return () => {
+        console.log('MapView: Cleanup started');
         if (mapInstance) {
           mapInstance.remove();
         }
+        console.log('MapView: Cleanup complete');
       };
     } catch (err) {
-      console.error('Map initialization error:', err);
-      setError('Failed to initialize map. Please refresh the page.');
+      console.error('MapView: Initialization error:', err);
+      setError(err instanceof Error ? err.message : 'Failed to initialize map');
     }
   }, [center, onCenterChange]);
 
