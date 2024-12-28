@@ -280,8 +280,8 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       const mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
-        center: [CITIES[9].coordinates.lng, CITIES[9].coordinates.lat], // Philadelphia
-        zoom: 10,
+        center: [-98.5795, 39.8283], // Center of US
+        zoom: 3.5, // Zoom level to show entire US
         maxBounds: US_BOUNDS,
         dragRotate: false,
         pitchWithRotate: false,
