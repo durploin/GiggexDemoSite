@@ -13,14 +13,16 @@ const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
 type Center = { lat: number; lng: number } | null;
 const DEFAULT_RADIUS = 50;
 
-// City names mapping
-const CITY_NAMES: Record<string, string> = {
-  "40.7128,-73.9060": "New York City",
-  "34.0522,-118.2437": "Los Angeles",
-  "41.8781,-87.6298": "Chicago",
-  "29.7604,-95.3698": "Houston",
-  "39.7392,-104.9903": "Denver",
-};
+// Major city coordinates for name mapping
+const CITY_COORDINATES = [
+  { name: "New York City", lat: 40.7128, lng: -74.0060 },
+  { name: "Los Angeles", lat: 34.0522, lng: -118.2437 },
+  { name: "Chicago", lat: 41.8781, lng: -87.6298 },
+  { name: "Houston", lat: 29.7604, lng: -95.3698 },
+  { name: "San Francisco", lat: 37.7749, lng: -122.4194 },
+  { name: "Boston", lat: 42.3601, lng: -71.0589 },
+  { name: "Denver", lat: 39.7392, lng: -104.9903 },
+];
 
 export default function Home() {
   const [radius, setRadius] = useState(DEFAULT_RADIUS);
@@ -29,18 +31,22 @@ export default function Home() {
 
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
+    setShowStats(false); // Reset to map view when location changes
   };
 
   const getLocationName = () => {
     if (!center) return "Available Jobs";
-    const key = `${center.lat.toFixed(4)},${center.lng.toFixed(4)}`;
-    const closestCity = Object.entries(CITY_NAMES).reduce((closest, [coords, name]) => {
-      const [lat, lng] = coords.split(",").map(Number);
-      const distance = Math.sqrt(
-        Math.pow(center.lat - lat, 2) + Math.pow(center.lng - lng, 2)
-      );
-      return distance < closest.distance ? { name, distance } : closest;
-    }, { name: "Selected Area", distance: Infinity });
+
+    // Find the closest major city
+    const closestCity = CITY_COORDINATES.reduce(
+      (closest, city) => {
+        const distance = Math.sqrt(
+          Math.pow(center.lat - city.lat, 2) + Math.pow(center.lng - city.lng, 2)
+        );
+        return distance < closest.distance ? { name: city.name, distance } : closest;
+      },
+      { name: "Selected Area", distance: Infinity }
+    );
 
     return `Jobs in ${closestCity.name}`;
   };
@@ -80,24 +86,26 @@ export default function Home() {
                 <CardTitle className="text-base font-medium">
                   {showStats ? "Job Statistics" : "Job Selection Map"}
                 </CardTitle>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8"
-                  onClick={() => setShowStats(!showStats)}
-                >
-                  {showStats ? (
-                    <>
-                      <MapPin className="h-4 w-4 mr-2" />
-                      Show Map
-                    </>
-                  ) : (
-                    <>
-                      <BarChart className="h-4 w-4 mr-2" />
-                      Show Stats
-                    </>
-                  )}
-                </Button>
+                {center && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8"
+                    onClick={() => setShowStats(!showStats)}
+                  >
+                    {showStats ? (
+                      <>
+                        <MapPin className="h-4 w-4 mr-2" />
+                        Show Map
+                      </>
+                    ) : (
+                      <>
+                        <BarChart className="h-4 w-4 mr-2" />
+                        Show Stats
+                      </>
+                    )}
+                  </Button>
+                )}
               </div>
             </CardHeader>
             <CardContent className="space-y-2 p-2">

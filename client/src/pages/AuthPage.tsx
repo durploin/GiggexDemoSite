@@ -49,7 +49,7 @@ export default function AuthPage() {
     <div className="min-h-screen flex items-center justify-center bg-background">
       <Card className="w-[400px] mx-4">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold">Welcome to Goggex</CardTitle>
+          <CardTitle className="text-2xl">Welcome to Giggex</CardTitle>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -61,7 +61,7 @@ export default function AuthPage() {
                   <FormItem>
                     <FormLabel>Username</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter your username" {...field} />
+                      <Input autoComplete="off" placeholder="demo" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -74,18 +74,23 @@ export default function AuthPage() {
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="Enter your password" {...field} />
+                      <Input 
+                        type="password" 
+                        autoComplete="off"
+                        placeholder="••••" 
+                        {...field} 
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
               <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Logging in..." : "Login"}
+                Login
               </Button>
-              <p className="text-sm text-center text-muted-foreground">
+              <div className="text-sm text-center text-muted-foreground mt-4">
                 Demo credentials: demo/1234
-              </p>
+              </div>
             </form>
           </Form>
         </CardContent>
