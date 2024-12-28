@@ -1,18 +1,6 @@
-import { Link, useLocation } from "wouter";
-import { MenuIcon, UserCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { useUser } from "@/hooks/use-user";
-import {
-  Sheet,
-  SheetContent,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import { motion } from "framer-motion";
-
 const menuItems = [
   { name: "Job Selection", href: "/" },
-  { name: "My Applications", href: "/applications" },
+  { name: "My Schedule", href: "/applications" },
   { name: "My Profile", href: "/profile" },
 ];
 
@@ -22,7 +10,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const currentPage = location === "/" 
     ? "Job Selection" 
     : location === "/applications"
-    ? "My Applications"
+    ? "My Schedule"
     : "My Profile";
 
   return (
