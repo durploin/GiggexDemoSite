@@ -22,6 +22,30 @@ export default function Home() {
     <div className="min-h-screen bg-background">
       <main>
         <div className="grid lg:grid-cols-2 gap-2">
+          {/* Jobs List Section - Moved to top */}
+          <Card className="shadow-none border-0 lg:border">
+            <CardHeader className="px-2 py-2 sticky top-0 bg-background z-10">
+              <CardTitle className="text-base font-medium">Available Jobs</CardTitle>
+            </CardHeader>
+            <CardContent className="p-2">
+              <div className="h-[460px] overflow-y-auto">
+                {center ? (
+                  <JobList
+                    center={center}
+                    radius={radius}
+                  />
+                ) : (
+                  <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
+                    <MapPin className="h-12 w-12 mb-4 opacity-50 text-red-500" />
+                    <p className="max-w-[250px] text-sm">
+                      Click on the map or a red marker to see available jobs in that area
+                    </p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Map Section */}
           <Card className="shadow-none border-0 lg:border">
             <CardHeader className="px-2 py-2">
@@ -41,30 +65,6 @@ export default function Home() {
                     onCenterChange={handleCenterChange}
                   />
                 </MapErrorBoundary>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Jobs List Section */}
-          <Card className="shadow-none border-0 lg:border">
-            <CardHeader className="px-2 py-2 sticky top-0 bg-background z-10">
-              <CardTitle className="text-base font-medium">Available Jobs</CardTitle>
-            </CardHeader>
-            <CardContent className="p-2">
-              <div className="h-[460px] overflow-y-auto">
-                {center ? (
-                  <JobList
-                    center={center}
-                    radius={radius}
-                  />
-                ) : (
-                  <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
-                    <MapPin className="h-12 w-12 mb-4 opacity-50" />
-                    <p className="max-w-[250px] text-sm">
-                      Click on the map or a red marker to see available jobs in that area
-                    </p>
-                  </div>
-                )}
               </div>
             </CardContent>
           </Card>
