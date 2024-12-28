@@ -172,7 +172,6 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     }
   }, []);
 
-  // Update visible hospital markers based on selected city
   const updateHospitalMarkers = useCallback(() => {
     // Remove existing hospital markers
     hospitalMarkers.current.forEach(marker => {
