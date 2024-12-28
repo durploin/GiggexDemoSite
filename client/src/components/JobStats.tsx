@@ -28,11 +28,14 @@ export default function JobStats() {
   // Calculate statistics
   const totalJobs = jobs.length;
   const uniqueHospitals = new Set(jobs.map(job => job.hospital)).size;
-  const averageSalary = (jobs.reduce((acc, job) => acc + job.salary, 0) / totalJobs)
+
+  // Calculate hourly rate (assuming 40-hour work week)
+  const avgHourlyRate = ((jobs.reduce((acc, job) => acc + job.salary, 0) / totalJobs) / 40)
     .toLocaleString('en-US', {
       style: 'currency',
       currency: 'USD',
-      maximumFractionDigits: 0,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     });
 
   // Count specialties and sort by frequency
@@ -62,9 +65,9 @@ export default function JobStats() {
       bgColor: "bg-green-100"
     },
     {
-      title: "Avg Salary",
-      value: averageSalary,
-      subtext: "per week",
+      title: "Avg Hourly Rate",
+      value: avgHourlyRate,
+      subtext: "per hour",
       Icon: DollarSign,
       iconColor: "text-yellow-600",
       bgColor: "bg-yellow-100"

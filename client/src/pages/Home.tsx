@@ -39,6 +39,19 @@ export default function Home() {
     setShowStats(false); // Reset to map view when location changes
   };
 
+  const handleNextRegion = () => {
+    if (!center) {
+      setCenter(CITY_COORDINATES[0]);
+      return;
+    }
+
+    const currentIndex = CITY_COORDINATES.findIndex(
+      city => Math.abs(city.lat - center.lat) < 0.1 && Math.abs(city.lng - center.lng) < 0.1
+    );
+    const nextIndex = (currentIndex + 1) % CITY_COORDINATES.length;
+    setCenter(CITY_COORDINATES[nextIndex]);
+  };
+
   const getLocationName = () => {
     if (!center) return "Available Jobs";
 
@@ -128,6 +141,7 @@ export default function Home() {
                     setCenter(DEFAULT_CENTER);
                     setRadius(DEFAULT_RADIUS);
                   }}
+                  onNextRegion={handleNextRegion}
                 />
               )}
               <div className="h-[400px]">
