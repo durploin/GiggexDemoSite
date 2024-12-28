@@ -3,28 +3,18 @@ import { IVerifyOptions, Strategy as LocalStrategy } from "passport-local";
 import { type Express } from "express";
 import session from "express-session";
 import createMemoryStore from "memorystore";
-import { scrypt, randomBytes, timingSafeEqual } from "crypto";
-import { promisify } from "util";
+import bcrypt from "bcrypt";
 import { users, insertUserSchema, type SelectUser } from "@db/schema";
 import { db } from "@db";
 import { eq } from "drizzle-orm";
 
-const scryptAsync = promisify(scrypt);
+const SALT_ROUNDS = 10;
 const crypto = {
   hash: async (password: string) => {
-    const salt = randomBytes(16).toString("hex");
-    const buf = (await scryptAsync(password, salt, 64)) as Buffer;
-    return `${buf.toString("hex")}.${salt}`;
+    return bcrypt.hash(password, SALT_ROUNDS);
   },
   compare: async (suppliedPassword: string, storedPassword: string) => {
-    const [hashedPassword, salt] = storedPassword.split(".");
-    const hashedPasswordBuf = Buffer.from(hashedPassword, "hex");
-    const suppliedPasswordBuf = (await scryptAsync(
-      suppliedPassword,
-      salt,
-      64
-    )) as Buffer;
-    return timingSafeEqual(hashedPasswordBuf, suppliedPasswordBuf);
+    return bcrypt.compare(suppliedPassword, storedPassword);
   },
 };
 
@@ -37,7 +27,7 @@ declare global {
 export function setupAuth(app: Express) {
   const MemoryStore = createMemoryStore(session);
   const sessionSettings: session.SessionOptions = {
-    secret: process.env.REPL_ID || "goggex-secret",
+    secret: process.env.REPL_ID || "giggex-secret",
     resave: false,
     saveUninitialized: false,
     cookie: {},
@@ -128,6 +118,11 @@ export function setupAuth(app: Express) {
         .values({
           username,
           password: hashedPassword,
+          email: '',
+          fullName: '',
+          specialties: [],
+          yearsOfExperience: 0,
+          certifications: [],
         })
         .returning();
 
@@ -170,7 +165,15 @@ export function setupAuth(app: Express) {
 
         return res.json({
           message: "Login successful",
-          user: { id: user.id, username: user.username },
+          user: { 
+            id: user.id, 
+            username: user.username,
+            email: user.email,
+            fullName: user.fullName,
+            specialties: user.specialties,
+            yearsOfExperience: user.yearsOfExperience,
+            certifications: user.certifications,
+          },
         });
       });
     };

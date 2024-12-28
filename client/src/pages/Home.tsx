@@ -16,7 +16,7 @@ const DEFAULT_RADIUS = 50;
 // Ordered list of cities for geographical progression (East to West)
 const CITY_COORDINATES = [
   { name: "New York City", lat: 40.7128, lng: -74.0060 }, // Start East Coast
-  { name: "Philadelphia", lat: 39.9526, lng: -75.1652 }, // Added Philadelphia
+  { name: "Philadelphia", lat: 39.9526, lng: -75.1652 }, // Added Philadelphia in correct position
   { name: "Boston", lat: 42.3601, lng: -71.0589 },
   { name: "Miami", lat: 25.7617, lng: -80.1918 }, // South East
   { name: "Chicago", lat: 41.8781, lng: -87.6298 }, // Mid West
@@ -32,10 +32,10 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
   const dLat = (lat2 - lat1) * Math.PI / 180;
   const dLon = (lon2 - lon1) * Math.PI / 180;
   const a =
-    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-    Math.sin(dLon/2) * Math.sin(dLon/2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
 }
 
@@ -47,7 +47,8 @@ export default function Home() {
 
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
-    setShowStats(false);
+    // Remove this line to keep stats visibility state unchanged when changing location
+    // setShowStats(false);
   };
 
   const handleNextRegion = () => {
@@ -69,9 +70,9 @@ export default function Home() {
     } else {
       // Move to next city in sequence, or wrap around to first
       const nextIndex = (currentIndex + 1) % CITY_COORDINATES.length;
-      setCenter({ 
-        lat: CITY_COORDINATES[nextIndex].lat, 
-        lng: CITY_COORDINATES[nextIndex].lng 
+      setCenter({
+        lat: CITY_COORDINATES[nextIndex].lat,
+        lng: CITY_COORDINATES[nextIndex].lng
       });
     }
   };
@@ -91,14 +92,14 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background">
       <main>
-        <div className="grid md:grid-cols-2 gap-4 p-4">
+        <div className="grid md:grid-cols-2 gap-2 p-2 md:gap-4 md:p-4">
           {/* Jobs List Section */}
           <Card className="shadow-none border-0 md:border order-2 md:order-1">
-            <CardHeader className="px-2 py-2 sticky top-0 bg-background z-10">
+            <CardHeader className="px-2 py-2 md:px-4 md:py-3 sticky top-0 bg-background z-10">
               <CardTitle className="text-base font-medium">{getLocationName()}</CardTitle>
             </CardHeader>
-            <CardContent className="p-2">
-              <div className="h-[460px] md:h-[calc(100vh-12rem)] overflow-y-auto">
+            <CardContent className="p-2 md:p-4">
+              <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto">
                 {center ? (
                   <JobList center={center} radius={radius} />
                 ) : (
@@ -115,7 +116,7 @@ export default function Home() {
 
           {/* Map/Stats Section */}
           <Card className="shadow-none border-0 md:border order-1 md:order-2">
-            <CardHeader className="px-2 py-2">
+            <CardHeader className="px-2 py-2 md:px-4 md:py-3">
               <div className="flex justify-between items-center">
                 <CardTitle className="text-base font-medium">
                   {showStats ? "Job Statistics" : "Job Selection Map"}
@@ -125,7 +126,6 @@ export default function Home() {
                   size="sm"
                   className="h-8"
                   onClick={() => setShowStats(!showStats)}
-                  disabled={!center && showStats}
                 >
                   {showStats ? (
                     <>
@@ -141,7 +141,7 @@ export default function Home() {
                 </Button>
               </div>
             </CardHeader>
-            <CardContent className="space-y-2 p-2">
+            <CardContent className="space-y-2 p-2 md:p-4">
               {!showStats && (
                 <SearchControls
                   radius={radius}
@@ -155,7 +155,7 @@ export default function Home() {
                   onZoomOut={() => mapRef.current?.zoomOut()}
                 />
               )}
-              <div className="h-[300px] md:h-[400px]">
+              <div className="h-[250px] md:h-[400px]">
                 {showStats && center ? (
                   <JobStats />
                 ) : (
