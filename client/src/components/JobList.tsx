@@ -21,20 +21,20 @@ interface JobListProps {
 }
 
 const SHIFT_TYPES = ["Day", "Evening", "Night", "Rotating"] as const;
-type ShiftType = typeof SHIFT_TYPES[number] | "";
+type ShiftType = typeof SHIFT_TYPES[number] | "all";
 
-function extractShiftType(title: string): ShiftType {
+function extractShiftType(title: string): typeof SHIFT_TYPES[number] | null {
   for (const shift of SHIFT_TYPES) {
     if (title.includes(`${shift} Shift`)) {
       return shift;
     }
   }
-  return "";
+  return null;
 }
 
 export default function JobList({ center, radius, specialties }: JobListProps) {
   const [expandedJobs, setExpandedJobs] = useState<Set<number>>(new Set());
-  const [selectedShift, setSelectedShift] = useState<ShiftType>("");
+  const [selectedShift, setSelectedShift] = useState<ShiftType>("all");
 
   const { data: jobs = [], isLoading, error } = useQuery<JobResponse>({
     queryKey: [`/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}`],
@@ -43,7 +43,7 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
   // Filter jobs based on user's selected specialties and shift type
   const filteredJobs = jobs.filter(job => {
     const matchesSpecialty = specialties.length === 0 || specialties.includes(job.specialty);
-    const matchesShift = !selectedShift || job.title.includes(`${selectedShift} Shift`);
+    const matchesShift = selectedShift === "all" || job.title.includes(`${selectedShift} Shift`);
     return matchesSpecialty && matchesShift;
   });
 
@@ -98,7 +98,7 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                <SelectItem value="">All Shifts</SelectItem>
+                <SelectItem value="all">All Shifts</SelectItem>
                 {SHIFT_TYPES.map((shift) => (
                   <SelectItem key={shift} value={shift}>
                     {shift} Shift
