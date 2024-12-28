@@ -11,7 +11,7 @@ interface MapViewProps {
 
 // US bounds - adjusted to show just continental US
 const US_BOUNDS = [
-  [-125, 24.396308], // Southwest coordinates - Extended west to include San Francisco
+  [-135, 24.396308], // Southwest coordinates - Extended further west to ensure LA/SF visibility
   [-66.885444, 45]   // Northeast coordinates - Includes Boston/NYC region
 ] as mapboxgl.LngLatBoundsLike;
 
@@ -268,8 +268,8 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       const mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
-        center: [-96, 38], // Centered slightly west to balance coast visibility
-        zoom: 4, // Increased zoom level to show cities more clearly
+        center: [-98, 38], // Centered to show both coasts clearly
+        zoom: 3.8, // Adjusted for better visibility of all cities
         dragRotate: false,
         pitchWithRotate: false,
         touchZoomRotate: false,
@@ -282,7 +282,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
       mapInstance.once('load', () => {
         mapInstance.fitBounds(US_BOUNDS, {
-          padding: { top: 20, bottom: 20, left: 20, right: 20 },
+          padding: { top: 10, bottom: 10, left: 10, right: 10 },
           duration: 0
         });
       });
