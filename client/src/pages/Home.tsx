@@ -4,6 +4,7 @@ import MapView from "@/components/MapView";
 import { MapErrorBoundary } from "@/components/MapErrorBoundary";
 import JobList from "@/components/JobList";
 import SearchControls from "@/components/SearchControls";
+import { MapPin } from "lucide-react";
 
 // NYC coordinates
 type Center = { lat: number; lng: number } | null;
@@ -51,11 +52,18 @@ export default function Home() {
             </CardHeader>
             <CardContent className="p-2">
               <div className="h-[460px] overflow-y-auto">
-                {center && (
+                {center ? (
                   <JobList
                     center={center}
                     radius={radius}
                   />
+                ) : (
+                  <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
+                    <MapPin className="h-12 w-12 mb-4 opacity-50" />
+                    <p className="max-w-[250px] text-sm">
+                      Click on the map or a red marker to see available jobs in that area
+                    </p>
+                  </div>
                 )}
               </div>
             </CardContent>
