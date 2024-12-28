@@ -28,8 +28,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b">
-        <div className="flex h-14 items-center px-4">
+      <header className="border-b sticky top-0 bg-background z-50">
+        <div className="flex h-14 items-center px-2 md:px-4">
           <div className="flex flex-1 items-center">
             <Sheet>
               <SheetTrigger asChild>
@@ -81,7 +81,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <img 
                   src="/giggex-logo.png" 
                   alt="Giggex" 
-                  className="h-[54px] w-auto" 
+                  className="h-10 md:h-[54px] w-auto" 
                 />
               </span>
             </Link>

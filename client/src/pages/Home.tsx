@@ -90,14 +90,14 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background">
       <main>
-        <div className="grid lg:grid-cols-2 gap-2">
+        <div className="grid md:grid-cols-2 gap-4 p-4">
           {/* Jobs List Section */}
-          <Card className="shadow-none border-0 lg:border">
+          <Card className="shadow-none border-0 md:border order-2 md:order-1">
             <CardHeader className="px-2 py-2 sticky top-0 bg-background z-10">
               <CardTitle className="text-base font-medium">{getLocationName()}</CardTitle>
             </CardHeader>
             <CardContent className="p-2">
-              <div className="h-[460px] overflow-y-auto">
+              <div className="h-[460px] md:h-[calc(100vh-12rem)] overflow-y-auto">
                 {center ? (
                   <JobList center={center} radius={radius} />
                 ) : (
@@ -113,7 +113,7 @@ export default function Home() {
           </Card>
 
           {/* Map/Stats Section */}
-          <Card className="shadow-none border-0 lg:border">
+          <Card className="shadow-none border-0 md:border order-1 md:order-2">
             <CardHeader className="px-2 py-2">
               <div className="flex justify-between items-center">
                 <CardTitle className="text-base font-medium">
@@ -155,7 +155,7 @@ export default function Home() {
                   onZoomOut={() => mapRef.current?.zoomOut()}
                 />
               )}
-              <div className="h-[400px]">
+              <div className="h-[300px] md:h-[400px]">
                 {showStats && center ? (
                   <JobStats />
                 ) : (
