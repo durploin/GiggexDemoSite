@@ -9,17 +9,23 @@ import { useState } from "react";
 interface JobListProps {
   center: { lat: number; lng: number };
   radius: number;
+  specialties: string[];
 }
 
-export default function JobList({ center, radius }: JobListProps) {
+export default function JobList({ center, radius, specialties }: JobListProps) {
   const [expandedJobs, setExpandedJobs] = useState<Set<number>>(new Set());
   const { data: jobs = [], isLoading, error } = useQuery<JobResponse>({
     queryKey: [`/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}`],
   });
 
+  // Filter jobs based on user's selected specialties
+  const filteredJobs = jobs.filter(job => 
+    specialties.length === 0 || specialties.includes(job.specialty)
+  );
+
   const toggleAll = (expand: boolean) => {
     if (expand) {
-      setExpandedJobs(new Set(jobs.map(job => job.id)));
+      setExpandedJobs(new Set(filteredJobs.map(job => job.id)));
     } else {
       setExpandedJobs(new Set());
     }
@@ -47,38 +53,43 @@ export default function JobList({ center, radius }: JobListProps) {
     );
   }
 
-  if (jobs.length === 0) {
+  if (filteredJobs.length === 0) {
     return (
       <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
-        No jobs found in this area. Try adjusting your search radius.
+        No jobs found matching your criteria. Try adjusting your search radius or specialty preferences.
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => toggleAll(true)}
-          className="h-8"
-        >
-          <ChevronDown className="h-4 w-4 mr-1" />
-          Expand All
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => toggleAll(false)}
-          className="h-8"
-        >
-          <ChevronUp className="h-4 w-4 mr-1" />
-          Collapse All
-        </Button>
+      <div className="flex justify-between items-center">
+        <span className="text-sm text-muted-foreground">
+          {filteredJobs.length} {filteredJobs.length === 1 ? 'job' : 'jobs'} found
+        </span>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => toggleAll(true)}
+            className="h-8"
+          >
+            <ChevronDown className="h-4 w-4 mr-1" />
+            Expand All
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => toggleAll(false)}
+            className="h-8"
+          >
+            <ChevronUp className="h-4 w-4 mr-1" />
+            Collapse All
+          </Button>
+        </div>
       </div>
       <div className="space-y-4">
-        {jobs.map((job: Job) => (
+        {filteredJobs.map((job: Job) => (
           <JobCard 
             key={job.id} 
             job={job}
