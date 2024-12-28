@@ -44,39 +44,59 @@ app.use((req, res, next) => {
   next();
 });
 
-async function setupDemoUser() {
-  try {
-    log("Checking for demo user...");
-    const [existingUser] = await db
-      .select()
-      .from(users)
-      .where(eq(users.username, "demo"))
-      .limit(1);
+const MEDICAL_SPECIALTIES = [
+    "Critical Care",
+    "Emergency",
+    "Surgery",
+    "Pediatrics",
+    "Cardiology",
+    "Oncology",
+    "Labor & Delivery",
+    "Neurology",
+    "Trauma",
+    "General Medicine"
+  ];
 
-    if (!existingUser) {
-      log("Creating demo user...");
-      const hashedPassword = await bcrypt.hash("1234", 10);
-      await db.insert(users).values({
-        username: "demo",
-        password: hashedPassword,
-        email: "demo@example.com",
-        fullName: "Demo User",
-        specialties: ["Emergency", "Critical Care"],
-        yearsOfExperience: 5,
-        certifications: ["BLS", "ACLS"],
-        defaultLocation: { lat: 40.7128, lng: -74.0060 }, // NYC
-        defaultLocationName: "New York City",
-        defaultRadius: 50,
-      });
-      log("Demo user created successfully");
-    } else {
-      log("Demo user already exists");
+async function setupDemoUser() {
+    try {
+      log("Checking for demo user...");
+      const [existingUser] = await db
+        .select()
+        .from(users)
+        .where(eq(users.username, "demo"))
+        .limit(1);
+
+      if (!existingUser) {
+        log("Creating demo user...");
+        const hashedPassword = await bcrypt.hash("1234", 10);
+        await db.insert(users).values({
+          username: "demo",
+          password: hashedPassword,
+          email: "demo@example.com",
+          fullName: "Demo User",
+          specialties: MEDICAL_SPECIALTIES,
+          yearsOfExperience: 5,
+          certifications: ["BLS", "ACLS"],
+          defaultLocation: { lat: 40.7128, lng: -74.0060 }, // NYC
+          defaultLocationName: "New York City",
+          defaultRadius: 50,
+        });
+        log("Demo user created successfully");
+      } else {
+        // Update existing demo user to have all specialties
+        await db
+          .update(users)
+          .set({
+            specialties: MEDICAL_SPECIALTIES,
+          })
+          .where(eq(users.id, existingUser.id));
+        log("Demo user updated with all specialties");
+      }
+    } catch (error) {
+      log(`Error setting up demo user: ${error}`);
+      throw error;
     }
-  } catch (error) {
-    log(`Error setting up demo user: ${error}`);
-    throw error;
   }
-}
 
 async function setupSampleJobs() {
   try {

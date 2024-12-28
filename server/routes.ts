@@ -5,6 +5,8 @@ import { jobs, users } from "@db/schema";
 import { setupAuth } from "./auth";
 import { eq } from "drizzle-orm";
 import * as crypto from 'crypto';
+import * as bcrypt from 'bcrypt'; // Import bcrypt
+
 
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 3959; // Earth's radius in miles
@@ -42,6 +44,9 @@ export function registerRoutes(app: Express): Server {
         specialties,
         yearsOfExperience,
         certifications,
+        defaultLocation,
+        defaultLocationName,
+        defaultRadius,
       } = req.body;
 
       // If changing password, verify current password
@@ -52,13 +57,13 @@ export function registerRoutes(app: Express): Server {
           .where(eq(users.id, userId))
           .limit(1);
 
-        const isMatch = await crypto.compare(currentPassword, user.password);
+        const isMatch = await bcrypt.compare(currentPassword, user.password);
         if (!isMatch) {
           return res.status(400).json({ error: "Current password is incorrect" });
         }
 
         // Hash the new password
-        const hashedPassword = await crypto.hash(newPassword);
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
         await db
           .update(users)
           .set({ password: hashedPassword })
@@ -74,6 +79,9 @@ export function registerRoutes(app: Express): Server {
           specialties,
           yearsOfExperience,
           certifications,
+          defaultLocation,
+          defaultLocationName,
+          defaultRadius,
           updatedAt: new Date(),
         })
         .where(eq(users.id, userId));
@@ -141,9 +149,9 @@ export function registerRoutes(app: Express): Server {
           job.location.lng
         );
 
-        // Check if job matches user's specialties
-        const matchesSpecialty = userSpecialties.length === 0 ||
-          userSpecialties.includes(job.specialty);
+        // Only filter by specialties if user has selected some
+        const matchesSpecialty = userSpecialties.length === 0 || 
+          userSpecialties.some(specialty => job.specialty.includes(specialty)); //More flexible matching
 
         return distance <= radius && matchesSpecialty;
       });
