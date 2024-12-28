@@ -21,8 +21,13 @@ const CITY_COORDINATES = [
   { name: "Houston", lat: 29.7604, lng: -95.3698 },
   { name: "San Francisco", lat: 37.7749, lng: -122.4194 },
   { name: "Boston", lat: 42.3601, lng: -71.0589 },
+  { name: "Seattle", lat: 47.6062, lng: -122.3321 },
+  { name: "Miami", lat: 25.7617, lng: -80.1918 },
   { name: "Denver", lat: 39.7392, lng: -104.9903 },
 ];
+
+// Maximum distance in degrees for city detection
+const CITY_DETECTION_THRESHOLD = 0.5;
 
 export default function Home() {
   const [radius, setRadius] = useState(DEFAULT_RADIUS);
@@ -40,15 +45,21 @@ export default function Home() {
     // Find the closest major city
     const closestCity = CITY_COORDINATES.reduce(
       (closest, city) => {
-        const distance = Math.sqrt(
-          Math.pow(center.lat - city.lat, 2) + Math.pow(center.lng - city.lng, 2)
-        );
+        const latDiff = Math.abs(center.lat - city.lat);
+        const lngDiff = Math.abs(center.lng - city.lng);
+        // Use Manhattan distance for city detection
+        const distance = latDiff + lngDiff;
         return distance < closest.distance ? { name: city.name, distance } : closest;
       },
       { name: "Selected Area", distance: Infinity }
     );
 
-    return `Jobs in ${closestCity.name}`;
+    // If not close to any major city, show "Selected Area"
+    const cityName = closestCity.distance > CITY_DETECTION_THRESHOLD 
+      ? "Selected Area" 
+      : closestCity.name;
+
+    return `Jobs in ${cityName} (${radius} mile radius)`;
   };
 
   return (
