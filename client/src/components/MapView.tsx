@@ -255,9 +255,9 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     const R = 3959; // Earth's radius in miles
     const dLat = (lat2 - lat1) * Math.PI / 180;
     const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = 
+    const a =
       Math.sin(dLat/2) * Math.sin(dLat/2) +
-      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
       Math.sin(dLon/2) * Math.sin(dLon/2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
     return R * c;
@@ -279,8 +279,8 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       const mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
-        center: [CITIES[9].coordinates.lng, CITIES[9].coordinates.lat], // Philadelphia
-        zoom: 10,
+        center: [center.lng, center.lat],
+        zoom: calculateZoomLevel(radius),
         maxBounds: US_BOUNDS,
         dragRotate: false,
         pitchWithRotate: false,
@@ -392,10 +392,19 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         cityMarkers.current.forEach(marker => marker.remove());
         hospitalMarkers.current.forEach(marker => marker.remove());
 
-        // Remove the map
-        if (mapInstance?.loaded()) {
-          mapInstance.remove();
+        // Remove layers and sources if they exist
+        if (mapInstance?.getLayer('search-radius-fill')) {
+          mapInstance.removeLayer('search-radius-fill');
         }
+        if (mapInstance?.getLayer('search-radius-border')) {
+          mapInstance.removeLayer('search-radius-border');
+        }
+        if (mapInstance?.getSource('search-radius')) {
+          mapInstance.removeSource('search-radius');
+        }
+
+        // Remove the map
+        mapInstance?.remove();
 
         // Reset refs and state
         map.current = null;
@@ -403,13 +412,12 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         cityMarkers.current = [];
         hospitalMarkers.current = [];
         setIsInitialized(false);
-        setSelectedCity(null);
       };
     } catch (err) {
       console.error('Map initialization error:', err);
       setError('Failed to initialize map. Please refresh the page.');
     }
-  }, []);
+  }, [center.lat, center.lng, radius, calculateZoomLevel, createCircleData, onCenterChange]);
 
   // Update map when center or radius changes
   useEffect(() => {
