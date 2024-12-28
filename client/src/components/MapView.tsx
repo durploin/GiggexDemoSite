@@ -268,8 +268,8 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       const mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
-        center: [-98, 38], // Centered to show both coasts clearly
-        zoom: 3.5, // Slightly decreased zoom to ensure full visibility
+        center: [-95, 38], // Centered to show both coasts clearly
+        zoom: 3.2, // Further decreased zoom to ensure full visibility
         dragRotate: false,
         pitchWithRotate: false,
         touchZoomRotate: false,
@@ -282,7 +282,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
       mapInstance.once('load', () => {
         mapInstance.fitBounds(US_BOUNDS, {
-          padding: { top: 10, bottom: 10, left: 10, right: 10 },
+          padding: { top: 0, bottom: 0, left: 0, right: 0 }, // Removed padding to maximize view
           duration: 0
         });
       });
