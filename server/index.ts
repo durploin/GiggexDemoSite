@@ -77,6 +77,11 @@ async function setupDemoUser() {
 
 (async () => {
   try {
+    // Test database connection before proceeding
+    log("Testing database connection...");
+    await db.select().from(users).limit(1);
+    log("Database connection successful");
+
     log("Setting up demo user...");
     await setupDemoUser();
 
