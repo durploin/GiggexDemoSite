@@ -36,49 +36,35 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    console.log('MapView: Initializing with', jobs.length, 'jobs');
-
-    // Verify container exists
     if (!mapContainer.current) {
       console.error('MapView: No container found');
       return;
     }
 
-    // Verify token
     const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
     if (!token) {
       setError('Mapbox token is missing');
       return;
     }
 
-    // Initialize Mapbox
     mapboxgl.accessToken = token;
 
-    // Clear existing map
+    // Clean up existing map instance if it exists
     if (map.current) {
-      console.log('MapView: Cleaning up existing map');
       markers.current.forEach(marker => marker.remove());
       markers.current = [];
       map.current.remove();
     }
 
-    console.log('MapView: Creating map');
     const mapInstance = new mapboxgl.Map({
       container: mapContainer.current,
       style: 'mapbox://styles/mapbox/streets-v12',
-      bounds: [
-        [Math.max(US_BOUNDS[0][0], center.lng - 10), Math.max(US_BOUNDS[0][1], center.lat - 10)],
-        [Math.min(US_BOUNDS[1][0], center.lng + 10), Math.min(US_BOUNDS[1][1], center.lat + 10)]
-      ],
-      fitBoundsOptions: {
-        padding: 50
-      }
+      center: [center.lng, center.lat],
+      zoom: 8,
+      maxBounds: US_BOUNDS
     });
 
-    // Setup map event handlers
     mapInstance.on('load', () => {
-      console.log('MapView: Map loaded');
-
       // Add search radius circle
       mapInstance.addSource('search-radius', {
         type: 'geojson',
@@ -137,46 +123,6 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
         },
         properties: {}
       });
-
-      // Add markers
-      console.log('MapView: Adding markers');
-      const bounds = new mapboxgl.LngLatBounds();
-
-      jobs.forEach((job, index) => {
-        console.log(`MapView: Processing job ${index + 1}/${jobs.length}:`, job.title);
-
-        const isWithinRadius = calculateDistance(
-          center.lat,
-          center.lng,
-          job.location.lat,
-          job.location.lng
-        ) <= radius;
-
-        const el = document.createElement('div');
-        el.className = 'map-marker';
-        el.style.backgroundColor = isWithinRadius ? '#ff0000' : '#666666';
-        el.style.width = '20px';
-        el.style.height = '20px';
-        el.style.borderRadius = '50%';
-        el.style.border = '2px solid white';
-        el.style.boxShadow = '0 0 4px rgba(0,0,0,0.3)';
-        el.style.opacity = isWithinRadius ? '1' : '0.6';
-
-        const marker = new mapboxgl.Marker(el)
-          .setLngLat([job.location.lng, job.location.lat])
-          .addTo(mapInstance);
-
-        markers.current.push(marker);
-        bounds.extend([job.location.lng, job.location.lat]);
-      });
-
-      // Fit map to show all markers
-      if (jobs.length > 0) {
-        mapInstance.fitBounds(bounds, {
-          padding: { top: 50, bottom: 50, left: 50, right: 50 },
-          maxZoom: 12
-        });
-      }
     });
 
     mapInstance.on('click', (e) => {
@@ -186,12 +132,11 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
     map.current = mapInstance;
 
     return () => {
-      console.log('MapView: Cleanup');
       markers.current.forEach(marker => marker.remove());
       markers.current = [];
       mapInstance.remove();
     };
-  }, [center, radius, jobs, onCenterChange]);
+  }, [center, radius, onCenterChange]);
 
   if (error) {
     return (
