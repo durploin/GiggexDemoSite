@@ -21,6 +21,25 @@ export function registerRoutes(app: Express): Server {
   // Setup authentication routes
   setupAuth(app);
 
+  // Get all jobs without filtering
+  app.get("/api/jobs/all", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const allJobs = await db.select().from(jobs);
+      console.log(`Returning all ${allJobs.length} jobs`);
+      res.json(allJobs);
+    } catch (error) {
+      console.error('Error in /api/jobs/all:', error);
+      res.status(500).json({ 
+        error: "Failed to fetch jobs",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Get available jobs
   app.get("/api/jobs", async (req, res) => {
     try {
