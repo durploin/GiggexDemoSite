@@ -28,16 +28,19 @@ export default function JobStats() {
   // Calculate statistics
   const totalJobs = jobs.length;
   const uniqueHospitals = new Set(jobs.map(job => job.hospital)).size;
-  const averageSalary = Math.round(
-    jobs.reduce((acc, job) => acc + job.salary, 0) / (totalJobs || 1)
-  ).toLocaleString('en-US', {
-    style: 'decimal',
-    maximumFractionDigits: 0,
-  });
+  const averageSalary = (jobs.reduce((acc, job) => acc + job.salary, 0) / totalJobs)
+    .toLocaleString('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      maximumFractionDigits: 0,
+    });
+
+  // Count specialties and sort by frequency
   const specialtyCounts = jobs.reduce((acc: Record<string, number>, job) => {
     acc[job.specialty] = (acc[job.specialty] || 0) + 1;
     return acc;
   }, {});
+
   const topSpecialties = Object.entries(specialtyCounts)
     .sort(([, a], [, b]) => b - a)
     .slice(0, 3)
@@ -60,7 +63,7 @@ export default function JobStats() {
     },
     {
       title: "Avg Salary",
-      value: `$${averageSalary}`,
+      value: averageSalary,
       subtext: "per week",
       Icon: DollarSign,
       iconColor: "text-yellow-600",
@@ -92,7 +95,7 @@ export default function JobStats() {
               </div>
             ) : (
               <>
-                <p className="text-2xl font-bold">{stat.value}</p>
+                <p className="text-xl font-bold">{stat.value}</p>
                 {stat.subtext && (
                   <p className="text-xs text-muted-foreground">{stat.subtext}</p>
                 )}
