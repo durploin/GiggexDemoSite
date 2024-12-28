@@ -13,6 +13,7 @@ import { motion } from "framer-motion";
 const menuItems = [
   { name: "Job Selection", href: "/" },
   { name: "My Schedule", href: "/schedule" },
+  { name: "My Profile", href: "/profile" },
 ];
 
 export default function Layout({ children }: { children: React.ReactNode }) {

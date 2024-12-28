@@ -21,7 +21,7 @@ const PHILLY_COORDS = {
   lng: -75.1652
 };
 
-// Add hospital marker data
+// Update hospital marker data with all locations
 const HOSPITAL_LOCATIONS = [
   {
     name: "Mount Sinai Hospital",
@@ -30,6 +30,38 @@ const HOSPITAL_LOCATIONS = [
   {
     name: "NYU Langone Medical Center",
     coordinates: { lat: 40.7421, lng: -73.9740 }
+  },
+  {
+    name: "Massachusetts General Hospital",
+    coordinates: { lat: 42.3626, lng: -71.0686 }
+  },
+  {
+    name: "Northwestern Memorial Hospital",
+    coordinates: { lat: 41.8946, lng: -87.6209 }
+  },
+  {
+    name: "Cedars-Sinai Medical Center",
+    coordinates: { lat: 34.0753, lng: -118.3804 }
+  },
+  {
+    name: "Jackson Memorial Hospital",
+    coordinates: { lat: 25.7917, lng: -80.2127 }
+  },
+  {
+    name: "MD Anderson Cancer Center",
+    coordinates: { lat: 29.7070, lng: -95.3971 }
+  },
+  {
+    name: "UCSF Medical Center",
+    coordinates: { lat: 37.7629, lng: -122.4580 }
+  },
+  {
+    name: "Harborview Medical Center",
+    coordinates: { lat: 47.6037, lng: -122.3215 }
+  },
+  {
+    name: "Denver Health Medical Center",
+    coordinates: { lat: 39.7274, lng: -104.9903 }
   }
 ];
 
