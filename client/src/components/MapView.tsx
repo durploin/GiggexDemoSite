@@ -258,7 +258,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
       if (!map.current?.loaded() || !center) return;
 
       try {
-        // Show hospitals within or near the selected radius
+        // Show hospitals within the selected radius
         const visibleHospitals = HOSPITALS.filter(hospital => {
           const distance = calculateDistance(
             center.lat,
@@ -266,8 +266,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
             hospital.coordinates.lat,
             hospital.coordinates.lng
           );
-          // Show hospitals within radius + small buffer for context
-          return distance <= radius * 1.2;
+          return distance <= radius; // Only show hospitals within exact radius
         });
 
         visibleHospitals.forEach(hospital => {
@@ -282,7 +281,8 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           el.style.cursor = 'pointer';
 
           const marker = new mapboxgl.Marker({ element: el })
-            .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat]);
+            .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat])
+            .addTo(map.current!);
 
           const popup = new mapboxgl.Popup({
             closeButton: false,
@@ -304,7 +304,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
             onCenterChange(hospital.coordinates);
           });
 
-          marker.addTo(map.current!);
           hospitalMarkers.current.push(marker);
         });
       } catch (err) {
@@ -537,7 +536,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
 
     useEffect(() => {
       updateHospitalMarkers();
-    }, [updateHospitalMarkers, center]);
+    }, [updateHospitalMarkers, center, radius]); // Included radius in dependency array
 
     useImperativeHandle(ref, () => ({
       zoomIn: handleZoomIn,
