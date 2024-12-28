@@ -16,6 +16,7 @@ const DEFAULT_RADIUS = 50;
 // Ordered list of cities for geographical progression (East to West)
 const CITY_COORDINATES = [
   { name: "New York City", lat: 40.7128, lng: -74.0060 }, // Start East Coast
+  { name: "Philadelphia", lat: 39.9526, lng: -75.1652 }, // Added Philadelphia
   { name: "Boston", lat: 42.3601, lng: -71.0589 },
   { name: "Miami", lat: 25.7617, lng: -80.1918 }, // South East
   { name: "Chicago", lat: 41.8781, lng: -87.6298 }, // Mid West
