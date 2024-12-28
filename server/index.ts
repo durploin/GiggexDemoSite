@@ -57,7 +57,7 @@ const MEDICAL_SPECIALTIES = [
   "Trauma",
   "General Medicine",
   "Anesthesia"
-] as const;
+];
 
 const HOSPITALS = [
   {
@@ -147,7 +147,7 @@ const HOSPITALS = [
     location: { lat: 42.3626, lng: -71.0686 },
     city: "Boston",
   }
-] as const;
+];
 
 async function setupDemoUser() {
   try {
@@ -166,7 +166,7 @@ async function setupDemoUser() {
         password: hashedPassword,
         email: "demo@example.com",
         fullName: "Demo User",
-        specialties: MEDICAL_SPECIALTIES,
+        specialties: MEDICAL_SPECIALTIES as string[],
         yearsOfExperience: 5,
         certifications: ["BLS", "ACLS"],
         defaultLocation: { lat: 40.7128, lng: -74.0060 }, // NYC
@@ -179,7 +179,7 @@ async function setupDemoUser() {
       await db
         .update(users)
         .set({
-          specialties: MEDICAL_SPECIALTIES,
+          specialties: MEDICAL_SPECIALTIES as string[],
         })
         .where(eq(users.id, existingUser.id));
       log("Demo user updated with all specialties");
@@ -214,15 +214,14 @@ function generateSampleJobs(): InsertJob[] {
         const shift = shifts[Math.floor(Math.random() * shifts.length)];
         const department = departments[Math.floor(Math.random() * departments.length)];
 
-        let title = specialty;
-        if (specialty === "Critical Care") title = "ICU";
-        if (specialty === "Emergency") title = "ER";
-        if (specialty === "Anesthesia") title = "Anesthesia";
+        const title = specialty === "Critical Care" ? "ICU Nurse" :
+                     specialty === "Emergency" ? "ER Nurse" :
+                     `${specialty} Nurse`;
 
         const position: InsertJob = {
-          title: `${title} Nurse - ${shift} Shift`,
+          title: `${title} - ${shift} Shift`,
           hospital: hospital.name,
-          description: `Join our ${department} team as a ${title} Nurse. We're seeking experienced professionals for our ${shift.toLowerCase()} shift position.`,
+          description: `Join our ${department} team as a ${title}. We're seeking experienced professionals for our ${shift.toLowerCase()} shift position.`,
           location: hospital.location,
           salary: baseRate.toString(), // Convert to string for PostgreSQL numeric
           duration: duration,
