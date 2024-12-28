@@ -12,7 +12,7 @@ interface MapViewProps {
 // US bounds - adjusted to show just continental US
 const US_BOUNDS = [
   [-135, 24.396308], // Southwest coordinates - Extended further west to ensure LA/SF visibility
-  [-66.885444, 45]   // Northeast coordinates - Includes Boston/NYC region
+  [-65, 45]   // Northeast coordinates - Extended east to show entire east coast
 ] as mapboxgl.LngLatBoundsLike;
 
 // Major cities with their hospitals
@@ -269,7 +269,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
         center: [-98, 38], // Centered to show both coasts clearly
-        zoom: 3.8, // Adjusted for better visibility of all cities
+        zoom: 3.5, // Slightly decreased zoom to ensure full visibility
         dragRotate: false,
         pitchWithRotate: false,
         touchZoomRotate: false,
