@@ -5,6 +5,14 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import JobCard from "@/components/JobCard";
 import type { Job, JobResponse } from "@/lib/types";
 import { useState } from "react";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface JobListProps {
   center: { lat: number; lng: number };
@@ -12,22 +20,38 @@ interface JobListProps {
   specialties: string[];
 }
 
+const SHIFT_TYPES = ["Day", "Evening", "Night", "Rotating"] as const;
+type ShiftType = typeof SHIFT_TYPES[number] | "";
+
+function extractShiftType(title: string): ShiftType {
+  for (const shift of SHIFT_TYPES) {
+    if (title.includes(`${shift} Shift`)) {
+      return shift;
+    }
+  }
+  return "";
+}
+
 export default function JobList({ center, radius, specialties }: JobListProps) {
   const [expandedJobs, setExpandedJobs] = useState<Set<number>>(new Set());
+  const [selectedShift, setSelectedShift] = useState<ShiftType>("");
+
   const { data: jobs = [], isLoading, error } = useQuery<JobResponse>({
     queryKey: [`/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}`],
   });
 
-  // Filter jobs based on user's selected specialties
-  const filteredJobs = jobs.filter(job => 
-    specialties.length === 0 || specialties.includes(job.specialty)
-  );
+  // Filter jobs based on user's selected specialties and shift type
+  const filteredJobs = jobs.filter(job => {
+    const matchesSpecialty = specialties.length === 0 || specialties.includes(job.specialty);
+    const matchesShift = !selectedShift || job.title.includes(`${selectedShift} Shift`);
+    return matchesSpecialty && matchesShift;
+  });
 
-  const toggleAll = (expand: boolean) => {
-    if (expand) {
-      setExpandedJobs(new Set(filteredJobs.map(job => job.id)));
-    } else {
+  const toggleAll = () => {
+    if (expandedJobs.size === filteredJobs.length) {
       setExpandedJobs(new Set());
+    } else {
+      setExpandedJobs(new Set(filteredJobs.map(job => job.id)));
     }
   };
 
@@ -56,7 +80,7 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
   if (filteredJobs.length === 0) {
     return (
       <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
-        No jobs found matching your criteria. Try adjusting your search radius or specialty preferences.
+        No jobs found matching your criteria. Try adjusting your search radius, specialty preferences, or shift type.
       </div>
     );
   }
@@ -68,23 +92,38 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
           {filteredJobs.length} {filteredJobs.length === 1 ? 'job' : 'jobs'} found
         </span>
         <div className="flex gap-2">
+          <Select value={selectedShift} onValueChange={(value) => setSelectedShift(value as ShiftType)}>
+            <SelectTrigger className="w-[140px] h-8">
+              <SelectValue placeholder="Filter by shift" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="">All Shifts</SelectItem>
+                {SHIFT_TYPES.map((shift) => (
+                  <SelectItem key={shift} value={shift}>
+                    {shift} Shift
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
           <Button
             variant="outline"
             size="sm"
-            onClick={() => toggleAll(true)}
+            onClick={toggleAll}
             className="h-8"
           >
-            <ChevronDown className="h-4 w-4 mr-1" />
-            Expand All
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => toggleAll(false)}
-            className="h-8"
-          >
-            <ChevronUp className="h-4 w-4 mr-1" />
-            Collapse All
+            {expandedJobs.size === filteredJobs.length ? (
+              <>
+                <ChevronUp className="h-4 w-4 mr-1" />
+                Collapse All
+              </>
+            ) : (
+              <>
+                <ChevronDown className="h-4 w-4 mr-1" />
+                Expand All
+              </>
+            )}
           </Button>
         </div>
       </div>
