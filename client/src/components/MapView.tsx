@@ -303,10 +303,27 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         try {
           // Add city markers
           cityMarkers.current = CITIES.map(city => {
-            return new mapboxgl.Marker({ color: "#FF0000" })
+            // Create a custom element for the city marker
+            const el = document.createElement('div');
+            el.className = 'city-marker';
+            el.style.width = '20px';  // Smaller size
+            el.style.height = '20px'; // Smaller size
+            el.style.backgroundImage = 'url("data:image/svg+xml,%3Csvg width=\'20\' height=\'20\' viewBox=\'0 0 24 24\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M12 0c-4.198 0-8 3.403-8 7.602 0 4.198 3.469 9.21 8 16.398 4.531-7.188 8-12.2 8-16.398 0-4.199-3.801-7.602-8-7.602zm0 11c-1.657 0-3-1.343-3-3s1.343-3 3-3 3 1.343 3 3-1.343 3-3 3z\' fill=\'%23FF0000\'/%3E%3C/svg%3E")';
+            el.style.backgroundSize = 'contain';
+            el.style.cursor = 'pointer';
+
+            const marker = new mapboxgl.Marker({ element: el })
               .setLngLat([city.coordinates.lng, city.coordinates.lat])
               .setPopup(new mapboxgl.Popup().setHTML(`<h3>${city.name}</h3>`))
               .addTo(mapInstance);
+
+            // Add click handler to show hospitals
+            el.addEventListener('click', () => {
+              setSelectedCity(city.name);
+              onCenterChange(city.coordinates);
+            });
+
+            return marker;
           });
 
           // Add circle source and layers
