@@ -29,14 +29,16 @@ export default function JobStats() {
   const totalJobs = jobs.length;
   const uniqueHospitals = new Set(jobs.map(job => job.hospital)).size;
 
-  // Calculate hourly rate (assuming 40-hour work week)
-  const avgHourlyRate = ((jobs.reduce((acc, job) => acc + job.salary, 0) / totalJobs) / 40)
-    .toLocaleString('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
+  // Calculate hourly rate from weekly salary (assuming 40-hour work week)
+  const avgHourlyRate = jobs.length > 0 
+    ? (jobs.reduce((acc, job) => acc + (Number(job.salary) || 0), 0) / jobs.length / 40)
+      .toLocaleString('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })
+    : "$0.00";
 
   // Count specialties and sort by frequency
   const specialtyCounts = jobs.reduce((acc: Record<string, number>, job) => {
