@@ -7,6 +7,7 @@ import SearchControls from "@/components/SearchControls";
 import { MapPin } from "lucide-react";
 
 // NYC coordinates
+const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
 type Center = { lat: number; lng: number } | null;
 const DEFAULT_RADIUS = 50;
 
@@ -55,7 +56,10 @@ export default function Home() {
               <SearchControls
                 radius={radius}
                 onRadiusChange={setRadius}
-                onResetLocation={() => setCenter(null)}
+                onResetLocation={() => {
+                  setCenter(DEFAULT_CENTER);
+                  setRadius(DEFAULT_RADIUS);
+                }}
               />
               <div className="h-[400px]">
                 <MapErrorBoundary>
