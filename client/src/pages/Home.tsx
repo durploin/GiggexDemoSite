@@ -55,8 +55,8 @@ export default function Home() {
     );
 
     // If not close to any major city, show "Selected Area"
-    const cityName = closestCity.distance > CITY_DETECTION_THRESHOLD 
-      ? "Selected Area" 
+    const cityName = closestCity.distance > CITY_DETECTION_THRESHOLD
+      ? "Selected Area"
       : closestCity.name;
 
     return `Jobs in ${cityName} (${radius} mile radius)`;

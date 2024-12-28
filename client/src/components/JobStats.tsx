@@ -12,14 +12,9 @@ interface Job {
   location: { lat: number; lng: number };
 }
 
-interface JobStatsProps {
-  center: { lat: number; lng: number };
-  radius: number;
-}
-
-export default function JobStats({ center, radius }: JobStatsProps) {
+export default function JobStats() {
   const { data: jobs = [], isLoading } = useQuery<Job[]>({
-    queryKey: [`/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}`],
+    queryKey: ['/api/jobs/all'],
   });
 
   if (isLoading) {
@@ -82,7 +77,7 @@ export default function JobStats({ center, radius }: JobStatsProps) {
 
   return (
     <div className="grid grid-cols-2 gap-4">
-      {stats.map((stat, index) => (
+      {stats.map((stat) => (
         <Card key={stat.title} className="p-4 flex items-center space-x-4">
           <div className={`p-3 rounded-full ${stat.bgColor}`}>
             <stat.Icon className={`h-5 w-5 ${stat.iconColor}`} />
