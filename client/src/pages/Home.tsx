@@ -9,7 +9,6 @@ import SearchControls from "@/components/SearchControls";
 import { MapPin, BarChart } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
 
-
 // NYC coordinates
 const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
 type Center = { lat: number; lng: number } | null;
@@ -17,8 +16,8 @@ const DEFAULT_RADIUS = 50;
 
 // Ordered list of cities for geographical progression (East to West)
 const CITY_COORDINATES = [
-  { name: "New York City", lat: 40.7128, lng: -74.0060 }, // Start East Coast
-  { name: "Philadelphia", lat: 39.9526, lng: -75.1652 }, // Added Philadelphia in correct position
+  { name: "New York", lat: 40.7128, lng: -74.0060 }, // Start East Coast
+  { name: "Philadelphia", lat: 39.9526, lng: -75.1652 },
   { name: "Boston", lat: 42.3601, lng: -71.0589 },
   { name: "Miami", lat: 25.7617, lng: -80.1918 }, // South East
   { name: "Chicago", lat: 41.8781, lng: -87.6298 }, // Mid West
@@ -69,8 +68,6 @@ export default function Home() {
 
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
-    // Remove this line to keep stats visibility state unchanged when changing location
-    // setShowStats(false);
   };
 
   const handleNextRegion = () => {
@@ -100,15 +97,21 @@ export default function Home() {
   };
 
   const getLocationName = () => {
-    if (!center) return "Available Jobs";
+    if (!center) return "Select Location to View Jobs";
 
     // Find the closest major city
     const closestCity = CITY_COORDINATES.reduce((closest, city) => {
       const distance = calculateDistance(center.lat, center.lng, city.lat, city.lng);
       return distance < closest.distance ? { name: city.name, distance } : closest;
-    }, { name: "Selected Area", distance: Infinity });
+    }, { name: "", distance: Infinity });
 
-    return `Jobs in ${closestCity.distance <= 50 ? closestCity.name : "Selected Area"} (${radius} mile radius)`;
+    // Format location name
+    let locationName = closestCity.distance <= 25 
+      ? `Jobs in ${closestCity.name}` 
+      : "Jobs in Selected Area";
+
+    // Always append radius
+    return `${locationName} (${radius} mile radius)`;
   };
 
   return (
