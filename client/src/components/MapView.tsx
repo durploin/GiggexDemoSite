@@ -4,7 +4,7 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import { AlertTriangle } from 'lucide-react';
 
 interface MapViewProps {
-  center: { lat: number; lng: number };
+  center: { lat: number; lng: number } | null;
   radius: number;
   onCenterChange: (center: { lat: number; lng: number }) => void;
 }
@@ -205,9 +205,9 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     }
   }, [selectedCity]);
 
-  // Update map view
+  // Update map view only when center is explicitly set
   const updateMapView = useCallback(() => {
-    if (!map.current || !circle.current || !isInitialized) return;
+    if (!map.current || !circle.current || !isInitialized || !center) return;
 
     try {
       // Update circle data
@@ -256,9 +256,9 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     const R = 3959; // Earth's radius in miles
     const dLat = (lat2 - lat1) * Math.PI / 180;
     const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = 
+    const a =
       Math.sin(dLat/2) * Math.sin(dLat/2) +
-      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
       Math.sin(dLon/2) * Math.sin(dLon/2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
     return R * c;
@@ -308,8 +308,8 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
             // Create a custom element for the city marker
             const el = document.createElement('div');
             el.className = 'city-marker';
-            el.style.width = '14px';  
-            el.style.height = '14px'; 
+            el.style.width = '14px';
+            el.style.height = '14px';
             el.style.backgroundImage = 'url("data:image/svg+xml,%3Csvg width=\'14\' height=\'14\' viewBox=\'0 0 24 24\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M12 0c-4.198 0-8 3.403-8 7.602 0 4.198 3.469 9.21 8 16.398 4.531-7.188 8-12.2 8-16.398 0-4.199-3.801-7.602-8-7.602zm0 11c-1.657 0-3-1.343-3-3s1.343-3 3-3 3 1.343 3 3-1.343 3-3 3z\' fill=\'%23FF0000\'/%3E%3C/svg%3E")';
             el.style.backgroundSize = 'contain';
             el.style.cursor = 'pointer';
@@ -330,7 +330,14 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
           // Add circle source and layers
           mapInstance.addSource('search-radius', {
             type: 'geojson',
-            data: createCircleData(center, radius)
+            data: {
+              type: 'Feature',
+              geometry: {
+                type: 'Polygon',
+                coordinates: [[]] // Empty initial circle
+              },
+              properties: {}
+            }
           });
 
           mapInstance.addLayer({
@@ -356,8 +363,6 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
           circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
           setIsInitialized(true);
-          // Remove the automatic initial city selection
-          // setSelectedCity("Philadelphia"); // This line was causing the immediate zoom
         } catch (err) {
           console.error('Error setting up map layers:', err);
           setError('Failed to initialize map visualization');
@@ -413,10 +418,12 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     }
   }, []);
 
-  // Update map when center or radius changes
+  // Update map only when center changes
   useEffect(() => {
-    updateMapView();
-  }, [updateMapView]);
+    if (center) {
+      updateMapView();
+    }
+  }, [updateMapView, center]);
 
   // Update hospital markers when selected city changes
   useEffect(() => {

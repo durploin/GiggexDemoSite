@@ -6,7 +6,7 @@ import JobList from "@/components/JobList";
 import SearchControls from "@/components/SearchControls";
 
 // NYC coordinates
-const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
+const DEFAULT_CENTER = null; // Start with no selection
 const DEFAULT_RADIUS = 50;
 
 export default function Home() {
@@ -26,7 +26,7 @@ export default function Home() {
               <SearchControls
                 radius={radius}
                 onRadiusChange={setRadius}
-                onResetLocation={() => setCenter(DEFAULT_CENTER)}
+                onResetLocation={() => setCenter(null)}
               />
               <div className="h-[400px]">
                 <MapErrorBoundary>
@@ -47,10 +47,12 @@ export default function Home() {
             </CardHeader>
             <CardContent className="p-2">
               <div className="h-[460px] overflow-y-auto">
-                <JobList
-                  center={center}
-                  radius={radius}
-                />
+                {center && (
+                  <JobList
+                    center={center}
+                    radius={radius}
+                  />
+                )}
               </div>
             </CardContent>
           </Card>
