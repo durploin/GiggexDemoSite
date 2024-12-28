@@ -15,7 +15,7 @@ const US_BOUNDS = [
   [-66.9326, 49.5904]   // Northeast coordinates
 ] as mapboxgl.LngLatBoundsLike;
 
-// All hospital locations
+// All hospital locations - synced with scripts/seed.ts
 const HOSPITALS = [
   {
     name: "Mount Sinai Hospital",
@@ -148,17 +148,16 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       const circleData = createCircleData(center, radius);
       circle.current.setData(circleData);
 
-      // Calculate the required zoom level based on the radius
+      // Calculate zoom level based on radius
       const newZoom = calculateZoomLevel(radius);
 
-      // Calculate bounds for the circle
+      // Fit map to the circle bounds
       const radiusInDegrees = radius / 69;
       const bounds = [
         [center.lng - radiusInDegrees, center.lat - radiusInDegrees],
         [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
       ] as mapboxgl.LngLatBoundsLike;
 
-      // Fit the map to the circle bounds with padding
       map.current.fitBounds(bounds, {
         padding: { top: 50, bottom: 50, left: 50, right: 50 },
         duration: 1500,
@@ -174,6 +173,9 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
           hospital.coordinates.lat,
           hospital.coordinates.lng
         );
+
+        // Debug log
+        console.log(`Hospital ${hospital.name} distance: ${distance} miles, radius: ${radius} miles`);
 
         if (distance <= radius) {
           marker.getElement().style.display = 'block';
@@ -203,7 +205,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       const mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
-        center: [CITIES[9].coordinates.lng, CITIES[9].coordinates.lat], // Philadelphia
+        center: [center.lng, center.lat],
         zoom: 10,
         maxBounds: US_BOUNDS,
         dragRotate: false,
@@ -212,8 +214,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         pitch: 0,
         bearing: 0,
         minZoom: 3,
-        maxZoom: 15,
-        scrollZoom: true
+        maxZoom: 15
       });
 
       map.current = mapInstance;
@@ -222,13 +223,13 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       mapInstance.dragRotate.disable();
       mapInstance.touchZoomRotate.disableRotation();
 
+      // On map load
       const onMapLoad = async () => {
         if (!mapInstance?.loaded()) return;
 
         try {
           // Add city markers
           cityMarkers.current = CITIES.map(city => {
-            // Create a custom element for the city marker
             const el = document.createElement('div');
             el.className = 'city-marker';
             el.style.width = '20px';
@@ -334,9 +335,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         hospitalMarkers.current.forEach(marker => marker.remove());
 
         // Remove the map
-        if (mapInstance?.loaded()) {
-          mapInstance.remove();
-        }
+        mapInstance?.remove();
 
         // Reset refs and state
         map.current = null;
