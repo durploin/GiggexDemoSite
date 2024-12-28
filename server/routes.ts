@@ -44,36 +44,15 @@ export function registerRoutes(app: Express): Server {
       const allJobs = await db.select().from(jobs);
       console.log(`Found ${allJobs.length} total jobs`);
 
-      // Log all unique job locations
-      const uniqueLocations = new Set(allJobs.map(job => 
-        `${job.location.lat.toFixed(4)},${job.location.lng.toFixed(4)}`
-      ));
-      console.log('Unique job locations:', Array.from(uniqueLocations));
-
-      // Return all jobs with their distances
-      const jobsWithDistances = allJobs.map(job => {
+      const filteredJobs = allJobs.filter(job => {
         const distance = calculateDistance(
           lat,
           lng,
           job.location.lat,
           job.location.lng
         );
-        return { ...job, distance };
+        return distance <= radius;
       });
-
-      // Sort by distance
-      jobsWithDistances.sort((a, b) => a.distance - b.distance);
-
-      console.log('Jobs with distances:', jobsWithDistances.map(j => ({
-        id: j.id,
-        title: j.title,
-        hospital: j.hospital,
-        distance: Math.round(j.distance),
-        location: `${j.location.lat.toFixed(4)},${j.location.lng.toFixed(4)}`
-      })));
-
-      // Filter jobs within radius
-      const filteredJobs = jobsWithDistances.filter(job => job.distance <= radius);
 
       console.log(`Returning ${filteredJobs.length} jobs within radius`);
       res.json(filteredJobs);
