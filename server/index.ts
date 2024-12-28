@@ -47,19 +47,32 @@ app.use((req, res, next) => {
     throw err;
   });
 
-  // importantly only setup vite in development and after
-  // setting up all the other routes so the catch-all route
-  // doesn't interfere with the other routes
   if (app.get("env") === "development") {
     await setupVite(app, server);
   } else {
     serveStatic(app);
   }
 
-  // ALWAYS serve the app on port 5000
-  // this serves both the API and the client
   const PORT = 5000;
-  server.listen(PORT, "0.0.0.0", () => {
-    log(`serving on port ${PORT}`);
-  });
+  const MAX_RETRIES = 3;
+  let currentPort = PORT;
+  let retries = 0;
+
+  const startServer = () => {
+    server.listen(currentPort, "0.0.0.0", () => {
+      log(`Server started successfully on port ${currentPort}`);
+    }).on('error', (error: any) => {
+      if (error.code === 'EADDRINUSE' && retries < MAX_RETRIES) {
+        log(`Port ${currentPort} is in use, trying next port...`);
+        retries++;
+        currentPort++;
+        startServer();
+      } else {
+        log(`Failed to start server: ${error.message}`);
+        process.exit(1);
+      }
+    });
+  };
+
+  startServer();
 })();
