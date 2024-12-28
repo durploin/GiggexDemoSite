@@ -15,27 +15,25 @@ const US_BOUNDS = [
   [-66.9326, 49.5904]   // Northeast coordinates
 ] as mapboxgl.LngLatBoundsLike;
 
+// Philadelphia coordinates
+const PHILLY_COORDS = {
+  lat: 39.9526,
+  lng: -75.1652
+};
+
 export default function MapView({ center, radius, onCenterChange }: MapViewProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const circle = useRef<mapboxgl.GeoJSONSource | null>(null);
+  const marker = useRef<mapboxgl.Marker | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
 
-  // Calculate appropriate zoom level based on radius and viewport
+  // Calculate appropriate zoom level based on radius
   const calculateZoomLevel = useCallback((radiusMiles: number): number => {
-    // Convert radius to approximate degrees (rough estimation)
-    // 1 degree is approximately 69 miles at the equator
     const radiusInDegrees = radiusMiles / 69;
-
-    // Calculate the diameter of our circle in degrees
     const diameter = radiusInDegrees * 2;
-
-    // Base zoom calculation using the inverse of the diameter
-    // Smaller diameter = higher zoom level
-    // The constants are tuned to give appropriate zoom levels for our use case
     const zoomLevel = Math.max(3, Math.min(15, 9.5 - Math.log2(diameter)));
-
     return zoomLevel;
   }, []);
 
@@ -116,16 +114,14 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       return;
     }
 
-    let mapInstance: mapboxgl.Map | null = null;
-
     try {
       mapboxgl.accessToken = token;
 
-      mapInstance = new mapboxgl.Map({
+      const mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
-        center: [center.lng, center.lat],
-        zoom: calculateZoomLevel(radius),
+        center: [PHILLY_COORDS.lng, PHILLY_COORDS.lat], // Start with Philadelphia
+        zoom: 10,
         maxBounds: US_BOUNDS,
         dragRotate: false,
         pitchWithRotate: false,
@@ -147,6 +143,11 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         if (!mapInstance?.loaded()) return;
 
         try {
+          // Add Philadelphia marker
+          marker.current = new mapboxgl.Marker()
+            .setLngLat([PHILLY_COORDS.lng, PHILLY_COORDS.lat])
+            .addTo(mapInstance);
+
           // Add circle source and layers
           mapInstance.addSource('search-radius', {
             type: 'geojson',
@@ -208,6 +209,9 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         mapInstance?.off('click', onClick);
         mapInstance?.off('error', onError);
 
+        // Remove marker
+        marker.current?.remove();
+
         // Remove the map
         if (mapInstance?.loaded()) {
           mapInstance.remove();
@@ -216,13 +220,14 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         // Reset refs and state
         map.current = null;
         circle.current = null;
+        marker.current = null;
         setIsInitialized(false);
       };
     } catch (err) {
       console.error('Map initialization error:', err);
       setError('Failed to initialize map. Please refresh the page.');
     }
-  }, []); // Empty dependency array since we only want to initialize once
+  }, []); 
 
   // Update map when center or radius changes
   useEffect(() => {
