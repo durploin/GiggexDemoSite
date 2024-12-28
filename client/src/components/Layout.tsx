@@ -25,11 +25,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       {/* Header */}
       <header className="border-b">
         <div className="flex h-14 items-center px-4">
-          {/* Left: Menu Button and Page Title */}
-          <div className="flex items-center gap-4">
+          <div className="flex flex-1 items-center">
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon">
+                <Button variant="ghost" size="icon" className="h-9 w-9">
                   <MenuIcon className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
@@ -64,8 +63,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               key={location}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
+              className="ml-2"
             >
-              <span className="text-[16px] font-medium">{currentPage}</span>
+              <span className="text-[15px] font-medium">{currentPage}</span>
             </motion.div>
           </div>
 
@@ -76,21 +76,23 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <img 
                   src="/giggex-logo.png" 
                   alt="Giggex" 
-                  className="h-9 w-auto"
+                  className="h-[54px] w-auto" 
                 />
               </span>
             </Link>
           </div>
 
-          {/* Right: User Icon */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="rounded-full"
-            onClick={() => logout()}
-          >
-            <UserCircle className="h-5 w-5" />
-          </Button>
+          {/* Right Section */}
+          <div className="flex-1 flex justify-end">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="rounded-full h-9 w-9"
+              onClick={() => logout()}
+            >
+              <UserCircle className="h-5 w-5" />
+            </Button>
+          </div>
         </div>
       </header>
 
