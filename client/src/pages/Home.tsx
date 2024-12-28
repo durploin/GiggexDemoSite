@@ -32,8 +32,9 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
   const dLat = (lat2 - lat1) * Math.PI / 180;
   const dLon = (lon2 - lon1) * Math.PI / 180;
   const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon/2) * Math.sin(dLon/2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
   return R * c;
 }
@@ -119,26 +120,25 @@ export default function Home() {
                 <CardTitle className="text-base font-medium">
                   {showStats ? "Job Statistics" : "Job Selection Map"}
                 </CardTitle>
-                {center && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8"
-                    onClick={() => setShowStats(!showStats)}
-                  >
-                    {showStats ? (
-                      <>
-                        <MapPin className="h-4 w-4 mr-2" />
-                        Show Map
-                      </>
-                    ) : (
-                      <>
-                        <BarChart className="h-4 w-4 mr-2" />
-                        Show Stats
-                      </>
-                    )}
-                  </Button>
-                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8"
+                  onClick={() => setShowStats(!showStats)}
+                  disabled={!center && showStats}
+                >
+                  {showStats ? (
+                    <>
+                      <MapPin className="h-4 w-4 mr-2" />
+                      Show Map
+                    </>
+                  ) : (
+                    <>
+                      <BarChart className="h-4 w-4 mr-2" />
+                      Show Stats
+                    </>
+                  )}
+                </Button>
               </div>
             </CardHeader>
             <CardContent className="space-y-2 p-2">
