@@ -281,7 +281,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
         center: [-98.5795, 39.8283], // Center of US
-        zoom: 3.5, // Zoom level to show entire US
+        zoom: 3, // Slightly more zoomed out to show both coasts
         maxBounds: US_BOUNDS,
         dragRotate: false,
         pitchWithRotate: false,
