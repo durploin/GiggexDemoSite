@@ -77,13 +77,13 @@ export default function Home() {
     }
 
     // Find current city in the sequence
-    const currentIndex = CITY_COORDINATES.findIndex(
+    let currentIndex = CITY_COORDINATES.findIndex(
       city => Math.abs(city.lat - center.lat) < 0.1 && Math.abs(city.lng - center.lng) < 0.1
     );
 
     // If not at a major city or at the end, find the closest next city in sequence
     if (currentIndex === -1) {
-      // Find the next logical city based on longitude (moving west)
+      // Sort cities by longitude to find the next one west of current position
       const nextCity = CITY_COORDINATES.find(city => city.lng < center.lng) || CITY_COORDINATES[0];
       setCenter({ lat: nextCity.lat, lng: nextCity.lng });
     } else {

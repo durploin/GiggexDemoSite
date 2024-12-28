@@ -58,7 +58,6 @@ const HOSPITALS = [
     name: "NYU Langone Medical Center",
     coordinates: { lat: 40.7421, lng: -73.9739 }
   },
-  // Rest of the existing hospitals...
   {
     name: "Boston Children's Hospital",
     coordinates: { lat: 42.3375, lng: -71.1043 }
@@ -250,60 +249,56 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
       }
     }, []);
 
-    // Updated updateHospitalMarkers to show all hospitals
     const updateHospitalMarkers = useCallback(() => {
       hospitalMarkers.current.forEach(marker => {
         marker.remove();
       });
       hospitalMarkers.current = [];
 
-      if (!map.current) return;
+      if (!map.current?.loaded() || !center) return;
 
-      // Create markers for all hospitals
-      HOSPITALS.forEach(hospital => {
-        const el = document.createElement('div');
-        el.className = 'hospital-marker';
-        el.style.backgroundColor = '#4A90E2';
-        el.style.width = '12px';
-        el.style.height = '12px';
-        el.style.borderRadius = '50%';
-        el.style.border = '2px solid white';
-        el.style.boxShadow = '0 0 2px rgba(0,0,0,0.3)';
-        el.style.cursor = 'pointer';
+      try {
+        HOSPITALS.forEach(hospital => {
+          const el = document.createElement('div');
+          el.className = 'hospital-marker';
+          el.style.backgroundColor = '#4A90E2';
+          el.style.width = '12px';
+          el.style.height = '12px';
+          el.style.borderRadius = '50%';
+          el.style.border = '2px solid white';
+          el.style.boxShadow = '0 0 2px rgba(0,0,0,0.3)';
+          el.style.cursor = 'pointer';
 
-        // Create the marker
-        const marker = new mapboxgl.Marker({ element: el })
-          .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat]);
+          const marker = new mapboxgl.Marker({ element: el })
+            .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat]);
 
-        // Add popup for hospital name
-        const popup = new mapboxgl.Popup({
-          closeButton: false,
-          closeOnClick: false,
-          offset: 15,
-          className: 'hospital-popup'
-        }).setHTML(`<div class="text-sm font-medium">${hospital.name}</div>`);
+          const popup = new mapboxgl.Popup({
+            closeButton: false,
+            closeOnClick: false,
+            offset: 15,
+            className: 'hospital-popup'
+          }).setHTML(`<div class="text-sm font-medium">${hospital.name}</div>`);
 
-        // Show popup on hover
-        el.addEventListener('mouseenter', () => {
-          marker.setPopup(popup);
-          popup.addTo(map.current!);
+          el.addEventListener('mouseenter', () => {
+            marker.setPopup(popup);
+            popup.addTo(map.current!);
+          });
+
+          el.addEventListener('mouseleave', () => {
+            popup.remove();
+          });
+
+          el.addEventListener('click', () => {
+            onCenterChange(hospital.coordinates);
+          });
+
+          marker.addTo(map.current!);
+          hospitalMarkers.current.push(marker);
         });
-
-        el.addEventListener('mouseleave', () => {
-          popup.remove();
-        });
-
-        // Add click handler to center on hospital
-        el.addEventListener('click', () => {
-          onCenterChange(hospital.coordinates);
-        });
-
-        marker.addTo(map.current!);
-        hospitalMarkers.current.push(marker);
-      });
-
-      console.log(`Created ${hospitalMarkers.current.length} hospital markers`);
-    }, [onCenterChange]);
+      } catch (err) {
+        console.error('Error updating hospital markers:', err);
+      }
+    }, [center, onCenterChange]);
 
     const updateMapView = useCallback(() => {
       if (!map.current || !circle.current || !isInitialized || !center) return;
@@ -530,7 +525,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
 
     useEffect(() => {
       updateHospitalMarkers();
-    }, [updateHospitalMarkers]);
+    }, [updateHospitalMarkers, center]);
 
     useImperativeHandle(ref, () => ({
       zoomIn: handleZoomIn,
