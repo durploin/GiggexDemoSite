@@ -22,20 +22,21 @@ const MEDICAL_SPECIALTIES = [
   "Labor & Delivery",
   "Neurology",
   "Trauma",
-  "General Medicine"
-] as const;
+  "General Medicine",
+  "Anesthesia"
+];
 
 const profileSchema = z.object({
   username: z.string().min(1, "Username is required"),
-  email: z.string().email("Invalid email").optional().nullable(),
-  fullName: z.string().min(1, "Full name is required").optional().nullable(),
+  email: z.string().min(1, "Email is required"),
+  fullName: z.string().min(1, "Full name is required"),
   currentPassword: z.string().optional(),
   newPassword: z.string().min(4, "Password must be at least 4 characters").optional(),
   specialties: z.array(z.string()),
-  yearsOfExperience: z.coerce.number().optional(),
+  yearsOfExperience: z.coerce.number().min(0, "Years of experience must be 0 or greater"),
   certifications: z.array(z.string()),
-  defaultLocationName: z.string().optional().nullable(),
-  defaultRadius: z.coerce.number().min(1, "Radius must be at least 1 mile").optional(),
+  defaultLocationName: z.string(),
+  defaultRadius: z.coerce.number().min(1, "Radius must be at least 1 mile"),
 });
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
@@ -52,10 +53,10 @@ export default function ProfilePage() {
       email: "",
       fullName: "",
       specialties: [],
-      yearsOfExperience: undefined,
+      yearsOfExperience: 0,
       certifications: [],
       defaultLocationName: "",
-      defaultRadius: undefined,
+      defaultRadius: 50,
     },
   });
 
@@ -66,7 +67,7 @@ export default function ProfilePage() {
         email: user.email || "",
         fullName: user.fullName || "",
         specialties: user.specialties || [],
-        yearsOfExperience: user.yearsOfExperience,
+        yearsOfExperience: user.yearsOfExperience || 0,
         certifications: user.certifications || [],
         defaultLocationName: user.defaultLocationName || "",
         defaultRadius: user.defaultRadius || 50,
