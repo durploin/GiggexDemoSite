@@ -6,6 +6,12 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").unique().notNull(),
   password: text("password").notNull(),
+  email: text("email").notNull().default(''),
+  fullName: text("full_name").notNull().default(''),
+  specialties: text("specialties").array().notNull().default([]),
+  yearsOfExperience: integer("years_of_experience").notNull().default(0),
+  certifications: text("certifications").array().notNull().default([]),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 export const jobs = pgTable("jobs", {
@@ -28,12 +34,11 @@ export const favoriteJobs = pgTable("favorite_jobs", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-// New table for job applications
 export const jobApplications = pgTable("job_applications", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
   jobId: integer("job_id").notNull().references(() => jobs.id),
-  status: text("status").notNull().default("applied"), // applied, interviewing, accepted, rejected
+  status: text("status").notNull().default("applied"),
   notes: text("notes"),
   appliedAt: timestamp("applied_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),

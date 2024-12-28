@@ -1,25 +1,92 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
-import { jobs } from "@db/schema";
+import { jobs, users } from "@db/schema";
 import { setupAuth } from "./auth";
 import { eq } from "drizzle-orm";
+import * as crypto from 'crypto'; // Added crypto library
 
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 3959; // Earth's radius in miles
   const dLat = (lat2 - lat1) * Math.PI / 180;
   const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a = 
-    Math.sin(dLat/2) * Math.sin(dLat/2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
-    Math.sin(dLon/2) * Math.sin(dLon/2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
 }
 
 export function registerRoutes(app: Express): Server {
   // Setup authentication routes
   setupAuth(app);
+
+  // Update user profile
+  app.put("/api/user/profile", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "User ID not found" });
+      }
+
+      const {
+        email,
+        fullName,
+        currentPassword,
+        newPassword,
+        specialties,
+        yearsOfExperience,
+        certifications,
+      } = req.body;
+
+      // If changing password, verify current password
+      if (currentPassword && newPassword) {
+        const [user] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, userId))
+          .limit(1);
+
+        const isMatch = await crypto.compare(currentPassword, user.password); //Corrected crypto usage
+        if (!isMatch) {
+          return res.status(400).json({ error: "Current password is incorrect" });
+        }
+
+        // Hash the new password
+        const hashedPassword = await crypto.hash(newPassword); //Corrected crypto usage
+        await db
+          .update(users)
+          .set({ password: hashedPassword })
+          .where(eq(users.id, userId));
+      }
+
+      // Update other profile fields
+      await db
+        .update(users)
+        .set({
+          email,
+          fullName,
+          specialties,
+          yearsOfExperience,
+          certifications,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, userId));
+
+      res.json({ message: "Profile updated successfully" });
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      res.status(500).json({
+        error: "Failed to update profile",
+        details: error instanceof Error ? error.message : String(error),
+      });
+    }
+  });
 
   // Get all jobs without filtering
   app.get("/api/jobs/all", async (req, res) => {
@@ -33,7 +100,7 @@ export function registerRoutes(app: Express): Server {
       res.json(allJobs);
     } catch (error) {
       console.error('Error in /api/jobs/all:', error);
-      res.status(500).json({ 
+      res.status(500).json({
         error: "Failed to fetch jobs",
         details: error instanceof Error ? error.message : String(error)
       });
@@ -52,9 +119,9 @@ export function registerRoutes(app: Express): Server {
       const radius = parseFloat(req.query.radius as string);
 
       if (isNaN(lat) || isNaN(lng) || isNaN(radius)) {
-        return res.status(400).json({ 
+        return res.status(400).json({
           error: "Invalid parameters",
-          details: { lat, lng, radius }
+          details: { lat, lng, radius },
         });
       }
 
@@ -63,7 +130,7 @@ export function registerRoutes(app: Express): Server {
       const allJobs = await db.select().from(jobs);
       console.log(`Found ${allJobs.length} total jobs`);
 
-      const filteredJobs = allJobs.filter(job => {
+      const filteredJobs = allJobs.filter((job) => {
         const distance = calculateDistance(
           lat,
           lng,
@@ -77,7 +144,7 @@ export function registerRoutes(app: Express): Server {
       res.json(filteredJobs);
     } catch (error) {
       console.error('Error in /api/jobs:', error);
-      res.status(500).json({ 
+      res.status(500).json({
         error: "Failed to fetch jobs",
         details: error instanceof Error ? error.message : String(error)
       });

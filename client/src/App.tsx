@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle, Loader2 } from "lucide-react";
 import Home from "@/pages/Home";
 import AuthPage from "@/pages/AuthPage";
+import ProfilePage from "@/pages/ProfilePage";
 import Layout from "@/components/Layout";
 import { useUser } from "@/hooks/use-user";
 import ApplicationsPage from "@/pages/ApplicationsPage";
@@ -27,6 +28,7 @@ function App() {
       <Switch>
         <Route path="/" component={Home} />
         <Route path="/applications" component={ApplicationsPage} />
+        <Route path="/profile" component={ProfilePage} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
