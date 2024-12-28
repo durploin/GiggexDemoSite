@@ -112,6 +112,18 @@ const CITIES = [
     coordinates: { lat: 39.2904, lng: -76.6122 }
   },
   {
+    name: "Cleveland",
+    coordinates: { lat: 41.4993, lng: -81.6944 }
+  },
+  {
+    name: "Rochester",
+    coordinates: { lat: 44.0121, lng: -92.4802 }
+  },
+  {
+    name: "Nashville",
+    coordinates: { lat: 36.1627, lng: -86.7816 }
+  },
+  {
     name: "Miami",
     coordinates: { lat: 25.7617, lng: -80.1918 }
   },
