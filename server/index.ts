@@ -45,58 +45,154 @@ app.use((req, res, next) => {
 });
 
 const MEDICAL_SPECIALTIES = [
-    "Critical Care",
-    "Emergency",
-    "Surgery",
-    "Pediatrics",
-    "Cardiology",
-    "Oncology",
-    "Labor & Delivery",
-    "Neurology",
-    "Trauma",
-    "General Medicine"
-  ];
+  "Critical Care",
+  "Emergency",
+  "Surgery",
+  "Pediatrics",
+  "Cardiology",
+  "Oncology",
+  "Labor & Delivery",
+  "Neurology",
+  "Trauma",
+  "General Medicine"
+];
+
+const HOSPITALS = [
+  {
+    name: "Mount Sinai Hospital",
+    location: { lat: 40.7900, lng: -73.9527 },
+    city: "New York",
+  },
+  {
+    name: "NYU Langone Medical Center",
+    location: { lat: 40.7421, lng: -73.9739 },
+    city: "New York",
+  },
+  {
+    name: "Boston Children's Hospital",
+    location: { lat: 42.3375, lng: -71.1043 },
+    city: "Boston",
+  },
+  {
+    name: "University of Miami Hospital",
+    location: { lat: 25.7890, lng: -80.2149 },
+    city: "Miami",
+  },
+  {
+    name: "Northwestern Memorial Hospital",
+    location: { lat: 41.8946, lng: -87.6205 },
+    city: "Chicago",
+  },
+  {
+    name: "Houston Methodist Hospital",
+    location: { lat: 29.7070, lng: -95.4008 },
+    city: "Houston",
+  },
+  {
+    name: "UCHealth University of Colorado Hospital",
+    location: { lat: 39.7446, lng: -104.8378 },
+    city: "Denver",
+  },
+  {
+    name: "Seattle Children's Hospital",
+    location: { lat: 47.6632, lng: -122.2833 },
+    city: "Seattle",
+  },
+  {
+    name: "UCSF Medical Center",
+    location: { lat: 37.7629, lng: -122.4577 },
+    city: "San Francisco",
+  },
+  {
+    name: "Cedars-Sinai Medical Center",
+    location: { lat: 34.0758, lng: -118.3804 },
+    city: "Los Angeles",
+  },
+];
 
 async function setupDemoUser() {
-    try {
-      log("Checking for demo user...");
-      const [existingUser] = await db
-        .select()
-        .from(users)
-        .where(eq(users.username, "demo"))
-        .limit(1);
+  try {
+    log("Checking for demo user...");
+    const [existingUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.username, "demo"))
+      .limit(1);
 
-      if (!existingUser) {
-        log("Creating demo user...");
-        const hashedPassword = await bcrypt.hash("1234", 10);
-        await db.insert(users).values({
-          username: "demo",
-          password: hashedPassword,
-          email: "demo@example.com",
-          fullName: "Demo User",
+    if (!existingUser) {
+      log("Creating demo user...");
+      const hashedPassword = await bcrypt.hash("1234", 10);
+      await db.insert(users).values({
+        username: "demo",
+        password: hashedPassword,
+        email: "demo@example.com",
+        fullName: "Demo User",
+        specialties: MEDICAL_SPECIALTIES,
+        yearsOfExperience: 5,
+        certifications: ["BLS", "ACLS"],
+        defaultLocation: { lat: 40.7128, lng: -74.0060 }, // NYC
+        defaultLocationName: "New York City",
+        defaultRadius: 50,
+      });
+      log("Demo user created successfully");
+    } else {
+      // Update existing demo user to have all specialties
+      await db
+        .update(users)
+        .set({
           specialties: MEDICAL_SPECIALTIES,
-          yearsOfExperience: 5,
-          certifications: ["BLS", "ACLS"],
-          defaultLocation: { lat: 40.7128, lng: -74.0060 }, // NYC
-          defaultLocationName: "New York City",
-          defaultRadius: 50,
-        });
-        log("Demo user created successfully");
-      } else {
-        // Update existing demo user to have all specialties
-        await db
-          .update(users)
-          .set({
-            specialties: MEDICAL_SPECIALTIES,
-          })
-          .where(eq(users.id, existingUser.id));
-        log("Demo user updated with all specialties");
-      }
-    } catch (error) {
-      log(`Error setting up demo user: ${error}`);
-      throw error;
+        })
+        .where(eq(users.id, existingUser.id));
+      log("Demo user updated with all specialties");
     }
+  } catch (error) {
+    log(`Error setting up demo user: ${error}`);
+    throw error;
   }
+}
+
+function generateSampleJobs() {
+  const sampleJobs = [];
+  const durations = ["13 weeks", "26 weeks", "8 weeks", "16 weeks"];
+  const shifts = ["Day", "Night", "Evening", "Rotating"];
+  const departments = ["Main", "ICU", "ER", "Surgical Unit", "Outpatient", "Specialty Unit"];
+
+  // Generate multiple jobs for each hospital
+  HOSPITALS.forEach(hospital => {
+    // Create jobs for each specialty
+    MEDICAL_SPECIALTIES.forEach(specialty => {
+      // Create 5-7 positions per specialty per hospital
+      const numPositions = 5 + Math.floor(Math.random() * 3);
+
+      for (let i = 0; i < numPositions; i++) {
+        const baseRate = 2500 + Math.floor(Math.random() * 1500); // $2500-$4000 base
+        const duration = durations[Math.floor(Math.random() * durations.length)];
+        const shift = shifts[Math.floor(Math.random() * shifts.length)];
+        const department = departments[Math.floor(Math.random() * departments.length)];
+
+        let title = specialty;
+        if (specialty === "Critical Care") title = "ICU";
+        if (specialty === "Emergency") title = "ER";
+
+        const position = {
+          title: `${title} Nurse - ${shift} Shift`,
+          hospital: hospital.name,
+          description: `Join our ${department} team as a ${title} Nurse. We're seeking experienced professionals for our ${shift.toLowerCase()} shift position.`,
+          location: hospital.location,
+          salary: baseRate.toString(), // Convert to string for PostgreSQL numeric
+          duration: duration,
+          specialty: specialty,
+          requirements: `2+ years ${specialty} experience, Active RN License, BLS/ACLS Certification`,
+          postedAt: new Date(),
+        };
+
+        sampleJobs.push(position);
+      }
+    });
+  });
+
+  return sampleJobs;
+}
 
 async function setupSampleJobs() {
   try {
@@ -105,120 +201,16 @@ async function setupSampleJobs() {
 
     if (existingJobs.length === 0) {
       log("Creating sample jobs...");
+      const sampleJobs = generateSampleJobs();
 
-      const sampleJobs = [
-        // New York City Hospitals (2 hospitals)
-        {
-          title: "Emergency Room Nurse",
-          hospital: "Mount Sinai Hospital",
-          description: "Level I Trauma Center seeking experienced ER nurse",
-          location: { lat: 40.7900, lng: -73.9527 },
-          salary: 2800,
-          duration: "13 weeks",
-          specialty: "Emergency",
-          requirements: "3+ years ER experience, BLS, ACLS",
-        },
-        {
-          title: "ICU Nurse",
-          hospital: "NYU Langone Medical Center",
-          description: "Join our world-class ICU team",
-          location: { lat: 40.7421, lng: -73.9739 },
-          salary: 3000,
-          duration: "13 weeks",
-          specialty: "Critical Care",
-          requirements: "2+ years ICU experience",
-        },
-        // Boston Hospital
-        {
-          title: "Pediatric Nurse",
-          hospital: "Boston Children's Hospital",
-          description: "Leading pediatric facility seeking experienced nurse",
-          location: { lat: 42.3375, lng: -71.1043 },
-          salary: 2900,
-          duration: "13 weeks",
-          specialty: "Pediatrics",
-          requirements: "3+ years pediatric experience",
-        },
-        // Miami Hospital
-        {
-          title: "Oncology Nurse",
-          hospital: "University of Miami Hospital",
-          description: "Join our oncology department",
-          location: { lat: 25.7890, lng: -80.2149 },
-          salary: 2750,
-          duration: "13 weeks",
-          specialty: "Oncology",
-          requirements: "2+ years oncology experience",
-        },
-        // Chicago Hospital
-        {
-          title: "Surgical Nurse",
-          hospital: "Northwestern Memorial Hospital",
-          description: "Seeking experienced surgical nurse",
-          location: { lat: 41.8946, lng: -87.6205 },
-          salary: 3100,
-          duration: "13 weeks",
-          specialty: "Surgery",
-          requirements: "3+ years surgical experience",
-        },
-        // Houston Hospital
-        {
-          title: "Emergency Room Nurse",
-          hospital: "Houston Methodist Hospital",
-          description: "Level I Trauma Center position",
-          location: { lat: 29.7070, lng: -95.4008 },
-          salary: 2700,
-          duration: "13 weeks",
-          specialty: "Emergency",
-          requirements: "2+ years ER experience",
-        },
-        // Denver Hospital
-        {
-          title: "Critical Care Nurse",
-          hospital: "UCHealth University of Colorado Hospital",
-          description: "Join our ICU team",
-          location: { lat: 39.7446, lng: -104.8378 },
-          salary: 2950,
-          duration: "13 weeks",
-          specialty: "Critical Care",
-          requirements: "3+ years ICU experience",
-        },
-        // Seattle Hospital
-        {
-          title: "Pediatric ICU Nurse",
-          hospital: "Seattle Children's Hospital",
-          description: "Pediatric ICU position available",
-          location: { lat: 47.6632, lng: -122.2833 },
-          salary: 3200,
-          duration: "13 weeks",
-          specialty: "Pediatrics",
-          requirements: "3+ years PICU experience",
-        },
-        // San Francisco Hospital
-        {
-          title: "Oncology Nurse",
-          hospital: "UCSF Medical Center",
-          description: "Join our renowned cancer center",
-          location: { lat: 37.7629, lng: -122.4577 },
-          salary: 3400,
-          duration: "13 weeks",
-          specialty: "Oncology",
-          requirements: "2+ years oncology experience",
-        },
-        // Los Angeles Hospital
-        {
-          title: "Surgical Nurse",
-          hospital: "Cedars-Sinai Medical Center",
-          description: "Seeking experienced surgical nurse",
-          location: { lat: 34.0758, lng: -118.3804 },
-          salary: 3300,
-          duration: "13 weeks",
-          specialty: "Surgery",
-          requirements: "3+ years surgical experience",
-        },
-      ];
+      // Insert jobs in batches to avoid potential limitations
+      const BATCH_SIZE = 50;
+      for (let i = 0; i < sampleJobs.length; i += BATCH_SIZE) {
+        const batch = sampleJobs.slice(i, i + BATCH_SIZE);
+        await db.insert(jobs).values(batch);
+        log(`Inserted batch of ${batch.length} jobs`);
+      }
 
-      await db.insert(jobs).values(sampleJobs);
       log(`Created ${sampleJobs.length} sample jobs`);
     } else {
       log(`Found ${existingJobs.length} existing jobs`);
