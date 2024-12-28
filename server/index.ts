@@ -3,6 +3,10 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
 const app = express();
+
+// Add logging for startup process
+log("Starting server initialization...");
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
@@ -37,42 +41,35 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  const server = registerRoutes(app);
+  try {
+    log("Setting up routes...");
+    const server = registerRoutes(app);
 
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
-
-    res.status(status).json({ message });
-    throw err;
-  });
-
-  if (app.get("env") === "development") {
-    await setupVite(app, server);
-  } else {
-    serveStatic(app);
-  }
-
-  const PORT = 5000;
-  const MAX_RETRIES = 3;
-  let currentPort = PORT;
-  let retries = 0;
-
-  const startServer = () => {
-    server.listen(currentPort, "0.0.0.0", () => {
-      log(`Server started successfully on port ${currentPort}`);
-    }).on('error', (error: any) => {
-      if (error.code === 'EADDRINUSE' && retries < MAX_RETRIES) {
-        log(`Port ${currentPort} is in use, trying next port...`);
-        retries++;
-        currentPort++;
-        startServer();
-      } else {
-        log(`Failed to start server: ${error.message}`);
-        process.exit(1);
-      }
+    app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+      const status = err.status || err.statusCode || 500;
+      const message = err.message || "Internal Server Error";
+      log(`Error handler caught: ${message}`);
+      res.status(status).json({ message });
+      throw err;
     });
-  };
 
-  startServer();
+    if (app.get("env") === "development") {
+      log("Setting up Vite for development...");
+      await setupVite(app, server);
+    } else {
+      log("Setting up static serving for production...");
+      serveStatic(app);
+    }
+
+    const PORT = 5000;
+    server.listen(PORT, "0.0.0.0", () => {
+      log(`Server started successfully on port ${PORT}`);
+    }).on('error', (error: any) => {
+      log(`Failed to start server: ${error.message}`);
+      process.exit(1);
+    });
+  } catch (error) {
+    log(`Critical error during startup: ${error}`);
+    process.exit(1);
+  }
 })();
