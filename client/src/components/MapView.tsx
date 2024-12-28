@@ -21,8 +21,35 @@ const US_BOUNDS = [
   [-55, 49]   // Northeast coordinates - Extended even further east to fully show east coast
 ] as mapboxgl.LngLatBoundsLike;
 
-// Updated CITIES constant with complete hospital data from database
+// Update HOSPITALS constant with new NYC area hospitals
 const HOSPITALS = [
+  // Manhattan Core
+  {
+    name: "Bellevue Hospital",
+    coordinates: { lat: 40.7392, lng: -73.9765 }
+  },
+  {
+    name: "Lenox Hill Hospital",
+    coordinates: { lat: 40.7739, lng: -73.9595 }
+  },
+  {
+    name: "NY-Presbyterian Lower Manhattan",
+    coordinates: { lat: 40.7106, lng: -74.0052 }
+  },
+  // NYC Outer Areas
+  {
+    name: "Long Island Jewish Medical Center",
+    coordinates: { lat: 40.7539, lng: -73.7147 }
+  },
+  {
+    name: "Staten Island University Hospital",
+    coordinates: { lat: 40.5850, lng: -74.0847 }
+  },
+  {
+    name: "Montefiore Medical Center",
+    coordinates: { lat: 40.8807, lng: -73.8780 }
+  },
+  // Other Major Hospitals (existing ones)
   {
     name: "Mount Sinai Hospital",
     coordinates: { lat: 40.79, lng: -73.9527 }
@@ -31,6 +58,7 @@ const HOSPITALS = [
     name: "NYU Langone Medical Center",
     coordinates: { lat: 40.7421, lng: -73.9739 }
   },
+  // Rest of the existing hospitals...
   {
     name: "Boston Children's Hospital",
     coordinates: { lat: 42.3375, lng: -71.1043 }
@@ -93,16 +121,29 @@ const HOSPITALS = [
   }
 ];
 
-// Major cities for the city markers, organized geographically (East to West)
+// Update CITIES constant - include all cities with jobs
 const CITIES = [
+  // NYC and surrounding areas
+  {
+    name: "New York",
+    coordinates: { lat: 40.7128, lng: -74.0060 }
+  },
+  {
+    name: "Long Island",
+    coordinates: { lat: 40.7539, lng: -73.7147 }
+  },
+  {
+    name: "Staten Island",
+    coordinates: { lat: 40.5850, lng: -74.0847 }
+  },
+  {
+    name: "Bronx",
+    coordinates: { lat: 40.8807, lng: -73.8780 }
+  },
   // East Coast
   {
     name: "Boston",
     coordinates: { lat: 42.3601, lng: -71.0589 }
-  },
-  {
-    name: "New York",
-    coordinates: { lat: 40.7128, lng: -74.0060 }
   },
   {
     name: "Philadelphia",
