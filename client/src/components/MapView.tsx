@@ -89,15 +89,12 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
       if (!map.current || !circle.current || !isInitialized || !center) return;
 
       try {
-        // Clear existing hospital markers
         hospitalMarkers.current.forEach(marker => marker.remove());
         hospitalMarkers.current = [];
 
-        // Update circle
         const circleData = createCircleData(center, radius);
         circle.current.setData(circleData);
 
-        // Update zoom and bounds
         const newZoom = calculateZoomLevel(radius);
         const radiusInDegrees = radius / 69;
         const bounds = [
@@ -111,7 +108,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           maxZoom: newZoom
         });
 
-        // Find nearest city
         const nearestCity = CITIES.find(city => {
           const distance = calculateDistance(
             center.lat,
@@ -126,7 +122,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           setSelectedCity(nearestCity?.name || null);
         }
 
-        // Add hospital markers for hospitals within radius
         HOSPITALS.forEach(hospital => {
           const distance = calculateDistance(
             center.lat,
@@ -218,13 +213,77 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           zoom: 2.8,
           dragRotate: false,
           pitchWithRotate: false,
-          touchZoomRotate: false,
+          touchZoomRotate: true,
+          touchPitch: false,
           pitch: 0,
           bearing: 0,
           minZoom: 2.8,
           maxZoom: 15,
-          scrollZoom: true
+          scrollZoom: {
+            around: 'center',
+          },
+          interactive: true,
+          dragPan: true,
         });
+
+        mapInstance.addControl(new mapboxgl.NavigationControl({
+          showCompass: false,
+          visualizePitch: false,
+        }), 'bottom-right');
+
+        const nav = document.createElement('div');
+        nav.className = 'mapboxgl-ctrl mapboxgl-ctrl-group touch-zoom-controls';
+        nav.style.cssText = `
+          position: absolute;
+          bottom: 100px;
+          right: 10px;
+          background: white;
+          border-radius: 4px;
+          box-shadow: 0 0 0 2px rgba(0,0,0,0.1);
+          touch-action: manipulation;
+        `;
+
+        const zoomIn = document.createElement('button');
+        zoomIn.className = 'mapboxgl-ctrl-zoom-in';
+        zoomIn.style.cssText = `
+          width: 40px;
+          height: 40px;
+          border: none;
+          display: block;
+          padding: 10px;
+          cursor: pointer;
+          background: white;
+          touch-action: manipulation;
+        `;
+        zoomIn.innerHTML = '+';
+        zoomIn.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          handleZoomIn();
+        });
+
+        const zoomOut = document.createElement('button');
+        zoomOut.className = 'mapboxgl-ctrl-zoom-out';
+        zoomOut.style.cssText = `
+          width: 40px;
+          height: 40px;
+          border: none;
+          display: block;
+          padding: 10px;
+          cursor: pointer;
+          border-top: 1px solid rgba(0,0,0,0.1);
+          background: white;
+          touch-action: manipulation;
+        `;
+        zoomOut.innerHTML = '−';
+        zoomOut.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          handleZoomOut();
+        });
+
+        nav.appendChild(zoomIn);
+        nav.appendChild(zoomOut);
+        mapContainer.current.appendChild(nav);
+
 
         mapInstance.once('load', () => {
           mapInstance.fitBounds(US_BOUNDS, {
@@ -237,7 +296,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           if (!mapInstance?.loaded()) return;
 
           try {
-            // Add city markers
             cityMarkers.current = CITIES.map(city => {
               const el = document.createElement('div');
               el.className = 'city-marker';
@@ -248,8 +306,11 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
               el.style.cursor = 'pointer';
 
               const marker = new mapboxgl.Marker({ element: el })
-                .setLngLat([city.coordinates.lng, city.coordinates.lat])
-                .addTo(mapInstance);
+                .setLngLat([city.coordinates.lng, city.coordinates.lat]);
+
+              if (mapInstance) {
+                marker.addTo(mapInstance);
+              }
 
               el.addEventListener('click', () => {
                 setSelectedCity(city.name);
@@ -259,7 +320,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
               return marker;
             });
 
-            // Add circle source
             mapInstance.addSource('search-radius', {
               type: 'geojson',
               data: {
@@ -272,7 +332,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
               }
             });
 
-            // Add circle fill layer
             mapInstance.addLayer({
               id: 'search-radius-fill',
               type: 'fill',
@@ -283,7 +342,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
               },
             });
 
-            // Add circle border layer
             mapInstance.addLayer({
               id: 'search-radius-border',
               type: 'line',
@@ -303,8 +361,12 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           }
         };
 
-        const onClick = (e: mapboxgl.MapMouseEvent) => {
-          if (!map.current?.loaded()) return;
+        const onClick = (e: mapboxgl.MapMouseEvent & { originalEvent: MouseEvent | TouchEvent }) => {
+          if (!mapInstance?.loaded()) return;
+
+          if (e.originalEvent instanceof MouseEvent && e.originalEvent.button !== 0) return;
+          if (e.originalEvent instanceof TouchEvent && e.originalEvent.touches.length > 1) return;
+
           const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
           onCenterChange(newCenter);
         };
@@ -313,6 +375,12 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           console.error('Mapbox error:', e.error);
           setError('Map encountered an error. Please refresh the page.');
         };
+
+        mapInstance.on('touchstart', (e) => {
+          if (e.originalEvent.touches.length > 1) {
+            e.preventDefault();
+          }
+        });
 
         mapInstance.on('load', onMapLoad);
         mapInstance.on('click', onClick);
@@ -343,7 +411,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         console.error('Map initialization error:', err);
         setError('Failed to initialize map. Please refresh the page.');
       }
-    }, [onCenterChange]);
+    }, [onCenterChange, handleZoomIn, handleZoomOut]);
 
     useEffect(() => {
       if (center) {
@@ -368,7 +436,11 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     }
 
     return (
-      <div ref={mapContainer} className="w-full h-full rounded-lg overflow-hidden" />
+      <div 
+        ref={mapContainer} 
+        className="w-full h-full rounded-lg overflow-hidden touch-manipulation" 
+        style={{ touchAction: 'pan-x pan-y' }}
+      />
     );
   }
 );

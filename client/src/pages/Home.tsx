@@ -132,10 +132,10 @@ export default function Home() {
           {/* Jobs List Section */}
           <Card className="shadow-none border-0 md:border order-2 md:order-1">
             <CardHeader className="px-2 py-2 md:px-4 md:py-3 sticky top-0 bg-background z-10">
-              <CardTitle className="text-base font-medium">{getLocationName()}</CardTitle>
+              <CardTitle className="text-base font-medium break-words">{getLocationName()}</CardTitle>
             </CardHeader>
             <CardContent className="p-2 md:p-4">
-              <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto">
+              <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain">
                 {center ? (
                   <JobList 
                     center={center} 
@@ -146,7 +146,7 @@ export default function Home() {
                   <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
                     <MapPin className="h-12 w-12 mb-4 opacity-50 text-red-500" />
                     <p className="max-w-[250px] text-sm">
-                      Click on the map or a red marker to see available jobs in that area
+                      Tap on the map or a red marker to see available jobs in that area
                     </p>
                   </div>
                 )}
@@ -164,7 +164,7 @@ export default function Home() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-8"
+                  className="h-8 touch-manipulation"
                   onClick={() => setShowStats(!showStats)}
                 >
                   {showStats ? (
@@ -192,7 +192,7 @@ export default function Home() {
                   onZoomOut={() => mapRef.current?.zoomOut()}
                 />
               )}
-              <div className="h-[250px] md:h-[400px]">
+              <div className="h-[250px] md:h-[400px] touch-manipulation">
                 {showStats && center ? (
                   <JobStats />
                 ) : (
