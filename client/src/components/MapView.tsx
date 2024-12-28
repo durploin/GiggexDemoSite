@@ -11,11 +11,15 @@ interface MapViewProps {
   jobs?: Job[];
 }
 
-// US bounds
+// Continental US bounds
 const US_BOUNDS = [
-  [-125.0011, 24.9493], // Southwest coordinates
-  [-66.9326, 49.5904]   // Northeast coordinates
+  [-124.848974, 24.396308], // Southwest coordinates
+  [-66.885444, 49.384358]   // Northeast coordinates
 ] as mapboxgl.LngLatBoundsLike;
+
+// Default map center (center of continental US)
+const DEFAULT_CENTER = [-95.7129, 37.0902];
+const DEFAULT_ZOOM = 3.5;
 
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 3959; // Earth's radius in miles
@@ -35,7 +39,6 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
   const markers = useRef<mapboxgl.Marker[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  // Initialize map
   useEffect(() => {
     let isMounted = true;
     console.log('MapView: Starting initialization');
@@ -65,9 +68,10 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
         const mapInstance = new mapboxgl.Map({
           container: mapContainer.current,
           style: 'mapbox://styles/mapbox/streets-v12',
-          center: [center.lng, center.lat],
-          zoom: 4,
-          maxBounds: US_BOUNDS
+          center: DEFAULT_CENTER,
+          zoom: DEFAULT_ZOOM,
+          maxBounds: US_BOUNDS,
+          minZoom: 2
         });
 
         // Wait for map to load
@@ -120,22 +124,30 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
         // Update circle
         const circleSource = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
         const points = 64;
-        const km = radius * 1.60934;
+        const km = radius * 1.60934; // Convert miles to kilometers
         const coords = {
           latitude: center.lat,
-          longitude: center.lng,
+          longitude: center.lng
         };
-        const ret = [];
-        const distanceX = km / (111.320 * Math.cos(coords.latitude * Math.PI / 180));
-        const distanceY = km / 110.574;
 
+        // Calculate circle points
+        const ret = [];
         for (let i = 0; i < points; i++) {
-          const theta = (i / points) * (2 * Math.PI);
-          const x = coords.longitude + distanceX * Math.cos(theta);
-          const y = coords.latitude + distanceY * Math.sin(theta);
-          ret.push([x, y]);
+          const angle = (i / points) * (2 * Math.PI);
+          // Approximate kilometers to degrees (rough approximation)
+          const latOffset = (km / 111.32) * Math.sin(angle);
+          const lonOffset = (km / (111.32 * Math.cos(coords.latitude * Math.PI / 180))) * Math.cos(angle);
+
+          const lat = coords.latitude + latOffset;
+          const lon = coords.longitude + lonOffset;
+
+          // Ensure point is within US bounds
+          const boundedLon = Math.max(US_BOUNDS[0][0], Math.min(US_BOUNDS[1][0], lon));
+          const boundedLat = Math.max(US_BOUNDS[0][1], Math.min(US_BOUNDS[1][1], lat));
+
+          ret.push([boundedLon, boundedLat]);
         }
-        ret.push(ret[0]);
+        ret.push(ret[0]); // Close the circle
 
         circleSource.setData({
           type: 'Feature',
@@ -158,7 +170,11 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
             job.location.lng
           ) <= radius;
 
-          bounds.extend([job.location.lng, job.location.lat]);
+          // Ensure job coordinates are within US bounds
+          const boundedLng = Math.max(US_BOUNDS[0][0], Math.min(US_BOUNDS[1][0], job.location.lng));
+          const boundedLat = Math.max(US_BOUNDS[0][1], Math.min(US_BOUNDS[1][1], job.location.lat));
+
+          bounds.extend([boundedLng, boundedLat]);
 
           const el = document.createElement('div');
           el.className = 'map-marker';
@@ -171,23 +187,33 @@ export default function MapView({ center, radius, onCenterChange, jobs = [] }: M
           el.style.opacity = isWithinRadius ? '1' : '0.6';
 
           const marker = new mapboxgl.Marker({ element: el })
-            .setLngLat([job.location.lng, job.location.lat])
+            .setLngLat([boundedLng, boundedLat])
             .addTo(mapInstance);
 
           markers.current.push(marker);
         });
 
-        // Fit bounds to show all markers
-        mapInstance.fitBounds(bounds, {
-          padding: 50,
-          maxZoom: 12
-        });
+        // Fit bounds to show all markers with padding
+        if (jobs.length > 0) {
+          mapInstance.fitBounds(bounds, {
+            padding: { top: 50, bottom: 50, left: 50, right: 50 },
+            maxZoom: 12
+          });
+        } else {
+          // If no jobs, center on the search area
+          mapInstance.flyTo({
+            center: [center.lng, center.lat],
+            zoom: 8
+          });
+        }
 
         // Add click handler
         const clickHandler = (e: mapboxgl.MapMouseEvent) => {
-          if (isMounted) {
-            onCenterChange({ lat: e.lngLat.lat, lng: e.lngLat.lng });
-          }
+          if (!isMounted) return;
+          // Ensure clicked coordinates are within bounds
+          const lng = Math.max(US_BOUNDS[0][0], Math.min(US_BOUNDS[1][0], e.lngLat.lng));
+          const lat = Math.max(US_BOUNDS[0][1], Math.min(US_BOUNDS[1][1], e.lngLat.lat));
+          onCenterChange({ lat, lng });
         };
 
         mapInstance.on('click', clickHandler);
