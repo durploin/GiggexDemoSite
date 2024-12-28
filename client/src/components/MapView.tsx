@@ -183,6 +183,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     if (selectedCity) {
       const city = CITIES.find(c => c.name === selectedCity);
       if (city) {
+        console.log(`Creating markers for ${city.hospitals.length} hospitals in ${city.name}`);
         city.hospitals.forEach(hospital => {
           const el = document.createElement('div');
           el.className = 'hospital-marker';
@@ -199,6 +200,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
           hospitalMarkers.current.push(marker);
         });
+        console.log(`Created ${hospitalMarkers.current.length} hospital markers`);
       }
     }
   }, [selectedCity]);
