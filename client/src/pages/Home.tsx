@@ -6,12 +6,16 @@ import JobList from "@/components/JobList";
 import SearchControls from "@/components/SearchControls";
 
 // NYC coordinates
-const DEFAULT_CENTER = null; // Start with no selection
+type Center = { lat: number; lng: number } | null;
 const DEFAULT_RADIUS = 50;
 
 export default function Home() {
   const [radius, setRadius] = useState(DEFAULT_RADIUS);
-  const [center, setCenter] = useState(DEFAULT_CENTER);
+  const [center, setCenter] = useState<Center>(null);
+
+  const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
+    setCenter(newCenter);
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -33,7 +37,7 @@ export default function Home() {
                   <MapView
                     center={center}
                     radius={radius}
-                    onCenterChange={setCenter}
+                    onCenterChange={handleCenterChange}
                   />
                 </MapErrorBoundary>
               </div>

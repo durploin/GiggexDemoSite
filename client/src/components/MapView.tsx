@@ -9,7 +9,7 @@ interface MapViewProps {
   onCenterChange: (center: { lat: number; lng: number }) => void;
 }
 
-// US bounds
+// US bounds - expanded to ensure visibility of both coasts
 const US_BOUNDS = [
   [-125.0011, 24.9493], // Southwest coordinates
   [-66.9326, 49.5904]   // Northeast coordinates
@@ -128,7 +128,6 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
   const [isInitialized, setIsInitialized] = useState(false);
   const [selectedCity, setSelectedCity] = useState<string | null>(null);
 
-  // Calculate appropriate zoom level based on radius
   const calculateZoomLevel = useCallback((radiusMiles: number): number => {
     const radiusInDegrees = radiusMiles / 69;
     const diameter = radiusInDegrees * 2;
@@ -136,7 +135,6 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     return zoomLevel;
   }, []);
 
-  // Create circle data
   const createCircleData = useCallback((center: { lat: number; lng: number }, radiusMiles: number) => {
     try {
       const points = 64;
@@ -172,9 +170,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     }
   }, []);
 
-  // Update visible hospital markers based on selected city
   const updateHospitalMarkers = useCallback(() => {
-    // Remove existing hospital markers
     hospitalMarkers.current.forEach(marker => {
       marker.remove();
     });
@@ -205,33 +201,27 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     }
   }, [selectedCity]);
 
-  // Update map view only when center is explicitly set
   const updateMapView = useCallback(() => {
     if (!map.current || !circle.current || !isInitialized || !center) return;
 
     try {
-      // Update circle data
       const circleData = createCircleData(center, radius);
       circle.current.setData(circleData);
 
-      // Calculate the required zoom level based on the radius
       const newZoom = calculateZoomLevel(radius);
 
-      // Calculate bounds for the circle
       const radiusInDegrees = radius / 69;
       const bounds = [
         [center.lng - radiusInDegrees, center.lat - radiusInDegrees],
         [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
       ] as mapboxgl.LngLatBoundsLike;
 
-      // Fit the map to the circle bounds with padding
       map.current.fitBounds(bounds, {
         padding: { top: 50, bottom: 50, left: 50, right: 50 },
         duration: 1500,
         maxZoom: newZoom
       });
 
-      // Update selected city based on center
       const nearestCity = CITIES.find(city => {
         const distance = calculateDistance(
           center.lat,
@@ -251,7 +241,6 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     }
   }, [center, radius, createCircleData, calculateZoomLevel, isInitialized, selectedCity]);
 
-  // Calculate distance between two points
   function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
     const R = 3959; // Earth's radius in miles
     const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -264,7 +253,6 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     return R * c;
   }
 
-  // Initialize map
   useEffect(() => {
     if (!mapContainer.current || map.current) return;
 
@@ -280,32 +268,26 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       const mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
-        center: [-98.5795, 39.8283], // Center of US
-        zoom: 3, // Slightly more zoomed out to show both coasts
+        center: [-100.5795, 39.8283], // Shifted slightly west to center the US better
+        zoom: 2.5, // More zoomed out to show both coasts
         maxBounds: US_BOUNDS,
         dragRotate: false,
         pitchWithRotate: false,
         touchZoomRotate: false,
         pitch: 0,
         bearing: 0,
-        minZoom: 3,
+        minZoom: 2, // Allow more zoom out
         maxZoom: 15,
         scrollZoom: true
       });
 
       map.current = mapInstance;
 
-      // Disable rotation
-      mapInstance.dragRotate.disable();
-      mapInstance.touchZoomRotate.disableRotation();
-
       const onMapLoad = async () => {
         if (!mapInstance?.loaded()) return;
 
         try {
-          // Add city markers
           cityMarkers.current = CITIES.map(city => {
-            // Create a custom element for the city marker
             const el = document.createElement('div');
             el.className = 'city-marker';
             el.style.width = '14px';
@@ -318,7 +300,6 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
               .setLngLat([city.coordinates.lng, city.coordinates.lat])
               .addTo(mapInstance);
 
-            // Add click handler to show hospitals
             el.addEventListener('click', () => {
               setSelectedCity(city.name);
               onCenterChange(city.coordinates);
@@ -327,7 +308,6 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
             return marker;
           });
 
-          // Add circle source and layers
           mapInstance.addSource('search-radius', {
             type: 'geojson',
             data: {
@@ -384,27 +364,22 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         setError('Map encountered an error. Please refresh the page.');
       };
 
-      // Set up event listeners
       mapInstance.on('load', onMapLoad);
       mapInstance.on('click', onClick);
       mapInstance.on('error', onError);
 
       return () => {
-        // Clean up event listeners
         mapInstance?.off('load', onMapLoad);
         mapInstance?.off('click', onClick);
         mapInstance?.off('error', onError);
 
-        // Remove markers
         cityMarkers.current.forEach(marker => marker.remove());
         hospitalMarkers.current.forEach(marker => marker.remove());
 
-        // Remove the map
         if (mapInstance?.loaded()) {
           mapInstance.remove();
         }
 
-        // Reset refs and state
         map.current = null;
         circle.current = null;
         cityMarkers.current = [];
@@ -418,14 +393,12 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     }
   }, []);
 
-  // Update map only when center changes
   useEffect(() => {
     if (center) {
       updateMapView();
     }
   }, [updateMapView, center]);
 
-  // Update hospital markers when selected city changes
   useEffect(() => {
     updateHospitalMarkers();
   }, [updateHospitalMarkers]);
