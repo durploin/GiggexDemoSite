@@ -7,7 +7,9 @@ interface SearchControlsProps {
   radius: number;
   onRadiusChange: (value: number) => void;
   onResetLocation: () => void;
-  onNextRegion?: (nextCity: {name: string; lat: number; lng: number;}) => void; // Added onNextRegion prop
+  onNextRegion?: (nextCity: {name: string; lat: number; lng: number;}) => void;
+  onZoomIn?: () => void;
+  onZoomOut?: () => void;
 }
 
 // Major city coordinates for cycling
@@ -23,7 +25,14 @@ const MAJOR_CITIES = [
   { name: "Denver", lat: 39.7392, lng: -104.9903 },
 ];
 
-export default function SearchControls({ radius, onRadiusChange, onResetLocation, onNextRegion }: SearchControlsProps) {
+export default function SearchControls({ 
+  radius, 
+  onRadiusChange, 
+  onResetLocation, 
+  onNextRegion,
+  onZoomIn,
+  onZoomOut
+}: SearchControlsProps) {
   const adjustRadius = (amount: number) => {
     const newRadius = Math.min(Math.max(radius + amount, 10), 100);
     onRadiusChange(newRadius);
@@ -62,7 +71,7 @@ export default function SearchControls({ radius, onRadiusChange, onResetLocation
           <Button
             variant="outline"
             size="sm"
-            onClick={() => adjustRadius(-5)}
+            onClick={onZoomOut}
             className="h-8 w-8 p-0"
           >
             <Minus className="h-4 w-4" />
@@ -70,7 +79,7 @@ export default function SearchControls({ radius, onRadiusChange, onResetLocation
           <Button
             variant="outline"
             size="sm"
-            onClick={() => adjustRadius(5)}
+            onClick={onZoomIn}
             className="h-8 w-8 p-0"
           >
             <Plus className="h-4 w-4" />

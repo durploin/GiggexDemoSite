@@ -7,6 +7,7 @@ interface MapViewProps {
   center: { lat: number; lng: number } | null;
   radius: number;
   onCenterChange: (center: { lat: number; lng: number }) => void;
+  onZoomChange?: (zoom: number) => void;
 }
 
 // US bounds - adjusted to show just continental US
@@ -118,7 +119,7 @@ const CITIES = [
   }
 ];
 
-export default function MapView({ center, radius, onCenterChange }: MapViewProps) {
+export default function MapView({ center, radius, onCenterChange, onZoomChange }: MapViewProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const circle = useRef<mapboxgl.GeoJSONSource | null>(null);
@@ -252,6 +253,26 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
     return R * c;
   }
+
+  const handleZoomIn = useCallback(() => {
+    if (!map.current) return;
+    const currentZoom = map.current.getZoom();
+    map.current.easeTo({
+      zoom: Math.min(currentZoom + 1, 15),
+      duration: 300
+    });
+    onZoomChange?.(map.current.getZoom());
+  }, [onZoomChange]);
+
+  const handleZoomOut = useCallback(() => {
+    if (!map.current) return;
+    const currentZoom = map.current.getZoom();
+    map.current.easeTo({
+      zoom: Math.max(currentZoom - 1, 2.8),
+      duration: 300
+    });
+    onZoomChange?.(map.current.getZoom());
+  }, [onZoomChange]);
 
   useEffect(() => {
     if (!mapContainer.current || map.current) return;
@@ -407,6 +428,13 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
   useEffect(() => {
     updateHospitalMarkers();
   }, [updateHospitalMarkers]);
+
+  // Export zoom methods through a ref that can be accessed by parent components
+  const ref = useRef<any>(null);
+  useImperativeHandle(ref, () => ({
+    zoomIn: handleZoomIn,
+    zoomOut: handleZoomOut
+  }));
 
   if (error) {
     return (

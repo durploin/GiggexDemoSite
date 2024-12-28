@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import MapView from "@/components/MapView";
@@ -33,6 +33,7 @@ export default function Home() {
   const [radius, setRadius] = useState(DEFAULT_RADIUS);
   const [center, setCenter] = useState<Center>(null);
   const [showStats, setShowStats] = useState(false);
+  const mapRef = useRef<{ zoomIn: () => void; zoomOut: () => void; }>(null);
 
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
@@ -73,6 +74,14 @@ export default function Home() {
       : closestCity.name;
 
     return `Jobs in ${cityName} (${radius} mile radius)`;
+  };
+
+  const handleZoomIn = () => {
+    mapRef.current?.zoomIn();
+  };
+
+  const handleZoomOut = () => {
+    mapRef.current?.zoomOut();
   };
 
   return (
@@ -142,6 +151,8 @@ export default function Home() {
                     setRadius(DEFAULT_RADIUS);
                   }}
                   onNextRegion={handleNextRegion}
+                  onZoomIn={handleZoomIn}
+                  onZoomOut={handleZoomOut}
                 />
               )}
               <div className="h-[400px]">
@@ -150,6 +161,7 @@ export default function Home() {
                 ) : (
                   <MapErrorBoundary>
                     <MapView
+                      ref={mapRef}
                       center={center}
                       radius={radius}
                       onCenterChange={handleCenterChange}
