@@ -21,11 +21,24 @@ const PHILLY_COORDS = {
   lng: -75.1652
 };
 
+// Add hospital marker data
+const HOSPITAL_LOCATIONS = [
+  {
+    name: "Mount Sinai Hospital",
+    coordinates: { lat: 40.7900, lng: -73.9527 }
+  },
+  {
+    name: "NYU Langone Medical Center",
+    coordinates: { lat: 40.7421, lng: -73.9740 }
+  }
+];
+
 export default function MapView({ center, radius, onCenterChange }: MapViewProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const circle = useRef<mapboxgl.GeoJSONSource | null>(null);
   const marker = useRef<mapboxgl.Marker | null>(null);
+  const hospitalMarkers = useRef<mapboxgl.Marker[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
 
@@ -120,7 +133,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       const mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
-        center: [PHILLY_COORDS.lng, PHILLY_COORDS.lat], // Start with Philadelphia
+        center: [PHILLY_COORDS.lng, PHILLY_COORDS.lat],
         zoom: 10,
         maxBounds: US_BOUNDS,
         dragRotate: false,
@@ -144,9 +157,27 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
         try {
           // Add Philadelphia marker
-          marker.current = new mapboxgl.Marker()
+          marker.current = new mapboxgl.Marker({ color: "#FF0000" })
             .setLngLat([PHILLY_COORDS.lng, PHILLY_COORDS.lat])
+            .setPopup(new mapboxgl.Popup().setHTML("<h3>Philadelphia</h3>"))
             .addTo(mapInstance);
+
+          // Add hospital markers
+          hospitalMarkers.current = HOSPITAL_LOCATIONS.map(hospital => {
+            const el = document.createElement('div');
+            el.className = 'hospital-marker';
+            el.style.backgroundColor = '#4A90E2';
+            el.style.width = '15px';
+            el.style.height = '15px';
+            el.style.borderRadius = '50%';
+            el.style.border = '2px solid white';
+            el.style.boxShadow = '0 0 2px rgba(0,0,0,0.3)';
+
+            return new mapboxgl.Marker({ element: el })
+              .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat])
+              .setPopup(new mapboxgl.Popup().setHTML(`<h3>${hospital.name}</h3>`))
+              .addTo(mapInstance);
+          });
 
           // Add circle source and layers
           mapInstance.addSource('search-radius', {
@@ -209,8 +240,9 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         mapInstance?.off('click', onClick);
         mapInstance?.off('error', onError);
 
-        // Remove marker
+        // Remove markers
         marker.current?.remove();
+        hospitalMarkers.current.forEach(marker => marker.remove());
 
         // Remove the map
         if (mapInstance?.loaded()) {
@@ -221,13 +253,14 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         map.current = null;
         circle.current = null;
         marker.current = null;
+        hospitalMarkers.current = [];
         setIsInitialized(false);
       };
     } catch (err) {
       console.error('Map initialization error:', err);
       setError('Failed to initialize map. Please refresh the page.');
     }
-  }, []); 
+  }, []);
 
   // Update map when center or radius changes
   useEffect(() => {
