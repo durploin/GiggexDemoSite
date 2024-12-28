@@ -15,53 +15,106 @@ const US_BOUNDS = [
   [-66.9326, 49.5904]   // Northeast coordinates
 ] as mapboxgl.LngLatBoundsLike;
 
-// Philadelphia coordinates
-const PHILLY_COORDS = {
-  lat: 39.9526,
-  lng: -75.1652
-};
-
-// Update hospital marker data with all locations
-const HOSPITAL_LOCATIONS = [
+// Major cities with their hospitals
+const CITIES = [
   {
-    name: "Mount Sinai Hospital",
-    coordinates: { lat: 40.7900, lng: -73.9527 }
+    name: "New York",
+    coordinates: { lat: 40.7128, lng: -73.9060 },
+    hospitals: [
+      {
+        name: "Mount Sinai Hospital",
+        coordinates: { lat: 40.7900, lng: -73.9527 }
+      },
+      {
+        name: "NYU Langone Medical Center",
+        coordinates: { lat: 40.7421, lng: -73.9740 }
+      }
+    ]
   },
   {
-    name: "NYU Langone Medical Center",
-    coordinates: { lat: 40.7421, lng: -73.9740 }
+    name: "Boston",
+    coordinates: { lat: 42.3601, lng: -71.0589 },
+    hospitals: [
+      {
+        name: "Massachusetts General Hospital",
+        coordinates: { lat: 42.3626, lng: -71.0686 }
+      }
+    ]
   },
   {
-    name: "Massachusetts General Hospital",
-    coordinates: { lat: 42.3626, lng: -71.0686 }
+    name: "Chicago",
+    coordinates: { lat: 41.8781, lng: -87.6298 },
+    hospitals: [
+      {
+        name: "Northwestern Memorial Hospital",
+        coordinates: { lat: 41.8946, lng: -87.6209 }
+      }
+    ]
   },
   {
-    name: "Northwestern Memorial Hospital",
-    coordinates: { lat: 41.8946, lng: -87.6209 }
+    name: "Los Angeles",
+    coordinates: { lat: 34.0522, lng: -118.2437 },
+    hospitals: [
+      {
+        name: "Cedars-Sinai Medical Center",
+        coordinates: { lat: 34.0753, lng: -118.3804 }
+      }
+    ]
   },
   {
-    name: "Cedars-Sinai Medical Center",
-    coordinates: { lat: 34.0753, lng: -118.3804 }
+    name: "Miami",
+    coordinates: { lat: 25.7617, lng: -80.1918 },
+    hospitals: [
+      {
+        name: "Jackson Memorial Hospital",
+        coordinates: { lat: 25.7917, lng: -80.2127 }
+      }
+    ]
   },
   {
-    name: "Jackson Memorial Hospital",
-    coordinates: { lat: 25.7917, lng: -80.2127 }
+    name: "Houston",
+    coordinates: { lat: 29.7604, lng: -95.3698 },
+    hospitals: [
+      {
+        name: "MD Anderson Cancer Center",
+        coordinates: { lat: 29.7070, lng: -95.3971 }
+      }
+    ]
   },
   {
-    name: "MD Anderson Cancer Center",
-    coordinates: { lat: 29.7070, lng: -95.3971 }
+    name: "San Francisco",
+    coordinates: { lat: 37.7749, lng: -122.4194 },
+    hospitals: [
+      {
+        name: "UCSF Medical Center",
+        coordinates: { lat: 37.7629, lng: -122.4580 }
+      }
+    ]
   },
   {
-    name: "UCSF Medical Center",
-    coordinates: { lat: 37.7629, lng: -122.4580 }
+    name: "Seattle",
+    coordinates: { lat: 47.6062, lng: -122.3321 },
+    hospitals: [
+      {
+        name: "Harborview Medical Center",
+        coordinates: { lat: 47.6037, lng: -122.3215 }
+      }
+    ]
   },
   {
-    name: "Harborview Medical Center",
-    coordinates: { lat: 47.6037, lng: -122.3215 }
+    name: "Denver",
+    coordinates: { lat: 39.7392, lng: -104.9903 },
+    hospitals: [
+      {
+        name: "Denver Health Medical Center",
+        coordinates: { lat: 39.7274, lng: -104.9903 }
+      }
+    ]
   },
   {
-    name: "Denver Health Medical Center",
-    coordinates: { lat: 39.7274, lng: -104.9903 }
+    name: "Philadelphia",
+    coordinates: { lat: 39.9526, lng: -75.1652 },
+    hospitals: []
   }
 ];
 
@@ -69,10 +122,11 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const circle = useRef<mapboxgl.GeoJSONSource | null>(null);
-  const marker = useRef<mapboxgl.Marker | null>(null);
+  const cityMarkers = useRef<mapboxgl.Marker[]>([]);
   const hospitalMarkers = useRef<mapboxgl.Marker[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
+  const [selectedCity, setSelectedCity] = useState<string | null>(null);
 
   // Calculate appropriate zoom level based on radius
   const calculateZoomLevel = useCallback((radiusMiles: number): number => {
@@ -118,6 +172,37 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     }
   }, []);
 
+  // Update visible hospital markers based on selected city
+  const updateHospitalMarkers = useCallback(() => {
+    hospitalMarkers.current.forEach(marker => {
+      marker.remove();
+    });
+    hospitalMarkers.current = [];
+
+    if (selectedCity) {
+      const city = CITIES.find(c => c.name === selectedCity);
+      if (city) {
+        city.hospitals.forEach(hospital => {
+          const el = document.createElement('div');
+          el.className = 'hospital-marker';
+          el.style.backgroundColor = '#4A90E2';
+          el.style.width = '12px';
+          el.style.height = '12px';
+          el.style.borderRadius = '50%';
+          el.style.border = '2px solid white';
+          el.style.boxShadow = '0 0 2px rgba(0,0,0,0.3)';
+
+          const marker = new mapboxgl.Marker({ element: el })
+            .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat])
+            .setPopup(new mapboxgl.Popup().setHTML(`<h3>${hospital.name}</h3>`))
+            .addTo(map.current!);
+
+          hospitalMarkers.current.push(marker);
+        });
+      }
+    }
+  }, [selectedCity]);
+
   // Update map view
   const updateMapView = useCallback(() => {
     if (!map.current || !circle.current || !isInitialized) return;
@@ -143,11 +228,39 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         duration: 1500,
         maxZoom: newZoom
       });
+
+      // Update selected city based on center
+      const nearestCity = CITIES.find(city => {
+        const distance = calculateDistance(
+          center.lat,
+          center.lng,
+          city.coordinates.lat,
+          city.coordinates.lng
+        );
+        return distance <= 5; // Within 5 miles
+      });
+
+      if (nearestCity?.name !== selectedCity) {
+        setSelectedCity(nearestCity?.name || null);
+      }
     } catch (err) {
       console.error('Error updating map view:', err);
       setError('Failed to update map visualization');
     }
-  }, [center, radius, createCircleData, calculateZoomLevel, isInitialized]);
+  }, [center, radius, createCircleData, calculateZoomLevel, isInitialized, selectedCity]);
+
+  // Calculate distance between two points
+  function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
+    const R = 3959; // Earth's radius in miles
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = 
+      Math.sin(dLat/2) * Math.sin(dLat/2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+      Math.sin(dLon/2) * Math.sin(dLon/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return R * c;
+  }
 
   // Initialize map
   useEffect(() => {
@@ -165,7 +278,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       const mapInstance = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
-        center: [PHILLY_COORDS.lng, PHILLY_COORDS.lat],
+        center: [CITIES[9].coordinates.lng, CITIES[9].coordinates.lat], // Philadelphia
         zoom: 10,
         maxBounds: US_BOUNDS,
         dragRotate: false,
@@ -188,26 +301,11 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         if (!mapInstance?.loaded()) return;
 
         try {
-          // Add Philadelphia marker
-          marker.current = new mapboxgl.Marker({ color: "#FF0000" })
-            .setLngLat([PHILLY_COORDS.lng, PHILLY_COORDS.lat])
-            .setPopup(new mapboxgl.Popup().setHTML("<h3>Philadelphia</h3>"))
-            .addTo(mapInstance);
-
-          // Add hospital markers
-          hospitalMarkers.current = HOSPITAL_LOCATIONS.map(hospital => {
-            const el = document.createElement('div');
-            el.className = 'hospital-marker';
-            el.style.backgroundColor = '#4A90E2';
-            el.style.width = '15px';
-            el.style.height = '15px';
-            el.style.borderRadius = '50%';
-            el.style.border = '2px solid white';
-            el.style.boxShadow = '0 0 2px rgba(0,0,0,0.3)';
-
-            return new mapboxgl.Marker({ element: el })
-              .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat])
-              .setPopup(new mapboxgl.Popup().setHTML(`<h3>${hospital.name}</h3>`))
+          // Add city markers
+          cityMarkers.current = CITIES.map(city => {
+            return new mapboxgl.Marker({ color: "#FF0000" })
+              .setLngLat([city.coordinates.lng, city.coordinates.lat])
+              .setPopup(new mapboxgl.Popup().setHTML(`<h3>${city.name}</h3>`))
               .addTo(mapInstance);
           });
 
@@ -240,6 +338,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
           circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
           setIsInitialized(true);
+          setSelectedCity("Philadelphia"); // Set initial selected city
         } catch (err) {
           console.error('Error setting up map layers:', err);
           setError('Failed to initialize map visualization');
@@ -273,7 +372,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         mapInstance?.off('error', onError);
 
         // Remove markers
-        marker.current?.remove();
+        cityMarkers.current.forEach(marker => marker.remove());
         hospitalMarkers.current.forEach(marker => marker.remove());
 
         // Remove the map
@@ -284,9 +383,10 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
         // Reset refs and state
         map.current = null;
         circle.current = null;
-        marker.current = null;
+        cityMarkers.current = [];
         hospitalMarkers.current = [];
         setIsInitialized(false);
+        setSelectedCity(null);
       };
     } catch (err) {
       console.error('Map initialization error:', err);
@@ -298,6 +398,11 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
   useEffect(() => {
     updateMapView();
   }, [updateMapView]);
+
+  // Update hospital markers when selected city changes
+  useEffect(() => {
+    updateHospitalMarkers();
+  }, [updateHospitalMarkers]);
 
   if (error) {
     return (
