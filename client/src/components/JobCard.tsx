@@ -2,6 +2,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Button } from "@/components/ui/button";
 import { MapPin, DollarSign, Calendar } from "lucide-react";
 import { useEffect } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 
 interface JobCardProps {
   job: {
@@ -18,6 +20,36 @@ interface JobCardProps {
 }
 
 export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
+  const { toast } = useToast();
+  const applyMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch(`/api/jobs/${job.id}/apply`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text);
+      }
+
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Application Submitted",
+        description: "Your application has been submitted successfully.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to submit application",
+      });
+    },
+  });
+
   useEffect(() => {
     // Sync the accordion state with parent's expanded state
     const value = isExpanded ? `job-${job.id}` : "";
@@ -63,7 +95,16 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
                 <span>{job.duration}</span>
               </div>
             </div>
-            <Button className="w-full h-8 text-xs" variant="default">View Details</Button>
+            <div className="flex gap-2">
+              <Button 
+                className="w-full h-8 text-xs" 
+                variant="default"
+                onClick={() => applyMutation.mutate()}
+                disabled={applyMutation.isPending}
+              >
+                {applyMutation.isPending ? "Applying..." : "Apply Now"}
+              </Button>
+            </div>
           </div>
         </AccordionContent>
       </AccordionItem>

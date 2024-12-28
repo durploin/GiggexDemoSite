@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
-import { jobs, favoriteJobs } from "@db/schema";
+import { jobs, favoriteJobs, jobApplications, insertJobApplicationSchema } from "@db/schema";
 import { setupAuth } from "./auth";
 import { eq, and } from "drizzle-orm";
 
@@ -164,6 +164,124 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error('Error fetching favorites:', error);
       res.status(500).json({ error: "Failed to fetch favorites" });
+    }
+  });
+
+  // Apply for a job
+  app.post("/api/jobs/:jobId/apply", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const jobId = parseInt(req.params.jobId);
+      if (isNaN(jobId)) {
+        return res.status(400).json({ error: "Invalid job ID" });
+      }
+
+      // Check if user has already applied
+      const [existing] = await db
+        .select()
+        .from(jobApplications)
+        .where(
+          and(
+            eq(jobApplications.userId, req.user.id),
+            eq(jobApplications.jobId, jobId)
+          )
+        )
+        .limit(1);
+
+      if (existing) {
+        return res.status(400).json({ error: "Already applied to this job" });
+      }
+
+      // Create new application
+      const [application] = await db
+        .insert(jobApplications)
+        .values({
+          userId: req.user.id,
+          jobId: jobId,
+          notes: req.body.notes,
+        })
+        .returning();
+
+      res.json(application);
+    } catch (error) {
+      console.error('Error in job application:', error);
+      res.status(500).json({ error: "Failed to submit application" });
+    }
+  });
+
+  // Get user's job applications
+  app.get("/api/applications", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const applications = await db
+        .select({
+          id: jobApplications.id,
+          status: jobApplications.status,
+          notes: jobApplications.notes,
+          appliedAt: jobApplications.appliedAt,
+          updatedAt: jobApplications.updatedAt,
+          job: jobs,
+        })
+        .from(jobApplications)
+        .innerJoin(jobs, eq(jobs.id, jobApplications.jobId))
+        .where(eq(jobApplications.userId, req.user.id))
+        .orderBy(jobApplications.updatedAt);
+
+      res.json(applications);
+    } catch (error) {
+      console.error('Error fetching applications:', error);
+      res.status(500).json({ error: "Failed to fetch applications" });
+    }
+  });
+
+  // Update application status
+  app.patch("/api/applications/:applicationId", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const applicationId = parseInt(req.params.applicationId);
+      if (isNaN(applicationId)) {
+        return res.status(400).json({ error: "Invalid application ID" });
+      }
+
+      // Validate status
+      const status = req.body.status;
+      if (!["applied", "interviewing", "accepted", "rejected"].includes(status)) {
+        return res.status(400).json({ error: "Invalid status" });
+      }
+
+      // Update application
+      const [application] = await db
+        .update(jobApplications)
+        .set({ 
+          status,
+          notes: req.body.notes,
+          updatedAt: new Date()
+        })
+        .where(
+          and(
+            eq(jobApplications.id, applicationId),
+            eq(jobApplications.userId, req.user.id)
+          )
+        )
+        .returning();
+
+      if (!application) {
+        return res.status(404).json({ error: "Application not found" });
+      }
+
+      res.json(application);
+    } catch (error) {
+      console.error('Error updating application:', error);
+      res.status(500).json({ error: "Failed to update application" });
     }
   });
 

@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, numeric, jsonb, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 
@@ -28,13 +28,26 @@ export const favoriteJobs = pgTable("favorite_jobs", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// New table for job applications
+export const jobApplications = pgTable("job_applications", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  jobId: integer("job_id").notNull().references(() => jobs.id),
+  status: text("status").notNull().default("applied"), // applied, interviewing, accepted, rejected
+  notes: text("notes"),
+  appliedAt: timestamp("applied_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   favoriteJobs: many(favoriteJobs),
+  jobApplications: many(jobApplications),
 }));
 
 export const jobsRelations = relations(jobs, ({ many }) => ({
   favoriteJobs: many(favoriteJobs),
+  jobApplications: many(jobApplications),
 }));
 
 export const favoriteJobsRelations = relations(favoriteJobs, ({ one }) => ({
@@ -44,6 +57,17 @@ export const favoriteJobsRelations = relations(favoriteJobs, ({ one }) => ({
   }),
   job: one(jobs, {
     fields: [favoriteJobs.jobId],
+    references: [jobs.id],
+  }),
+}));
+
+export const jobApplicationsRelations = relations(jobApplications, ({ one }) => ({
+  user: one(users, {
+    fields: [jobApplications.userId],
+    references: [users.id],
+  }),
+  job: one(jobs, {
+    fields: [jobApplications.jobId],
     references: [jobs.id],
   }),
 }));
@@ -63,3 +87,8 @@ export const insertFavoriteJobSchema = createInsertSchema(favoriteJobs);
 export const selectFavoriteJobSchema = createSelectSchema(favoriteJobs);
 export type InsertFavoriteJob = typeof favoriteJobs.$inferInsert;
 export type SelectFavoriteJob = typeof favoriteJobs.$inferSelect;
+
+export const insertJobApplicationSchema = createInsertSchema(jobApplications);
+export const selectJobApplicationSchema = createSelectSchema(jobApplications);
+export type InsertJobApplication = typeof jobApplications.$inferInsert;
+export type SelectJobApplication = typeof jobApplications.$inferSelect;

@@ -5,6 +5,7 @@ import Home from "@/pages/Home";
 import AuthPage from "@/pages/AuthPage";
 import Layout from "@/components/Layout";
 import { useUser } from "@/hooks/use-user";
+import ApplicationsPage from "@/pages/ApplicationsPage";
 
 function App() {
   const { user, isLoading } = useUser();
@@ -25,6 +26,7 @@ function App() {
     <Layout>
       <Switch>
         <Route path="/" component={Home} />
+        <Route path="/applications" component={ApplicationsPage} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
@@ -40,6 +42,7 @@ function NotFound() {
             <AlertCircle className="h-8 w-8 text-red-500" />
             <h1 className="text-2xl font-bold text-gray-900">404 Page Not Found</h1>
           </div>
+
           <p className="mt-4 text-sm text-gray-600">
             The page you're looking for doesn't exist.
           </p>
