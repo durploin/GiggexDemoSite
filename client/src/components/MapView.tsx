@@ -9,7 +9,6 @@ interface MapViewProps {
   onCenterChange: (center: { lat: number; lng: number }) => void;
 }
 
-// US bounds
 const US_BOUNDS = [
   [-125.0011, 24.9493], // Southwest coordinates
   [-66.9326, 49.5904]   // Northeast coordinates
@@ -127,6 +126,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
   const [error, setError] = useState<string | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
   const [selectedCity, setSelectedCity] = useState<string | null>(null);
+  const isCleanedUp = useRef(false);
 
   const calculateZoomLevel = useCallback((radiusMiles: number): number => {
     const radiusInDegrees = radiusMiles / 69;
@@ -160,30 +160,44 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
     } as GeoJSON.Feature<GeoJSON.Polygon>;
   }, []);
 
-  // Cleanup function
   const cleanup = useCallback(() => {
-    // Remove markers first
-    cityMarkers.current.forEach(marker => marker.remove());
-    hospitalMarkers.current.forEach(marker => marker.remove());
+    if (isCleanedUp.current) return;
+    isCleanedUp.current = true;
+
+    // First, remove all markers
+    cityMarkers.current.forEach(marker => {
+      try {
+        marker.remove();
+      } catch (e) {
+        console.error('Error removing city marker:', e);
+      }
+    });
     cityMarkers.current = [];
+
+    hospitalMarkers.current.forEach(marker => {
+      try {
+        marker.remove();
+      } catch (e) {
+        console.error('Error removing hospital marker:', e);
+      }
+    });
     hospitalMarkers.current = [];
 
-    // Only cleanup map if it exists and is loaded
+    // Then, if map exists
     if (map.current) {
-      // Store reference to avoid race conditions
       const mapInstance = map.current;
 
       try {
         if (mapInstance.loaded()) {
           // Remove layers first
-          if (mapInstance.getLayer('search-radius-fill')) {
-            mapInstance.removeLayer('search-radius-fill');
-          }
-          if (mapInstance.getLayer('search-radius-border')) {
-            mapInstance.removeLayer('search-radius-border');
-          }
+          const layers = ['search-radius-fill', 'search-radius-border'];
+          layers.forEach(layer => {
+            if (mapInstance.getLayer(layer)) {
+              mapInstance.removeLayer(layer);
+            }
+          });
 
-          // Then remove sources
+          // Then remove source
           if (mapInstance.getSource('search-radius')) {
             mapInstance.removeSource('search-radius');
           }
@@ -200,15 +214,14 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       }
     }
 
-    // Reset all refs and state
+    // Reset all refs
     map.current = null;
     circle.current = null;
     setIsInitialized(false);
   }, []);
 
-  // Initialize map
   const initMap = useCallback(() => {
-    if (!mapContainer.current || map.current) return;
+    if (!mapContainer.current || map.current || isCleanedUp.current) return;
 
     const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
     if (!token) {
@@ -240,12 +253,13 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       mapInstance.dragRotate.disable();
       mapInstance.touchZoomRotate.disableRotation();
 
-      // Set up load handler
-      mapInstance.once('load', () => {
-        if (!mapInstance.loaded()) return;
+      const setupMap = () => {
+        if (!mapInstance.loaded() || isCleanedUp.current) return;
 
         // Add city markers
         CITIES.forEach(city => {
+          if (isCleanedUp.current) return;
+
           const el = document.createElement('div');
           el.className = 'city-marker';
           el.style.width = '20px';
@@ -259,65 +273,91 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
             .addTo(mapInstance);
 
           el.addEventListener('click', () => {
-            setSelectedCity(city.name);
-            onCenterChange(city.coordinates);
+            if (!isCleanedUp.current) {
+              setSelectedCity(city.name);
+              onCenterChange(city.coordinates);
+            }
           });
 
           cityMarkers.current.push(marker);
         });
 
         // Add circle layers
-        mapInstance.addSource('search-radius', {
-          type: 'geojson',
-          data: createCircleData(center, radius)
-        });
+        if (!isCleanedUp.current) {
+          mapInstance.addSource('search-radius', {
+            type: 'geojson',
+            data: createCircleData(center, radius)
+          });
 
-        mapInstance.addLayer({
-          id: 'search-radius-fill',
-          type: 'fill',
-          source: 'search-radius',
-          paint: {
-            'fill-color': '#ff0000',
-            'fill-opacity': 0.15,
-          },
-        });
+          mapInstance.addLayer({
+            id: 'search-radius-fill',
+            type: 'fill',
+            source: 'search-radius',
+            paint: {
+              'fill-color': '#ff0000',
+              'fill-opacity': 0.15,
+            },
+          });
 
-        mapInstance.addLayer({
-          id: 'search-radius-border',
-          type: 'line',
-          source: 'search-radius',
-          paint: {
-            'line-color': '#ff0000',
-            'line-width': 2,
-            'line-opacity': 0.6,
-          },
-        });
+          mapInstance.addLayer({
+            id: 'search-radius-border',
+            type: 'line',
+            source: 'search-radius',
+            paint: {
+              'line-color': '#ff0000',
+              'line-width': 2,
+              'line-opacity': 0.6,
+            },
+          });
 
-        circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
-        setIsInitialized(true);
+          circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
+          setIsInitialized(true);
+        }
+      };
+
+      // Setup map once loaded
+      mapInstance.once('load', setupMap);
+
+      // Handle map clicks
+      mapInstance.on('click', (e) => {
+        if (!mapInstance.loaded() || isCleanedUp.current) return;
+        onCenterChange({ lat: e.lngLat.lat, lng: e.lngLat.lng });
       });
 
-      // Set up click handler
-      mapInstance.on('click', (e) => {
-        if (!mapInstance.loaded()) return;
-        onCenterChange({ lat: e.lngLat.lat, lng: e.lngLat.lng });
+      // Error handling
+      mapInstance.on('error', (e) => {
+        console.error('Mapbox error:', e.error);
+        if (!isCleanedUp.current) {
+          setError('Map encountered an error. Please refresh the page.');
+        }
       });
 
     } catch (err) {
       console.error('Map initialization error:', err);
-      setError('Failed to initialize map. Please refresh the page.');
+      if (!isCleanedUp.current) {
+        setError('Failed to initialize map. Please refresh the page.');
+      }
     }
   }, [center, radius, calculateZoomLevel, createCircleData, onCenterChange]);
 
-  // Update hospital markers
   const updateHospitalMarkers = useCallback(() => {
-    hospitalMarkers.current.forEach(marker => marker.remove());
+    if (isCleanedUp.current) return;
+
+    hospitalMarkers.current.forEach(marker => {
+      try {
+        marker.remove();
+      } catch (e) {
+        console.error('Error removing hospital marker:', e);
+      }
+    });
     hospitalMarkers.current = [];
 
     if (selectedCity && map.current?.loaded()) {
       const city = CITIES.find(c => c.name === selectedCity);
       if (city) {
         city.hospitals.forEach(hospital => {
+          if (isCleanedUp.current) return;
+
           const el = document.createElement('div');
           el.className = 'hospital-marker';
           el.style.backgroundColor = '#4A90E2';
@@ -339,13 +379,14 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
   // Initialize map
   useEffect(() => {
+    isCleanedUp.current = false;
     initMap();
-    return () => cleanup();
+    return cleanup;
   }, [initMap, cleanup]);
 
   // Update circle when center or radius changes
   useEffect(() => {
-    if (!map.current?.loaded() || !circle.current || !isInitialized) return;
+    if (!map.current?.loaded() || !circle.current || !isInitialized || isCleanedUp.current) return;
 
     try {
       const circleData = createCircleData(center, radius);
@@ -365,12 +406,17 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
       });
     } catch (err) {
       console.error('Error updating circle:', err);
+      if (!isCleanedUp.current) {
+        setError('Error updating map view');
+      }
     }
   }, [center, radius, calculateZoomLevel, createCircleData, isInitialized]);
 
   // Update hospital markers when selected city changes
   useEffect(() => {
-    updateHospitalMarkers();
+    if (!isCleanedUp.current) {
+      updateHospitalMarkers();
+    }
   }, [updateHospitalMarkers]);
 
   if (error) {
