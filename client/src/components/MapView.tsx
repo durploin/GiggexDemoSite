@@ -93,15 +93,16 @@ const HOSPITALS = [
   }
 ];
 
-// Major cities for the city markers
+// Major cities for the city markers, organized geographically (East to West)
 const CITIES = [
-  {
-    name: "New York",
-    coordinates: { lat: 40.7128, lng: -74.0060 }
-  },
+  // East Coast
   {
     name: "Boston",
     coordinates: { lat: 42.3601, lng: -71.0589 }
+  },
+  {
+    name: "New York",
+    coordinates: { lat: 40.7128, lng: -74.0060 }
   },
   {
     name: "Philadelphia",
@@ -112,8 +113,17 @@ const CITIES = [
     coordinates: { lat: 39.2904, lng: -76.6122 }
   },
   {
+    name: "Miami",
+    coordinates: { lat: 25.7617, lng: -80.1918 }
+  },
+  // Midwest & South
+  {
     name: "Cleveland",
     coordinates: { lat: 41.4993, lng: -81.6944 }
+  },
+  {
+    name: "Chicago",
+    coordinates: { lat: 41.8781, lng: -87.6298 }
   },
   {
     name: "Rochester",
@@ -124,17 +134,10 @@ const CITIES = [
     coordinates: { lat: 36.1627, lng: -86.7816 }
   },
   {
-    name: "Miami",
-    coordinates: { lat: 25.7617, lng: -80.1918 }
-  },
-  {
-    name: "Chicago",
-    coordinates: { lat: 41.8781, lng: -87.6298 }
-  },
-  {
     name: "Houston",
     coordinates: { lat: 29.7604, lng: -95.3698 }
   },
+  // West Coast
   {
     name: "Denver",
     coordinates: { lat: 39.7392, lng: -104.9903 }
