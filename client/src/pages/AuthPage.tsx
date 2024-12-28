@@ -48,6 +48,15 @@ export default function AuthPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
       <Card className="w-[400px] mx-4">
+        <div className="flex justify-center -mt-12 mb-4">
+          <div className="bg-white rounded-full p-4 shadow-md">
+            <img 
+              src="/giggex-logo.png" 
+              alt="Giggex" 
+              className="h-16 w-auto"
+            />
+          </div>
+        </div>
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Welcome to Giggex</CardTitle>
         </CardHeader>
