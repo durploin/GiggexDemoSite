@@ -356,7 +356,8 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
           circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
           setIsInitialized(true);
-          setSelectedCity("Philadelphia"); // Set initial selected city
+          // Remove the automatic initial city selection
+          // setSelectedCity("Philadelphia"); // This line was causing the immediate zoom
         } catch (err) {
           console.error('Error setting up map layers:', err);
           setError('Failed to initialize map visualization');
