@@ -9,14 +9,6 @@ import { db } from "@db";
 import { eq } from "drizzle-orm";
 
 const SALT_ROUNDS = 10;
-const crypto = {
-  hash: async (password: string) => {
-    return bcrypt.hash(password, SALT_ROUNDS);
-  },
-  compare: async (suppliedPassword: string, storedPassword: string) => {
-    return bcrypt.compare(suppliedPassword, storedPassword);
-  },
-};
 
 declare global {
   namespace Express {
@@ -62,7 +54,7 @@ export function setupAuth(app: Express) {
           return done(null, false, { message: "Incorrect username." });
         }
 
-        const isMatch = await crypto.compare(password, user.password);
+        const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
           console.log('Password mismatch for user:', username);
           return done(null, false, { message: "Incorrect password." });
@@ -96,8 +88,10 @@ export function setupAuth(app: Express) {
 
   app.post("/api/register", async (req, res, next) => {
     try {
+      console.log('Registration request received:', req.body);
       const result = insertUserSchema.safeParse(req.body);
       if (!result.success) {
+        console.log('Registration validation failed:', result.error.issues);
         return res
           .status(400)
           .send("Invalid input: " + result.error.issues.map(i => i.message).join(", "));
@@ -119,7 +113,7 @@ export function setupAuth(app: Express) {
       }
 
       // Hash the password
-      const hashedPassword = await crypto.hash(password);
+      const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
       // Create the new user
       const [newUser] = await db
@@ -163,8 +157,7 @@ export function setupAuth(app: Express) {
   });
 
   app.post("/api/login", (req, res, next) => {
-    console.log('Received login request for:', req.body.username);
-
+    console.log('Login request received:', req.body);
     const result = insertUserSchema.safeParse(req.body);
     if (!result.success) {
       console.log('Login validation failed:', result.error.issues);
@@ -205,6 +198,7 @@ export function setupAuth(app: Express) {
         });
       });
     };
+
     passport.authenticate("local", cb)(req, res, next);
   });
 

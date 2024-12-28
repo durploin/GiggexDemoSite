@@ -1,6 +1,10 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { db } from "@db";
+import { users } from "@db/schema";
+import { eq } from "drizzle-orm";
+import bcrypt from "bcrypt";
 
 const app = express();
 
@@ -40,8 +44,42 @@ app.use((req, res, next) => {
   next();
 });
 
+async function setupDemoUser() {
+  try {
+    log("Checking for demo user...");
+    const [existingUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.username, "demo"))
+      .limit(1);
+
+    if (!existingUser) {
+      log("Creating demo user...");
+      const hashedPassword = await bcrypt.hash("1234", 10);
+      await db.insert(users).values({
+        username: "demo",
+        password: hashedPassword,
+        email: "demo@example.com",
+        fullName: "Demo User",
+        specialties: ["Emergency", "Critical Care"],
+        yearsOfExperience: 5,
+        certifications: ["BLS", "ACLS"],
+      });
+      log("Demo user created successfully");
+    } else {
+      log("Demo user already exists");
+    }
+  } catch (error) {
+    log(`Error setting up demo user: ${error}`);
+    throw error;
+  }
+}
+
 (async () => {
   try {
+    log("Setting up demo user...");
+    await setupDemoUser();
+
     log("Setting up routes...");
     const server = registerRoutes(app);
 
