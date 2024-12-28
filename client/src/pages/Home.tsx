@@ -13,7 +13,7 @@ const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
 type Center = { lat: number; lng: number } | null;
 const DEFAULT_RADIUS = 50;
 
-// Major city coordinates for name mapping
+// Major city coordinates for cycling
 const CITY_COORDINATES = [
   { name: "New York City", lat: 40.7128, lng: -74.0060 },
   { name: "Los Angeles", lat: 34.0522, lng: -118.2437 },
@@ -26,8 +26,16 @@ const CITY_COORDINATES = [
   { name: "Denver", lat: 39.7392, lng: -104.9903 },
 ];
 
-// Maximum distance in degrees for city detection
-const CITY_DETECTION_THRESHOLD = 0.5;
+function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 3959; // Earth's radius in miles
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
 
 export default function Home() {
   const [radius, setRadius] = useState(DEFAULT_RADIUS);
@@ -46,34 +54,37 @@ export default function Home() {
       return;
     }
 
-    const currentIndex = CITY_COORDINATES.findIndex(
-      city => Math.abs(city.lat - center.lat) < 0.1 && Math.abs(city.lng - center.lng) < 0.1
+    // Find distances from current location to all cities
+    const citiesWithDistances = CITY_COORDINATES.map((city) => ({
+      ...city,
+      distance: calculateDistance(center.lat, center.lng, city.lat, city.lng),
+    }));
+
+    // Sort by distance
+    citiesWithDistances.sort((a, b) => a.distance - b.distance);
+
+    // Find current city index
+    const currentCityIndex = citiesWithDistances.findIndex(
+      (city) => Math.abs(city.lat - center.lat) < 0.1 && Math.abs(city.lng - center.lng) < 0.1
     );
-    const nextIndex = (currentIndex + 1) % CITY_COORDINATES.length;
-    setCenter(CITY_COORDINATES[nextIndex]);
+
+    // Get next city (wrapping around to start if at end)
+    const nextIndex = (currentCityIndex + 1) % citiesWithDistances.length;
+    const nextCity = citiesWithDistances[nextIndex];
+
+    setCenter({ lat: nextCity.lat, lng: nextCity.lng });
   };
 
   const getLocationName = () => {
     if (!center) return "Available Jobs";
 
     // Find the closest major city
-    const closestCity = CITY_COORDINATES.reduce(
-      (closest, city) => {
-        const latDiff = Math.abs(center.lat - city.lat);
-        const lngDiff = Math.abs(center.lng - city.lng);
-        // Use Manhattan distance for city detection
-        const distance = latDiff + lngDiff;
-        return distance < closest.distance ? { name: city.name, distance } : closest;
-      },
-      { name: "Selected Area", distance: Infinity }
-    );
+    const closestCity = CITY_COORDINATES.reduce((closest, city) => {
+      const distance = calculateDistance(center.lat, center.lng, city.lat, city.lng);
+      return distance < closest.distance ? { name: city.name, distance } : closest;
+    }, { name: "Selected Area", distance: Infinity });
 
-    // If not close to any major city, show "Selected Area"
-    const cityName = closestCity.distance > CITY_DETECTION_THRESHOLD
-      ? "Selected Area"
-      : closestCity.name;
-
-    return `Jobs in ${cityName} (${radius} mile radius)`;
+    return `Jobs in ${closestCity.distance <= 50 ? closestCity.name : "Selected Area"} (${radius} mile radius)`;
   };
 
   const handleZoomIn = () => {
@@ -96,10 +107,7 @@ export default function Home() {
             <CardContent className="p-2">
               <div className="h-[460px] overflow-y-auto">
                 {center ? (
-                  <JobList
-                    center={center}
-                    radius={radius}
-                  />
+                  <JobList center={center} radius={radius} />
                 ) : (
                   <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
                     <MapPin className="h-12 w-12 mb-4 opacity-50 text-red-500" />
