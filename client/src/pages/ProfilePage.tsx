@@ -34,6 +34,8 @@ const profileSchema = z.object({
   specialties: z.array(z.string()),
   yearsOfExperience: z.coerce.number().optional(),
   certifications: z.array(z.string()),
+  defaultLocationName: z.string().optional().nullable(),
+  defaultRadius: z.coerce.number().min(1, "Radius must be at least 1 mile").optional(),
 });
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
@@ -52,6 +54,8 @@ export default function ProfilePage() {
       specialties: [],
       yearsOfExperience: undefined,
       certifications: [],
+      defaultLocationName: "",
+      defaultRadius: undefined,
     },
   });
 
@@ -64,6 +68,8 @@ export default function ProfilePage() {
         specialties: user.specialties || [],
         yearsOfExperience: user.yearsOfExperience,
         certifications: user.certifications || [],
+        defaultLocationName: user.defaultLocationName || "",
+        defaultRadius: user.defaultRadius || 50,
       });
     }
   }, [user, form]);
@@ -239,7 +245,36 @@ export default function ProfilePage() {
                   )}
                 />
               </div>
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium">Location Preferences</h3>
+                <FormField
+                  control={form.control}
+                  name="defaultLocationName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Default City</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="e.g., San Francisco" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
+                <FormField
+                  control={form.control}
+                  name="defaultRadius"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Default Search Radius (miles)</FormLabel>
+                      <FormControl>
+                        <Input {...field} type="number" min="1" max="500" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
               <Button type="submit" disabled={updateProfile.isPending}>
                 {updateProfile.isPending && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

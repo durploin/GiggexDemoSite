@@ -11,6 +11,9 @@ export const users = pgTable("users", {
   specialties: text("specialties").array().notNull().default([]),
   yearsOfExperience: integer("years_of_experience").notNull().default(0),
   certifications: text("certifications").array().notNull().default([]),
+  defaultLocation: jsonb("default_location").$type<{lat: number, lng: number} | null>().default(null),
+  defaultLocationName: text("default_location_name").default(null),
+  defaultRadius: integer("default_radius").default(50),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 

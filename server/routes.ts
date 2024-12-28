@@ -4,7 +4,7 @@ import { db } from "@db";
 import { jobs, users } from "@db/schema";
 import { setupAuth } from "./auth";
 import { eq } from "drizzle-orm";
-import * as crypto from 'crypto'; // Added crypto library
+import * as crypto from 'crypto';
 
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 3959; // Earth's radius in miles
@@ -52,13 +52,13 @@ export function registerRoutes(app: Express): Server {
           .where(eq(users.id, userId))
           .limit(1);
 
-        const isMatch = await crypto.compare(currentPassword, user.password); //Corrected crypto usage
+        const isMatch = await crypto.compare(currentPassword, user.password);
         if (!isMatch) {
           return res.status(400).json({ error: "Current password is incorrect" });
         }
 
         // Hash the new password
-        const hashedPassword = await crypto.hash(newPassword); //Corrected crypto usage
+        const hashedPassword = await crypto.hash(newPassword);
         await db
           .update(users)
           .set({ password: hashedPassword })
@@ -117,6 +117,7 @@ export function registerRoutes(app: Express): Server {
       const lat = parseFloat(req.query.lat as string);
       const lng = parseFloat(req.query.lng as string);
       const radius = parseFloat(req.query.radius as string);
+      const userSpecialties = (req.user?.specialties || []) as string[];
 
       if (isNaN(lat) || isNaN(lng) || isNaN(radius)) {
         return res.status(400).json({
@@ -126,21 +127,28 @@ export function registerRoutes(app: Express): Server {
       }
 
       console.log(`Searching for jobs within ${radius} miles of ${lat},${lng}`);
+      console.log(`Filtering for specialties: ${userSpecialties.join(', ')}`);
 
       const allJobs = await db.select().from(jobs);
       console.log(`Found ${allJobs.length} total jobs`);
 
       const filteredJobs = allJobs.filter((job) => {
+        // Check if job is within radius
         const distance = calculateDistance(
           lat,
           lng,
           job.location.lat,
           job.location.lng
         );
-        return distance <= radius;
+
+        // Check if job matches user's specialties
+        const matchesSpecialty = userSpecialties.length === 0 ||
+          userSpecialties.includes(job.specialty);
+
+        return distance <= radius && matchesSpecialty;
       });
 
-      console.log(`Returning ${filteredJobs.length} jobs within radius`);
+      console.log(`Returning ${filteredJobs.length} jobs within radius and matching specialties`);
       res.json(filteredJobs);
     } catch (error) {
       console.error('Error in /api/jobs:', error);

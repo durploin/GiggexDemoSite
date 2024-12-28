@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import MapView, { type MapViewHandle } from "@/components/MapView";
@@ -7,6 +7,8 @@ import JobList from "@/components/JobList";
 import JobStats from "@/components/JobStats";
 import SearchControls from "@/components/SearchControls";
 import { MapPin, BarChart } from "lucide-react";
+import { useUser } from "@/hooks/use-user";
+
 
 // NYC coordinates
 const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
@@ -40,10 +42,30 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
 }
 
 export default function Home() {
-  const [radius, setRadius] = useState(DEFAULT_RADIUS);
-  const [center, setCenter] = useState<Center>(null);
+  const { user } = useUser();
+  const [radius, setRadius] = useState(user?.defaultRadius || DEFAULT_RADIUS);
+  const [center, setCenter] = useState<Center>(user?.defaultLocation || null);
   const [showStats, setShowStats] = useState(false);
   const mapRef = useRef<MapViewHandle>(null);
+
+  useEffect(() => {
+    // Update defaults when user data changes
+    if (user?.defaultLocation) {
+      setCenter(user.defaultLocation);
+    }
+    if (user?.defaultRadius) {
+      setRadius(user.defaultRadius);
+    }
+  }, [user]);
+
+  const handleResetToDefault = () => {
+    if (user?.defaultLocation) {
+      setCenter(user.defaultLocation);
+    } else {
+      setCenter(DEFAULT_CENTER);
+    }
+    setRadius(user?.defaultRadius || DEFAULT_RADIUS);
+  };
 
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
@@ -101,7 +123,11 @@ export default function Home() {
             <CardContent className="p-2 md:p-4">
               <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto">
                 {center ? (
-                  <JobList center={center} radius={radius} />
+                  <JobList 
+                    center={center} 
+                    radius={radius} 
+                    specialties={user?.specialties || []}
+                  />
                 ) : (
                   <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
                     <MapPin className="h-12 w-12 mb-4 opacity-50 text-red-500" />
@@ -146,10 +172,7 @@ export default function Home() {
                 <SearchControls
                   radius={radius}
                   onRadiusChange={setRadius}
-                  onResetLocation={() => {
-                    setCenter(DEFAULT_CENTER);
-                    setRadius(DEFAULT_RADIUS);
-                  }}
+                  onResetLocation={handleResetToDefault}
                   onNextRegion={handleNextRegion}
                   onZoomIn={() => mapRef.current?.zoomIn()}
                   onZoomOut={() => mapRef.current?.zoomOut()}
