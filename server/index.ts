@@ -2,7 +2,7 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { db } from "@db";
-import { users, jobs } from "@db/schema";
+import { users, jobs, type InsertJob } from "@db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcrypt";
 
@@ -55,8 +55,9 @@ const MEDICAL_SPECIALTIES = [
   "Labor & Delivery",
   "Neurology",
   "Trauma",
-  "General Medicine"
-];
+  "General Medicine",
+  "Anesthesia"
+] as const;
 
 const HOSPITALS = [
   {
@@ -109,7 +110,44 @@ const HOSPITALS = [
     location: { lat: 34.0758, lng: -118.3804 },
     city: "Los Angeles",
   },
-];
+  // Added Philadelphia hospitals
+  {
+    name: "Hospital of the University of Pennsylvania",
+    location: { lat: 39.9496, lng: -75.1927 },
+    city: "Philadelphia",
+  },
+  {
+    name: "Thomas Jefferson University Hospital",
+    location: { lat: 39.9489, lng: -75.1566 },
+    city: "Philadelphia",
+  },
+  // Added 5 new cities
+  {
+    name: "Mayo Clinic",
+    location: { lat: 44.0225, lng: -92.4669 },
+    city: "Rochester",
+  },
+  {
+    name: "Vanderbilt University Medical Center",
+    location: { lat: 36.1447, lng: -86.8027 },
+    city: "Nashville",
+  },
+  {
+    name: "Cleveland Clinic",
+    location: { lat: 41.5024, lng: -81.6210 },
+    city: "Cleveland",
+  },
+  {
+    name: "Johns Hopkins Hospital",
+    location: { lat: 39.2964, lng: -76.5926 },
+    city: "Baltimore",
+  },
+  {
+    name: "Massachusetts General Hospital",
+    location: { lat: 42.3626, lng: -71.0686 },
+    city: "Boston",
+  }
+] as const;
 
 async function setupDemoUser() {
   try {
@@ -152,8 +190,8 @@ async function setupDemoUser() {
   }
 }
 
-function generateSampleJobs() {
-  const sampleJobs = [];
+function generateSampleJobs(): InsertJob[] {
+  const sampleJobs: InsertJob[] = [];
   const durations = ["13 weeks", "26 weeks", "8 weeks", "16 weeks"];
   const shifts = ["Day", "Night", "Evening", "Rotating"];
   const departments = ["Main", "ICU", "ER", "Surgical Unit", "Outpatient", "Specialty Unit"];
@@ -162,11 +200,16 @@ function generateSampleJobs() {
   HOSPITALS.forEach(hospital => {
     // Create jobs for each specialty
     MEDICAL_SPECIALTIES.forEach(specialty => {
-      // Create 5-7 positions per specialty per hospital
-      const numPositions = 5 + Math.floor(Math.random() * 3);
+      // Create more positions for Anesthesia
+      const numPositions = specialty === "Anesthesia" 
+        ? 6 + Math.floor(Math.random() * 3) // 6-8 positions for Anesthesia
+        : 3 + Math.floor(Math.random() * 3); // 3-5 positions for other specialties
 
       for (let i = 0; i < numPositions; i++) {
-        const baseRate = 2500 + Math.floor(Math.random() * 1500); // $2500-$4000 base
+        const baseRate = specialty === "Anesthesia"
+          ? 3500 + Math.floor(Math.random() * 2000) // $3500-$5500 for Anesthesia
+          : 2500 + Math.floor(Math.random() * 1500); // $2500-$4000 for others
+
         const duration = durations[Math.floor(Math.random() * durations.length)];
         const shift = shifts[Math.floor(Math.random() * shifts.length)];
         const department = departments[Math.floor(Math.random() * departments.length)];
@@ -174,8 +217,9 @@ function generateSampleJobs() {
         let title = specialty;
         if (specialty === "Critical Care") title = "ICU";
         if (specialty === "Emergency") title = "ER";
+        if (specialty === "Anesthesia") title = "Anesthesia";
 
-        const position = {
+        const position: InsertJob = {
           title: `${title} Nurse - ${shift} Shift`,
           hospital: hospital.name,
           description: `Join our ${department} team as a ${title} Nurse. We're seeking experienced professionals for our ${shift.toLowerCase()} shift position.`,
@@ -183,7 +227,7 @@ function generateSampleJobs() {
           salary: baseRate.toString(), // Convert to string for PostgreSQL numeric
           duration: duration,
           specialty: specialty,
-          requirements: `2+ years ${specialty} experience, Active RN License, BLS/ACLS Certification`,
+          requirements: `2+ years ${specialty} experience, Active RN License, BLS/ACLS Certification${specialty === "Anesthesia" ? ", CRNA Certification" : ""}`,
           postedAt: new Date(),
         };
 
