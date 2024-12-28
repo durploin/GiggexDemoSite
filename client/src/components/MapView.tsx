@@ -174,6 +174,7 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
   // Update visible hospital markers based on selected city
   const updateHospitalMarkers = useCallback(() => {
+    // Remove existing hospital markers
     hospitalMarkers.current.forEach(marker => {
       marker.remove();
     });
@@ -194,7 +195,6 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
           const marker = new mapboxgl.Marker({ element: el })
             .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat])
-            .setPopup(new mapboxgl.Popup().setHTML(`<h3>${hospital.name}</h3>`))
             .addTo(map.current!);
 
           hospitalMarkers.current.push(marker);
@@ -314,7 +314,6 @@ export default function MapView({ center, radius, onCenterChange }: MapViewProps
 
             const marker = new mapboxgl.Marker({ element: el })
               .setLngLat([city.coordinates.lng, city.coordinates.lat])
-              .setPopup(new mapboxgl.Popup().setHTML(`<h3>${city.name}</h3>`))
               .addTo(mapInstance);
 
             // Add click handler to show hospitals
