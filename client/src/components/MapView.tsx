@@ -17,11 +17,366 @@ export interface MapViewHandle {
 
 // US bounds - adjusted to show just continental US
 const US_BOUNDS = [
-  [-135, 24.396308], // Southwest coordinates - Extended further west to ensure LA/SF visibility
-  [-55, 49]   // Northeast coordinates - Extended even further east to fully show east coast
+  [-135, 24.396308], // Southwest coordinates
+  [-55, 49]   // Northeast coordinates
 ] as mapboxgl.LngLatBoundsLike;
 
-// Update HOSPITALS constant with new NYC area hospitals
+const MapView = forwardRef<MapViewHandle, MapViewProps>(
+  ({ center, radius, onCenterChange, onZoomChange }, ref) => {
+    const mapContainer = useRef<HTMLDivElement>(null);
+    const map = useRef<mapboxgl.Map | null>(null);
+    const circle = useRef<mapboxgl.GeoJSONSource | null>(null);
+    const cityMarkers = useRef<mapboxgl.Marker[]>([]);
+    const hospitalMarkers = useRef<mapboxgl.Marker[]>([]);
+    const [error, setError] = useState<string | null>(null);
+    const [isInitialized, setIsInitialized] = useState(false);
+    const [selectedCity, setSelectedCity] = useState<string | null>(null);
+
+    const calculateZoomLevel = useCallback((radiusMiles: number): number => {
+      const radiusInDegrees = radiusMiles / 69;
+      const diameter = radiusInDegrees * 2;
+      return Math.max(1.8, Math.min(15, 9.5 - Math.log2(diameter)));
+    }, []);
+
+    function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
+      const R = 3959; // Earth's radius in miles
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a =
+        Math.sin(dLat/2) * Math.sin(dLat/2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon/2) * Math.sin(dLon/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      return R * c;
+    }
+
+    const createCircleData = useCallback((center: { lat: number; lng: number }, radiusMiles: number) => {
+      try {
+        const points = 64;
+        const km = radiusMiles * 1.60934;
+        const coords = {
+          latitude: center.lat,
+          longitude: center.lng
+        };
+        const ret = [];
+        const distanceX = km/(111.320*Math.cos(coords.latitude*Math.PI/180));
+        const distanceY = km/110.574;
+
+        let theta, x, y;
+        for(let i=0; i<points; i++) {
+          theta = (i/points)*(2*Math.PI);
+          x = coords.longitude + distanceX*Math.cos(theta);
+          y = coords.latitude + distanceY*Math.sin(theta);
+          ret.push([x, y]);
+        }
+        ret.push(ret[0]); // Close the circle
+
+        return {
+          type: 'Feature',
+          geometry: {
+            type: 'Polygon',
+            coordinates: [ret]
+          },
+          properties: {}
+        } as GeoJSON.Feature<GeoJSON.Polygon>;
+      } catch (err) {
+        console.error('Error creating circle data:', err);
+        throw new Error('Failed to create search radius visualization');
+      }
+    }, []);
+
+    const updateMapView = useCallback(() => {
+      if (!map.current || !circle.current || !isInitialized || !center) return;
+
+      try {
+        // Clear existing hospital markers
+        hospitalMarkers.current.forEach(marker => marker.remove());
+        hospitalMarkers.current = [];
+
+        // Update circle
+        const circleData = createCircleData(center, radius);
+        circle.current.setData(circleData);
+
+        // Update zoom and bounds
+        const newZoom = calculateZoomLevel(radius);
+        const radiusInDegrees = radius / 69;
+        const bounds = [
+          [center.lng - radiusInDegrees, center.lat - radiusInDegrees],
+          [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
+        ] as mapboxgl.LngLatBoundsLike;
+
+        map.current.fitBounds(bounds, {
+          padding: { top: 50, bottom: 50, left: 50, right: 50 },
+          duration: 1500,
+          maxZoom: newZoom
+        });
+
+        // Find nearest city
+        const nearestCity = CITIES.find(city => {
+          const distance = calculateDistance(
+            center.lat,
+            center.lng,
+            city.coordinates.lat,
+            city.coordinates.lng
+          );
+          return distance <= 5; // Within 5 miles
+        });
+
+        if (nearestCity?.name !== selectedCity) {
+          setSelectedCity(nearestCity?.name || null);
+        }
+
+        // Add hospital markers for hospitals within radius
+        HOSPITALS.forEach(hospital => {
+          const distance = calculateDistance(
+            center.lat,
+            center.lng,
+            hospital.coordinates.lat,
+            hospital.coordinates.lng
+          );
+
+          if (distance <= radius) {
+            const el = document.createElement('div');
+            el.className = 'hospital-marker';
+            el.style.backgroundColor = '#4A90E2';
+            el.style.width = '12px';
+            el.style.height = '12px';
+            el.style.borderRadius = '50%';
+            el.style.border = '2px solid white';
+            el.style.boxShadow = '0 0 2px rgba(0,0,0,0.3)';
+            el.style.cursor = 'pointer';
+
+            const marker = new mapboxgl.Marker({ element: el })
+              .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat])
+              .addTo(map.current);
+
+            const popup = new mapboxgl.Popup({
+              closeButton: false,
+              closeOnClick: false,
+              offset: 15,
+              className: 'hospital-popup'
+            }).setHTML(`<div class="text-sm font-medium">${hospital.name}</div>`);
+
+            el.addEventListener('mouseenter', () => {
+              marker.setPopup(popup);
+              popup.addTo(map.current!);
+            });
+
+            el.addEventListener('mouseleave', () => {
+              popup.remove();
+            });
+
+            el.addEventListener('click', () => {
+              onCenterChange(hospital.coordinates);
+            });
+
+            hospitalMarkers.current.push(marker);
+          }
+        });
+      } catch (err) {
+        console.error('Error updating map view:', err);
+        setError('Failed to update map visualization');
+      }
+    }, [center, radius, createCircleData, calculateZoomLevel, isInitialized, selectedCity, onCenterChange]);
+
+    const handleZoomIn = useCallback(() => {
+      if (!map.current) return;
+      const currentZoom = map.current.getZoom();
+      map.current.easeTo({
+        zoom: Math.min(currentZoom + 1, 15),
+        duration: 300
+      });
+      onZoomChange?.(map.current.getZoom());
+    }, [onZoomChange]);
+
+    const handleZoomOut = useCallback(() => {
+      if (!map.current) return;
+      const currentZoom = map.current.getZoom();
+      map.current.easeTo({
+        zoom: Math.max(currentZoom - 1, 2.8),
+        duration: 300
+      });
+      onZoomChange?.(map.current.getZoom());
+    }, [onZoomChange]);
+
+    useEffect(() => {
+      if (!mapContainer.current || map.current) return;
+
+      const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
+      if (!token) {
+        setError('Mapbox access token is missing');
+        return;
+      }
+
+      try {
+        mapboxgl.accessToken = token;
+
+        const mapInstance = new mapboxgl.Map({
+          container: mapContainer.current,
+          style: 'mapbox://styles/mapbox/streets-v12',
+          center: [-85, 39],
+          zoom: 2.8,
+          dragRotate: false,
+          pitchWithRotate: false,
+          touchZoomRotate: false,
+          pitch: 0,
+          bearing: 0,
+          minZoom: 2.8,
+          maxZoom: 15,
+          scrollZoom: true
+        });
+
+        mapInstance.once('load', () => {
+          mapInstance.fitBounds(US_BOUNDS, {
+            padding: 0,
+            duration: 0
+          });
+        });
+
+        const onMapLoad = async () => {
+          if (!mapInstance?.loaded()) return;
+
+          try {
+            // Add city markers
+            cityMarkers.current = CITIES.map(city => {
+              const el = document.createElement('div');
+              el.className = 'city-marker';
+              el.style.width = '14px';
+              el.style.height = '14px';
+              el.style.backgroundImage = 'url("data:image/svg+xml,%3Csvg width=\'14\' height=\'14\' viewBox=\'0 0 24 24\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M12 0c-4.198 0-8 3.403-8 7.602 0 4.198 3.469 9.21 8 16.398 4.531-7.188 8-12.2 8-16.398 0-4.199-3.801-7.602-8-7.602zm0 11c-1.657 0-3-1.343-3-3s1.343-3 3-3 3 1.343 3 3-1.343 3-3 3z\' fill=\'%23FF0000\'/%3E%3C/svg%3E")';
+              el.style.backgroundSize = 'contain';
+              el.style.cursor = 'pointer';
+
+              const marker = new mapboxgl.Marker({ element: el })
+                .setLngLat([city.coordinates.lng, city.coordinates.lat])
+                .addTo(mapInstance);
+
+              el.addEventListener('click', () => {
+                setSelectedCity(city.name);
+                onCenterChange(city.coordinates);
+              });
+
+              return marker;
+            });
+
+            // Add circle source
+            mapInstance.addSource('search-radius', {
+              type: 'geojson',
+              data: {
+                type: 'Feature',
+                geometry: {
+                  type: 'Polygon',
+                  coordinates: [[]]
+                },
+                properties: {}
+              }
+            });
+
+            // Add circle fill layer
+            mapInstance.addLayer({
+              id: 'search-radius-fill',
+              type: 'fill',
+              source: 'search-radius',
+              paint: {
+                'fill-color': '#ff0000',
+                'fill-opacity': 0.15,
+              },
+            });
+
+            // Add circle border layer
+            mapInstance.addLayer({
+              id: 'search-radius-border',
+              type: 'line',
+              source: 'search-radius',
+              paint: {
+                'line-color': '#ff0000',
+                'line-width': 2,
+                'line-opacity': 0.6,
+              },
+            });
+
+            circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
+            setIsInitialized(true);
+          } catch (err) {
+            console.error('Error setting up map layers:', err);
+            setError('Failed to initialize map visualization');
+          }
+        };
+
+        const onClick = (e: mapboxgl.MapMouseEvent) => {
+          if (!map.current?.loaded()) return;
+          const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
+          onCenterChange(newCenter);
+        };
+
+        const onError = (e: mapboxgl.ErrorEvent) => {
+          console.error('Mapbox error:', e.error);
+          setError('Map encountered an error. Please refresh the page.');
+        };
+
+        mapInstance.on('load', onMapLoad);
+        mapInstance.on('click', onClick);
+        mapInstance.on('error', onError);
+
+        map.current = mapInstance;
+
+        return () => {
+          mapInstance?.off('load', onMapLoad);
+          mapInstance?.off('click', onClick);
+          mapInstance?.off('error', onError);
+
+          cityMarkers.current.forEach(marker => marker.remove());
+          hospitalMarkers.current.forEach(marker => marker.remove());
+
+          if (mapInstance?.loaded()) {
+            mapInstance.remove();
+          }
+
+          map.current = null;
+          circle.current = null;
+          cityMarkers.current = [];
+          hospitalMarkers.current = [];
+          setIsInitialized(false);
+          setSelectedCity(null);
+        };
+      } catch (err) {
+        console.error('Map initialization error:', err);
+        setError('Failed to initialize map. Please refresh the page.');
+      }
+    }, [onCenterChange]);
+
+    useEffect(() => {
+      if (center) {
+        updateMapView();
+      }
+    }, [updateMapView, center, radius]);
+
+    useImperativeHandle(ref, () => ({
+      zoomIn: handleZoomIn,
+      zoomOut: handleZoomOut
+    }));
+
+    if (error) {
+      return (
+        <div className="w-full h-full rounded-lg bg-destructive/10 flex items-center justify-center">
+          <div className="text-center space-y-2 p-4">
+            <AlertTriangle className="h-8 w-8 text-destructive mx-auto" />
+            <p className="text-sm text-destructive">{error}</p>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div ref={mapContainer} className="w-full h-full rounded-lg overflow-hidden" />
+    );
+  }
+);
+
+MapView.displayName = "MapView";
+
+export default MapView;
+
 const HOSPITALS = [
   // Manhattan Core
   {
@@ -120,7 +475,6 @@ const HOSPITALS = [
   }
 ];
 
-// Update CITIES constant - include all cities with jobs
 const CITIES = [
   // NYC and surrounding areas
   {
@@ -195,371 +549,3 @@ const CITIES = [
     coordinates: { lat: 34.0522, lng: -118.2437 }
   }
 ];
-
-const MapView = forwardRef<MapViewHandle, MapViewProps>(
-  ({ center, radius, onCenterChange, onZoomChange }, ref) => {
-    const mapContainer = useRef<HTMLDivElement>(null);
-    const map = useRef<mapboxgl.Map | null>(null);
-    const circle = useRef<mapboxgl.GeoJSONSource | null>(null);
-    const cityMarkers = useRef<mapboxgl.Marker[]>([]);
-    const hospitalMarkers = useRef<mapboxgl.Marker[]>([]);
-    const [error, setError] = useState<string | null>(null);
-    const [isInitialized, setIsInitialized] = useState(false);
-    const [selectedCity, setSelectedCity] = useState<string | null>(null);
-
-    const calculateZoomLevel = useCallback((radiusMiles: number): number => {
-      const radiusInDegrees = radiusMiles / 69;
-      const diameter = radiusInDegrees * 2;
-      const zoomLevel = Math.max(1.8, Math.min(15, 9.5 - Math.log2(diameter)));
-      return zoomLevel;
-    }, []);
-
-    const createCircleData = useCallback((center: { lat: number; lng: number }, radiusMiles: number) => {
-      try {
-        const points = 64;
-        const km = radiusMiles * 1.60934;
-        const coords = {
-          latitude: center.lat,
-          longitude: center.lng
-        };
-        const ret = [];
-        const distanceX = km/(111.320*Math.cos(coords.latitude*Math.PI/180));
-        const distanceY = km/110.574;
-
-        let theta, x, y;
-        for(let i=0; i<points; i++) {
-          theta = (i/points)*(2*Math.PI);
-          x = coords.longitude + distanceX*Math.cos(theta);
-          y = coords.latitude + distanceY*Math.sin(theta);
-          ret.push([x, y]);
-        }
-        ret.push(ret[0]); // Close the circle
-
-        return {
-          type: 'Feature',
-          geometry: {
-            type: 'Polygon',
-            coordinates: [ret]
-          },
-          properties: {}
-        } as GeoJSON.Feature<GeoJSON.Polygon>;
-      } catch (err) {
-        console.error('Error creating circle data:', err);
-        throw new Error('Failed to create search radius visualization');
-      }
-    }, []);
-
-    const updateHospitalMarkers = useCallback(() => {
-      // Remove existing markers
-      hospitalMarkers.current.forEach(marker => marker.remove());
-      hospitalMarkers.current = [];
-
-      // Only show markers if map is loaded and center is selected
-      if (!map.current?.loaded() || !center) return;
-
-      try {
-        // Show hospitals within the selected radius
-        const visibleHospitals = HOSPITALS.filter(hospital => {
-          const distance = calculateDistance(
-            center.lat,
-            center.lng,
-            hospital.coordinates.lat,
-            hospital.coordinates.lng
-          );
-          return distance <= radius; // Only show hospitals within exact radius
-        });
-
-        visibleHospitals.forEach(hospital => {
-          const el = document.createElement('div');
-          el.className = 'hospital-marker';
-          el.style.backgroundColor = '#4A90E2';
-          el.style.width = '12px';
-          el.style.height = '12px';
-          el.style.borderRadius = '50%';
-          el.style.border = '2px solid white';
-          el.style.boxShadow = '0 0 2px rgba(0,0,0,0.3)';
-          el.style.cursor = 'pointer';
-
-          const marker = new mapboxgl.Marker({ element: el })
-            .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat])
-            .addTo(map.current!);
-
-          const popup = new mapboxgl.Popup({
-            closeButton: false,
-            closeOnClick: false,
-            offset: 15,
-            className: 'hospital-popup'
-          }).setHTML(`<div class="text-sm font-medium">${hospital.name}</div>`);
-
-          el.addEventListener('mouseenter', () => {
-            marker.setPopup(popup);
-            popup.addTo(map.current!);
-          });
-
-          el.addEventListener('mouseleave', () => {
-            popup.remove();
-          });
-
-          el.addEventListener('click', () => {
-            onCenterChange(hospital.coordinates);
-          });
-
-          hospitalMarkers.current.push(marker);
-        });
-      } catch (err) {
-        console.error('Error updating hospital markers:', err);
-      }
-    }, [center, radius, onCenterChange]);
-
-    const updateMapView = useCallback(() => {
-      if (!map.current || !circle.current || !isInitialized || !center) return;
-
-      try {
-        const circleData = createCircleData(center, radius);
-        circle.current.setData(circleData);
-
-        const newZoom = calculateZoomLevel(radius);
-
-        const radiusInDegrees = radius / 69;
-        const bounds = [
-          [center.lng - radiusInDegrees, center.lat - radiusInDegrees],
-          [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
-        ] as mapboxgl.LngLatBoundsLike;
-
-        map.current.fitBounds(bounds, {
-          padding: { top: 50, bottom: 50, left: 50, right: 50 },
-          duration: 1500,
-          maxZoom: newZoom
-        });
-
-        const nearestCity = CITIES.find(city => {
-          const distance = calculateDistance(
-            center.lat,
-            center.lng,
-            city.coordinates.lat,
-            city.coordinates.lng
-          );
-          return distance <= 5; // Within 5 miles
-        });
-
-        if (nearestCity?.name !== selectedCity) {
-          setSelectedCity(nearestCity?.name || null);
-        }
-      } catch (err) {
-        console.error('Error updating map view:', err);
-        setError('Failed to update map visualization');
-      }
-    }, [center, radius, createCircleData, calculateZoomLevel, isInitialized, selectedCity]);
-
-    function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
-      const R = 3959; // Earth's radius in miles
-      const dLat = (lat2 - lat1) * Math.PI / 180;
-      const dLon = (lon2 - lon1) * Math.PI / 180;
-      const a =
-        Math.sin(dLat/2) * Math.sin(dLat/2) +
-        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-        Math.sin(dLon/2) * Math.sin(dLon/2);
-      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-      return R * c;
-    }
-
-    const handleZoomIn = useCallback(() => {
-      if (!map.current) return;
-      const currentZoom = map.current.getZoom();
-      map.current.easeTo({
-        zoom: Math.min(currentZoom + 1, 15),
-        duration: 300
-      });
-      onZoomChange?.(map.current.getZoom());
-    }, [onZoomChange]);
-
-    const handleZoomOut = useCallback(() => {
-      if (!map.current) return;
-      const currentZoom = map.current.getZoom();
-      map.current.easeTo({
-        zoom: Math.max(currentZoom - 1, 2.8),
-        duration: 300
-      });
-      onZoomChange?.(map.current.getZoom());
-    }, [onZoomChange]);
-
-    useEffect(() => {
-      if (!mapContainer.current || map.current) return;
-
-      const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
-      if (!token) {
-        setError('Mapbox access token is missing');
-        return;
-      }
-
-      try {
-        mapboxgl.accessToken = token;
-
-        const mapInstance = new mapboxgl.Map({
-          container: mapContainer.current,
-          style: 'mapbox://styles/mapbox/streets-v12',
-          center: [-85, 39], // Moved center point further east to better balance coast visibility
-          zoom: 2.8, // Further decreased zoom to ensure full visibility of both coasts
-          dragRotate: false,
-          pitchWithRotate: false,
-          touchZoomRotate: false,
-          pitch: 0,
-          bearing: 0,
-          minZoom: 2.8,
-          maxZoom: 15,
-          scrollZoom: true
-        });
-
-        mapInstance.once('load', () => {
-          mapInstance.fitBounds(US_BOUNDS, {
-            padding: 0, // Removed padding object completely for maximum view
-            duration: 0
-          });
-        });
-
-        const onMapLoad = async () => {
-          if (!mapInstance?.loaded()) return;
-
-          try {
-            cityMarkers.current = CITIES.map(city => {
-              const el = document.createElement('div');
-              el.className = 'city-marker';
-              el.style.width = '14px';
-              el.style.height = '14px';
-              el.style.backgroundImage = 'url("data:image/svg+xml,%3Csvg width=\'14\' height=\'14\' viewBox=\'0 0 24 24\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M12 0c-4.198 0-8 3.403-8 7.602 0 4.198 3.469 9.21 8 16.398 4.531-7.188 8-12.2 8-16.398 0-4.199-3.801-7.602-8-7.602zm0 11c-1.657 0-3-1.343-3-3s1.343-3 3-3 3 1.343 3 3-1.343 3-3 3z\' fill=\'%23FF0000\'/%3E%3C/svg%3E")';
-              el.style.backgroundSize = 'contain';
-              el.style.cursor = 'pointer';
-
-              const marker = new mapboxgl.Marker({ element: el })
-                .setLngLat([city.coordinates.lng, city.coordinates.lat])
-                .addTo(mapInstance);
-
-              el.addEventListener('click', () => {
-                setSelectedCity(city.name);
-                onCenterChange(city.coordinates);
-              });
-
-              return marker;
-            });
-
-            mapInstance.addSource('search-radius', {
-              type: 'geojson',
-              data: {
-                type: 'Feature',
-                geometry: {
-                  type: 'Polygon',
-                  coordinates: [[]] // Empty initial circle
-                },
-                properties: {}
-              }
-            });
-
-            mapInstance.addLayer({
-              id: 'search-radius-fill',
-              type: 'fill',
-              source: 'search-radius',
-              paint: {
-                'fill-color': '#ff0000',
-                'fill-opacity': 0.15,
-              },
-            });
-
-            mapInstance.addLayer({
-              id: 'search-radius-border',
-              type: 'line',
-              source: 'search-radius',
-              paint: {
-                'line-color': '#ff0000',
-                'line-width': 2,
-                'line-opacity': 0.6,
-              },
-            });
-
-            circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
-            setIsInitialized(true);
-          } catch (err) {
-            console.error('Error setting up map layers:', err);
-            setError('Failed to initialize map visualization');
-          }
-        };
-
-        const onClick = (e: mapboxgl.MapMouseEvent) => {
-          try {
-            if (!map.current?.loaded()) return;
-            const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
-            onCenterChange(newCenter);
-          } catch (err) {
-            console.error('Error handling map click:', err);
-          }
-        };
-
-        const onError = (e: mapboxgl.ErrorEvent) => {
-          console.error('Mapbox error:', e.error);
-          setError('Map encountered an error. Please refresh the page.');
-        };
-
-        mapInstance.on('load', onMapLoad);
-        mapInstance.on('click', onClick);
-        mapInstance.on('error', onError);
-
-        map.current = mapInstance;
-        return () => {
-          mapInstance?.off('load', onMapLoad);
-          mapInstance?.off('click', onClick);
-          mapInstance?.off('error', onError);
-
-          cityMarkers.current.forEach(marker => marker.remove());
-          hospitalMarkers.current.forEach(marker => marker.remove());
-
-          if (mapInstance?.loaded()) {
-            mapInstance.remove();
-          }
-
-          map.current = null;
-          circle.current = null;
-          cityMarkers.current = [];
-          hospitalMarkers.current = [];
-          setIsInitialized(false);
-          setSelectedCity(null);
-        };
-      } catch (err) {
-        console.error('Map initialization error:', err);
-        setError('Failed to initialize map. Please refresh the page.');
-      }
-    }, []);
-
-    useEffect(() => {
-      if (center) {
-        updateMapView();
-      }
-    }, [updateMapView, center]);
-
-    useEffect(() => {
-      updateHospitalMarkers();
-    }, [updateHospitalMarkers, center, radius]); // Included radius in dependency array
-
-    useImperativeHandle(ref, () => ({
-      zoomIn: handleZoomIn,
-      zoomOut: handleZoomOut
-    }));
-
-    if (error) {
-      return (
-        <div className="w-full h-full rounded-lg bg-destructive/10 flex items-center justify-center">
-          <div className="text-center space-y-2 p-4">
-            <AlertTriangle className="h-8 w-8 text-destructive mx-auto" />
-            <p className="text-sm text-destructive">{error}</p>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div ref={mapContainer} className="w-full h-full rounded-lg overflow-hidden" />
-    );
-  }
-);
-
-MapView.displayName = "MapView";
-
-export default MapView;
