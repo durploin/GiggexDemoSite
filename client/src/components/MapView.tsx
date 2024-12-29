@@ -34,6 +34,14 @@ const CITIES = [
       {
         name: "NYU Langone Medical Center",
         coordinates: { lat: 40.7421, lng: -73.9740 }
+      },
+      {
+        name: "NewYork-Presbyterian Hospital",
+        coordinates: { lat: 40.7644, lng: -73.9550 }
+      },
+      {
+        name: "Memorial Sloan Kettering Cancer Center",
+        coordinates: { lat: 40.7644, lng: -73.9577 }
       }
     ]
   },
@@ -44,6 +52,14 @@ const CITIES = [
       {
         name: "Massachusetts General Hospital",
         coordinates: { lat: 42.3626, lng: -71.0686 }
+      },
+      {
+        name: "Brigham and Women's Hospital",
+        coordinates: { lat: 42.3355, lng: -71.1070 }
+      },
+      {
+        name: "Beth Israel Deaconess Medical Center",
+        coordinates: { lat: 42.3389, lng: -71.1031 }
       }
     ]
   },
@@ -54,6 +70,14 @@ const CITIES = [
       {
         name: "Northwestern Memorial Hospital",
         coordinates: { lat: 41.8946, lng: -87.6209 }
+      },
+      {
+        name: "University of Chicago Medical Center",
+        coordinates: { lat: 41.7892, lng: -87.6044 }
+      },
+      {
+        name: "Rush University Medical Center",
+        coordinates: { lat: 41.8746, lng: -87.6697 }
       }
     ]
   },
@@ -64,6 +88,14 @@ const CITIES = [
       {
         name: "Cedars-Sinai Medical Center",
         coordinates: { lat: 34.0753, lng: -118.3804 }
+      },
+      {
+        name: "UCLA Medical Center",
+        coordinates: { lat: 34.0664, lng: -118.4452 }
+      },
+      {
+        name: "USC Keck Hospital",
+        coordinates: { lat: 34.0620, lng: -118.2019 }
       }
     ]
   },
@@ -74,6 +106,14 @@ const CITIES = [
       {
         name: "Jackson Memorial Hospital",
         coordinates: { lat: 25.7917, lng: -80.2127 }
+      },
+      {
+        name: "University of Miami Hospital",
+        coordinates: { lat: 25.7890, lng: -80.2144 }
+      },
+      {
+        name: "Mount Sinai Medical Center",
+        coordinates: { lat: 25.7902, lng: -80.1401 }
       }
     ]
   },
@@ -84,6 +124,14 @@ const CITIES = [
       {
         name: "MD Anderson Cancer Center",
         coordinates: { lat: 29.7070, lng: -95.3971 }
+      },
+      {
+        name: "Houston Methodist Hospital",
+        coordinates: { lat: 29.7106, lng: -95.3996 }
+      },
+      {
+        name: "Texas Children's Hospital",
+        coordinates: { lat: 29.7066, lng: -95.3997 }
       }
     ]
   },
@@ -94,6 +142,14 @@ const CITIES = [
       {
         name: "UCSF Medical Center",
         coordinates: { lat: 37.7629, lng: -122.4580 }
+      },
+      {
+        name: "San Francisco General Hospital",
+        coordinates: { lat: 37.7558, lng: -122.4058 }
+      },
+      {
+        name: "California Pacific Medical Center",
+        coordinates: { lat: 37.7891, lng: -122.4332 }
       }
     ]
   },
@@ -104,6 +160,14 @@ const CITIES = [
       {
         name: "Harborview Medical Center",
         coordinates: { lat: 47.6037, lng: -122.3215 }
+      },
+      {
+        name: "Swedish Medical Center",
+        coordinates: { lat: 47.6100, lng: -122.3200 }
+      },
+      {
+        name: "UW Medical Center",
+        coordinates: { lat: 47.6494, lng: -122.3075 }
       }
     ]
   },
@@ -114,13 +178,34 @@ const CITIES = [
       {
         name: "Denver Health Medical Center",
         coordinates: { lat: 39.7274, lng: -104.9903 }
+      },
+      {
+        name: "UCHealth University of Colorado Hospital",
+        coordinates: { lat: 39.7446, lng: -104.8384 }
+      },
+      {
+        name: "Presbyterian/St. Luke's Medical Center",
+        coordinates: { lat: 39.7516, lng: -104.9694 }
       }
     ]
   },
   {
     name: "Philadelphia",
     coordinates: { lat: 39.9526, lng: -75.1652 },
-    hospitals: []
+    hospitals: [
+      {
+        name: "Hospital of the University of Pennsylvania",
+        coordinates: { lat: 39.9489, lng: -75.1927 }
+      },
+      {
+        name: "Thomas Jefferson University Hospital",
+        coordinates: { lat: 39.9489, lng: -75.1566 }
+      },
+      {
+        name: "Temple University Hospital",
+        coordinates: { lat: 39.9813, lng: -75.1530 }
+      }
+    ]
   }
 ];
 
