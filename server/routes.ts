@@ -85,7 +85,7 @@ export function registerRoutes(app: Express): Server {
       });
 
       // Update other profile fields including preferences
-      const [updatedUser] = await db
+      await db
         .update(users)
         .set({
           email,
@@ -98,11 +98,14 @@ export function registerRoutes(app: Express): Server {
           defaultRadius,
           updatedAt: new Date(),
         })
-        .where(eq(users.id, userId))
-        .returning();
+        .where(eq(users.id, userId));
 
-      // Update the session with new user data
-      req.user = updatedUser;
+      // Return updated user data
+      const [updatedUser] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1);
 
       console.log('Profile update successful. Updated user data:', {
         id: updatedUser.id,
@@ -191,12 +194,11 @@ export function registerRoutes(app: Express): Server {
         );
 
         const matchesSpecialty = userSpecialties.length === 0 || 
-          userSpecialties.includes(job.specialty);
+          userSpecialties.some(specialty => job.specialty.includes(specialty));
 
         return distance <= radius && matchesSpecialty;
       });
 
-      console.log(`Found ${filteredJobs.length} matching jobs`);
       res.json(filteredJobs);
     } catch (error) {
       console.error('Error in /api/jobs:', error);
