@@ -124,7 +124,11 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
         ] as mapboxgl.LngLatBoundsLike;
 
-        // Update markers without removing existing ones
+        // Remove existing hospital markers
+        hospitalMarkers.current.forEach(marker => marker.remove());
+        hospitalMarkers.current = [];
+
+        // Add new hospital markers for hospitals within radius
         HOSPITALS.forEach(hospital => {
           const distance = calculateDistance(
             center.lat,
@@ -133,56 +137,46 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
             hospital.coordinates.lng
           );
 
-          const existingMarker = hospitalMarkers.current.find(
-            marker => marker.getLngLat().lng === hospital.coordinates.lng && 
-                     marker.getLngLat().lat === hospital.coordinates.lat
-          );
-
           if (distance <= radius) {
-            if (!existingMarker) {
-              const el = document.createElement('div');
-              el.className = 'hospital-marker';
-              el.style.backgroundColor = '#4A90E2';
-              el.style.width = '12px';
-              el.style.height = '12px';
-              el.style.borderRadius = '50%';
-              el.style.border = '2px solid white';
-              el.style.boxShadow = '0 0 2px rgba(0,0,0,0.3)';
-              el.style.cursor = 'pointer';
+            const el = document.createElement('div');
+            el.className = 'hospital-marker';
+            el.style.backgroundColor = '#4A90E2';
+            el.style.width = '12px';
+            el.style.height = '12px';
+            el.style.borderRadius = '50%';
+            el.style.border = '2px solid white';
+            el.style.boxShadow = '0 0 2px rgba(0,0,0,0.3)';
+            el.style.cursor = 'pointer';
 
-              const marker = new mapboxgl.Marker({ element: el })
-                .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat])
-                .addTo(map.current);
+            const marker = new mapboxgl.Marker({ element: el })
+              .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat])
+              .addTo(map.current);
 
-              const popup = new mapboxgl.Popup({
-                closeButton: false,
-                closeOnClick: false,
-                offset: 15,
-                className: 'hospital-popup'
-              }).setHTML(`<div class="text-sm font-medium">${hospital.name}</div>`);
+            const popup = new mapboxgl.Popup({
+              closeButton: false,
+              closeOnClick: false,
+              offset: 15,
+              className: 'hospital-popup'
+            }).setHTML(`<div class="text-sm font-medium">${hospital.name}</div>`);
 
-              el.addEventListener('mouseenter', () => {
-                marker.setPopup(popup);
-                popup.addTo(map.current!);
-              });
+            el.addEventListener('mouseenter', () => {
+              marker.setPopup(popup);
+              popup.addTo(map.current!);
+            });
 
-              el.addEventListener('mouseleave', () => {
-                popup.remove();
-              });
+            el.addEventListener('mouseleave', () => {
+              popup.remove();
+            });
 
-              el.addEventListener('click', () => {
-                onCenterChange(hospital.coordinates);
-              });
+            el.addEventListener('click', () => {
+              onCenterChange(hospital.coordinates);
+            });
 
-              hospitalMarkers.current.push(marker);
-            }
-          } else if (existingMarker) {
-            existingMarker.remove();
-            hospitalMarkers.current = hospitalMarkers.current.filter(m => m !== existingMarker);
+            hospitalMarkers.current.push(marker);
           }
         });
 
-        // Find nearest city after marker updates
+        // Find nearest city
         const nearestCity = CITIES.find(city => {
           const distance = calculateDistance(
             center.lat,
@@ -197,7 +191,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           setSelectedCity(nearestCity?.name || null);
         }
 
-        // Finally, smoothly zoom to the area
+        // Smoothly zoom to the area
         map.current.fitBounds(bounds, {
           padding: { top: 50, bottom: 50, left: 50, right: 50 },
           duration: 1000,
