@@ -55,7 +55,7 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
 export default function Home() {
   const { user } = useUser();
   const [radius, setRadius] = useState(DEFAULT_RADIUS);
-  const [center, setCenter] = useState<Center>(null);
+  const [center, setCenter] = useState<Center>(DEFAULT_CENTER);
   const [showStats, setShowStats] = useState(false);
   const [jobCount, setJobCount] = useState(0);
   const mapRef = useRef<MapViewHandle>(null);
@@ -69,11 +69,7 @@ export default function Home() {
   }, [user]);
 
   const handleResetToDefault = () => {
-    if (user?.defaultLocation) {
-      setCenter(user.defaultLocation);
-    } else {
-      setCenter(DEFAULT_CENTER);
-    }
+    setCenter(user?.defaultLocation || DEFAULT_CENTER);
     setRadius(user?.defaultRadius || DEFAULT_RADIUS);
   };
 
@@ -110,7 +106,7 @@ export default function Home() {
   const getLocationName = () => {
     // Find the closest major city
     const closestCity = CITY_COORDINATES.reduce((closest, city) => {
-      const distance = calculateDistance(center?.lat || DEFAULT_CENTER.lat, center?.lng || DEFAULT_CENTER.lng, city.lat, city.lng);
+      const distance = calculateDistance(center.lat, center.lng, city.lat, city.lng);
       return distance < closest.distance ? { name: city.name, distance } : closest;
     }, { name: "", distance: Infinity });
 

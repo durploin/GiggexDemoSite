@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, MapPin } from "lucide-react";
 import JobCard from "@/components/JobCard";
 import type { Job, JobResponse } from "@/lib/types";
 import { useState, useEffect } from "react";
@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/select";
 
 interface JobListProps {
-  center: { lat: number; lng: number };
+  center: { lat: number; lng: number } | null;
   radius: number;
   specialties: string[];
   onJobsUpdate?: (count: number) => void;
@@ -29,7 +29,8 @@ export default function JobList({ center, radius, specialties, onJobsUpdate }: J
   const [selectedShift, setSelectedShift] = useState<ShiftType>("all");
 
   const { data: jobs = [], isLoading, error } = useQuery<JobResponse>({
-    queryKey: [`/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}`],
+    queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
+    enabled: !!center,
   });
 
   const filteredJobs = jobs.filter(job => {
@@ -49,6 +50,17 @@ export default function JobList({ center, radius, specialties, onJobsUpdate }: J
       setExpandedJobs(new Set(filteredJobs.map(job => job.id)));
     }
   };
+
+  if (!center) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[400px] text-center text-muted-foreground">
+        <MapPin className="h-12 w-12 mb-4 opacity-50" />
+        <p className="max-w-[250px] text-sm">
+          Select a location on the map to view available jobs
+        </p>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -77,7 +89,7 @@ export default function JobList({ center, radius, specialties, onJobsUpdate }: J
       <div className="flex items-center space-x-2">
         <Select value={selectedShift} onValueChange={(value) => setSelectedShift(value as ShiftType)}>
           <SelectTrigger className="w-[120px]">
-            <SelectValue>All Shifts</SelectValue>
+            <SelectValue placeholder="All Shifts" />
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
