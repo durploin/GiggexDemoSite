@@ -1,25 +1,10 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
+import { setupAuth } from "./auth";
 import { db } from "@db";
 import { jobs, users } from "@db/schema";
-import { setupAuth } from "./auth";
 import { eq } from "drizzle-orm";
-import * as crypto from 'crypto';
-import * as bcrypt from 'bcrypt';
 
-function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
-  const R = 3959; // Earth's radius in miles
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-    Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-}
-
-export function registerRoutes(app: Express): Server {
+export function registerRoutes(app: Express) {
   setupAuth(app);
 
   // Update user profile
@@ -28,12 +13,6 @@ export function registerRoutes(app: Express): Server {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
-
-      console.log('Profile update request received:', {
-        ...req.body,
-        currentPassword: req.body.currentPassword ? '[REDACTED]' : undefined,
-        newPassword: req.body.newPassword ? '[REDACTED]' : undefined
-      });
 
       const userId = req.user?.id;
       if (!userId) {
@@ -52,37 +31,6 @@ export function registerRoutes(app: Express): Server {
         defaultLocationName,
         defaultRadius,
       } = req.body;
-
-      // If changing password, verify current password
-      if (currentPassword && newPassword) {
-        const [user] = await db
-          .select()
-          .from(users)
-          .where(eq(users.id, userId))
-          .limit(1);
-
-        const isMatch = await bcrypt.compare(currentPassword, user.password);
-        if (!isMatch) {
-          return res.status(400).json({ error: "Current password is incorrect" });
-        }
-
-        const hashedPassword = await bcrypt.hash(newPassword, 10);
-        await db
-          .update(users)
-          .set({ password: hashedPassword })
-          .where(eq(users.id, userId));
-      }
-
-      console.log('Updating user profile with data:', {
-        email,
-        fullName,
-        specialties,
-        yearsOfExperience,
-        certifications,
-        defaultLocation,
-        defaultLocationName,
-        defaultRadius,
-      });
 
       // Update other profile fields including preferences
       await db
@@ -106,19 +54,6 @@ export function registerRoutes(app: Express): Server {
         .from(users)
         .where(eq(users.id, userId))
         .limit(1);
-
-      console.log('Profile update successful. Updated user data:', {
-        id: updatedUser.id,
-        username: updatedUser.username,
-        email: updatedUser.email,
-        fullName: updatedUser.fullName,
-        specialties: updatedUser.specialties,
-        yearsOfExperience: updatedUser.yearsOfExperience,
-        certifications: updatedUser.certifications,
-        defaultLocation: updatedUser.defaultLocation,
-        defaultLocationName: updatedUser.defaultLocationName,
-        defaultRadius: updatedUser.defaultRadius,
-      });
 
       res.json({ 
         message: "Profile updated successfully",
@@ -181,9 +116,6 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      console.log(`Searching for jobs within ${radius} miles of ${lat},${lng}`);
-      console.log(`Filtering for specialties: ${userSpecialties.join(', ')}`);
-
       const allJobs = await db.select().from(jobs);
       const filteredJobs = allJobs.filter((job) => {
         const distance = calculateDistance(
@@ -208,7 +140,16 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+}
 
-  const httpServer = createServer(app);
-  return httpServer;
+function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 3959; // Earth's radius in miles
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
 }
