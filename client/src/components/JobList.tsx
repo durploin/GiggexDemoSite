@@ -91,6 +91,8 @@ export default function JobList({ center, radius, specialties, onJobsUpdate }: J
     );
   }
 
+  const isAllExpanded = expandedJobs.size === filteredJobs.length;
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -115,7 +117,7 @@ export default function JobList({ center, radius, specialties, onJobsUpdate }: J
           onClick={toggleAll}
           className="bg-primary hover:bg-primary/90 text-primary-foreground"
         >
-          Expand All
+          {isAllExpanded ? "Collapse All" : "Expand All"}
         </Button>
       </div>
 

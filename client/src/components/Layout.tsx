@@ -9,7 +9,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { motion } from "framer-motion";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 const menuItems = [
   { name: "Job Selection", href: "/" },
@@ -27,10 +27,17 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     ? "My Schedule"
     : "My Profile";
 
-  // Scroll to top when location changes or when menu item is clicked
+  const scrollToTop = useCallback(() => {
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+  }, []);
+
+  // Scroll to top when location changes
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [location]);
+    scrollToTop();
+  }, [location, scrollToTop]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -59,15 +66,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                       href={item.href}
                       onClick={() => {
                         setIsOpen(false);
-                        window.scrollTo(0, 0);
+                        scrollToTop();
                       }}
                     >
                       <span 
                         className={cn(
                           "flex items-center px-4 py-3 text-sm font-medium rounded-md transition-colors cursor-pointer",
-                          "hover:bg-accent hover:text-accent-foreground",
+                          "hover:bg-primary hover:text-primary-foreground",
                           location === item.href 
-                            ? "bg-accent text-accent-foreground" 
+                            ? "bg-primary text-primary-foreground" 
                             : "text-muted-foreground"
                         )}
                       >
@@ -109,9 +116,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </span>
             )}
             <Button
-              variant="ghost"
+              variant="secondary"
               size="icon"
-              className="rounded-full h-9 w-9"
+              className="rounded-full h-9 w-9 bg-primary hover:bg-primary/90 text-primary-foreground"
               onClick={() => logout()}
             >
               <UserCircle className="h-5 w-5" />
