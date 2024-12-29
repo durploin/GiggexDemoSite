@@ -132,7 +132,18 @@ export default function Home() {
           {/* Jobs List Section */}
           <Card className="shadow-none border-0 md:border order-2 md:order-1">
             <CardHeader className="px-2 py-2 md:px-4 md:py-3 sticky top-0 bg-background z-10">
-              <CardTitle className="text-base font-medium break-words">{getLocationName()}</CardTitle>
+              <div>
+                <CardTitle className="text-base font-medium break-words">{getLocationName()}</CardTitle>
+                {user && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {user.specialties.length === 0
+                      ? "All Specialties"
+                      : user.specialties.length > 3
+                      ? `${user.specialties.length} Specialties`
+                      : user.specialties.join(", ")}
+                  </p>
+                )}
+              </div>
             </CardHeader>
             <CardContent className="p-2 md:p-4">
               <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain">
