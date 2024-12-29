@@ -43,7 +43,7 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
   // Filter jobs based on user's selected specialties and shift type
   const filteredJobs = jobs.filter(job => {
     const matchesSpecialty = specialties.length === 0 || specialties.includes(job.specialty);
-    const matchesShift = selectedShift === "all" || job.title.includes(`${selectedShift} Shift`);
+    const matchesShift = selectedShift === "all" || extractShiftType(job.title) === selectedShift;
     return matchesSpecialty && matchesShift;
   });
 
