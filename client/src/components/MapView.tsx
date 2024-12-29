@@ -450,100 +450,50 @@ MapView.displayName = "MapView";
 export default MapView;
 
 const HOSPITALS = [
-  // Manhattan Core
-  {
-    name: "Bellevue Hospital",
-    coordinates: { lat: 40.7392, lng: -73.9765 }
-  },
-  {
-    name: "Lenox Hill Hospital",
-    coordinates: { lat: 40.7739, lng: -73.9595 }
-  },
-  {
-    name: "NY-Presbyterian Lower Manhattan",
-    coordinates: { lat: 40.7106, lng: -74.0052 }
-  },
-  // NYC Outer Areas
-  {
-    name: "Long Island Jewish Medical Center",
-    coordinates: { lat: 40.7539, lng: -73.7147 }
-  },
-  {
-    name: "Staten Island University Hospital",
-    coordinates: { lat: 40.5850, lng: -74.0847 }
-  },
-  {
-    name: "Montefiore Medical Center",
-    coordinates: { lat: 40.8807, lng: -73.8780 }
-  },
-  // Other Major Hospitals (existing ones)
-  {
-    name: "Mount Sinai Hospital",
-    coordinates: { lat: 40.79, lng: -73.9527 }
-  },
-  {
-    name: "NYU Langone Medical Center",
-    coordinates: { lat: 40.7421, lng: -73.9739 }
-  },
-  {
-    name: "Boston Children's Hospital",
-    coordinates: { lat: 42.3375, lng: -71.1043 }
-  },
-  {
-    name: "Massachusetts General Hospital",
-    coordinates: { lat: 42.3626, lng: -71.0686 }
-  },
-  {
-    name: "Cleveland Clinic",
-    coordinates: { lat: 41.5024, lng: -81.621 }
-  },
-  {
-    name: "Hospital of the University of Pennsylvania",
-    coordinates: { lat: 39.9496, lng: -75.1927 }
-  },
-  {
-    name: "Thomas Jefferson University Hospital",
-    coordinates: { lat: 39.9489, lng: -75.1566 }
-  },
-  {
-    name: "Johns Hopkins Hospital",
-    coordinates: { lat: 39.2964, lng: -76.5926 }
-  },
-  {
-    name: "Northwestern Memorial Hospital",
-    coordinates: { lat: 41.8946, lng: -87.6205 }
-  },
-  {
-    name: "Mayo Clinic",
-    coordinates: { lat: 44.0225, lng: -92.4669 }
-  },
-  {
-    name: "Vanderbilt University Medical Center",
-    coordinates: { lat: 36.1447, lng: -86.8027 }
-  },
+  // Houston Area (3 hospitals)
   {
     name: "Houston Methodist Hospital",
     coordinates: { lat: 29.707, lng: -95.4008 }
   },
   {
-    name: "University of Miami Hospital",
-    coordinates: { lat: 25.789, lng: -80.2149 }
+    name: "Memorial Hermann-Texas Medical Center",
+    coordinates: { lat: 29.7040, lng: -95.3999 }
   },
   {
-    name: "UCHealth University of Colorado Hospital",
-    coordinates: { lat: 39.7446, lng: -104.8378 }
+    name: "Baylor St. Luke's Medical Center",
+    coordinates: { lat: 29.7100, lng: -95.3968 }
+  },
+
+  // Cleveland Area (3 hospitals)
+  {
+    name: "Cleveland Clinic Main Campus",
+    coordinates: { lat: 41.5024, lng: -81.621 }
   },
   {
-    name: "Seattle Children's Hospital",
-    coordinates: { lat: 47.6632, lng: -122.2833 }
+    name: "University Hospitals Cleveland Medical Center",
+    coordinates: { lat: 41.5067, lng: -81.6059 }
   },
   {
-    name: "UCSF Medical Center",
+    name: "MetroHealth Medical Center",
+    coordinates: { lat: 41.4675, lng: -81.6944 }
+  },
+
+  // San Francisco Bay Area (4 hospitals)
+  {
+    name: "UCSF Medical Center at Parnassus",
     coordinates: { lat: 37.7629, lng: -122.4577 }
   },
   {
-    name: "Cedars-Sinai Medical Center",
-    coordinates: { lat: 34.0758, lng: -118.3804 }
+    name: "CPMC Van Ness Campus",
+    coordinates: { lat: 37.7891, lng: -122.4221 }
+  },
+  {
+    name: "Zuckerberg San Francisco General Hospital",
+    coordinates: { lat: 37.7558, lng: -122.4058 }
+  },
+  {
+    name: "Kaiser Permanente San Francisco",
+    coordinates: { lat: 37.7850, lng: -122.4570 }
   }
 ];
 
