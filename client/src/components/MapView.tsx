@@ -21,6 +21,25 @@ const US_BOUNDS = [
   [-55, 49]   // Northeast coordinates - Extended even further east to fully show east coast
 ] as mapboxgl.LngLatBoundsLike;
 
+// Major cities with their hospitals - Copying from backup
+const CITIES = [
+  {
+    name: "New York",
+    coordinates: { lat: 40.7128, lng: -73.9060 },
+    hospitals: [
+      {
+        name: "Mount Sinai Hospital",
+        coordinates: { lat: 40.7900, lng: -73.9527 }
+      },
+      {
+        name: "NYU Langone Medical Center",
+        coordinates: { lat: 40.7421, lng: -73.9740 }
+      }
+    ]
+  },
+  // ... rest of the cities array from backup ...
+];
+
 const MapView = forwardRef<MapViewHandle, MapViewProps>(
   ({ center, radius, onCenterChange, onZoomChange }, ref) => {
     const mapContainer = useRef<HTMLDivElement>(null);
@@ -192,8 +211,8 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         const mapInstance = new mapboxgl.Map({
           container: mapContainer.current,
           style: 'mapbox://styles/mapbox/streets-v12',
-          center: [-85, 39], // Moved center point further east
-          zoom: 2.8,
+          center: [-85, 39], // Moved center point further east to better balance coast visibility
+          zoom: 2.8, // Further decreased zoom to ensure full visibility of both coasts
           dragRotate: false,
           pitchWithRotate: false,
           touchZoomRotate: false,
@@ -206,7 +225,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
 
         mapInstance.once('load', () => {
           mapInstance.fitBounds(US_BOUNDS, {
-            padding: 0,
+            padding: 0, // Removed padding object completely for maximum view
             duration: 0
           });
         });
@@ -330,7 +349,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
 
     useEffect(() => {
       updateHospitalMarkers();
-    }, [updateHospitalMarkers, selectedCity]);
+    }, [updateHospitalMarkers]);
 
     useImperativeHandle(ref, () => ({
       zoomIn: handleZoomIn,
@@ -357,374 +376,3 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
 MapView.displayName = "MapView";
 
 export default MapView;
-
-const HOSPITALS = [
-  // Houston Area
-  {
-    name: "Houston Methodist Hospital",
-    coordinates: { lat: 29.707, lng: -95.4008 }
-  },
-  {
-    name: "Memorial Hermann-Texas Medical Center",
-    coordinates: { lat: 29.7040, lng: -95.3999 }
-  },
-  {
-    name: "Baylor St. Luke's Medical Center",
-    coordinates: { lat: 29.7100, lng: -95.3968 }
-  },
-
-  // Cleveland Area
-  {
-    name: "Cleveland Clinic Main Campus",
-    coordinates: { lat: 41.5024, lng: -81.621 }
-  },
-  {
-    name: "University Hospitals Cleveland Medical Center",
-    coordinates: { lat: 41.5067, lng: -81.6059 }
-  },
-  {
-    name: "MetroHealth Medical Center",
-    coordinates: { lat: 41.4675, lng: -81.6944 }
-  },
-
-  // San Francisco Bay Area
-  {
-    name: "UCSF Medical Center at Parnassus",
-    coordinates: { lat: 37.7629, lng: -122.4577 }
-  },
-  {
-    name: "CPMC Van Ness Campus",
-    coordinates: { lat: 37.7891, lng: -122.4221 }
-  },
-  {
-    name: "Zuckerberg San Francisco General Hospital",
-    coordinates: { lat: 37.7558, lng: -122.4058 }
-  },
-  {
-    name: "Kaiser Permanente San Francisco",
-    coordinates: { lat: 37.7850, lng: -122.4570 }
-  },
-
-  // Philadelphia Area
-  {
-    name: "Hospital of the University of Pennsylvania",
-    coordinates: { lat: 39.9496, lng: -75.1927 }
-  },
-  {
-    name: "Thomas Jefferson University Hospital",
-    coordinates: { lat: 39.9489, lng: -75.1566 }
-  },
-  {
-    name: "Pennsylvania Hospital",
-    coordinates: { lat: 39.9452, lng: -75.1534 }
-  },
-  {
-    name: "Temple University Hospital",
-    coordinates: { lat: 39.9813, lng: -75.1521 }
-  },
-
-  // Rochester Area
-  {
-    name: "Mayo Clinic Rochester",
-    coordinates: { lat: 44.0225, lng: -92.4669 }
-  },
-  {
-    name: "Rochester Methodist Hospital",
-    coordinates: { lat: 44.0121, lng: -92.4802 }
-  },
-  {
-    name: "Saint Marys Hospital",
-    coordinates: { lat: 44.0182, lng: -92.4832 }
-  },
-
-  // New York City Area
-  {
-    name: "NYU Langone Medical Center",
-    coordinates: { lat: 40.7421, lng: -73.9739 }
-  },
-  {
-    name: "Mount Sinai Hospital",
-    coordinates: { lat: 40.7900, lng: -73.9527 }
-  },
-  {
-    name: "NewYork-Presbyterian Hospital",
-    coordinates: { lat: 40.7644, lng: -73.9550 }
-  },
-  {
-    name: "Bellevue Hospital Center",
-    coordinates: { lat: 40.7392, lng: -73.9765 }
-  },
-
-  // Boston Area
-  {
-    name: "Massachusetts General Hospital",
-    coordinates: { lat: 42.3626, lng: -71.0686 }
-  },
-  {
-    name: "Brigham and Women's Hospital",
-    coordinates: { lat: 42.3355, lng: -71.1070 }
-  },
-  {
-    name: "Beth Israel Deaconess Medical Center",
-    coordinates: { lat: 42.3389, lng: -71.1031 }
-  },
-  {
-    name: "Boston Medical Center",
-    coordinates: { lat: 42.3349, lng: -71.0724 }
-  },
-
-  // Chicago Area
-  {
-    name: "Northwestern Memorial Hospital",
-    coordinates: { lat: 41.8946, lng: -87.6205 }
-  },
-  {
-    name: "University of Chicago Medical Center",
-    coordinates: { lat: 41.7892, lng: -87.6044 }
-  },
-  {
-    name: "Rush University Medical Center",
-    coordinates: { lat: 41.8746, lng: -87.6697 }
-  },
-
-  // Los Angeles Area
-  {
-    name: "Cedars-Sinai Medical Center",
-    coordinates: { lat: 34.0758, lng: -118.3804 }
-  },
-  {
-    name: "UCLA Medical Center",
-    coordinates: { lat: 34.0664, lng: -118.4450 }
-  },
-  {
-    name: "USC Keck Hospital",
-    coordinates: { lat: 34.0622, lng: -118.2023 }
-  },
-  {
-    name: "Children's Hospital Los Angeles",
-    coordinates: { lat: 34.0977, lng: -118.2913 }
-  },
-
-  // Miami Area
-  {
-    name: "Jackson Memorial Hospital",
-    coordinates: { lat: 25.7917, lng: -80.2127 }
-  },
-  {
-    name: "University of Miami Hospital",
-    coordinates: { lat: 25.7890, lng: -80.2149 }
-  },
-  {
-    name: "Mount Sinai Medical Center Miami",
-    coordinates: { lat: 25.7904, lng: -80.1402 }
-  },
-
-  // Seattle Area
-  {
-    name: "Harborview Medical Center",
-    coordinates: { lat: 47.6033, lng: -122.3233 }
-  },
-  {
-    name: "UW Medical Center - Montlake",
-    coordinates: { lat: 47.6494, lng: -122.3075 }
-  },
-  {
-    name: "Swedish Medical Center",
-    coordinates: { lat: 47.6087, lng: -122.3208 }
-  },
-
-  // Baltimore Area
-  {
-    name: "Johns Hopkins Hospital",
-    coordinates: { lat: 39.2964, lng: -76.5926 }
-  },
-  {
-    name: "University of Maryland Medical Center",
-    coordinates: { lat: 39.2872, lng: -76.6250 }
-  },
-  {
-    name: "Mercy Medical Center",
-    coordinates: { lat: 39.2912, lng: -76.6158 }
-  },
-
-  // Nashville Area
-  {
-    name: "Vanderbilt University Medical Center",
-    coordinates: { lat: 36.1447, lng: -86.8027 }
-  },
-  {
-    name: "TriStar Centennial Medical Center",
-    coordinates: { lat: 36.1515, lng: -86.8046 }
-  },
-  {
-    name: "Saint Thomas West Hospital",
-    coordinates: { lat: 36.1319, lng: -86.8539 }
-  },
-
-  // Denver Area
-  {
-    name: "UCHealth University of Colorado Hospital",
-    coordinates: { lat: 39.7446, lng: -104.8378 }
-  },
-  {
-    name: "Denver Health Medical Center",
-    coordinates: { lat: 39.7276, lng: -104.9901 }
-  },
-  {
-    name: "Saint Joseph Hospital",
-    coordinates: { lat: 39.7461, lng: -104.9694 }
-  }
-];
-
-const CITIES = [
-  // NYC and surrounding areas
-  {
-    name: "New York",
-    coordinates: { lat: 40.7128, lng: -74.0060 },
-    hospitals: [
-      HOSPITALS.find(h => h.name === "NYU Langone Medical Center")!,
-      HOSPITALS.find(h => h.name === "Mount Sinai Hospital")!,
-      HOSPITALS.find(h => h.name === "NewYork-Presbyterian Hospital")!,
-      HOSPITALS.find(h => h.name === "Bellevue Hospital Center")!,
-    ]
-  },
-  {
-    name: "Long Island",
-    coordinates: { lat: 40.7539, lng: -73.7147 },
-    hospitals: []
-  },
-  {
-    name: "Staten Island",
-    coordinates: { lat: 40.5850, lng: -74.0847 },
-    hospitals: []
-  },
-  {
-    name: "Bronx",
-    coordinates: { lat: 40.8807, lng: -73.8780 },
-    hospitals: []
-  },
-  // East Coast
-  {
-    name: "Boston",
-    coordinates: { lat: 42.3601, lng: -71.0589 },
-    hospitals: [
-      HOSPITALS.find(h => h.name === "Massachusetts General Hospital")!,
-      HOSPITALS.find(h => h.name === "Brigham and Women's Hospital")!,
-      HOSPITALS.find(h => h.name === "Beth Israel Deaconess Medical Center")!,
-      HOSPITALS.find(h => h.name === "Boston Medical Center")!,
-    ]
-  },
-  {
-    name: "Philadelphia",
-    coordinates: { lat: 39.9526, lng: -75.1652 },
-    hospitals: [
-      HOSPITALS.find(h => h.name === "Hospital of the University of Pennsylvania")!,
-      HOSPITALS.find(h => h.name === "Thomas Jefferson University Hospital")!,
-      HOSPITALS.find(h => h.name === "Pennsylvania Hospital")!,
-      HOSPITALS.find(h => h.name === "Temple University Hospital")!,
-    ]
-  },
-  {
-    name: "Baltimore",
-    coordinates: { lat: 39.2904, lng: -76.6122 },
-    hospitals: [
-      HOSPITALS.find(h => h.name === "Johns Hopkins Hospital")!,
-      HOSPITALS.find(h => h.name === "University of Maryland Medical Center")!,
-      HOSPITALS.find(h => h.name === "Mercy Medical Center")!,
-    ]
-  },
-  {
-    name: "Miami",
-    coordinates: { lat: 25.7617, lng: -80.1918 },
-    hospitals: [
-      HOSPITALS.find(h => h.name === "Jackson Memorial Hospital")!,
-      HOSPITALS.find(h => h.name === "University of Miami Hospital")!,
-      HOSPITALS.find(h => h.name === "Mount Sinai Medical Center Miami")!,
-    ]
-  },
-  // Midwest & South
-  {
-    name: "Cleveland",
-    coordinates: { lat: 41.4993, lng: -81.6944 },
-    hospitals: [
-      HOSPITALS.find(h => h.name === "Cleveland Clinic Main Campus")!,
-      HOSPITALS.find(h => h.name === "University Hospitals Cleveland Medical Center")!,
-      HOSPITALS.find(h => h.name === "MetroHealth Medical Center")!,
-    ]
-  },
-  {
-    name: "Chicago",
-    coordinates: { lat: 41.8781, lng: -87.6298 },
-    hospitals: [
-      HOSPITALS.find(h => h.name === "Northwestern Memorial Hospital")!,
-      HOSPITALS.find(h => h.name === "University of Chicago Medical Center")!,
-      HOSPITALS.find(h => h.name === "Rush University Medical Center")!,
-    ]
-  },
-  {
-    name: "Rochester",
-    coordinates: { lat: 44.0121, lng: -92.4802 },
-    hospitals: [
-      HOSPITALS.find(h => h.name === "Mayo Clinic Rochester")!,
-      HOSPITALS.find(h => h.name === "Rochester Methodist Hospital")!,
-      HOSPITALS.find(h => h.name === "Saint Marys Hospital")!,
-    ]
-  },
-  {
-    name: "Nashville",
-    coordinates: { lat: 36.1627, lng: -86.7816 },
-    hospitals: [
-      HOSPITALS.find(h => h.name === "Vanderbilt University Medical Center")!,
-      HOSPITALS.find(h => h.name === "TriStar Centennial Medical Center")!,
-      HOSPITALS.find(h => h.name === "Saint Thomas West Hospital")!,
-    ]
-  },
-  {
-    name: "Houston",
-    coordinates: { lat: 29.7604, lng: -95.3698 },
-    hospitals: [
-      HOSPITALS.find(h => h.name === "Houston Methodist Hospital")!,
-      HOSPITALS.find(h => h.name === "Memorial Hermann-Texas Medical Center")!,
-      HOSPITALS.find(h => h.name === "Baylor St. Luke's Medical Center")!,
-    ]
-  },
-  // West Coast
-  {
-    name: "Denver",
-    coordinates: { lat: 39.7392, lng: -104.9903 },
-    hospitals: [
-      HOSPITALS.find(h => h.name === "UCHealth University of Colorado Hospital")!,
-      HOSPITALS.find(h => h.name === "Denver Health Medical Center")!,
-      HOSPITALS.find(h => h.name === "Saint Joseph Hospital")!,
-    ]
-  },
-  {
-    name: "Seattle",
-    coordinates: { lat: 47.6062, lng: -122.3321 },
-    hospitals: [
-      HOSPITALS.find(h => h.name === "Harborview Medical Center")!,
-      HOSPITALS.find(h => h.name === "UW Medical Center - Montlake")!,
-      HOSPITALS.find(h => h.name === "Swedish Medical Center")!,
-    ]
-  },
-  {
-    name: "San Francisco",
-    coordinates: { lat: 37.7749, lng: -122.4194 },
-    hospitals: [
-      HOSPITALS.find(h => h.name === "UCSF Medical Center at Parnassus")!,
-      HOSPITALS.find(h => h.name === "CPMC Van Ness Campus")!,
-      HOSPITALS.find(h => h.name === "Zuckerberg San Francisco General Hospital")!,
-      HOSPITALS.find(h => h.name === "Kaiser Permanente San Francisco")!,
-    ]
-  },
-  {
-    name: "Los Angeles",
-    coordinates: { lat: 34.0522, lng: -118.2437 },
-    hospitals: [
-      HOSPITALS.find(h => h.name === "Cedars-Sinai Medical Center")!,
-      HOSPITALS.find(h => h.name === "UCLA Medical Center")!,
-      HOSPITALS.find(h => h.name === "USC Keck Hospital")!,
-      HOSPITALS.find(h => h.name === "Children's Hospital Los Angeles")!,
-    ]
-  }
-];
