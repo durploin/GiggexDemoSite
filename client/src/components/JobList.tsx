@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import JobCard from "@/components/JobCard";
 import type { Job, JobResponse } from "@/lib/types";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   Select,
   SelectContent,
@@ -23,13 +23,39 @@ interface JobListProps {
 const SHIFT_TYPES = ["Day", "Evening", "Night", "Rotating"] as const;
 type ShiftType = typeof SHIFT_TYPES[number] | "all";
 
-function extractShiftType(title: string): typeof SHIFT_TYPES[number] | null {
-  for (const shift of SHIFT_TYPES) {
-    if (title.includes(`${shift} Shift`)) {
-      return shift;
+// Map of major city coordinates to their names
+const MAJOR_CITIES = {
+  "New York": { lat: 40.7128, lng: -74.0060 },
+  "Boston": { lat: 42.3601, lng: -71.0589 },
+  "Chicago": { lat: 41.8781, lng: -87.6298 },
+  "Los Angeles": { lat: 34.0522, lng: -118.2437 },
+  "Miami": { lat: 25.7617, lng: -80.1918 },
+  "Houston": { lat: 29.7604, lng: -95.3698 },
+  "San Francisco": { lat: 37.7749, lng: -122.4194 },
+  "Seattle": { lat: 47.6062, lng: -122.3321 },
+  "Denver": { lat: 39.7392, lng: -104.9903 },
+  "Philadelphia": { lat: 39.9526, lng: -75.1652 },
+  "Cleveland": { lat: 41.4993, lng: -81.6944 },
+  "Rochester": { lat: 44.0225, lng: -92.4669 },
+  "Nashville": { lat: 36.1447, lng: -86.8027 },
+  "Baltimore": { lat: 39.2964, lng: -76.5926 }
+};
+
+function findNearestCity(lat: number, lng: number): string {
+  let nearestCity = "Unknown Region";
+  let shortestDistance = Infinity;
+
+  for (const [cityName, coords] of Object.entries(MAJOR_CITIES)) {
+    const distance = Math.sqrt(
+      Math.pow(coords.lat - lat, 2) + Math.pow(coords.lng - lng, 2)
+    );
+    if (distance < shortestDistance) {
+      shortestDistance = distance;
+      nearestCity = cityName;
     }
   }
-  return null;
+
+  return nearestCity;
 }
 
 export default function JobList({ center, radius, specialties }: JobListProps) {
@@ -39,6 +65,9 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
   const { data: jobs = [], isLoading, error } = useQuery<JobResponse>({
     queryKey: [`/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}`],
   });
+
+  // Calculate the current region name based on coordinates
+  const currentRegion = useMemo(() => findNearestCity(center.lat, center.lng), [center]);
 
   // Filter jobs based on user's selected specialties and shift type
   const filteredJobs = jobs.filter(job => {
@@ -58,6 +87,9 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
   if (isLoading) {
     return (
       <div className="space-y-4">
+        <div className="flex justify-between items-center">
+          <h2 className="text-xl font-semibold">Loading jobs...</h2>
+        </div>
         {Array(3).fill(0).map((_, i) => (
           <div key={i} className="p-4 rounded-lg border">
             <Skeleton className="h-6 w-3/4 mb-2" />
@@ -79,8 +111,11 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
 
   if (filteredJobs.length === 0) {
     return (
-      <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
-        No jobs found matching your criteria. Try adjusting your search radius, specialty preferences, or shift type.
+      <div>
+        <h2 className="text-xl font-semibold mb-4">Jobs in {currentRegion}</h2>
+        <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
+          No jobs found matching your criteria. Try adjusting your search radius, specialty preferences, or shift type.
+        </div>
       </div>
     );
   }
@@ -88,9 +123,12 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <span className="text-sm text-muted-foreground">
-          {filteredJobs.length} {filteredJobs.length === 1 ? 'job' : 'jobs'} found
-        </span>
+        <div className="space-y-1">
+          <h2 className="text-xl font-semibold">Jobs in {currentRegion}</h2>
+          <p className="text-sm text-muted-foreground">
+            {filteredJobs.length} {filteredJobs.length === 1 ? 'job' : 'jobs'} found
+          </p>
+        </div>
         <div className="flex gap-2">
           <Select value={selectedShift} onValueChange={(value) => setSelectedShift(value as ShiftType)}>
             <SelectTrigger className="w-[140px] h-8">
