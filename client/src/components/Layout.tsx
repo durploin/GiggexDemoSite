@@ -9,7 +9,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { motion } from "framer-motion";
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 
 const menuItems = [
   { name: "Job Selection", href: "/" },
@@ -20,7 +20,6 @@ const menuItems = [
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useUser();
   const [location] = useLocation();
-  const [isOpen, setIsOpen] = useState(false);
   const currentPage = location === "/" 
     ? "Job Selection" 
     : location === "/applications"
@@ -36,15 +35,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex flex-col bg-background">
       {/* Header */}
       <header className="sticky top-0 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 z-50">
-        <div className="flex h-14 items-center px-2 md:px-4">
+        <div className="flex h-14 items-center px-4">
           <div className="flex flex-1 items-center">
-            <Sheet open={isOpen} onOpenChange={setIsOpen}>
+            <Sheet>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-9 w-9">
                   <MenuIcon className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-[85vw] max-w-[300px] p-0">
+              <SheetContent side="left" className="w-[300px] p-0">
                 <div className="border-b p-4">
                   <img 
                     src="/giggex-logo.png" 
@@ -57,7 +56,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     <Link 
                       key={item.href} 
                       href={item.href}
-                      onClick={() => setIsOpen(false)}
                     >
                       <span 
                         className={cn(
@@ -92,7 +90,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <img 
                   src="/giggex-logo.png" 
                   alt="Giggex" 
-                  className="h-10 md:h-[54px] w-auto" 
+                  className="h-10 w-auto" 
                 />
               </span>
             </Link>
@@ -101,8 +99,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           {/* Right Section */}
           <div className="flex-1 flex items-center justify-end gap-3">
             {user?.fullName && (
-              <span className="text-sm text-muted-foreground hidden md:inline-block">
-                Logged in as {user.fullName}
+              <span className="text-sm text-muted-foreground">
+                {user.fullName}
               </span>
             )}
             <Button
