@@ -116,11 +116,10 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Job Selection</h1>
-      <div className="mb-6">
+      <div>
         <h2 className="text-lg">Jobs in {currentRegion} ({radius} mile radius)</h2>
         <p className="text-sm text-muted-foreground">
-          {specialties.length} {specialties.length === 1 ? 'Specialty' : 'Specialties'}
+          {filteredJobs.length} jobs in {specialties.length} {specialties.length === 1 ? 'specialty' : 'specialties'}
         </p>
       </div>
 
@@ -151,16 +150,15 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
         </Button>
       </div>
 
-      <div className="text-sm text-muted-foreground mb-2">
-        {filteredJobs.length} jobs found
-      </div>
-
       {filteredJobs.length === 0 ? (
         <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
           No jobs found matching your criteria. Try adjusting your search radius, specialty preferences, or shift type.
         </div>
       ) : (
         <div className="space-y-4">
+          <div className="text-sm text-muted-foreground">
+            {filteredJobs.length} jobs found
+          </div>
           {filteredJobs.map((job: Job) => (
             <JobCard 
               key={job.id} 
