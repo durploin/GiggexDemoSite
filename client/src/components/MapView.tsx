@@ -31,6 +31,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     const [error, setError] = useState<string | null>(null);
     const [isInitialized, setIsInitialized] = useState(false);
     const [selectedCity, setSelectedCity] = useState<string | null>(null);
+    const isUpdatingView = useRef(false);
 
     const calculateZoomLevel = useCallback((radiusMiles: number): number => {
       const radiusInDegrees = radiusMiles / 69;
@@ -85,10 +86,10 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
       }
     }, []);
 
-    // Helper to zoom map to a specific point with the search radius
     const zoomToSearchArea = useCallback((location: { lat: number; lng: number }) => {
-      if (!map.current) return;
+      if (!map.current || isUpdatingView.current) return;
 
+      isUpdatingView.current = true;
       const newZoom = calculateZoomLevel(radius);
       const radiusInDegrees = radius / 69;
       const bounds = [
@@ -99,38 +100,23 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
       map.current.fitBounds(bounds, {
         padding: { top: 50, bottom: 50, left: 50, right: 50 },
         duration: 1500,
-        maxZoom: newZoom
+        maxZoom: newZoom,
       });
+
+      setTimeout(() => {
+        isUpdatingView.current = false;
+      }, 1600);
     }, [radius, calculateZoomLevel]);
 
     const updateMapView = useCallback(() => {
-      if (!map.current || !circle.current || !isInitialized || !center) return;
+      if (!map.current || !circle.current || !isInitialized || !center || isUpdatingView.current) return;
 
       try {
-        hospitalMarkers.current.forEach(marker => marker.remove());
-        hospitalMarkers.current = [];
-
         const circleData = createCircleData(center, radius);
         circle.current.setData(circleData);
 
-        // Always zoom to the search area
-        zoomToSearchArea(center);
+        const visibleHospitals = new Set<string>();
 
-        const nearestCity = CITIES.find(city => {
-          const distance = calculateDistance(
-            center.lat,
-            center.lng,
-            city.coordinates.lat,
-            city.coordinates.lng
-          );
-          return distance <= 5; // Within 5 miles
-        });
-
-        if (nearestCity?.name !== selectedCity) {
-          setSelectedCity(nearestCity?.name || null);
-        }
-
-        // Update hospital markers
         HOSPITALS.forEach(hospital => {
           const distance = calculateDistance(
             center.lat,
@@ -140,43 +126,82 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           );
 
           if (distance <= radius) {
-            const el = document.createElement('div');
-            el.className = 'hospital-marker';
-            el.style.backgroundColor = '#4A90E2';
-            el.style.width = '12px';
-            el.style.height = '12px';
-            el.style.borderRadius = '50%';
-            el.style.border = '2px solid white';
-            el.style.boxShadow = '0 0 2px rgba(0,0,0,0.3)';
-            el.style.cursor = 'pointer';
+            visibleHospitals.add(hospital.name);
 
-            const marker = new mapboxgl.Marker({ element: el })
-              .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat])
-              .addTo(map.current);
+            const existingMarker = hospitalMarkers.current.find(
+              marker => marker.getLngLat().lng === hospital.coordinates.lng && 
+                       marker.getLngLat().lat === hospital.coordinates.lat
+            );
 
-            const popup = new mapboxgl.Popup({
-              closeButton: false,
-              closeOnClick: false,
-              offset: 15,
-              className: 'hospital-popup'
-            }).setHTML(`<div class="text-sm font-medium">${hospital.name}</div>`);
+            if (!existingMarker) {
+              const el = document.createElement('div');
+              el.className = 'hospital-marker';
+              el.style.backgroundColor = '#4A90E2';
+              el.style.width = '12px';
+              el.style.height = '12px';
+              el.style.borderRadius = '50%';
+              el.style.border = '2px solid white';
+              el.style.boxShadow = '0 0 2px rgba(0,0,0,0.3)';
+              el.style.cursor = 'pointer';
 
-            el.addEventListener('mouseenter', () => {
-              marker.setPopup(popup);
-              popup.addTo(map.current!);
-            });
+              const marker = new mapboxgl.Marker({ element: el })
+                .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat])
+                .addTo(map.current);
 
-            el.addEventListener('mouseleave', () => {
-              popup.remove();
-            });
+              const popup = new mapboxgl.Popup({
+                closeButton: false,
+                closeOnClick: false,
+                offset: 15,
+                className: 'hospital-popup'
+              }).setHTML(`<div class="text-sm font-medium">${hospital.name}</div>`);
 
-            el.addEventListener('click', () => {
-              onCenterChange(hospital.coordinates);
-            });
+              el.addEventListener('mouseenter', () => {
+                marker.setPopup(popup);
+                popup.addTo(map.current!);
+              });
 
-            hospitalMarkers.current.push(marker);
+              el.addEventListener('mouseleave', () => {
+                popup.remove();
+              });
+
+              el.addEventListener('click', () => {
+                onCenterChange(hospital.coordinates);
+              });
+
+              hospitalMarkers.current.push(marker);
+            }
           }
         });
+
+        hospitalMarkers.current = hospitalMarkers.current.filter(marker => {
+          const markerLngLat = marker.getLngLat();
+          const hospital = HOSPITALS.find(h => 
+            h.coordinates.lng === markerLngLat.lng && 
+            h.coordinates.lat === markerLngLat.lat
+          );
+
+          if (hospital && !visibleHospitals.has(hospital.name)) {
+            marker.remove();
+            return false;
+          }
+          return true;
+        });
+
+        const nearestCity = CITIES.find(city => {
+          const distance = calculateDistance(
+            center.lat,
+            center.lng,
+            city.coordinates.lat,
+            city.coordinates.lng
+          );
+          return distance <= 5;
+        });
+
+        if (nearestCity?.name !== selectedCity) {
+          setSelectedCity(nearestCity?.name || null);
+        }
+
+        zoomToSearchArea(center);
       } catch (err) {
         console.error('Error updating map view:', err);
         setError('Failed to update map visualization');
@@ -392,7 +417,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
 
           const clickLocation = { lat: e.lngLat.lat, lng: e.lngLat.lng };
 
-          // Find the nearest hospital within the radius
           const nearestHospital = HOSPITALS.find(hospital => {
             const distance = calculateDistance(
               clickLocation.lat,
@@ -403,7 +427,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
             return distance <= radius;
           });
 
-          // If there's a hospital within radius, center on it, otherwise use click location
           onCenterChange(nearestHospital?.coordinates || clickLocation);
         };
 
@@ -450,7 +473,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     }, [onCenterChange, handleZoomIn, handleZoomOut, radius]);
 
     useEffect(() => {
-      if (center) {
+      if (center && !isUpdatingView.current) {
         updateMapView();
       }
     }, [updateMapView, center, radius]);
