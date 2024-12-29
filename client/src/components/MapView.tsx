@@ -496,6 +496,38 @@ const HOSPITALS = [
     coordinates: { lat: 37.7850, lng: -122.4570 }
   },
 
+  // Philadelphia Area
+  {
+    name: "Hospital of the University of Pennsylvania",
+    coordinates: { lat: 39.9496, lng: -75.1927 }
+  },
+  {
+    name: "Thomas Jefferson University Hospital",
+    coordinates: { lat: 39.9489, lng: -75.1566 }
+  },
+  {
+    name: "Pennsylvania Hospital",
+    coordinates: { lat: 39.9452, lng: -75.1534 }
+  },
+  {
+    name: "Temple University Hospital",
+    coordinates: { lat: 39.9813, lng: -75.1521 }
+  },
+
+  // Rochester Area
+  {
+    name: "Mayo Clinic Rochester",
+    coordinates: { lat: 44.0225, lng: -92.4669 }
+  },
+  {
+    name: "Rochester Methodist Hospital",
+    coordinates: { lat: 44.0121, lng: -92.4802 }
+  },
+  {
+    name: "Saint Marys Hospital",
+    coordinates: { lat: 44.0182, lng: -92.4832 }
+  },
+
   // New York City Area
   {
     name: "NYU Langone Medical Center",
@@ -590,6 +622,48 @@ const HOSPITALS = [
   {
     name: "Swedish Medical Center",
     coordinates: { lat: 47.6087, lng: -122.3208 }
+  },
+
+  // Baltimore Area
+  {
+    name: "Johns Hopkins Hospital",
+    coordinates: { lat: 39.2964, lng: -76.5926 }
+  },
+  {
+    name: "University of Maryland Medical Center",
+    coordinates: { lat: 39.2872, lng: -76.6250 }
+  },
+  {
+    name: "Mercy Medical Center",
+    coordinates: { lat: 39.2912, lng: -76.6158 }
+  },
+
+  // Nashville Area
+  {
+    name: "Vanderbilt University Medical Center",
+    coordinates: { lat: 36.1447, lng: -86.8027 }
+  },
+  {
+    name: "TriStar Centennial Medical Center",
+    coordinates: { lat: 36.1515, lng: -86.8046 }
+  },
+  {
+    name: "Saint Thomas West Hospital",
+    coordinates: { lat: 36.1319, lng: -86.8539 }
+  },
+
+  // Denver Area
+  {
+    name: "UCHealth University of Colorado Hospital",
+    coordinates: { lat: 39.7446, lng: -104.8378 }
+  },
+  {
+    name: "Denver Health Medical Center",
+    coordinates: { lat: 39.7276, lng: -104.9901 }
+  },
+  {
+    name: "Saint Joseph Hospital",
+    coordinates: { lat: 39.7461, lng: -104.9694 }
   }
 ];
 
