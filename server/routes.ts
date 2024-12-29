@@ -1,10 +1,11 @@
 import type { Express } from "express";
+import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { db } from "@db";
 import { jobs, users } from "@db/schema";
 import { eq } from "drizzle-orm";
 
-export function registerRoutes(app: Express) {
+export function registerRoutes(app: Express): Server {
   setupAuth(app);
 
   // Update user profile
@@ -140,6 +141,9 @@ export function registerRoutes(app: Express) {
       });
     }
   });
+
+  const httpServer = createServer(app);
+  return httpServer;
 }
 
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
