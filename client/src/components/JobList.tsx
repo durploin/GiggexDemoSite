@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { ChevronDown, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import JobCard from "@/components/JobCard";
 import type { Job, JobResponse } from "@/lib/types";
 import { useState, useEffect } from "react";
@@ -93,9 +93,9 @@ export default function JobList({ center, radius, specialties, onJobsUpdate }: J
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center space-x-2">
+      <div className="flex items-center justify-between">
         <Select value={selectedShift} onValueChange={(value) => setSelectedShift(value as ShiftType)}>
-          <SelectTrigger className="w-[120px]">
+          <SelectTrigger className="w-[180px]">
             <SelectValue placeholder="All Shifts" />
           </SelectTrigger>
           <SelectContent>
@@ -110,12 +110,11 @@ export default function JobList({ center, radius, specialties, onJobsUpdate }: J
           </SelectContent>
         </Select>
         <Button 
-          variant="outline" 
+          variant="secondary" 
           size="sm"
           onClick={toggleAll}
-          className="flex items-center gap-1"
+          className="bg-primary hover:bg-primary/90 text-primary-foreground"
         >
-          <ChevronDown className="h-4 w-4" />
           Expand All
         </Button>
       </div>

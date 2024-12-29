@@ -1,6 +1,6 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import { MapPin, DollarSign, Calendar, ChevronDown } from "lucide-react";
+import { MapPin, DollarSign, Calendar } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import type { Job } from "@/lib/types";
@@ -72,7 +72,6 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
           <span className="px-2.5 py-0.5 text-xs rounded-full bg-primary/10 text-primary whitespace-nowrap">
             {job.specialty}
           </span>
-          <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
         </div>
       </button>
 
@@ -104,8 +103,7 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
 
             <div className="pt-2">
               <Button 
-                className="w-full h-8 text-xs" 
-                variant="default"
+                className="w-full h-8 text-xs bg-primary hover:bg-primary/90 text-primary-foreground" 
                 onClick={() => applyMutation.mutate()}
                 disabled={applyMutation.isPending}
               >
