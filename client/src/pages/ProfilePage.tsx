@@ -42,7 +42,8 @@ const MEDICAL_SPECIALTIES = [
   "Neurology",
   "Trauma",
   "General Medicine",
-  "Anesthesia"
+  "Anesthesia",
+  "Orthopedics"
 ];
 
 const profileSchema = z.object({
@@ -281,8 +282,8 @@ export default function ProfilePage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Default City</FormLabel>
-                      <Select 
-                        onValueChange={field.onChange} 
+                      <Select
+                        onValueChange={field.onChange}
                         value={field.value}
                       >
                         <FormControl>

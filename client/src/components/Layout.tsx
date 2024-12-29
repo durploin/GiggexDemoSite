@@ -9,7 +9,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const menuItems = [
   { name: "Job Selection", href: "/" },
@@ -26,6 +26,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     : location === "/applications"
     ? "My Schedule"
     : "My Profile";
+
+  // Scroll to top when location changes
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -94,7 +99,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* Right Section */}
-          <div className="flex-1 flex justify-end">
+          <div className="flex-1 flex items-center justify-end gap-3">
+            {user?.fullName && (
+              <span className="text-sm text-muted-foreground hidden md:inline-block">
+                Logged in as {user.fullName}
+              </span>
+            )}
             <Button
               variant="ghost"
               size="icon"
@@ -108,7 +118,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main content */}
-      <main>
+      <main className="h-[calc(100vh-3.5rem)] overflow-y-auto">
         <motion.div 
           key={location}
           initial={{ opacity: 0 }}
