@@ -247,46 +247,60 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           bottom: 100px;
           right: 10px;
           background: white;
-          border-radius: 4px;
-          box-shadow: 0 0 0 2px rgba(0,0,0,0.1);
+          border-radius: 8px;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.1);
           touch-action: manipulation;
         `;
 
         const zoomIn = document.createElement('button');
         zoomIn.className = 'mapboxgl-ctrl-zoom-in';
         zoomIn.style.cssText = `
-          width: 40px;
-          height: 40px;
+          width: 44px;
+          height: 44px;
           border: none;
-          display: block;
-          padding: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 20px;
           cursor: pointer;
           background: white;
           touch-action: manipulation;
+          transition: background-color 0.2s;
         `;
         zoomIn.innerHTML = '+';
         zoomIn.addEventListener('touchstart', (e) => {
           e.preventDefault();
           handleZoomIn();
+          zoomIn.style.backgroundColor = '#f3f4f6';
+        });
+        zoomIn.addEventListener('touchend', () => {
+          zoomIn.style.backgroundColor = 'white';
         });
 
         const zoomOut = document.createElement('button');
         zoomOut.className = 'mapboxgl-ctrl-zoom-out';
         zoomOut.style.cssText = `
-          width: 40px;
-          height: 40px;
+          width: 44px;
+          height: 44px;
           border: none;
-          display: block;
-          padding: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 20px;
           cursor: pointer;
           border-top: 1px solid rgba(0,0,0,0.1);
           background: white;
           touch-action: manipulation;
+          transition: background-color 0.2s;
         `;
         zoomOut.innerHTML = '−';
         zoomOut.addEventListener('touchstart', (e) => {
           e.preventDefault();
           handleZoomOut();
+          zoomOut.style.backgroundColor = '#f3f4f6';
+        });
+        zoomOut.addEventListener('touchend', () => {
+          zoomOut.style.backgroundColor = 'white';
         });
 
         nav.appendChild(zoomIn);
@@ -458,9 +472,9 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     }
 
     return (
-      <div 
-        ref={mapContainer} 
-        className="w-full h-full rounded-lg overflow-hidden touch-manipulation" 
+      <div
+        ref={mapContainer}
+        className="w-full h-full rounded-lg overflow-hidden touch-manipulation"
         style={{ touchAction: 'pan-x pan-y' }}
       />
     );
