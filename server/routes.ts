@@ -29,6 +29,12 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
+      console.log('Profile update request received:', {
+        ...req.body,
+        currentPassword: req.body.currentPassword ? '[REDACTED]' : undefined,
+        newPassword: req.body.newPassword ? '[REDACTED]' : undefined
+      });
+
       const userId = req.user?.id;
       if (!userId) {
         return res.status(401).json({ error: "User ID not found" });
@@ -67,6 +73,17 @@ export function registerRoutes(app: Express): Server {
           .where(eq(users.id, userId));
       }
 
+      console.log('Updating user profile with data:', {
+        email,
+        fullName,
+        specialties,
+        yearsOfExperience,
+        certifications,
+        defaultLocation,
+        defaultLocationName,
+        defaultRadius,
+      });
+
       // Update other profile fields including preferences
       await db
         .update(users)
@@ -89,6 +106,19 @@ export function registerRoutes(app: Express): Server {
         .from(users)
         .where(eq(users.id, userId))
         .limit(1);
+
+      console.log('Profile update successful. Updated user data:', {
+        id: updatedUser.id,
+        username: updatedUser.username,
+        email: updatedUser.email,
+        fullName: updatedUser.fullName,
+        specialties: updatedUser.specialties,
+        yearsOfExperience: updatedUser.yearsOfExperience,
+        certifications: updatedUser.certifications,
+        defaultLocation: updatedUser.defaultLocation,
+        defaultLocationName: updatedUser.defaultLocationName,
+        defaultRadius: updatedUser.defaultRadius,
+      });
 
       res.json({ 
         message: "Profile updated successfully",
