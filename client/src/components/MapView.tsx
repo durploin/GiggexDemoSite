@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback, useImperativeHandle, forwardRef } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Loader2 } from 'lucide-react';
 
 interface MapViewProps {
   center: { lat: number; lng: number } | null;
@@ -30,6 +30,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     const hospitalMarkers = useRef<mapboxgl.Marker[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [isInitialized, setIsInitialized] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
     const [selectedCity, setSelectedCity] = useState<string | null>(null);
 
     const calculateZoomLevel = useCallback((radiusMiles: number): number => {
@@ -150,9 +151,9 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
             el.style.boxShadow = '0 0 2px rgba(0,0,0,0.3)';
             el.style.cursor = 'pointer';
 
+            // Create marker but don't add to map yet
             const marker = new mapboxgl.Marker({ element: el })
-              .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat])
-              .addTo(map.current);
+              .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat]);
 
             const popup = new mapboxgl.Popup({
               closeButton: false,
@@ -174,6 +175,8 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
               onCenterChange(hospital.coordinates);
             });
 
+            // Add marker to map only after all event listeners are set
+            marker.addTo(map.current!);
             hospitalMarkers.current.push(marker);
           }
         });
@@ -218,8 +221,11 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         const mapInstance = new mapboxgl.Map({
           container: mapContainer.current,
           style: 'mapbox://styles/mapbox/streets-v12',
-          center: [-85, 39],
-          zoom: 2.8,
+          bounds: US_BOUNDS,
+          fitBoundsOptions: {
+            padding: 0,
+            duration: 0,
+          },
           dragRotate: false,
           pitchWithRotate: false,
           touchZoomRotate: true,
@@ -235,154 +241,68 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           dragPan: true,
         });
 
-        mapInstance.addControl(new mapboxgl.NavigationControl({
-          showCompass: false,
-          visualizePitch: false,
-        }), 'bottom-right');
-
-        const nav = document.createElement('div');
-        nav.className = 'mapboxgl-ctrl mapboxgl-ctrl-group touch-zoom-controls';
-        nav.style.cssText = `
-          position: absolute;
-          bottom: 100px;
-          right: 10px;
-          background: white;
-          border-radius: 8px;
-          box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-          touch-action: manipulation;
-        `;
-
-        const zoomIn = document.createElement('button');
-        zoomIn.className = 'mapboxgl-ctrl-zoom-in';
-        zoomIn.style.cssText = `
-          width: 44px;
-          height: 44px;
-          border: none;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 20px;
-          cursor: pointer;
-          background: white;
-          touch-action: manipulation;
-          transition: background-color 0.2s;
-        `;
-        zoomIn.innerHTML = '+';
-        zoomIn.addEventListener('touchstart', (e) => {
-          e.preventDefault();
-          handleZoomIn();
-          zoomIn.style.backgroundColor = '#f3f4f6';
-        });
-        zoomIn.addEventListener('touchend', () => {
-          zoomIn.style.backgroundColor = 'white';
-        });
-
-        const zoomOut = document.createElement('button');
-        zoomOut.className = 'mapboxgl-ctrl-zoom-out';
-        zoomOut.style.cssText = `
-          width: 44px;
-          height: 44px;
-          border: none;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 20px;
-          cursor: pointer;
-          border-top: 1px solid rgba(0,0,0,0.1);
-          background: white;
-          touch-action: manipulation;
-          transition: background-color 0.2s;
-        `;
-        zoomOut.innerHTML = '−';
-        zoomOut.addEventListener('touchstart', (e) => {
-          e.preventDefault();
-          handleZoomOut();
-          zoomOut.style.backgroundColor = '#f3f4f6';
-        });
-        zoomOut.addEventListener('touchend', () => {
-          zoomOut.style.backgroundColor = 'white';
-        });
-
-        nav.appendChild(zoomIn);
-        nav.appendChild(zoomOut);
-        mapContainer.current.appendChild(nav);
-
-
         mapInstance.once('load', () => {
-          mapInstance.fitBounds(US_BOUNDS, {
-            padding: 0,
-            duration: 0
+          // Initialize circle source and layers
+          mapInstance.addSource('search-radius', {
+            type: 'geojson',
+            data: {
+              type: 'Feature',
+              geometry: {
+                type: 'Polygon',
+                coordinates: [[]]
+              },
+              properties: {}
+            }
           });
+
+          mapInstance.addLayer({
+            id: 'search-radius-fill',
+            type: 'fill',
+            source: 'search-radius',
+            paint: {
+              'fill-color': '#ff0000',
+              'fill-opacity': 0.15,
+            },
+          });
+
+          mapInstance.addLayer({
+            id: 'search-radius-border',
+            type: 'line',
+            source: 'search-radius',
+            paint: {
+              'line-color': '#ff0000',
+              'line-width': 2,
+              'line-opacity': 0.6,
+            },
+          });
+
+          circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
+
+          // Add city markers
+          cityMarkers.current = CITIES.map(city => {
+            const el = document.createElement('div');
+            el.className = 'city-marker';
+            el.style.width = '14px';
+            el.style.height = '14px';
+            el.style.backgroundImage = 'url("data:image/svg+xml,%3Csvg width=\'14\' height=\'14\' viewBox=\'0 0 24 24\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M12 0c-4.198 0-8 3.403-8 7.602 0 4.198 3.469 9.21 8 16.398 4.531-7.188 8-12.2 8-16.398 0-4.199-3.801-7.602-8-7.602zm0 11c-1.657 0-3-1.343-3-3s1.343-3 3-3 3 1.343 3 3-1.343 3-3 3z\' fill=\'%23FF0000\'/%3E%3C/svg%3E")';
+            el.style.backgroundSize = 'contain';
+            el.style.cursor = 'pointer';
+
+            const marker = new mapboxgl.Marker({ element: el })
+              .setLngLat([city.coordinates.lng, city.coordinates.lat])
+              .addTo(mapInstance);
+
+            el.addEventListener('click', () => {
+              setSelectedCity(city.name);
+              onCenterChange(city.coordinates);
+            });
+
+            return marker;
+          });
+
+          setIsInitialized(true);
+          setIsLoading(false);
         });
-
-        const onMapLoad = async () => {
-          if (!mapInstance?.loaded()) return;
-
-          try {
-            cityMarkers.current = CITIES.map(city => {
-              const el = document.createElement('div');
-              el.className = 'city-marker';
-              el.style.width = '14px';
-              el.style.height = '14px';
-              el.style.backgroundImage = 'url("data:image/svg+xml,%3Csvg width=\'14\' height=\'14\' viewBox=\'0 0 24 24\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M12 0c-4.198 0-8 3.403-8 7.602 0 4.198 3.469 9.21 8 16.398 4.531-7.188 8-12.2 8-16.398 0-4.199-3.801-7.602-8-7.602zm0 11c-1.657 0-3-1.343-3-3s1.343-3 3-3 3 1.343 3 3-1.343 3-3 3z\' fill=\'%23FF0000\'/%3E%3C/svg%3E")';
-              el.style.backgroundSize = 'contain';
-              el.style.cursor = 'pointer';
-
-              const marker = new mapboxgl.Marker({ element: el })
-                .setLngLat([city.coordinates.lng, city.coordinates.lat]);
-
-              if (mapInstance) {
-                marker.addTo(mapInstance);
-              }
-
-              el.addEventListener('click', () => {
-                setSelectedCity(city.name);
-                onCenterChange(city.coordinates);
-              });
-
-              return marker;
-            });
-
-            mapInstance.addSource('search-radius', {
-              type: 'geojson',
-              data: {
-                type: 'Feature',
-                geometry: {
-                  type: 'Polygon',
-                  coordinates: [[]]
-                },
-                properties: {}
-              }
-            });
-
-            mapInstance.addLayer({
-              id: 'search-radius-fill',
-              type: 'fill',
-              source: 'search-radius',
-              paint: {
-                'fill-color': '#ff0000',
-                'fill-opacity': 0.15,
-              },
-            });
-
-            mapInstance.addLayer({
-              id: 'search-radius-border',
-              type: 'line',
-              source: 'search-radius',
-              paint: {
-                'line-color': '#ff0000',
-                'line-width': 2,
-                'line-opacity': 0.6,
-              },
-            });
-
-            circle.current = mapInstance.getSource('search-radius') as mapboxgl.GeoJSONSource;
-            setIsInitialized(true);
-          } catch (err) {
-            console.error('Error setting up map layers:', err);
-            setError('Failed to initialize map visualization');
-          }
-        };
 
         const onClick = (e: mapboxgl.MapMouseEvent & { originalEvent: MouseEvent | TouchEvent }) => {
           if (!mapInstance?.loaded()) return;
@@ -418,14 +338,17 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           }
         });
 
-        mapInstance.on('load', onMapLoad);
+        mapInstance.on('load', () => {
+          mapInstance.resize();
+        });
+
         mapInstance.on('click', onClick);
         mapInstance.on('error', onError);
 
         map.current = mapInstance;
 
         return () => {
-          mapInstance?.off('load', onMapLoad);
+          mapInstance?.off('load', () => {});
           mapInstance?.off('click', onClick);
           mapInstance?.off('error', onError);
 
@@ -447,13 +370,13 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         console.error('Map initialization error:', err);
         setError('Failed to initialize map. Please refresh the page.');
       }
-    }, [onCenterChange, handleZoomIn, handleZoomOut, radius]);
+    }, [onCenterChange, radius]);
 
     useEffect(() => {
-      if (center) {
+      if (center && isInitialized && !isLoading) {
         updateMapView();
       }
-    }, [updateMapView, center, radius]);
+    }, [updateMapView, center, isInitialized, isLoading]);
 
     useImperativeHandle(ref, () => ({
       zoomIn: handleZoomIn,
@@ -466,6 +389,17 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           <div className="text-center space-y-2 p-4">
             <AlertTriangle className="h-8 w-8 text-destructive mx-auto" />
             <p className="text-sm text-destructive">{error}</p>
+          </div>
+        </div>
+      );
+    }
+
+    if (isLoading) {
+      return (
+        <div className="w-full h-full rounded-lg bg-background flex items-center justify-center">
+          <div className="text-center space-y-2">
+            <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+            <p className="text-sm text-muted-foreground">Loading map...</p>
           </div>
         </div>
       );
