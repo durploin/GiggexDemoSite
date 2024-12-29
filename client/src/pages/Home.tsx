@@ -108,7 +108,7 @@ export default function Home() {
   };
 
   const getLocationName = () => {
-    if (!center) return "Select Location to View Jobs";
+    if (!center) return "Select Location";
 
     // Find the closest major city
     const closestCity = CITY_COORDINATES.reduce((closest, city) => {
@@ -117,6 +117,12 @@ export default function Home() {
     }, { name: "", distance: Infinity });
 
     return `Jobs in ${closestCity.distance <= 25 ? closestCity.name : 'Selected Area'} (${radius} mile radius)`;
+  };
+
+  const getSpecialtiesText = () => {
+    const specialties = user?.specialties || [];
+    if (specialties.length === 0) return "All Specialties";
+    return specialties.join(", ");
   };
 
   return (
@@ -129,13 +135,7 @@ export default function Home() {
               <div>
                 <CardTitle className="text-base font-medium break-words">{getLocationName()}</CardTitle>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {center ? (
-                    `${jobCount} jobs in ${user?.specialties?.join(', ') || 'all specialties'}`
-                  ) : (
-                    user?.specialties?.length === 0
-                      ? "All Specialties"
-                      : user?.specialties?.join(", ")
-                  )}
+                  {center ? `${jobCount} jobs in ${getSpecialtiesText()}` : getSpecialtiesText()}
                 </p>
               </div>
             </CardHeader>
