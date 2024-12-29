@@ -71,6 +71,35 @@ const HOSPITALS = [
     name: "Cleveland Clinic",
     location: { lat: 41.5024, lng: -81.6210 },
     city: "Cleveland",
+  },
+  // Added Philadelphia hospitals
+  {
+    name: "Hospital of the University of Pennsylvania",
+    location: { lat: 39.9496, lng: -75.1927 },
+    city: "Philadelphia",
+  },
+  {
+    name: "Thomas Jefferson University Hospital",
+    location: { lat: 39.9489, lng: -75.1566 },
+    city: "Philadelphia",
+  },
+  // Added Rochester
+  {
+    name: "Mayo Clinic",
+    location: { lat: 44.0225, lng: -92.4669 },
+    city: "Rochester",
+  },
+  // Added Nashville
+  {
+    name: "Vanderbilt University Medical Center",
+    location: { lat: 36.1447, lng: -86.8027 },
+    city: "Nashville",
+  },
+  // Added Baltimore
+  {
+    name: "Johns Hopkins Hospital",
+    location: { lat: 39.2964, lng: -76.5926 },
+    city: "Baltimore",
   }
 ];
 
@@ -84,11 +113,16 @@ function generateSampleJobs(): InsertJob[] {
   HOSPITALS.forEach(hospital => {
     // Create jobs for each specialty
     MEDICAL_SPECIALTIES.forEach(specialty => {
-      // Create 3-5 positions for each specialty at each hospital
-      const numPositions = 3 + Math.floor(Math.random() * 3);
+      // Create more positions for Anesthesia
+      const numPositions = specialty === "Anesthesia" 
+        ? 6 + Math.floor(Math.random() * 3) // 6-8 positions for Anesthesia
+        : 3 + Math.floor(Math.random() * 3); // 3-5 positions for other specialties
 
       for (let i = 0; i < numPositions; i++) {
-        const baseRate = 2500 + Math.floor(Math.random() * 1500); // $2500-$4000
+        const baseRate = specialty === "Anesthesia"
+          ? 3500 + Math.floor(Math.random() * 2000) // $3500-$5500 for Anesthesia
+          : 2500 + Math.floor(Math.random() * 1500); // $2500-$4000 for others
+
         const duration = durations[Math.floor(Math.random() * durations.length)];
         const shift = shifts[Math.floor(Math.random() * shifts.length)];
         const department = departments[Math.floor(Math.random() * departments.length)];
@@ -105,7 +139,7 @@ function generateSampleJobs(): InsertJob[] {
           salary: baseRate.toString(),
           duration: duration,
           specialty: specialty,
-          requirements: `2+ years ${specialty} experience, Active RN License, BLS/ACLS Certification`,
+          requirements: `2+ years ${specialty} experience, Active RN License, BLS/ACLS Certification${specialty === "Anesthesia" ? ", CRNA Certification" : ""}`,
           postedAt: new Date(),
         };
 
