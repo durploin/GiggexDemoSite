@@ -1,22 +1,12 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import { MapPin, DollarSign, Calendar, ChevronDown, ChevronUp } from "lucide-react";
+import { MapPin, DollarSign, Calendar, ChevronDown } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import type { Job } from "@/lib/types";
 
 interface JobCardProps {
-  job: {
-    id: number;
-    title: string;
-    hospital: string;
-    salary: number;
-    duration: string;
-    location: { lat: number; lng: number };
-    specialty: string;
-    description: string;
-    requirements: string;
-  };
+  job: Job;
   isExpanded: boolean;
   onToggle: (expanded: boolean) => void;
 }
@@ -52,6 +42,10 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
     },
   });
 
+  if (!job.hospital) {
+    return null;
+  }
+
   return (
     <div className="border rounded-lg hover:border-primary/50 transition-colors">
       <button 
@@ -60,7 +54,7 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
       >
         <div className="flex-1 text-left">
           <h3 className="text-sm font-medium">{job.title}</h3>
-          <p className="text-xs text-muted-foreground">{job.hospital}</p>
+          <p className="text-xs text-muted-foreground">{job.hospital.name}</p>
         </div>
         <div className="flex items-center gap-3">
           <span className="px-2.5 py-0.5 text-xs rounded-full bg-primary/10 text-primary whitespace-nowrap">
@@ -76,11 +70,11 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
             <div className="grid gap-2">
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <MapPin className="h-3.5 w-3.5 shrink-0" />
-                <span>{job.hospital}</span>
+                <span>{job.hospital.name}</span>
               </div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <DollarSign className="h-3.5 w-3.5 shrink-0" />
-                <span>${job.salary.toLocaleString()}/week</span>
+                <span>${Number(job.salary).toLocaleString()}/week</span>
               </div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Calendar className="h-3.5 w-3.5 shrink-0" />
