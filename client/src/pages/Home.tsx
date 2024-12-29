@@ -108,11 +108,9 @@ export default function Home() {
   };
 
   const getLocationName = () => {
-    if (!center) return "Select Location";
-
     // Find the closest major city
     const closestCity = CITY_COORDINATES.reduce((closest, city) => {
-      const distance = calculateDistance(center.lat, center.lng, city.lat, city.lng);
+      const distance = calculateDistance(center?.lat || DEFAULT_CENTER.lat, center?.lng || DEFAULT_CENTER.lng, city.lat, city.lng);
       return distance < closest.distance ? { name: city.name, distance } : closest;
     }, { name: "", distance: Infinity });
 
@@ -133,29 +131,22 @@ export default function Home() {
           <Card className="shadow-none border-0 md:border order-2 md:order-1">
             <CardHeader className="px-2 py-2 md:px-4 md:py-3 sticky top-0 bg-background z-10">
               <div>
-                <CardTitle className="text-base font-medium break-words">{getLocationName()}</CardTitle>
+                <CardTitle className="text-base font-medium break-words">
+                  {getLocationName()}
+                </CardTitle>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {center ? `${jobCount} jobs in ${getSpecialtiesText()}` : getSpecialtiesText()}
+                  {`${jobCount} jobs in ${getSpecialtiesText()}`}
                 </p>
               </div>
             </CardHeader>
             <CardContent className="p-2 md:p-4">
               <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain">
-                {center ? (
-                  <JobList
-                    center={center}
-                    radius={radius}
-                    specialties={user?.specialties || []}
-                    onJobsUpdate={setJobCount}
-                  />
-                ) : (
-                  <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
-                    <MapPin className="h-12 w-12 mb-4 opacity-50 text-red-500" />
-                    <p className="max-w-[250px] text-sm">
-                      Tap on the map or a red marker to see available jobs in that area
-                    </p>
-                  </div>
-                )}
+                <JobList
+                  center={center}
+                  radius={radius}
+                  specialties={user?.specialties || []}
+                  onJobsUpdate={setJobCount}
+                />
               </div>
             </CardContent>
           </Card>
@@ -199,7 +190,7 @@ export default function Home() {
                 />
               )}
               <div className="h-[250px] md:h-[400px] touch-manipulation">
-                {showStats && center ? (
+                {showStats ? (
                   <JobStats />
                 ) : (
                   <MapErrorBoundary>
