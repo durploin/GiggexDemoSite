@@ -66,10 +66,8 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
     queryKey: [`/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}`],
   });
 
-  // Calculate the current region name based on coordinates
   const currentRegion = useMemo(() => findNearestCity(center.lat, center.lng), [center]);
 
-  // Filter jobs based on user's selected specialties and shift type
   const filteredJobs = jobs.filter(job => {
     const matchesSpecialty = specialties.length === 0 || specialties.includes(job.specialty);
     const matchesShift = selectedShift === "all" || job.title.includes(`${selectedShift} Shift`);
@@ -87,7 +85,6 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-semibold">Job Selection</h1>
         <div className="space-y-1">
           <div className="h-6 w-48 bg-gray-100 rounded animate-pulse" />
           <div className="h-4 w-24 bg-gray-100 rounded animate-pulse" />
@@ -105,18 +102,15 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
 
   if (error) {
     return (
-      <div>
-        <h1 className="text-xl font-semibold mb-4">Job Selection</h1>
-        <div className="p-4 rounded-lg border border-destructive/50 bg-destructive/10 text-destructive">
-          Error loading jobs. Please try again later.
-        </div>
+      <div className="p-4 rounded-lg border border-destructive/50 bg-destructive/10 text-destructive">
+        Error loading jobs. Please try again later.
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      <div>
+      <div className="space-y-1">
         <h2 className="text-lg">Jobs in {currentRegion} ({radius} mile radius)</h2>
         <p className="text-sm text-muted-foreground">
           {filteredJobs.length} jobs in {specialties.length} {specialties.length === 1 ? 'specialty' : 'specialties'}
