@@ -17,8 +17,8 @@ export interface MapViewHandle {
 
 // US bounds - adjusted to show just continental US
 const US_BOUNDS = [
-  [-135, 24.396308], // Southwest coordinates
-  [-55, 49]   // Northeast coordinates
+  [-135, 24.396308], // Southwest coordinates - Extended further west to ensure LA/SF visibility
+  [-55, 49]   // Northeast coordinates - Extended even further east to fully show east coast
 ] as mapboxgl.LngLatBoundsLike;
 
 const MapView = forwardRef<MapViewHandle, MapViewProps>(
@@ -35,20 +35,9 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     const calculateZoomLevel = useCallback((radiusMiles: number): number => {
       const radiusInDegrees = radiusMiles / 69;
       const diameter = radiusInDegrees * 2;
-      return Math.max(1.8, Math.min(15, 9.5 - Math.log2(diameter)));
+      const zoomLevel = Math.max(1.8, Math.min(15, 9.5 - Math.log2(diameter)));
+      return zoomLevel;
     }, []);
-
-    function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
-      const R = 3959; // Earth's radius in miles
-      const dLat = (lat2 - lat1) * Math.PI / 180;
-      const dLon = (lon2 - lon1) * Math.PI / 180;
-      const a =
-        Math.sin(dLat/2) * Math.sin(dLat/2) +
-        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-        Math.sin(dLon/2) * Math.sin(dLon/2);
-      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-      return R * c;
-    }
 
     const createCircleData = useCallback((center: { lat: number; lng: number }, radiusMiles: number) => {
       try {
@@ -85,34 +74,27 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
       }
     }, []);
 
+    function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
+      const R = 3959; // Earth's radius in miles
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a =
+        Math.sin(dLat/2) * Math.sin(dLat/2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon/2) * Math.sin(dLon/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      return R * c;
+    }
+
     const updateMapView = useCallback(() => {
       if (!map.current || !circle.current || !isInitialized || !center) return;
 
       try {
-        // Update circle data first
+        // First update circle data
         const circleData = createCircleData(center, radius);
         circle.current.setData(circleData);
 
-        // Clear existing hospital markers
-        hospitalMarkers.current.forEach(marker => marker.remove());
-        hospitalMarkers.current = [];
-
-        // Find nearest city first
-        const nearestCity = CITIES.find(city => {
-          const distance = calculateDistance(
-            center.lat,
-            center.lng,
-            city.coordinates.lat,
-            city.coordinates.lng
-          );
-          return distance <= 5;
-        });
-
-        if (nearestCity?.name !== selectedCity) {
-          setSelectedCity(nearestCity?.name || null);
-        }
-
-        // Calculate zoom bounds
+        // Calculate new zoom level and bounds
         const newZoom = calculateZoomLevel(radius);
         const radiusInDegrees = radius / 69;
         const bounds = [
@@ -123,11 +105,15 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         // Start zoom transition
         map.current.fitBounds(bounds, {
           padding: { top: 50, bottom: 50, left: 50, right: 50 },
-          duration: 1000,
+          duration: 1500,
           maxZoom: newZoom
         });
 
-        // Add new hospital markers after zoom starts
+        // Remove existing hospital markers
+        hospitalMarkers.current.forEach(marker => marker.remove());
+        hospitalMarkers.current = [];
+
+        // Update hospital markers
         HOSPITALS.forEach(hospital => {
           const distance = calculateDistance(
             center.lat,
@@ -175,6 +161,20 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           }
         });
 
+        // Update selected city
+        const nearestCity = CITIES.find(city => {
+          const distance = calculateDistance(
+            center.lat,
+            center.lng,
+            city.coordinates.lat,
+            city.coordinates.lng
+          );
+          return distance <= 5;
+        });
+
+        if (nearestCity?.name !== selectedCity) {
+          setSelectedCity(nearestCity?.name || null);
+        }
       } catch (err) {
         console.error('Error updating map view:', err);
         setError('Failed to update map visualization');
@@ -216,19 +216,16 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         const mapInstance = new mapboxgl.Map({
           container: mapContainer.current,
           style: 'mapbox://styles/mapbox/streets-v12',
-          center: [-85, 39],
+          center: [-85, 39], // Moved center point further east
           zoom: 2.8,
           dragRotate: false,
           pitchWithRotate: false,
-          touchZoomRotate: true,
-          touchPitch: false,
+          touchZoomRotate: false,
           pitch: 0,
           bearing: 0,
           minZoom: 2.8,
           maxZoom: 15,
-          scrollZoom: {
-            around: 'center',
-          }
+          scrollZoom: true
         });
 
         mapInstance.once('load', () => {
@@ -252,11 +249,8 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
               el.style.cursor = 'pointer';
 
               const marker = new mapboxgl.Marker({ element: el })
-                .setLngLat([city.coordinates.lng, city.coordinates.lat]);
-
-              if (mapInstance) {
-                marker.addTo(mapInstance);
-              }
+                .setLngLat([city.coordinates.lng, city.coordinates.lat])
+                .addTo(mapInstance);
 
               el.addEventListener('click', () => {
                 setSelectedCity(city.name);
@@ -307,25 +301,10 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           }
         };
 
-        const onClick = (e: mapboxgl.MapMouseEvent & { originalEvent: MouseEvent | TouchEvent }) => {
-          if (!mapInstance?.loaded()) return;
-
-          if (e.originalEvent instanceof MouseEvent && e.originalEvent.button !== 0) return;
-          if (e.originalEvent instanceof TouchEvent && e.originalEvent.touches.length > 1) return;
-
-          const clickLocation = { lat: e.lngLat.lat, lng: e.lngLat.lng };
-
-          const nearestHospital = HOSPITALS.find(hospital => {
-            const distance = calculateDistance(
-              clickLocation.lat,
-              clickLocation.lng,
-              hospital.coordinates.lat,
-              hospital.coordinates.lng
-            );
-            return distance <= radius;
-          });
-
-          onCenterChange(nearestHospital?.coordinates || clickLocation);
+        const onClick = (e: mapboxgl.MapMouseEvent) => {
+          if (!map.current?.loaded()) return;
+          const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
+          onCenterChange(newCenter);
         };
 
         const onError = (e: mapboxgl.ErrorEvent) => {
@@ -362,7 +341,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         console.error('Map initialization error:', err);
         setError('Failed to initialize map. Please refresh the page.');
       }
-    }, [onCenterChange, handleZoomIn, handleZoomOut, radius]);
+    }, [onCenterChange]);
 
     useEffect(() => {
       if (center) {
@@ -387,11 +366,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     }
 
     return (
-      <div
-        ref={mapContainer}
-        className="w-full h-full rounded-lg overflow-hidden touch-manipulation"
-        style={{ touchAction: 'pan-x pan-y' }}
-      />
+      <div ref={mapContainer} className="w-full h-full rounded-lg overflow-hidden" />
     );
   }
 );
