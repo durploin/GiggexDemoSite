@@ -450,7 +450,7 @@ MapView.displayName = "MapView";
 export default MapView;
 
 const HOSPITALS = [
-  // Houston Area (3 hospitals)
+  // Houston Area
   {
     name: "Houston Methodist Hospital",
     coordinates: { lat: 29.707, lng: -95.4008 }
@@ -464,7 +464,7 @@ const HOSPITALS = [
     coordinates: { lat: 29.7100, lng: -95.3968 }
   },
 
-  // Cleveland Area (3 hospitals)
+  // Cleveland Area
   {
     name: "Cleveland Clinic Main Campus",
     coordinates: { lat: 41.5024, lng: -81.621 }
@@ -478,7 +478,7 @@ const HOSPITALS = [
     coordinates: { lat: 41.4675, lng: -81.6944 }
   },
 
-  // San Francisco Bay Area (4 hospitals)
+  // San Francisco Bay Area
   {
     name: "UCSF Medical Center at Parnassus",
     coordinates: { lat: 37.7629, lng: -122.4577 }
@@ -494,6 +494,102 @@ const HOSPITALS = [
   {
     name: "Kaiser Permanente San Francisco",
     coordinates: { lat: 37.7850, lng: -122.4570 }
+  },
+
+  // New York City Area
+  {
+    name: "NYU Langone Medical Center",
+    coordinates: { lat: 40.7421, lng: -73.9739 }
+  },
+  {
+    name: "Mount Sinai Hospital",
+    coordinates: { lat: 40.7900, lng: -73.9527 }
+  },
+  {
+    name: "NewYork-Presbyterian Hospital",
+    coordinates: { lat: 40.7644, lng: -73.9550 }
+  },
+  {
+    name: "Bellevue Hospital Center",
+    coordinates: { lat: 40.7392, lng: -73.9765 }
+  },
+
+  // Boston Area
+  {
+    name: "Massachusetts General Hospital",
+    coordinates: { lat: 42.3626, lng: -71.0686 }
+  },
+  {
+    name: "Brigham and Women's Hospital",
+    coordinates: { lat: 42.3355, lng: -71.1070 }
+  },
+  {
+    name: "Beth Israel Deaconess Medical Center",
+    coordinates: { lat: 42.3389, lng: -71.1031 }
+  },
+  {
+    name: "Boston Medical Center",
+    coordinates: { lat: 42.3349, lng: -71.0724 }
+  },
+
+  // Chicago Area
+  {
+    name: "Northwestern Memorial Hospital",
+    coordinates: { lat: 41.8946, lng: -87.6205 }
+  },
+  {
+    name: "University of Chicago Medical Center",
+    coordinates: { lat: 41.7892, lng: -87.6044 }
+  },
+  {
+    name: "Rush University Medical Center",
+    coordinates: { lat: 41.8746, lng: -87.6697 }
+  },
+
+  // Los Angeles Area
+  {
+    name: "Cedars-Sinai Medical Center",
+    coordinates: { lat: 34.0758, lng: -118.3804 }
+  },
+  {
+    name: "UCLA Medical Center",
+    coordinates: { lat: 34.0664, lng: -118.4450 }
+  },
+  {
+    name: "USC Keck Hospital",
+    coordinates: { lat: 34.0622, lng: -118.2023 }
+  },
+  {
+    name: "Children's Hospital Los Angeles",
+    coordinates: { lat: 34.0977, lng: -118.2913 }
+  },
+
+  // Miami Area
+  {
+    name: "Jackson Memorial Hospital",
+    coordinates: { lat: 25.7917, lng: -80.2127 }
+  },
+  {
+    name: "University of Miami Hospital",
+    coordinates: { lat: 25.7890, lng: -80.2149 }
+  },
+  {
+    name: "Mount Sinai Medical Center Miami",
+    coordinates: { lat: 25.7904, lng: -80.1402 }
+  },
+
+  // Seattle Area
+  {
+    name: "Harborview Medical Center",
+    coordinates: { lat: 47.6033, lng: -122.3233 }
+  },
+  {
+    name: "UW Medical Center - Montlake",
+    coordinates: { lat: 47.6494, lng: -122.3075 }
+  },
+  {
+    name: "Swedish Medical Center",
+    coordinates: { lat: 47.6087, lng: -122.3208 }
   }
 ];
 
