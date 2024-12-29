@@ -9,6 +9,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { motion } from "framer-motion";
+import { useState } from "react";
 
 const menuItems = [
   { name: "Job Selection", href: "/" },
@@ -19,6 +20,7 @@ const menuItems = [
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useUser();
   const [location] = useLocation();
+  const [isOpen, setIsOpen] = useState(false);
   const currentPage = location === "/" 
     ? "Job Selection" 
     : location === "/applications"
@@ -31,7 +33,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <header className="border-b sticky top-0 bg-background z-50">
         <div className="flex h-14 items-center px-2 md:px-4">
           <div className="flex flex-1 items-center">
-            <Sheet>
+            <Sheet open={isOpen} onOpenChange={setIsOpen}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-9 w-9">
                   <MenuIcon className="h-5 w-5" />
@@ -47,7 +49,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 </div>
                 <nav className="flex flex-col p-2">
                   {menuItems.map((item) => (
-                    <Link key={item.href} href={item.href}>
+                    <Link 
+                      key={item.href} 
+                      href={item.href}
+                      onClick={() => setIsOpen(false)}
+                    >
                       <span 
                         className={cn(
                           "flex items-center px-4 py-3 text-sm font-medium rounded-md transition-colors cursor-pointer",
