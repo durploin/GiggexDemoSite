@@ -33,9 +33,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   }, [location]);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen flex flex-col bg-background">
       {/* Header */}
-      <header className="border-b sticky top-0 bg-background z-50">
+      <header className="sticky top-0 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 z-50">
         <div className="flex h-14 items-center px-2 md:px-4">
           <div className="flex flex-1 items-center">
             <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -118,7 +118,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main content */}
-      <main className="h-[calc(100vh-3.5rem)] overflow-y-auto">
+      <main className="flex-1 overflow-auto">
         <motion.div 
           key={location}
           initial={{ opacity: 0 }}
