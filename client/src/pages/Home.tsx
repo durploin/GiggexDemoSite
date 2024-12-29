@@ -67,7 +67,7 @@ export default function Home() {
     if (user?.defaultRadius) {
       setRadius(user.defaultRadius);
     }
-  }, [user]);
+  }, [user?.defaultLocation, user?.defaultRadius]);
 
   const handleResetToDefault = () => {
     if (user?.defaultLocation) {
