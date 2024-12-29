@@ -21,7 +21,7 @@ const US_BOUNDS = [
   [-55, 49]   // Northeast coordinates - Extended even further east to fully show east coast
 ] as mapboxgl.LngLatBoundsLike;
 
-// Major cities with their hospitals - Copying from backup
+// Major cities with their hospitals
 const CITIES = [
   {
     name: "New York",
@@ -37,7 +37,91 @@ const CITIES = [
       }
     ]
   },
-  // ... rest of the cities array from backup ...
+  {
+    name: "Boston",
+    coordinates: { lat: 42.3601, lng: -71.0589 },
+    hospitals: [
+      {
+        name: "Massachusetts General Hospital",
+        coordinates: { lat: 42.3626, lng: -71.0686 }
+      }
+    ]
+  },
+  {
+    name: "Chicago",
+    coordinates: { lat: 41.8781, lng: -87.6298 },
+    hospitals: [
+      {
+        name: "Northwestern Memorial Hospital",
+        coordinates: { lat: 41.8946, lng: -87.6209 }
+      }
+    ]
+  },
+  {
+    name: "Los Angeles",
+    coordinates: { lat: 34.0522, lng: -118.2437 },
+    hospitals: [
+      {
+        name: "Cedars-Sinai Medical Center",
+        coordinates: { lat: 34.0753, lng: -118.3804 }
+      }
+    ]
+  },
+  {
+    name: "Miami",
+    coordinates: { lat: 25.7617, lng: -80.1918 },
+    hospitals: [
+      {
+        name: "Jackson Memorial Hospital",
+        coordinates: { lat: 25.7917, lng: -80.2127 }
+      }
+    ]
+  },
+  {
+    name: "Houston",
+    coordinates: { lat: 29.7604, lng: -95.3698 },
+    hospitals: [
+      {
+        name: "MD Anderson Cancer Center",
+        coordinates: { lat: 29.7070, lng: -95.3971 }
+      }
+    ]
+  },
+  {
+    name: "San Francisco",
+    coordinates: { lat: 37.7749, lng: -122.4194 },
+    hospitals: [
+      {
+        name: "UCSF Medical Center",
+        coordinates: { lat: 37.7629, lng: -122.4580 }
+      }
+    ]
+  },
+  {
+    name: "Seattle",
+    coordinates: { lat: 47.6062, lng: -122.3321 },
+    hospitals: [
+      {
+        name: "Harborview Medical Center",
+        coordinates: { lat: 47.6037, lng: -122.3215 }
+      }
+    ]
+  },
+  {
+    name: "Denver",
+    coordinates: { lat: 39.7392, lng: -104.9903 },
+    hospitals: [
+      {
+        name: "Denver Health Medical Center",
+        coordinates: { lat: 39.7274, lng: -104.9903 }
+      }
+    ]
+  },
+  {
+    name: "Philadelphia",
+    coordinates: { lat: 39.9526, lng: -75.1652 },
+    hospitals: []
+  }
 ];
 
 const MapView = forwardRef<MapViewHandle, MapViewProps>(
