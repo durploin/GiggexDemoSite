@@ -55,6 +55,16 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
     }
   };
 
+  const getSpecialtiesDisplay = () => {
+    if (specialties.length === 0) {
+      return "All Specialties";
+    }
+    if (specialties.length > 2) {
+      return `${specialties.length} Specialties`;
+    }
+    return specialties.join(", ");
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -77,74 +87,74 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
     );
   }
 
-  if (filteredJobs.length === 0) {
-    return (
-      <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
-        No jobs found matching your criteria. Try adjusting your search radius, specialty preferences, or shift type.
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <span className="text-sm text-muted-foreground">
-          {filteredJobs.length} {filteredJobs.length === 1 ? 'job' : 'jobs'} found
-        </span>
-        <div className="flex gap-2">
-          <Select value={selectedShift} onValueChange={(value) => setSelectedShift(value as ShiftType)}>
-            <SelectTrigger className="w-[140px] h-8">
-              <SelectValue placeholder="Filter by shift" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All Shifts</SelectItem>
-                {SHIFT_TYPES.map((shift) => (
-                  <SelectItem key={shift} value={shift}>
-                    {shift} Shift
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={toggleAll}
-            className="h-8"
-          >
-            {expandedJobs.size === filteredJobs.length ? (
-              <>
-                <ChevronUp className="h-4 w-4 mr-1" />
-                Collapse All
-              </>
-            ) : (
-              <>
-                <ChevronDown className="h-4 w-4 mr-1" />
-                Expand All
-              </>
-            )}
-          </Button>
+      <div className="flex flex-col gap-1">
+        <div className="text-sm text-muted-foreground">
+          {filteredJobs.length} {filteredJobs.length === 1 ? 'job' : 'jobs'} found • {getSpecialtiesDisplay()}
+        </div>
+        <div className="flex justify-between items-center">
+          <div className="flex gap-2">
+            <Select value={selectedShift} onValueChange={(value) => setSelectedShift(value as ShiftType)}>
+              <SelectTrigger className="w-[140px] h-8">
+                <SelectValue placeholder="Filter by shift" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="all">All Shifts</SelectItem>
+                  {SHIFT_TYPES.map((shift) => (
+                    <SelectItem key={shift} value={shift}>
+                      {shift} Shift
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={toggleAll}
+              className="h-8"
+            >
+              {expandedJobs.size === filteredJobs.length ? (
+                <>
+                  <ChevronUp className="h-4 w-4 mr-1" />
+                  Collapse All
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="h-4 w-4 mr-1" />
+                  Expand All
+                </>
+              )}
+            </Button>
+          </div>
         </div>
       </div>
-      <div className="space-y-4">
-        {filteredJobs.map((job: Job) => (
-          <JobCard 
-            key={job.id} 
-            job={job}
-            isExpanded={expandedJobs.has(job.id)}
-            onToggle={(expanded) => {
-              const newExpandedJobs = new Set(expandedJobs);
-              if (expanded) {
-                newExpandedJobs.add(job.id);
-              } else {
-                newExpandedJobs.delete(job.id);
-              }
-              setExpandedJobs(newExpandedJobs);
-            }}
-          />
-        ))}
-      </div>
+      {filteredJobs.length === 0 ? (
+        <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
+          No jobs found matching your criteria. Try adjusting your search radius, specialty preferences, or shift type.
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filteredJobs.map((job: Job) => (
+            <JobCard 
+              key={job.id} 
+              job={job}
+              isExpanded={expandedJobs.has(job.id)}
+              onToggle={(expanded) => {
+                const newExpandedJobs = new Set(expandedJobs);
+                if (expanded) {
+                  newExpandedJobs.add(job.id);
+                } else {
+                  newExpandedJobs.delete(job.id);
+                }
+                setExpandedJobs(newExpandedJobs);
+              }}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

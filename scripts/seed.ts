@@ -14,107 +14,67 @@ const sampleJobs = [
     requirements: "3+ years ICU experience required",
   },
   {
-    title: "ER Nurse",
+    title: "Anesthesia Nurse - Day Shift",
     hospital: "NYU Langone Medical Center",
-    description: "Emergency room nurse position available",
+    description: "CRNA position available for day shift in main OR",
     location: { lat: 40.7421, lng: -73.9740 },
-    salary: 2600,
-    duration: "12 weeks",
-    specialty: "Emergency",
-    requirements: "2+ years ER experience required",
+    salary: 3200,
+    duration: "13 weeks",
+    specialty: "Anesthesia",
+    requirements: "Current CRNA certification, 2+ years experience",
   },
   // Boston
   {
-    title: "OR Nurse",
+    title: "Anesthesia Nurse - Evening Shift",
     hospital: "Massachusetts General Hospital",
-    description: "Operating room nurse needed for surgical unit",
+    description: "CRNA needed for evening shift coverage",
     location: { lat: 42.3626, lng: -71.0686 },
-    salary: 2900,
+    salary: 3300,
     duration: "13 weeks",
-    specialty: "Surgery",
-    requirements: "4+ years OR experience required",
-  },
-  // Chicago
-  {
-    title: "PICU Nurse",
-    hospital: "Northwestern Memorial Hospital",
-    description: "Pediatric ICU nurse position",
-    location: { lat: 41.8946, lng: -87.6209 },
-    salary: 2750,
-    duration: "8 weeks",
-    specialty: "Pediatrics",
-    requirements: "3+ years PICU experience required",
+    specialty: "Anesthesia",
+    requirements: "Active CRNA license, 3+ years experience",
   },
   // Los Angeles
   {
-    title: "Cardiac Nurse",
+    title: "Anesthesia Nurse - Rotating Shift",
     hospital: "Cedars-Sinai Medical Center",
-    description: "Cardiac unit nurse needed",
+    description: "CRNA position with rotating shift schedule",
     location: { lat: 34.0753, lng: -118.3804 },
-    salary: 3100,
-    duration: "10 weeks",
-    specialty: "Cardiology",
-    requirements: "2+ years cardiac care experience",
+    salary: 3400,
+    duration: "13 weeks",
+    specialty: "Anesthesia",
+    requirements: "CRNA certification, 2+ years experience required",
   },
   // Miami
   {
-    title: "ER Nurse",
+    title: "Anesthesia Nurse - Night Shift",
     hospital: "Jackson Memorial Hospital",
-    description: "Emergency department position",
+    description: "Night shift CRNA position in surgical department",
     location: { lat: 25.7917, lng: -80.2127 },
-    salary: 2500,
+    salary: 3100,
     duration: "13 weeks",
-    specialty: "Emergency",
-    requirements: "3+ years ER experience required",
+    specialty: "Anesthesia",
+    requirements: "Current CRNA license, 2+ years experience",
   },
-  // Houston
+  // Cleveland
   {
-    title: "Oncology Nurse",
-    hospital: "MD Anderson Cancer Center",
-    description: "Oncology department nurse needed",
-    location: { lat: 29.7070, lng: -95.3971 },
-    salary: 2850,
-    duration: "12 weeks",
-    specialty: "Oncology",
-    requirements: "3+ years oncology experience",
-  },
-  // San Francisco
-  {
-    title: "Labor & Delivery Nurse",
-    hospital: "UCSF Medical Center",
-    description: "L&D unit position available",
-    location: { lat: 37.7629, lng: -122.4580 },
-    salary: 3200,
+    title: "Anesthesia Nurse - Day Shift",
+    hospital: "Cleveland Clinic",
+    description: "Day shift CRNA needed for main surgical center",
+    location: { lat: 41.5032, lng: -81.6212 },
+    salary: 3000,
     duration: "13 weeks",
-    specialty: "Labor & Delivery",
-    requirements: "2+ years L&D experience",
-  },
-  // Seattle
-  {
-    title: "Neuro ICU Nurse",
-    hospital: "Harborview Medical Center",
-    description: "Neurology ICU position",
-    location: { lat: 47.6037, lng: -122.3215 },
-    salary: 2950,
-    duration: "12 weeks",
-    specialty: "Neurology",
-    requirements: "3+ years Neuro ICU experience",
-  },
-  // Denver
-  {
-    title: "Trauma Nurse",
-    hospital: "Denver Health Medical Center",
-    description: "Level I Trauma Center position",
-    location: { lat: 39.7274, lng: -104.9903 },
-    salary: 2700,
-    duration: "13 weeks",
-    specialty: "Trauma",
-    requirements: "4+ years trauma experience",
+    specialty: "Anesthesia",
+    requirements: "Active CRNA certification, 3+ years experience",
   }
 ];
 
 async function seed() {
   try {
+    // Clear existing jobs first
+    await db.delete(jobs);
+
+    // Insert new jobs
     for (const job of sampleJobs) {
       await db.insert(jobs).values(job);
     }
