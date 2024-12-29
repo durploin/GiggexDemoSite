@@ -16,6 +16,41 @@ declare global {
   }
 }
 
+export async function createTestUsers() {
+  try {
+    // Hash password '1234' for test users
+    const hashedPassword = await bcrypt.hash('1234', SALT_ROUNDS);
+
+    // Delete existing test users first
+    await db.delete(users).where(eq(users.username, 'lindsey'));
+    await db.delete(users).where(eq(users.username, 'jay'));
+    await db.delete(users).where(eq(users.username, 'guest'));
+
+    // Create test users
+    const testUsers = [
+      { username: 'lindsey', password: hashedPassword },
+      { username: 'jay', password: hashedPassword },
+      { username: 'guest', password: hashedPassword }
+    ];
+
+    for (const user of testUsers) {
+      await db.insert(users).values({
+        username: user.username,
+        password: user.password,
+        email: '',
+        fullName: '',
+        specialties: [],
+        yearsOfExperience: 0,
+        certifications: [],
+      });
+    }
+
+    console.log('Test users created successfully');
+  } catch (error) {
+    console.error('Error creating test users:', error);
+  }
+}
+
 export function setupAuth(app: Express) {
   const MemoryStore = createMemoryStore(session);
   const sessionSettings: session.SessionOptions = {
@@ -39,6 +74,9 @@ export function setupAuth(app: Express) {
   app.use(passport.initialize());
   app.use(passport.session());
 
+  // Create test users on startup
+  createTestUsers();
+
   passport.use(
     new LocalStrategy(async (username, password, done) => {
       try {
@@ -54,7 +92,9 @@ export function setupAuth(app: Express) {
           return done(null, false, { message: "Incorrect username." });
         }
 
+        console.log('Found user:', username, 'comparing passwords...');
         const isMatch = await bcrypt.compare(password, user.password);
+
         if (!isMatch) {
           console.log('Password mismatch for user:', username);
           return done(null, false, { message: "Incorrect password." });
