@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronDown } from "lucide-react";
 import JobCard from "@/components/JobCard";
 import type { Job, JobResponse } from "@/lib/types";
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import {
   Select,
   SelectContent,
@@ -23,41 +23,6 @@ interface JobListProps {
 const SHIFT_TYPES = ["Day", "Evening", "Night", "Rotating"] as const;
 type ShiftType = typeof SHIFT_TYPES[number] | "all";
 
-// Map of major city coordinates to their names
-const MAJOR_CITIES = {
-  "New York": { lat: 40.7128, lng: -74.0060 },
-  "Boston": { lat: 42.3601, lng: -71.0589 },
-  "Chicago": { lat: 41.8781, lng: -87.6298 },
-  "Los Angeles": { lat: 34.0522, lng: -118.2437 },
-  "Miami": { lat: 25.7617, lng: -80.1918 },
-  "Houston": { lat: 29.7604, lng: -95.3698 },
-  "San Francisco": { lat: 37.7749, lng: -122.4194 },
-  "Seattle": { lat: 47.6062, lng: -122.3321 },
-  "Denver": { lat: 39.7392, lng: -104.9903 },
-  "Philadelphia": { lat: 39.9526, lng: -75.1652 },
-  "Cleveland": { lat: 41.4993, lng: -81.6944 },
-  "Rochester": { lat: 44.0225, lng: -92.4669 },
-  "Nashville": { lat: 36.1447, lng: -86.8027 },
-  "Baltimore": { lat: 39.2964, lng: -76.5926 }
-};
-
-function findNearestCity(lat: number, lng: number): string {
-  let nearestCity = "Unknown Region";
-  let shortestDistance = Infinity;
-
-  for (const [cityName, coords] of Object.entries(MAJOR_CITIES)) {
-    const distance = Math.sqrt(
-      Math.pow(coords.lat - lat, 2) + Math.pow(coords.lng - lng, 2)
-    );
-    if (distance < shortestDistance) {
-      shortestDistance = distance;
-      nearestCity = cityName;
-    }
-  }
-
-  return nearestCity;
-}
-
 export default function JobList({ center, radius, specialties }: JobListProps) {
   const [expandedJobs, setExpandedJobs] = useState<Set<number>>(new Set());
   const [selectedShift, setSelectedShift] = useState<ShiftType>("all");
@@ -65,8 +30,6 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
   const { data: jobs = [], isLoading, error } = useQuery<JobResponse>({
     queryKey: [`/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}`],
   });
-
-  const currentRegion = useMemo(() => findNearestCity(center.lat, center.lng), [center]);
 
   const filteredJobs = jobs.filter(job => {
     const matchesSpecialty = specialties.length === 0 || specialties.includes(job.specialty);
@@ -110,13 +73,6 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-1">
-        <h2 className="text-lg font-medium">Jobs in {currentRegion} ({radius} mile radius)</h2>
-        <p className="text-sm text-muted-foreground">
-          {filteredJobs.length} jobs in {specialties.join(', ')}
-        </p>
-      </div>
-
       <div className="flex items-center space-x-2">
         <Select value={selectedShift} onValueChange={(value) => setSelectedShift(value as ShiftType)}>
           <SelectTrigger className="w-[120px]">
