@@ -57,6 +57,7 @@ export default function Home() {
   const [radius, setRadius] = useState(user?.defaultRadius || DEFAULT_RADIUS);
   const [center, setCenter] = useState<Center>(user?.defaultLocation || null);
   const [showStats, setShowStats] = useState(false);
+  const [jobCount, setJobCount] = useState(0);
   const mapRef = useRef<MapViewHandle>(null);
 
   useEffect(() => {
@@ -88,7 +89,7 @@ export default function Home() {
     }
 
     // Find current city in the sequence
-    const currentCity = CITY_COORDINATES.find(city => 
+    const currentCity = CITY_COORDINATES.find(city =>
       Math.abs(city.lat - center.lat) < 0.1 && Math.abs(city.lng - center.lng) < 0.1
     );
 
@@ -116,13 +117,7 @@ export default function Home() {
       return distance < closest.distance ? { name: city.name, distance } : closest;
     }, { name: "", distance: Infinity });
 
-    // Format location name
-    let locationName = closestCity.distance <= 25 
-      ? `Jobs in ${closestCity.name}` 
-      : "Jobs in Selected Area";
-
-    // Always append radius
-    return `${locationName} (${radius} mile radius)`;
+    return `Jobs in ${closestCity.distance <= 25 ? closestCity.name : 'Selected Area'} (${radius} mile radius)`;
   };
 
   return (
@@ -134,29 +129,30 @@ export default function Home() {
             <CardHeader className="px-2 py-2 md:px-4 md:py-3 sticky top-0 bg-background z-10">
               <div>
                 <CardTitle className="text-base font-medium break-words">{getLocationName()}</CardTitle>
-                {user && (
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {user.specialties.length === 0
+                <p className="text-xs text-muted-foreground mt-1">
+                  {center ? (
+                    `${jobCount} jobs in ${user?.specialties.join(', ') || 'all specialties'}`
+                  ) : (
+                    user?.specialties.length === 0
                       ? "All Specialties"
-                      : user.specialties.length > 3
-                      ? `${user.specialties.length} Specialties`
-                      : user.specialties.join(", ")}
-                  </p>
-                )}
+                      : user?.specialties.join(", ")
+                  )}
+                </p>
               </div>
             </CardHeader>
             <CardContent className="p-2 md:p-4">
               <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain">
                 {center ? (
-                  <JobList 
-                    center={center} 
-                    radius={radius} 
+                  <JobList
+                    center={center}
+                    radius={radius}
                     specialties={user?.specialties || []}
+                    onJobsUpdate={setJobCount}
                   />
                 ) : (
                   <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
                     <MapPin className="h-12 w-12 mb-4 opacity-50 text-red-500" />
-                    <p className="max-w-[50px] text-sm">
+                    <p className="max-w-[250px] text-sm">
                       Tap on the map or a red marker to see available jobs in that area
                     </p>
                   </div>

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronDown } from "lucide-react";
 import JobCard from "@/components/JobCard";
 import type { Job, JobResponse } from "@/lib/types";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Select,
   SelectContent,
@@ -18,12 +18,13 @@ interface JobListProps {
   center: { lat: number; lng: number };
   radius: number;
   specialties: string[];
+  onJobsUpdate?: (count: number) => void;
 }
 
 const SHIFT_TYPES = ["Day", "Evening", "Night", "Rotating"] as const;
 type ShiftType = typeof SHIFT_TYPES[number] | "all";
 
-export default function JobList({ center, radius, specialties }: JobListProps) {
+export default function JobList({ center, radius, specialties, onJobsUpdate }: JobListProps) {
   const [expandedJobs, setExpandedJobs] = useState<Set<number>>(new Set());
   const [selectedShift, setSelectedShift] = useState<ShiftType>("all");
 
@@ -37,6 +38,10 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
     return matchesSpecialty && matchesShift;
   });
 
+  useEffect(() => {
+    onJobsUpdate?.(filteredJobs.length);
+  }, [filteredJobs.length, onJobsUpdate]);
+
   const toggleAll = () => {
     if (expandedJobs.size === filteredJobs.length) {
       setExpandedJobs(new Set());
@@ -48,10 +53,6 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <div className="space-y-1">
-          <div className="h-6 w-48 bg-gray-100 rounded animate-pulse" />
-          <div className="h-4 w-24 bg-gray-100 rounded animate-pulse" />
-        </div>
         {Array(3).fill(0).map((_, i) => (
           <div key={i} className="p-4 rounded-lg border">
             <Skeleton className="h-6 w-3/4 mb-2" />
