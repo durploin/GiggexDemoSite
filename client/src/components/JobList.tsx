@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import JobCard from "@/components/JobCard";
 import type { Job, JobResponse } from "@/lib/types";
 import { useState, useMemo } from "react";
@@ -117,52 +117,42 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">Job Selection</h1>
-      <div>
-        <h2 className="text-lg font-medium">Jobs in {currentRegion} ({radius} mile radius)</h2>
+      <div className="mb-6">
+        <h2 className="text-lg">Jobs in {currentRegion} ({radius} mile radius)</h2>
         <p className="text-sm text-muted-foreground">
           {specialties.length} {specialties.length === 1 ? 'Specialty' : 'Specialties'}
         </p>
       </div>
 
-      <div className="flex justify-between items-center">
-        <p className="text-sm text-muted-foreground">
-          {filteredJobs.length} {filteredJobs.length === 1 ? 'job' : 'jobs'} found
-        </p>
-        <div className="flex gap-2">
-          <Select value={selectedShift} onValueChange={(value) => setSelectedShift(value as ShiftType)}>
-            <SelectTrigger className="w-[140px] h-8">
-              <SelectValue placeholder="Filter by shift" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="all">All Shifts</SelectItem>
-                {SHIFT_TYPES.map((shift) => (
-                  <SelectItem key={shift} value={shift}>
-                    {shift} Shift
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={toggleAll}
-            className="h-8"
-          >
-            {expandedJobs.size === filteredJobs.length ? (
-              <>
-                <ChevronUp className="h-4 w-4 mr-1" />
-                Collapse All
-              </>
-            ) : (
-              <>
-                <ChevronDown className="h-4 w-4 mr-1" />
-                Expand All
-              </>
-            )}
-          </Button>
-        </div>
+      <div className="flex items-center space-x-2">
+        <Select value={selectedShift} onValueChange={(value) => setSelectedShift(value as ShiftType)}>
+          <SelectTrigger className="w-[120px]">
+            <SelectValue>All Shifts</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectItem value="all">All Shifts</SelectItem>
+              {SHIFT_TYPES.map((shift) => (
+                <SelectItem key={shift} value={shift}>
+                  {shift} Shift
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+        <Button 
+          variant="outline" 
+          size="sm"
+          onClick={toggleAll}
+          className="flex items-center gap-1"
+        >
+          <ChevronDown className="h-4 w-4" />
+          Expand All
+        </Button>
+      </div>
+
+      <div className="text-sm text-muted-foreground mb-2">
+        {filteredJobs.length} jobs found
       </div>
 
       {filteredJobs.length === 0 ? (

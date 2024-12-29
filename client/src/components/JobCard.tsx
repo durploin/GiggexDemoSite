@@ -1,9 +1,9 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import { MapPin, DollarSign, Calendar } from "lucide-react";
-import { useEffect } from "react";
+import { MapPin, DollarSign, Calendar, ChevronDown, ChevronUp } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 
 interface JobCardProps {
   job: {
@@ -52,37 +52,27 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
     },
   });
 
-  useEffect(() => {
-    // Sync the accordion state with parent's expanded state
-    const value = isExpanded ? `job-${job.id}` : "";
-    const trigger = document.querySelector(`[data-state][value="job-${job.id}"]`);
-    if (trigger) {
-      trigger.setAttribute("data-state", isExpanded ? "open" : "closed");
-    }
-  }, [isExpanded, job.id]);
-
   return (
-    <Accordion 
-      type="single" 
-      collapsible 
-      className="w-full"
-      value={isExpanded ? `job-${job.id}` : ""}
-      onValueChange={(value) => onToggle(value === `job-${job.id}`)}
-    >
-      <AccordionItem value={`job-${job.id}`} className="border rounded-lg">
-        <AccordionTrigger className="px-4 py-3 hover:no-underline [&[data-state=open]>div]:pb-0">
-          <div className="flex justify-between items-center w-full">
-            <div className="text-left">
-              <h3 className="text-sm font-medium">{job.title}</h3>
-              <p className="text-xs text-muted-foreground">{job.hospital}</p>
-            </div>
-            <span className="px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary whitespace-nowrap">
-              {job.specialty}
-            </span>
-          </div>
-        </AccordionTrigger>
-        <AccordionContent className="px-4 pb-4">
-          <div className="space-y-3">
+    <div className="border rounded-lg hover:border-primary/50 transition-colors">
+      <button 
+        onClick={() => onToggle(!isExpanded)}
+        className="w-full px-4 py-3 flex items-center justify-between hover:bg-muted/5"
+      >
+        <div className="flex-1 text-left">
+          <h3 className="text-sm font-medium">{job.title}</h3>
+          <p className="text-xs text-muted-foreground">{job.hospital}</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="px-2.5 py-0.5 text-xs rounded-full bg-primary/10 text-primary whitespace-nowrap">
+            {job.specialty}
+          </span>
+          <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+        </div>
+      </button>
+
+      {isExpanded && (
+        <div className="px-4 pb-4">
+          <div className="space-y-3 pt-2">
             <div className="grid gap-2">
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <MapPin className="h-3.5 w-3.5 shrink-0" />
@@ -117,8 +107,8 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
               </Button>
             </div>
           </div>
-        </AccordionContent>
-      </AccordionItem>
-    </Accordion>
+        </div>
+      )}
+    </div>
   );
 }
