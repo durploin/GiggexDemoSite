@@ -26,23 +26,48 @@ export async function createTestUsers() {
     await db.delete(users).where(eq(users.username, 'jay'));
     await db.delete(users).where(eq(users.username, 'guest'));
 
-    // Create test users
+    // Create test users with complete profile data
     const testUsers = [
-      { username: 'lindsey', password: hashedPassword },
-      { username: 'jay', password: hashedPassword },
-      { username: 'guest', password: hashedPassword }
-    ];
-
-    for (const user of testUsers) {
-      await db.insert(users).values({
-        username: user.username,
-        password: user.password,
-        email: '',
-        fullName: '',
+      { 
+        username: 'lindsey',
+        password: hashedPassword,
+        email: 'lindsey@example.com',
+        fullName: 'Lindsey Thompson',
+        specialties: ['Critical Care', 'Emergency'],
+        yearsOfExperience: 5,
+        certifications: ['RN', 'CCRN'],
+        defaultLocation: { lat: 37.7749, lng: -122.4194 },
+        defaultLocationName: 'San Francisco',
+        defaultRadius: 50
+      },
+      { 
+        username: 'jay',
+        password: hashedPassword,
+        email: 'jay@example.com',
+        fullName: 'Jay Wilson',
+        specialties: ['Surgery', 'Trauma'],
+        yearsOfExperience: 8,
+        certifications: ['RN', 'CNOR'],
+        defaultLocation: { lat: 40.7128, lng: -74.0060 },
+        defaultLocationName: 'New York',
+        defaultRadius: 30
+      },
+      { 
+        username: 'guest',
+        password: hashedPassword,
+        email: 'guest@example.com',
+        fullName: 'Guest User',
         specialties: [],
         yearsOfExperience: 0,
         certifications: [],
-      });
+        defaultLocation: null,
+        defaultLocationName: '',
+        defaultRadius: 50
+      }
+    ];
+
+    for (const user of testUsers) {
+      await db.insert(users).values(user);
     }
 
     console.log('Test users created successfully');
@@ -57,7 +82,9 @@ export function setupAuth(app: Express) {
     secret: process.env.REPL_ID || "giggex-secret",
     resave: false,
     saveUninitialized: false,
-    cookie: {},
+    cookie: {
+      maxAge: 24 * 60 * 60 * 1000 // 24 hours
+    },
     store: new MemoryStore({
       checkPeriod: 86400000, // prune expired entries every 24h
     }),
@@ -67,6 +94,7 @@ export function setupAuth(app: Express) {
     app.set("trust proxy", 1);
     sessionSettings.cookie = {
       secure: true,
+      maxAge: 24 * 60 * 60 * 1000 // 24 hours
     };
   }
 
@@ -137,7 +165,7 @@ export function setupAuth(app: Express) {
           .send("Invalid input: " + result.error.issues.map(i => i.message).join(", "));
       }
 
-      const { username, password } = result.data;
+      const { username, password, email = '', fullName = '', specialties = [], yearsOfExperience = 0, certifications = [], defaultLocation = null, defaultLocationName = '', defaultRadius = 50 } = result.data;
       console.log('Attempting to register user:', username);
 
       // Check if user already exists
@@ -155,17 +183,20 @@ export function setupAuth(app: Express) {
       // Hash the password
       const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
-      // Create the new user
+      // Create the new user with all fields
       const [newUser] = await db
         .insert(users)
         .values({
           username,
           password: hashedPassword,
-          email: '',
-          fullName: '',
-          specialties: [],
-          yearsOfExperience: 0,
-          certifications: [],
+          email,
+          fullName,
+          specialties,
+          yearsOfExperience,
+          certifications,
+          defaultLocation,
+          defaultLocationName,
+          defaultRadius,
         })
         .returning();
 
@@ -179,14 +210,17 @@ export function setupAuth(app: Express) {
         }
         return res.json({
           message: "Registration successful",
-          user: { 
-            id: newUser.id, 
+          user: {
+            id: newUser.id,
             username: newUser.username,
             email: newUser.email,
             fullName: newUser.fullName,
             specialties: newUser.specialties,
             yearsOfExperience: newUser.yearsOfExperience,
             certifications: newUser.certifications,
+            defaultLocation: newUser.defaultLocation,
+            defaultLocationName: newUser.defaultLocationName,
+            defaultRadius: newUser.defaultRadius
           },
         });
       });
@@ -226,8 +260,8 @@ export function setupAuth(app: Express) {
         console.log('Login successful for user:', user.username);
         return res.json({
           message: "Login successful",
-          user: { 
-            id: user.id, 
+          user: {
+            id: user.id,
             username: user.username,
             email: user.email,
             fullName: user.fullName,
