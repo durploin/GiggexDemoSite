@@ -47,6 +47,7 @@ const MEDICAL_SPECIALTIES = [
 ];
 
 const SHIFT_TYPES = ["all", "Day", "Evening", "Night", "Rotating"] as const;
+type ShiftType = typeof SHIFT_TYPES[number];
 
 const profileSchema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -95,7 +96,7 @@ export default function ProfilePage() {
         certifications: user.certifications || [],
         defaultLocationName: user.defaultLocationName || "",
         defaultRadius: user.defaultRadius || 50,
-        preferredShiftType: user.preferredShiftType || "all",
+        preferredShiftType: (user.preferredShiftType as ShiftType) || "all",
       });
     }
   }, [user, form]);
@@ -153,7 +154,100 @@ export default function ProfilePage() {
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              {/* ...Existing form fields... */}
+              <FormField
+                control={form.control}
+                name="username"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Username</FormLabel>
+                    <FormControl>
+                      <Input {...field} disabled />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl>
+                      <Input {...field} type="email" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="fullName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Full Name</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="yearsOfExperience"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Years of Experience</FormLabel>
+                    <FormControl>
+                      <Input {...field} type="number" min="0" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="specialties"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Medical Specialties</FormLabel>
+                    <div className="grid grid-cols-2 gap-4">
+                      {MEDICAL_SPECIALTIES.map((specialty) => (
+                        <FormField
+                          key={specialty}
+                          control={form.control}
+                          name="specialties"
+                          render={({ field }) => (
+                            <FormItem className="flex items-center space-x-2">
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value?.includes(specialty)}
+                                  onCheckedChange={(checked) => {
+                                    const current = field.value || [];
+                                    const updated = checked
+                                      ? [...current, specialty]
+                                      : current.filter((value) => value !== specialty);
+                                    field.onChange(updated);
+                                  }}
+                                />
+                              </FormControl>
+                              <FormLabel className="text-sm font-normal">
+                                {specialty}
+                              </FormLabel>
+                            </FormItem>
+                          )}
+                        />
+                      ))}
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
               <div className="space-y-4">
                 <h3 className="text-lg font-medium">Work Preferences</h3>
@@ -185,7 +279,82 @@ export default function ProfilePage() {
                     </FormItem>
                   )}
                 />
-                {/* ...Existing Location Preferences... */}
+              </div>
+
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium">Change Password</h3>
+                <FormField
+                  control={form.control}
+                  name="currentPassword"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Current Password</FormLabel>
+                      <FormControl>
+                        <Input {...field} type="password" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="newPassword"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>New Password</FormLabel>
+                      <FormControl>
+                        <Input {...field} type="password" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium">Location Preferences</h3>
+                <FormField
+                  control={form.control}
+                  name="defaultLocationName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Default City</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a city" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {AVAILABLE_CITIES.map((city) => (
+                            <SelectItem key={city.name} value={city.name}>
+                              {city.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="defaultRadius"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Default Search Radius (miles)</FormLabel>
+                      <FormControl>
+                        <Input {...field} type="number" min="1" max="500" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
 
               <Button type="submit" disabled={updateProfile.isPending}>
