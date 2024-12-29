@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronDown } from "lucide-react";
 import JobCard from "@/components/JobCard";
 import type { Job, JobResponse } from "@/lib/types";
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import {
   Select,
   SelectContent,
@@ -73,6 +73,12 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
 
   return (
     <div className="space-y-4">
+      <div className="space-y-1">
+        <p className="text-sm text-muted-foreground">
+          {filteredJobs.length} jobs in {specialties.join(', ')}
+        </p>
+      </div>
+
       <div className="flex items-center space-x-2">
         <Select value={selectedShift} onValueChange={(value) => setSelectedShift(value as ShiftType)}>
           <SelectTrigger className="w-[120px]">
