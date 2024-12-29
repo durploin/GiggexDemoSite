@@ -14,6 +14,7 @@ export const users = pgTable("users", {
   defaultLocation: jsonb("default_location").$type<{lat: number, lng: number} | null>().default(null),
   defaultLocationName: text("default_location_name").default(''),
   defaultRadius: integer("default_radius").default(50),
+  preferredShiftType: text("preferred_shift_type").default('all'),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 

@@ -46,6 +46,13 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
     return null;
   }
 
+  const weeklyRate = Number(job.salary);
+  const formattedWeeklyRate = weeklyRate.toLocaleString('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0
+  });
+
   return (
     <div className="border rounded-lg hover:border-primary/50 transition-colors">
       <button 
@@ -53,7 +60,12 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
         className="w-full px-4 py-3 flex items-center justify-between hover:bg-muted/5"
       >
         <div className="flex-1 text-left">
-          <h3 className="text-sm font-medium">{job.title}</h3>
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-medium">{job.title}</h3>
+            <span className="text-sm font-semibold text-primary">
+              {formattedWeeklyRate}/week
+            </span>
+          </div>
           <p className="text-xs text-muted-foreground">{job.hospital.name}</p>
         </div>
         <div className="flex items-center gap-3">
@@ -74,7 +86,7 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
               </div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <DollarSign className="h-3.5 w-3.5 shrink-0" />
-                <span>${Number(job.salary).toLocaleString()}/week</span>
+                <span>{formattedWeeklyRate}/week</span>
               </div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Calendar className="h-3.5 w-3.5 shrink-0" />

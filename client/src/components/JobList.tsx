@@ -5,6 +5,7 @@ import { ChevronDown, MapPin } from "lucide-react";
 import JobCard from "@/components/JobCard";
 import type { Job, JobResponse } from "@/lib/types";
 import { useState, useEffect } from "react";
+import { useUser } from "@/hooks/use-user";
 import {
   Select,
   SelectContent,
@@ -25,19 +26,25 @@ const SHIFT_TYPES = ["Day", "Evening", "Night", "Rotating"] as const;
 type ShiftType = typeof SHIFT_TYPES[number] | "all";
 
 export default function JobList({ center, radius, specialties, onJobsUpdate }: JobListProps) {
+  const { user } = useUser();
   const [expandedJobs, setExpandedJobs] = useState<Set<number>>(new Set());
-  const [selectedShift, setSelectedShift] = useState<ShiftType>("all");
+  const [selectedShift, setSelectedShift] = useState<ShiftType>(
+    (user?.preferredShiftType || "all") as ShiftType
+  );
 
   const { data: jobs = [], isLoading, error } = useQuery<JobResponse>({
     queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
     enabled: !!center,
   });
 
-  const filteredJobs = jobs.filter(job => {
-    const matchesSpecialty = specialties.length === 0 || specialties.includes(job.specialty);
-    const matchesShift = selectedShift === "all" || job.title.includes(`${selectedShift} Shift`);
-    return matchesSpecialty && matchesShift;
-  });
+  // Sort jobs by salary (highest first) and filter by shift type and specialty
+  const filteredJobs = jobs
+    .filter(job => {
+      const matchesSpecialty = specialties.length === 0 || specialties.includes(job.specialty);
+      const matchesShift = selectedShift === "all" || job.title.includes(`${selectedShift} Shift`);
+      return matchesSpecialty && matchesShift;
+    })
+    .sort((a, b) => Number(b.salary) - Number(a.salary));
 
   useEffect(() => {
     onJobsUpdate?.(filteredJobs.length);
