@@ -87,8 +87,10 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <h2 className="text-xl font-semibold">Loading jobs...</h2>
+        <h1 className="text-xl font-semibold">Job Selection</h1>
+        <div className="space-y-1">
+          <div className="h-6 w-48 bg-gray-100 rounded animate-pulse" />
+          <div className="h-4 w-24 bg-gray-100 rounded animate-pulse" />
         </div>
         {Array(3).fill(0).map((_, i) => (
           <div key={i} className="p-4 rounded-lg border">
@@ -103,18 +105,10 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
 
   if (error) {
     return (
-      <div className="p-4 rounded-lg border border-destructive/50 bg-destructive/10 text-destructive">
-        Error loading jobs. Please try again later.
-      </div>
-    );
-  }
-
-  if (filteredJobs.length === 0) {
-    return (
       <div>
-        <h2 className="text-xl font-semibold mb-4">Jobs in {currentRegion}</h2>
-        <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
-          No jobs found matching your criteria. Try adjusting your search radius, specialty preferences, or shift type.
+        <h1 className="text-xl font-semibold mb-4">Job Selection</h1>
+        <div className="p-4 rounded-lg border border-destructive/50 bg-destructive/10 text-destructive">
+          Error loading jobs. Please try again later.
         </div>
       </div>
     );
@@ -122,13 +116,18 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
 
   return (
     <div className="space-y-4">
+      <h1 className="text-xl font-semibold">Job Selection</h1>
+      <div>
+        <h2 className="text-lg font-medium">Jobs in {currentRegion} ({radius} mile radius)</h2>
+        <p className="text-sm text-muted-foreground">
+          {specialties.length} {specialties.length === 1 ? 'Specialty' : 'Specialties'}
+        </p>
+      </div>
+
       <div className="flex justify-between items-center">
-        <div className="space-y-1">
-          <h2 className="text-xl font-semibold">Jobs in {currentRegion}</h2>
-          <p className="text-sm text-muted-foreground">
-            {filteredJobs.length} {filteredJobs.length === 1 ? 'job' : 'jobs'} found
-          </p>
-        </div>
+        <p className="text-sm text-muted-foreground">
+          {filteredJobs.length} {filteredJobs.length === 1 ? 'job' : 'jobs'} found
+        </p>
         <div className="flex gap-2">
           <Select value={selectedShift} onValueChange={(value) => setSelectedShift(value as ShiftType)}>
             <SelectTrigger className="w-[140px] h-8">
@@ -165,24 +164,31 @@ export default function JobList({ center, radius, specialties }: JobListProps) {
           </Button>
         </div>
       </div>
-      <div className="space-y-4">
-        {filteredJobs.map((job: Job) => (
-          <JobCard 
-            key={job.id} 
-            job={job}
-            isExpanded={expandedJobs.has(job.id)}
-            onToggle={(expanded) => {
-              const newExpandedJobs = new Set(expandedJobs);
-              if (expanded) {
-                newExpandedJobs.add(job.id);
-              } else {
-                newExpandedJobs.delete(job.id);
-              }
-              setExpandedJobs(newExpandedJobs);
-            }}
-          />
-        ))}
-      </div>
+
+      {filteredJobs.length === 0 ? (
+        <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
+          No jobs found matching your criteria. Try adjusting your search radius, specialty preferences, or shift type.
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filteredJobs.map((job: Job) => (
+            <JobCard 
+              key={job.id} 
+              job={job}
+              isExpanded={expandedJobs.has(job.id)}
+              onToggle={(expanded) => {
+                const newExpandedJobs = new Set(expandedJobs);
+                if (expanded) {
+                  newExpandedJobs.add(job.id);
+                } else {
+                  newExpandedJobs.delete(job.id);
+                }
+                setExpandedJobs(newExpandedJobs);
+              }}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
