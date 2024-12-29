@@ -31,6 +31,7 @@ export function registerRoutes(app: Express): Server {
         defaultLocation,
         defaultLocationName,
         defaultRadius,
+        preferredShiftType,
       } = req.body;
 
       // Update other profile fields including preferences
@@ -45,6 +46,7 @@ export function registerRoutes(app: Express): Server {
           defaultLocation,
           defaultLocationName,
           defaultRadius,
+          preferredShiftType,
           updatedAt: new Date(),
         })
         .where(eq(users.id, userId));
@@ -69,6 +71,7 @@ export function registerRoutes(app: Express): Server {
           defaultLocation: updatedUser.defaultLocation,
           defaultLocationName: updatedUser.defaultLocationName,
           defaultRadius: updatedUser.defaultRadius,
+          preferredShiftType: updatedUser.preferredShiftType,
         }
       });
     } catch (error) {
