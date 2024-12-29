@@ -56,7 +56,8 @@ const MEDICAL_SPECIALTIES = [
   "Neurology",
   "Trauma",
   "General Medicine",
-  "Anesthesia"
+  "Anesthesia",
+  "Orthopedics"
 ];
 
 const HOSPITALS = [

@@ -5,8 +5,7 @@ import { jobs, users } from "@db/schema";
 import { setupAuth } from "./auth";
 import { eq } from "drizzle-orm";
 import * as crypto from 'crypto';
-import * as bcrypt from 'bcrypt'; // Import bcrypt
-
+import * as bcrypt from 'bcrypt';
 
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 3959; // Earth's radius in miles
@@ -21,7 +20,6 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
 }
 
 export function registerRoutes(app: Express): Server {
-  // Setup authentication routes
   setupAuth(app);
 
   // Update user profile
@@ -62,7 +60,6 @@ export function registerRoutes(app: Express): Server {
           return res.status(400).json({ error: "Current password is incorrect" });
         }
 
-        // Hash the new password
         const hashedPassword = await bcrypt.hash(newPassword, 10);
         await db
           .update(users)
@@ -70,7 +67,7 @@ export function registerRoutes(app: Express): Server {
           .where(eq(users.id, userId));
       }
 
-      // Update other profile fields
+      // Update other profile fields including preferences
       await db
         .update(users)
         .set({
@@ -86,7 +83,28 @@ export function registerRoutes(app: Express): Server {
         })
         .where(eq(users.id, userId));
 
-      res.json({ message: "Profile updated successfully" });
+      // Return updated user data
+      const [updatedUser] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1);
+
+      res.json({ 
+        message: "Profile updated successfully",
+        user: {
+          id: updatedUser.id,
+          username: updatedUser.username,
+          email: updatedUser.email,
+          fullName: updatedUser.fullName,
+          specialties: updatedUser.specialties,
+          yearsOfExperience: updatedUser.yearsOfExperience,
+          certifications: updatedUser.certifications,
+          defaultLocation: updatedUser.defaultLocation,
+          defaultLocationName: updatedUser.defaultLocationName,
+          defaultRadius: updatedUser.defaultRadius,
+        }
+      });
     } catch (error) {
       console.error("Error updating profile:", error);
       res.status(500).json({
@@ -104,7 +122,6 @@ export function registerRoutes(app: Express): Server {
       }
 
       const allJobs = await db.select().from(jobs);
-      console.log(`Returning all ${allJobs.length} jobs`);
       res.json(allJobs);
     } catch (error) {
       console.error('Error in /api/jobs/all:', error);
@@ -138,10 +155,7 @@ export function registerRoutes(app: Express): Server {
       console.log(`Filtering for specialties: ${userSpecialties.join(', ')}`);
 
       const allJobs = await db.select().from(jobs);
-      console.log(`Found ${allJobs.length} total jobs`);
-
       const filteredJobs = allJobs.filter((job) => {
-        // Check if job is within radius
         const distance = calculateDistance(
           lat,
           lng,
@@ -149,14 +163,12 @@ export function registerRoutes(app: Express): Server {
           job.location.lng
         );
 
-        // Only filter by specialties if user has selected some
         const matchesSpecialty = userSpecialties.length === 0 || 
-          userSpecialties.some(specialty => job.specialty.includes(specialty)); //More flexible matching
+          userSpecialties.some(specialty => job.specialty.includes(specialty));
 
         return distance <= radius && matchesSpecialty;
       });
 
-      console.log(`Returning ${filteredJobs.length} jobs within radius and matching specialties`);
       res.json(filteredJobs);
     } catch (error) {
       console.error('Error in /api/jobs:', error);

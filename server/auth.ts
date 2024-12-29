@@ -194,6 +194,9 @@ export function setupAuth(app: Express) {
             specialties: user.specialties,
             yearsOfExperience: user.yearsOfExperience,
             certifications: user.certifications,
+            defaultLocation: user.defaultLocation,
+            defaultLocationName: user.defaultLocationName,
+            defaultRadius: user.defaultRadius,
           },
         });
       });

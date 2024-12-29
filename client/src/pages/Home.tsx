@@ -145,7 +145,7 @@ export default function Home() {
                 ) : (
                   <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
                     <MapPin className="h-12 w-12 mb-4 opacity-50 text-red-500" />
-                    <p className="max-w-[250px] text-sm">
+                    <p className="max-w-[50px] text-sm">
                       Tap on the map or a red marker to see available jobs in that area
                     </p>
                   </div>
