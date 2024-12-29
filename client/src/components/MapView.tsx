@@ -31,7 +31,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     const [error, setError] = useState<string | null>(null);
     const [isInitialized, setIsInitialized] = useState(false);
     const [selectedCity, setSelectedCity] = useState<string | null>(null);
-    const isUpdatingView = useRef(false);
 
     const calculateZoomLevel = useCallback((radiusMiles: number): number => {
       const radiusInDegrees = radiusMiles / 69;
@@ -86,37 +85,34 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
       }
     }, []);
 
-    const zoomToSearchArea = useCallback((location: { lat: number; lng: number }) => {
-      if (!map.current || isUpdatingView.current) return;
-
-      isUpdatingView.current = true;
-      const newZoom = calculateZoomLevel(radius);
-      const radiusInDegrees = radius / 69;
-      const bounds = [
-        [location.lng - radiusInDegrees, location.lat - radiusInDegrees],
-        [location.lng + radiusInDegrees, location.lat + radiusInDegrees]
-      ] as mapboxgl.LngLatBoundsLike;
-
-      map.current.fitBounds(bounds, {
-        padding: { top: 50, bottom: 50, left: 50, right: 50 },
-        duration: 1500,
-        maxZoom: newZoom,
-      });
-
-      setTimeout(() => {
-        isUpdatingView.current = false;
-      }, 1600);
-    }, [radius, calculateZoomLevel]);
-
     const updateMapView = useCallback(() => {
       if (!map.current || !circle.current || !isInitialized || !center) return;
 
       try {
-        // Update circle first
+        // Update circle data first
         const circleData = createCircleData(center, radius);
         circle.current.setData(circleData);
 
-        // Calculate new zoom level based on radius
+        // Clear existing hospital markers
+        hospitalMarkers.current.forEach(marker => marker.remove());
+        hospitalMarkers.current = [];
+
+        // Find nearest city first
+        const nearestCity = CITIES.find(city => {
+          const distance = calculateDistance(
+            center.lat,
+            center.lng,
+            city.coordinates.lat,
+            city.coordinates.lng
+          );
+          return distance <= 5;
+        });
+
+        if (nearestCity?.name !== selectedCity) {
+          setSelectedCity(nearestCity?.name || null);
+        }
+
+        // Calculate zoom bounds
         const newZoom = calculateZoomLevel(radius);
         const radiusInDegrees = radius / 69;
         const bounds = [
@@ -124,11 +120,14 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
         ] as mapboxgl.LngLatBoundsLike;
 
-        // Remove existing hospital markers
-        hospitalMarkers.current.forEach(marker => marker.remove());
-        hospitalMarkers.current = [];
+        // Start zoom transition
+        map.current.fitBounds(bounds, {
+          padding: { top: 50, bottom: 50, left: 50, right: 50 },
+          duration: 1000,
+          maxZoom: newZoom
+        });
 
-        // Add new hospital markers for hospitals within radius
+        // Add new hospital markers after zoom starts
         HOSPITALS.forEach(hospital => {
           const distance = calculateDistance(
             center.lat,
@@ -174,28 +173,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
 
             hospitalMarkers.current.push(marker);
           }
-        });
-
-        // Find nearest city
-        const nearestCity = CITIES.find(city => {
-          const distance = calculateDistance(
-            center.lat,
-            center.lng,
-            city.coordinates.lat,
-            city.coordinates.lng
-          );
-          return distance <= 5;
-        });
-
-        if (nearestCity?.name !== selectedCity) {
-          setSelectedCity(nearestCity?.name || null);
-        }
-
-        // Smoothly zoom to the area
-        map.current.fitBounds(bounds, {
-          padding: { top: 50, bottom: 50, left: 50, right: 50 },
-          duration: 1000,
-          maxZoom: newZoom
         });
 
       } catch (err) {
@@ -251,83 +228,8 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           maxZoom: 15,
           scrollZoom: {
             around: 'center',
-          },
-          interactive: true,
-          dragPan: true,
+          }
         });
-
-        mapInstance.addControl(new mapboxgl.NavigationControl({
-          showCompass: false,
-          visualizePitch: false,
-        }), 'bottom-right');
-
-        const nav = document.createElement('div');
-        nav.className = 'mapboxgl-ctrl mapboxgl-ctrl-group touch-zoom-controls';
-        nav.style.cssText = `
-          position: absolute;
-          bottom: 100px;
-          right: 10px;
-          background: white;
-          border-radius: 8px;
-          box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-          touch-action: manipulation;
-        `;
-
-        const zoomIn = document.createElement('button');
-        zoomIn.className = 'mapboxgl-ctrl-zoom-in';
-        zoomIn.style.cssText = `
-          width: 44px;
-          height: 44px;
-          border: none;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 20px;
-          cursor: pointer;
-          background: white;
-          touch-action: manipulation;
-          transition: background-color 0.2s;
-        `;
-        zoomIn.innerHTML = '+';
-        zoomIn.addEventListener('touchstart', (e) => {
-          e.preventDefault();
-          handleZoomIn();
-          zoomIn.style.backgroundColor = '#f3f4f6';
-        });
-        zoomIn.addEventListener('touchend', () => {
-          zoomIn.style.backgroundColor = 'white';
-        });
-
-        const zoomOut = document.createElement('button');
-        zoomOut.className = 'mapboxgl-ctrl-zoom-out';
-        zoomOut.style.cssText = `
-          width: 44px;
-          height: 44px;
-          border: none;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 20px;
-          cursor: pointer;
-          border-top: 1px solid rgba(0,0,0,0.1);
-          background: white;
-          touch-action: manipulation;
-          transition: background-color 0.2s;
-        `;
-        zoomOut.innerHTML = '−';
-        zoomOut.addEventListener('touchstart', (e) => {
-          e.preventDefault();
-          handleZoomOut();
-          zoomOut.style.backgroundColor = '#f3f4f6';
-        });
-        zoomOut.addEventListener('touchend', () => {
-          zoomOut.style.backgroundColor = 'white';
-        });
-
-        nav.appendChild(zoomIn);
-        nav.appendChild(zoomOut);
-        mapContainer.current.appendChild(nav);
-
 
         mapInstance.once('load', () => {
           mapInstance.fitBounds(US_BOUNDS, {
@@ -430,12 +332,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           console.error('Mapbox error:', e.error);
           setError('Map encountered an error. Please refresh the page.');
         };
-
-        mapInstance.on('touchstart', (e) => {
-          if (e.originalEvent.touches.length > 1) {
-            e.preventDefault();
-          }
-        });
 
         mapInstance.on('load', onMapLoad);
         mapInstance.on('click', onClick);
