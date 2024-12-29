@@ -6,7 +6,7 @@ import { AlertTriangle } from 'lucide-react';
 interface MapViewProps {
   center: { lat: number; lng: number } | null;
   radius: number;
-  onNextRegion?: boolean; // Added onNextRegion prop
+  onNextRegion?: boolean;
   onCenterChange: (center: { lat: number; lng: number }) => void;
   onZoomChange?: (zoom: number) => void;
 }
@@ -23,7 +23,7 @@ const US_BOUNDS = [
 ] as mapboxgl.LngLatBoundsLike;
 
 const MapView = forwardRef<MapViewHandle, MapViewProps>(
-  ({ center, radius, onCenterChange, onZoomChange, onNextRegion = false }, ref) => { // Added onNextRegion to props
+  ({ center, radius, onCenterChange, onZoomChange, onNextRegion = false }, ref) => {
     const mapContainer = useRef<HTMLDivElement>(null);
     const map = useRef<mapboxgl.Map | null>(null);
     const circle = useRef<mapboxgl.GeoJSONSource | null>(null);
@@ -51,40 +51,23 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
       return R * c;
     }
 
-    const createCircleData = useCallback((center: { lat: number; lng: number }, radiusMiles: number) => {
-      try {
-        const points = 64;
-        const km = radiusMiles * 1.60934;
-        const coords = {
-          latitude: center.lat,
-          longitude: center.lng
-        };
-        const ret = [];
-        const distanceX = km/(111.320*Math.cos(coords.latitude*Math.PI/180));
-        const distanceY = km/110.574;
+    // Helper to zoom map to a specific point with the search radius
+    const zoomToSearchArea = useCallback((location: { lat: number; lng: number }) => {
+      if (!map.current) return;
 
-        let theta, x, y;
-        for(let i=0; i<points; i++) {
-          theta = (i/points)*(2*Math.PI);
-          x = coords.longitude + distanceX*Math.cos(theta);
-          y = coords.latitude + distanceY*Math.sin(theta);
-          ret.push([x, y]);
-        }
-        ret.push(ret[0]); // Close the circle
+      const newZoom = calculateZoomLevel(radius);
+      const radiusInDegrees = radius / 69;
+      const bounds = [
+        [location.lng - radiusInDegrees, location.lat - radiusInDegrees],
+        [location.lng + radiusInDegrees, location.lat + radiusInDegrees]
+      ] as mapboxgl.LngLatBoundsLike;
 
-        return {
-          type: 'Feature',
-          geometry: {
-            type: 'Polygon',
-            coordinates: [ret]
-          },
-          properties: {}
-        } as GeoJSON.Feature<GeoJSON.Polygon>;
-      } catch (err) {
-        console.error('Error creating circle data:', err);
-        throw new Error('Failed to create search radius visualization');
-      }
-    }, []);
+      map.current.fitBounds(bounds, {
+        padding: { top: 50, bottom: 50, left: 50, right: 50 },
+        duration: 1500,
+        maxZoom: newZoom
+      });
+    }, [radius, calculateZoomLevel]);
 
     const updateMapView = useCallback(() => {
       if (!map.current || !circle.current || !isInitialized || !center) return;
@@ -96,27 +79,8 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         const circleData = createCircleData(center, radius);
         circle.current.setData(circleData);
 
-        // Only change zoom and bounds when using Next Region button
-        // This is controlled by the onNextRegion prop
-        if (onNextRegion) {
-          const newZoom = calculateZoomLevel(radius);
-          const radiusInDegrees = radius / 69;
-          const bounds = [
-            [center.lng - radiusInDegrees, center.lat - radiusInDegrees],
-            [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
-          ] as mapboxgl.LngLatBoundsLike;
-
-          map.current.fitBounds(bounds, {
-            padding: { top: 50, bottom: 50, left: 50, right: 50 },
-            duration: 1500,
-            maxZoom: newZoom
-          });
-        } else {
-          // Just pan to the new center without changing zoom
-          map.current.panTo([center.lng, center.lat], {
-            duration: 1000
-          });
-        }
+        // Always zoom to the search area, whether it's a direct click or Next Region
+        zoomToSearchArea(center);
 
         const nearestCity = CITIES.find(city => {
           const distance = calculateDistance(
@@ -132,6 +96,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           setSelectedCity(nearestCity?.name || null);
         }
 
+        // Update hospital markers
         HOSPITALS.forEach(hospital => {
           const distance = calculateDistance(
             center.lat,
@@ -182,7 +147,42 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         console.error('Error updating map view:', err);
         setError('Failed to update map visualization');
       }
-    }, [center, radius, createCircleData, calculateZoomLevel, isInitialized, selectedCity, onCenterChange, onNextRegion]);
+    }, [center, radius, createCircleData, isInitialized, selectedCity, onCenterChange, zoomToSearchArea]);
+
+    const createCircleData = useCallback((center: { lat: number; lng: number }, radiusMiles: number) => {
+      try {
+        const points = 64;
+        const km = radiusMiles * 1.60934;
+        const coords = {
+          latitude: center.lat,
+          longitude: center.lng
+        };
+        const ret = [];
+        const distanceX = km/(111.320*Math.cos(coords.latitude*Math.PI/180));
+        const distanceY = km/110.574;
+
+        let theta, x, y;
+        for(let i=0; i<points; i++) {
+          theta = (i/points)*(2*Math.PI);
+          x = coords.longitude + distanceX*Math.cos(theta);
+          y = coords.latitude + distanceY*Math.sin(theta);
+          ret.push([x, y]);
+        }
+        ret.push(ret[0]); // Close the circle
+
+        return {
+          type: 'Feature',
+          geometry: {
+            type: 'Polygon',
+            coordinates: [ret]
+          },
+          properties: {}
+        } as GeoJSON.Feature<GeoJSON.Polygon>;
+      } catch (err) {
+        console.error('Error creating circle data:', err);
+        throw new Error('Failed to create search radius visualization');
+      }
+    }, []);
 
     const handleZoomIn = useCallback(() => {
       if (!map.current) return;
@@ -371,15 +371,28 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           }
         };
 
-        const onClick = (e: mapboxgl.MapMouseEvent & { originalEvent: MouseEvent | TouchEvent }) => {
+        const onClick = useCallback((e: mapboxgl.MapMouseEvent & { originalEvent: MouseEvent | TouchEvent }) => {
           if (!mapInstance?.loaded()) return;
 
           if (e.originalEvent instanceof MouseEvent && e.originalEvent.button !== 0) return;
           if (e.originalEvent instanceof TouchEvent && e.originalEvent.touches.length > 1) return;
 
-          const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
-          onCenterChange(newCenter);
-        };
+          const clickLocation = { lat: e.lngLat.lat, lng: e.lngLat.lng };
+
+          // Find the nearest hospital within the radius
+          const nearestHospital = HOSPITALS.find(hospital => {
+            const distance = calculateDistance(
+              clickLocation.lat,
+              clickLocation.lng,
+              hospital.coordinates.lat,
+              hospital.coordinates.lng
+            );
+            return distance <= radius;
+          });
+
+          // If there's a hospital within radius, center on it, otherwise use click location
+          onCenterChange(nearestHospital?.coordinates || clickLocation);
+        }, [radius, onCenterChange]);
 
         const onError = (e: mapboxgl.ErrorEvent) => {
           console.error('Mapbox error:', e.error);
@@ -421,7 +434,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         console.error('Map initialization error:', err);
         setError('Failed to initialize map. Please refresh the page.');
       }
-    }, [onCenterChange, handleZoomIn, handleZoomOut]);
+    }, [onCenterChange, handleZoomIn, handleZoomOut, onClick]);
 
     useEffect(() => {
       if (center) {
