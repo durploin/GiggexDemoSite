@@ -202,7 +202,7 @@ function generateSampleJobs(): InsertJob[] {
     // Create jobs for each specialty
     MEDICAL_SPECIALTIES.forEach(specialty => {
       // Create more positions for Anesthesia
-      const numPositions = specialty === "Anesthesia" 
+      const numPositions = specialty === "Anesthesia"
         ? 6 + Math.floor(Math.random() * 3) // 6-8 positions for Anesthesia
         : 3 + Math.floor(Math.random() * 3); // 3-5 positions for other specialties
 
@@ -298,15 +298,33 @@ async function setupSampleJobs() {
       serveStatic(app);
     }
 
-    // ALWAYS serve the app on port 5000
-    // this serves both the API and the client
+    // Try ports in sequence until one works
+    const tryPort = async (port: number): Promise<number> => {
+      try {
+        await new Promise((resolve, reject) => {
+          const testServer = server.listen(port, "0.0.0.0", resolve)
+            .once('error', (err: any) => {
+              if (err.code === 'EADDRINUSE') {
+                log(`Port ${port} is busy, trying next port...`);
+                testServer.close();
+                resolve(tryPort(port + 1));
+              } else {
+                reject(err);
+              }
+            });
+        });
+        return port;
+      } catch (error) {
+        if (port >= 5010) {
+          throw new Error('No available ports found');
+        }
+        return tryPort(port + 1);
+      }
+    };
+
     const PORT = 5000;
-    server.listen(PORT, "0.0.0.0", () => {
-      log(`Server started successfully on port ${PORT}`);
-    }).on('error', (error: any) => {
-      log(`Failed to start server: ${error.message}`);
-      process.exit(1);
-    });
+    const finalPort = await tryPort(PORT);
+    log(`Server started successfully on port ${finalPort}`);
   } catch (error) {
     log(`Critical error during startup: ${error}`);
     process.exit(1);
