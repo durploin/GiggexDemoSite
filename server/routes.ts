@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { db } from "@db";
-import { jobs, users } from "@db/schema";
+import { jobs, users, hospitals } from "@db/schema";
 import { eq } from "drizzle-orm";
 
 export function registerRoutes(app: Express): Server {
@@ -80,14 +80,19 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get all jobs without filtering
+  // Get all jobs with their hospital information
   app.get("/api/jobs/all", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const allJobs = await db.select().from(jobs);
+      const allJobs = await db.query.jobs.findMany({
+        with: {
+          hospital: true
+        }
+      });
+
       res.json(allJobs);
     } catch (error) {
       console.error('Error in /api/jobs/all:', error);
@@ -98,7 +103,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get available jobs
+  // Get available jobs with hospital information
   app.get("/api/jobs", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -117,13 +122,22 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      const allJobs = await db.select().from(jobs);
+      // Get all jobs with their hospital information
+      const allJobs = await db.query.jobs.findMany({
+        with: {
+          hospital: true
+        }
+      });
+
+      // Filter jobs based on hospital location and specialties
       const filteredJobs = allJobs.filter((job) => {
+        if (!job.hospital) return false;
+
         const distance = calculateDistance(
           lat,
           lng,
-          job.location.lat,
-          job.location.lng
+          job.hospital.coordinates.lat,
+          job.hospital.coordinates.lng
         );
 
         const matchesSpecialty = userSpecialties.length === 0 || 
