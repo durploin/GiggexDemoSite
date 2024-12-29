@@ -54,20 +54,19 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
 
 export default function Home() {
   const { user } = useUser();
-  const [radius, setRadius] = useState(user?.defaultRadius || DEFAULT_RADIUS);
-  const [center, setCenter] = useState<Center>(user?.defaultLocation || null);
+  const [radius, setRadius] = useState(DEFAULT_RADIUS);
+  const [center, setCenter] = useState<Center>(null);
   const [showStats, setShowStats] = useState(false);
   const [jobCount, setJobCount] = useState(0);
   const mapRef = useRef<MapViewHandle>(null);
 
+  // Update center and radius whenever user changes
   useEffect(() => {
-    if (user?.defaultLocation) {
-      setCenter(user.defaultLocation);
+    if (user) {
+      setCenter(user.defaultLocation || DEFAULT_CENTER);
+      setRadius(user.defaultRadius || DEFAULT_RADIUS);
     }
-    if (user?.defaultRadius) {
-      setRadius(user.defaultRadius);
-    }
-  }, [user?.defaultLocation, user?.defaultRadius]);
+  }, [user]);
 
   const handleResetToDefault = () => {
     if (user?.defaultLocation) {
@@ -131,11 +130,11 @@ export default function Home() {
                 <CardTitle className="text-base font-medium break-words">{getLocationName()}</CardTitle>
                 <p className="text-xs text-muted-foreground mt-1">
                   {center ? (
-                    `${jobCount} jobs in ${user?.specialties.join(', ') || 'all specialties'}`
+                    `${jobCount} jobs in ${user?.specialties?.join(', ') || 'all specialties'}`
                   ) : (
-                    user?.specialties.length === 0
+                    user?.specialties?.length === 0
                       ? "All Specialties"
-                      : user?.specialties.join(", ")
+                      : user?.specialties?.join(", ")
                   )}
                 </p>
               </div>
