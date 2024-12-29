@@ -6,6 +6,7 @@ import { AlertTriangle } from 'lucide-react';
 interface MapViewProps {
   center: { lat: number; lng: number } | null;
   radius: number;
+  onNextRegion?: boolean; // Added onNextRegion prop
   onCenterChange: (center: { lat: number; lng: number }) => void;
   onZoomChange?: (zoom: number) => void;
 }
@@ -22,7 +23,7 @@ const US_BOUNDS = [
 ] as mapboxgl.LngLatBoundsLike;
 
 const MapView = forwardRef<MapViewHandle, MapViewProps>(
-  ({ center, radius, onCenterChange, onZoomChange }, ref) => {
+  ({ center, radius, onCenterChange, onZoomChange, onNextRegion = false }, ref) => { // Added onNextRegion to props
     const mapContainer = useRef<HTMLDivElement>(null);
     const map = useRef<mapboxgl.Map | null>(null);
     const circle = useRef<mapboxgl.GeoJSONSource | null>(null);
@@ -95,18 +96,27 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         const circleData = createCircleData(center, radius);
         circle.current.setData(circleData);
 
-        const newZoom = calculateZoomLevel(radius);
-        const radiusInDegrees = radius / 69;
-        const bounds = [
-          [center.lng - radiusInDegrees, center.lat - radiusInDegrees],
-          [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
-        ] as mapboxgl.LngLatBoundsLike;
+        // Only change zoom and bounds when using Next Region button
+        // This is controlled by the onNextRegion prop
+        if (onNextRegion) {
+          const newZoom = calculateZoomLevel(radius);
+          const radiusInDegrees = radius / 69;
+          const bounds = [
+            [center.lng - radiusInDegrees, center.lat - radiusInDegrees],
+            [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
+          ] as mapboxgl.LngLatBoundsLike;
 
-        map.current.fitBounds(bounds, {
-          padding: { top: 50, bottom: 50, left: 50, right: 50 },
-          duration: 1500,
-          maxZoom: newZoom
-        });
+          map.current.fitBounds(bounds, {
+            padding: { top: 50, bottom: 50, left: 50, right: 50 },
+            duration: 1500,
+            maxZoom: newZoom
+          });
+        } else {
+          // Just pan to the new center without changing zoom
+          map.current.panTo([center.lng, center.lat], {
+            duration: 1000
+          });
+        }
 
         const nearestCity = CITIES.find(city => {
           const distance = calculateDistance(
@@ -172,7 +182,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         console.error('Error updating map view:', err);
         setError('Failed to update map visualization');
       }
-    }, [center, radius, createCircleData, calculateZoomLevel, isInitialized, selectedCity, onCenterChange]);
+    }, [center, radius, createCircleData, calculateZoomLevel, isInitialized, selectedCity, onCenterChange, onNextRegion]);
 
     const handleZoomIn = useCallback(() => {
       if (!map.current) return;
