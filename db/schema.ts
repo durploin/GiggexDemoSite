@@ -12,17 +12,32 @@ export const users = pgTable("users", {
   yearsOfExperience: integer("years_of_experience").notNull().default(0),
   certifications: text("certifications").array().notNull().default([]),
   defaultLocation: jsonb("default_location").$type<{lat: number, lng: number} | null>().default(null),
-  defaultLocationName: text("default_location_name").default(null),
+  defaultLocationName: text("default_location_name").default(''),
   defaultRadius: integer("default_radius").default(50),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const cities = pgTable("cities", {
+  id: serial("id").primaryKey(),
+  name: text("name").unique().notNull(),
+  coordinates: jsonb("coordinates").$type<{lat: number, lng: number}>().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const hospitals = pgTable("hospitals", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  cityId: integer("city_id").notNull().references(() => cities.id),
+  coordinates: jsonb("coordinates").$type<{lat: number, lng: number}>().notNull(),
+  specialties: text("specialties").array().notNull().default([]),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
 export const jobs = pgTable("jobs", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
-  hospital: text("hospital").notNull(),
+  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
   description: text("description").notNull(),
-  location: jsonb("location").$type<{lat: number, lng: number}>().notNull(),
   salary: numeric("salary").notNull(),
   duration: text("duration").notNull(),
   specialty: text("specialty").notNull(),
@@ -53,7 +68,23 @@ export const usersRelations = relations(users, ({ many }) => ({
   jobApplications: many(jobApplications),
 }));
 
-export const jobsRelations = relations(jobs, ({ many }) => ({
+export const citiesRelations = relations(cities, ({ many }) => ({
+  hospitals: many(hospitals),
+}));
+
+export const hospitalsRelations = relations(hospitals, ({ one, many }) => ({
+  city: one(cities, {
+    fields: [hospitals.cityId],
+    references: [cities.id],
+  }),
+  jobs: many(jobs),
+}));
+
+export const jobsRelations = relations(jobs, ({ one, many }) => ({
+  hospital: one(hospitals, {
+    fields: [jobs.hospitalId],
+    references: [hospitals.id],
+  }),
   favoriteJobs: many(favoriteJobs),
   jobApplications: many(jobApplications),
 }));
@@ -85,6 +116,16 @@ export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
 export type InsertUser = typeof users.$inferInsert;
 export type SelectUser = typeof users.$inferSelect;
+
+export const insertCitySchema = createInsertSchema(cities);
+export const selectCitySchema = createSelectSchema(cities);
+export type InsertCity = typeof cities.$inferInsert;
+export type SelectCity = typeof cities.$inferSelect;
+
+export const insertHospitalSchema = createInsertSchema(hospitals);
+export const selectHospitalSchema = createSelectSchema(hospitals);
+export type InsertHospital = typeof hospitals.$inferInsert;
+export type SelectHospital = typeof hospitals.$inferSelect;
 
 export const insertJobSchema = createInsertSchema(jobs);
 export const selectJobSchema = createSelectSchema(jobs);

@@ -18,7 +18,7 @@ export interface MapViewHandle {
 // US bounds - adjusted to show just continental US
 const US_BOUNDS = [
   [-135, 24.396308], // Southwest coordinates - Extended further west to ensure LA/SF visibility
-  [-55, 49]   // Northeast coordinates - Extended even further east to fully show east coast
+  [-55, 50]   // Northeast coordinates - Extended even further east to fully show east coast and new locations
 ] as mapboxgl.LngLatBoundsLike;
 
 // Major cities with their hospitals
@@ -46,6 +46,52 @@ const CITIES = [
     ]
   },
   {
+    name: "Long Island",
+    coordinates: { lat: 40.7539, lng: -73.7147 },
+    hospitals: [
+      {
+        name: "Northwell Health Long Island Jewish Medical Center",
+        coordinates: { lat: 40.7539, lng: -73.7147 }
+      },
+      {
+        name: "Stony Brook University Hospital",
+        coordinates: { lat: 40.9084, lng: -73.1193 }
+      },
+      {
+        name: "Nassau University Medical Center",
+        coordinates: { lat: 40.7432, lng: -73.5621 }
+      }
+    ]
+  },
+  {
+    name: "Staten Island",
+    coordinates: { lat: 40.5850, lng: -74.0847 },
+    hospitals: [
+      {
+        name: "Staten Island University Hospital North",
+        coordinates: { lat: 40.5850, lng: -74.0847 }
+      },
+      {
+        name: "Richmond University Medical Center",
+        coordinates: { lat: 40.6366, lng: -74.1168 }
+      }
+    ]
+  },
+  {
+    name: "Bronx",
+    coordinates: { lat: 40.8807, lng: -73.8780 },
+    hospitals: [
+      {
+        name: "Montefiore Medical Center",
+        coordinates: { lat: 40.8807, lng: -73.8780 }
+      },
+      {
+        name: "BronxCare Health System",
+        coordinates: { lat: 40.8449, lng: -73.9046 }
+      }
+    ]
+  },
+  {
     name: "Boston",
     coordinates: { lat: 42.3601, lng: -71.0589 },
     hospitals: [
@@ -60,6 +106,60 @@ const CITIES = [
       {
         name: "Beth Israel Deaconess Medical Center",
         coordinates: { lat: 42.3389, lng: -71.1031 }
+      }
+    ]
+  },
+  {
+    name: "Philadelphia",
+    coordinates: { lat: 39.9526, lng: -75.1652 },
+    hospitals: [
+      {
+        name: "Hospital of the University of Pennsylvania",
+        coordinates: { lat: 39.9489, lng: -75.1927 }
+      },
+      {
+        name: "Thomas Jefferson University Hospital",
+        coordinates: { lat: 39.9489, lng: -75.1566 }
+      },
+      {
+        name: "Temple University Hospital",
+        coordinates: { lat: 39.9813, lng: -75.1530 }
+      }
+    ]
+  },
+  {
+    name: "Baltimore",
+    coordinates: { lat: 39.2904, lng: -76.6122 },
+    hospitals: [
+      {
+        name: "Johns Hopkins Hospital",
+        coordinates: { lat: 39.2970, lng: -76.5932 }
+      },
+      {
+        name: "University of Maryland Medical Center",
+        coordinates: { lat: 39.2876, lng: -76.6253 }
+      },
+      {
+        name: "Mercy Medical Center",
+        coordinates: { lat: 39.2915, lng: -76.6157 }
+      }
+    ]
+  },
+  {
+    name: "Cleveland",
+    coordinates: { lat: 41.4993, lng: -81.6944 },
+    hospitals: [
+      {
+        name: "Cleveland Clinic",
+        coordinates: { lat: 41.5024, lng: -81.6214 }
+      },
+      {
+        name: "University Hospitals Cleveland Medical Center",
+        coordinates: { lat: 41.5063, lng: -81.6057 }
+      },
+      {
+        name: "MetroHealth Medical Center",
+        coordinates: { lat: 41.4588, lng: -81.6944 }
       }
     ]
   },
@@ -82,20 +182,38 @@ const CITIES = [
     ]
   },
   {
-    name: "Los Angeles",
-    coordinates: { lat: 34.0522, lng: -118.2437 },
+    name: "Rochester",
+    coordinates: { lat: 44.0121, lng: -92.4802 },
     hospitals: [
       {
-        name: "Cedars-Sinai Medical Center",
-        coordinates: { lat: 34.0753, lng: -118.3804 }
+        name: "Mayo Clinic Hospital - Saint Marys",
+        coordinates: { lat: 44.0201, lng: -92.4674 }
       },
       {
-        name: "UCLA Medical Center",
-        coordinates: { lat: 34.0664, lng: -118.4452 }
+        name: "Mayo Clinic Hospital - Methodist",
+        coordinates: { lat: 44.0224, lng: -92.4666 }
       },
       {
-        name: "USC Keck Hospital",
-        coordinates: { lat: 34.0620, lng: -118.2019 }
+        name: "Mayo Clinic Hospital - Rochester",
+        coordinates: { lat: 44.0232, lng: -92.4672 }
+      }
+    ]
+  },
+  {
+    name: "Nashville",
+    coordinates: { lat: 36.1627, lng: -86.7816 },
+    hospitals: [
+      {
+        name: "Vanderbilt University Medical Center",
+        coordinates: { lat: 36.1447, lng: -86.8027 }
+      },
+      {
+        name: "TriStar Centennial Medical Center",
+        coordinates: { lat: 36.1515, lng: -86.8096 }
+      },
+      {
+        name: "Saint Thomas West Hospital",
+        coordinates: { lat: 36.1326, lng: -86.8539 }
       }
     ]
   },
@@ -136,20 +254,20 @@ const CITIES = [
     ]
   },
   {
-    name: "San Francisco",
-    coordinates: { lat: 37.7749, lng: -122.4194 },
+    name: "Denver",
+    coordinates: { lat: 39.7392, lng: -104.9903 },
     hospitals: [
       {
-        name: "UCSF Medical Center",
-        coordinates: { lat: 37.7629, lng: -122.4580 }
+        name: "Denver Health Medical Center",
+        coordinates: { lat: 39.7274, lng: -104.9903 }
       },
       {
-        name: "San Francisco General Hospital",
-        coordinates: { lat: 37.7558, lng: -122.4058 }
+        name: "UCHealth University of Colorado Hospital",
+        coordinates: { lat: 39.7446, lng: -104.8384 }
       },
       {
-        name: "California Pacific Medical Center",
-        coordinates: { lat: 37.7891, lng: -122.4332 }
+        name: "Presbyterian/St. Luke's Medical Center",
+        coordinates: { lat: 39.7516, lng: -104.9694 }
       }
     ]
   },
@@ -172,38 +290,38 @@ const CITIES = [
     ]
   },
   {
-    name: "Denver",
-    coordinates: { lat: 39.7392, lng: -104.9903 },
+    name: "San Francisco",
+    coordinates: { lat: 37.7749, lng: -122.4194 },
     hospitals: [
       {
-        name: "Denver Health Medical Center",
-        coordinates: { lat: 39.7274, lng: -104.9903 }
+        name: "UCSF Medical Center",
+        coordinates: { lat: 37.7629, lng: -122.4580 }
       },
       {
-        name: "UCHealth University of Colorado Hospital",
-        coordinates: { lat: 39.7446, lng: -104.8384 }
+        name: "San Francisco General Hospital",
+        coordinates: { lat: 37.7558, lng: -122.4058 }
       },
       {
-        name: "Presbyterian/St. Luke's Medical Center",
-        coordinates: { lat: 39.7516, lng: -104.9694 }
+        name: "California Pacific Medical Center",
+        coordinates: { lat: 37.7891, lng: -122.4332 }
       }
     ]
   },
   {
-    name: "Philadelphia",
-    coordinates: { lat: 39.9526, lng: -75.1652 },
+    name: "Los Angeles",
+    coordinates: { lat: 34.0522, lng: -118.2437 },
     hospitals: [
       {
-        name: "Hospital of the University of Pennsylvania",
-        coordinates: { lat: 39.9489, lng: -75.1927 }
+        name: "Cedars-Sinai Medical Center",
+        coordinates: { lat: 34.0753, lng: -118.3804 }
       },
       {
-        name: "Thomas Jefferson University Hospital",
-        coordinates: { lat: 39.9489, lng: -75.1566 }
+        name: "UCLA Medical Center",
+        coordinates: { lat: 34.0664, lng: -118.4452 }
       },
       {
-        name: "Temple University Hospital",
-        coordinates: { lat: 39.9813, lng: -75.1530 }
+        name: "USC Keck Hospital",
+        coordinates: { lat: 34.0620, lng: -118.2019 }
       }
     ]
   }
