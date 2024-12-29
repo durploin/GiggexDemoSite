@@ -27,7 +27,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     ? "My Schedule"
     : "My Profile";
 
-  // Scroll to top when location changes
+  // Scroll to top when location changes or when menu item is clicked
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location]);
@@ -57,7 +57,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     <Link 
                       key={item.href} 
                       href={item.href}
-                      onClick={() => setIsOpen(false)}
+                      onClick={() => {
+                        setIsOpen(false);
+                        window.scrollTo(0, 0);
+                      }}
                     >
                       <span 
                         className={cn(
