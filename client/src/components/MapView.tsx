@@ -109,14 +109,22 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     }, [radius, calculateZoomLevel]);
 
     const updateMapView = useCallback(() => {
-      if (!map.current || !circle.current || !isInitialized || !center || isUpdatingView.current) return;
+      if (!map.current || !circle.current || !isInitialized || !center) return;
 
       try {
+        // Update circle first
         const circleData = createCircleData(center, radius);
         circle.current.setData(circleData);
 
-        const visibleHospitals = new Set<string>();
+        // Calculate new zoom level based on radius
+        const newZoom = calculateZoomLevel(radius);
+        const radiusInDegrees = radius / 69;
+        const bounds = [
+          [center.lng - radiusInDegrees, center.lat - radiusInDegrees],
+          [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
+        ] as mapboxgl.LngLatBoundsLike;
 
+        // Update markers without removing existing ones
         HOSPITALS.forEach(hospital => {
           const distance = calculateDistance(
             center.lat,
@@ -125,14 +133,12 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
             hospital.coordinates.lng
           );
 
+          const existingMarker = hospitalMarkers.current.find(
+            marker => marker.getLngLat().lng === hospital.coordinates.lng && 
+                     marker.getLngLat().lat === hospital.coordinates.lat
+          );
+
           if (distance <= radius) {
-            visibleHospitals.add(hospital.name);
-
-            const existingMarker = hospitalMarkers.current.find(
-              marker => marker.getLngLat().lng === hospital.coordinates.lng && 
-                       marker.getLngLat().lat === hospital.coordinates.lat
-            );
-
             if (!existingMarker) {
               const el = document.createElement('div');
               el.className = 'hospital-marker';
@@ -170,23 +176,13 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
 
               hospitalMarkers.current.push(marker);
             }
+          } else if (existingMarker) {
+            existingMarker.remove();
+            hospitalMarkers.current = hospitalMarkers.current.filter(m => m !== existingMarker);
           }
         });
 
-        hospitalMarkers.current = hospitalMarkers.current.filter(marker => {
-          const markerLngLat = marker.getLngLat();
-          const hospital = HOSPITALS.find(h => 
-            h.coordinates.lng === markerLngLat.lng && 
-            h.coordinates.lat === markerLngLat.lat
-          );
-
-          if (hospital && !visibleHospitals.has(hospital.name)) {
-            marker.remove();
-            return false;
-          }
-          return true;
-        });
-
+        // Find nearest city after marker updates
         const nearestCity = CITIES.find(city => {
           const distance = calculateDistance(
             center.lat,
@@ -201,12 +197,18 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           setSelectedCity(nearestCity?.name || null);
         }
 
-        zoomToSearchArea(center);
+        // Finally, smoothly zoom to the area
+        map.current.fitBounds(bounds, {
+          padding: { top: 50, bottom: 50, left: 50, right: 50 },
+          duration: 1000,
+          maxZoom: newZoom
+        });
+
       } catch (err) {
         console.error('Error updating map view:', err);
         setError('Failed to update map visualization');
       }
-    }, [center, radius, createCircleData, isInitialized, selectedCity, onCenterChange, zoomToSearchArea]);
+    }, [center, radius, createCircleData, calculateZoomLevel, isInitialized, selectedCity, onCenterChange]);
 
     const handleZoomIn = useCallback(() => {
       if (!map.current) return;
@@ -473,10 +475,10 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     }, [onCenterChange, handleZoomIn, handleZoomOut, radius]);
 
     useEffect(() => {
-      if (center && !isUpdatingView.current) {
+      if (center) {
         updateMapView();
       }
-    }, [updateMapView, center, radius]);
+    }, [updateMapView, center]);
 
     useImperativeHandle(ref, () => ({
       zoomIn: handleZoomIn,
