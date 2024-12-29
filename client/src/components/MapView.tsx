@@ -17,8 +17,8 @@ export interface MapViewHandle {
 
 // US bounds - adjusted to show just continental US
 const US_BOUNDS = [
-  [-135, 24.396308], // Southwest coordinates - Extended further west to ensure LA/SF visibility
-  [-55, 49]   // Northeast coordinates - Extended even further east to fully show east coast
+  [-135, 24.396308], // Southwest coordinates
+  [-55, 49]   // Northeast coordinates
 ] as mapboxgl.LngLatBoundsLike;
 
 // Major cities with their hospitals
@@ -138,55 +138,46 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     const calculateZoomLevel = useCallback((radiusMiles: number): number => {
       const radiusInDegrees = radiusMiles / 69;
       const diameter = radiusInDegrees * 2;
-      const zoomLevel = Math.max(1.8, Math.min(15, 9.5 - Math.log2(diameter)));
-      return zoomLevel;
+      return Math.max(2.8, Math.min(15, 9.5 - Math.log2(diameter)));
     }, []);
 
     const createCircleData = useCallback((center: { lat: number; lng: number }, radiusMiles: number) => {
-      try {
-        const points = 64;
-        const km = radiusMiles * 1.60934;
-        const coords = {
-          latitude: center.lat,
-          longitude: center.lng
-        };
-        const ret = [];
-        const distanceX = km/(111.320*Math.cos(coords.latitude*Math.PI/180));
-        const distanceY = km/110.574;
+      const points = 64;
+      const km = radiusMiles * 1.60934;
+      const coords = {
+        latitude: center.lat,
+        longitude: center.lng
+      };
+      const ret = [];
+      const distanceX = km/(111.320*Math.cos(coords.latitude*Math.PI/180));
+      const distanceY = km/110.574;
 
-        let theta, x, y;
-        for(let i=0; i<points; i++) {
-          theta = (i/points)*(2*Math.PI);
-          x = coords.longitude + distanceX*Math.cos(theta);
-          y = coords.latitude + distanceY*Math.sin(theta);
-          ret.push([x, y]);
-        }
-        ret.push(ret[0]); // Close the circle
-
-        return {
-          type: 'Feature',
-          geometry: {
-            type: 'Polygon',
-            coordinates: [ret]
-          },
-          properties: {}
-        } as GeoJSON.Feature<GeoJSON.Polygon>;
-      } catch (err) {
-        console.error('Error creating circle data:', err);
-        throw new Error('Failed to create search radius visualization');
+      let theta, x, y;
+      for(let i=0; i<points; i++) {
+        theta = (i/points)*(2*Math.PI);
+        x = coords.longitude + distanceX*Math.cos(theta);
+        y = coords.latitude + distanceY*Math.sin(theta);
+        ret.push([x, y]);
       }
+      ret.push(ret[0]); // Close the circle
+
+      return {
+        type: 'Feature',
+        geometry: {
+          type: 'Polygon',
+          coordinates: [ret]
+        },
+        properties: {}
+      } as GeoJSON.Feature<GeoJSON.Polygon>;
     }, []);
 
     const updateHospitalMarkers = useCallback(() => {
-      hospitalMarkers.current.forEach(marker => {
-        marker.remove();
-      });
+      hospitalMarkers.current.forEach(marker => marker.remove());
       hospitalMarkers.current = [];
 
       if (selectedCity) {
         const city = CITIES.find(c => c.name === selectedCity);
         if (city) {
-          console.log(`Creating markers for ${city.hospitals.length} hospitals in ${city.name}`);
           city.hospitals.forEach(hospital => {
             const el = document.createElement('div');
             el.className = 'hospital-marker';
@@ -203,7 +194,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
 
             hospitalMarkers.current.push(marker);
           });
-          console.log(`Created ${hospitalMarkers.current.length} hospital markers`);
         }
       }
     }, [selectedCity]);
@@ -216,17 +206,20 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         circle.current.setData(circleData);
 
         const newZoom = calculateZoomLevel(radius);
-
         const radiusInDegrees = radius / 69;
-        const bounds = [
+
+        // Calculate bounds with padding
+        const bounds = new mapboxgl.LngLatBounds(
           [center.lng - radiusInDegrees, center.lat - radiusInDegrees],
           [center.lng + radiusInDegrees, center.lat + radiusInDegrees]
-        ] as mapboxgl.LngLatBoundsLike;
+        );
 
-        map.current.fitBounds(bounds, {
-          padding: { top: 50, bottom: 50, left: 50, right: 50 },
+        // Use easeTo for smoother transitions
+        map.current.easeTo({
+          center: [center.lng, center.lat],
+          zoom: newZoom,
           duration: 1500,
-          maxZoom: newZoom
+          padding: { top: 50, bottom: 50, left: 50, right: 50 }
         });
 
         const nearestCity = CITIES.find(city => {
@@ -236,7 +229,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
             city.coordinates.lat,
             city.coordinates.lng
           );
-          return distance <= 5; // Within 5 miles
+          return distance <= 5;
         });
 
         if (nearestCity?.name !== selectedCity) {
@@ -262,9 +255,8 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
 
     const handleZoomIn = useCallback(() => {
       if (!map.current) return;
-      const currentZoom = map.current.getZoom();
       map.current.easeTo({
-        zoom: Math.min(currentZoom + 1, 15),
+        zoom: Math.min(map.current.getZoom() + 1, 15),
         duration: 300
       });
       onZoomChange?.(map.current.getZoom());
@@ -272,9 +264,8 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
 
     const handleZoomOut = useCallback(() => {
       if (!map.current) return;
-      const currentZoom = map.current.getZoom();
       map.current.easeTo({
-        zoom: Math.max(currentZoom - 1, 2.8),
+        zoom: Math.max(map.current.getZoom() - 1, 2.8),
         duration: 300
       });
       onZoomChange?.(map.current.getZoom());
@@ -295,8 +286,8 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         const mapInstance = new mapboxgl.Map({
           container: mapContainer.current,
           style: 'mapbox://styles/mapbox/streets-v12',
-          center: [-85, 39], // Moved center point further east to better balance coast visibility
-          zoom: 2.8, // Further decreased zoom to ensure full visibility of both coasts
+          center: [-95, 39],
+          zoom: 2.8,
           dragRotate: false,
           pitchWithRotate: false,
           touchZoomRotate: false,
@@ -309,7 +300,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
 
         mapInstance.once('load', () => {
           mapInstance.fitBounds(US_BOUNDS, {
-            padding: 0, // Removed padding object completely for maximum view
+            padding: 0,
             duration: 0
           });
         });
@@ -345,7 +336,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
                 type: 'Feature',
                 geometry: {
                   type: 'Polygon',
-                  coordinates: [[]] // Empty initial circle
+                  coordinates: [[]]
                 },
                 properties: {}
               }
@@ -381,13 +372,9 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         };
 
         const onClick = (e: mapboxgl.MapMouseEvent) => {
-          try {
-            if (!map.current?.loaded()) return;
-            const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
-            onCenterChange(newCenter);
-          } catch (err) {
-            console.error('Error handling map click:', err);
-          }
+          if (!map.current?.loaded()) return;
+          const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
+          onCenterChange(newCenter);
         };
 
         const onError = (e: mapboxgl.ErrorEvent) => {
@@ -400,6 +387,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         mapInstance.on('error', onError);
 
         map.current = mapInstance;
+
         return () => {
           mapInstance?.off('load', onMapLoad);
           mapInstance?.off('click', onClick);
