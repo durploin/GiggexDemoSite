@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin } from "lucide-react";
@@ -22,8 +22,6 @@ export default function JobList({
   shiftType,
   expandAll
 }: JobListProps) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const scrollPositionRef = useRef(0);
   const [expandedJobs, setExpandedJobs] = useState<Set<number>>(new Set());
 
   const { data: jobs = [], isLoading, error } = useQuery<Job[]>({
@@ -52,20 +50,6 @@ export default function JobList({
       setExpandedJobs(new Set());
     }
   }, [expandAll, filteredJobs]);
-
-  // Save scroll position before update
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollPositionRef.current = scrollRef.current.scrollTop;
-    }
-  }, [shiftType]);
-
-  // Restore scroll position after update
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollPositionRef.current;
-    }
-  }, [filteredJobs]);
 
   const handleToggleJob = (jobId: number) => {
     setExpandedJobs(prev => {
@@ -113,7 +97,7 @@ export default function JobList({
   }
 
   return (
-    <div ref={scrollRef} className="space-y-4 overflow-y-auto h-full">
+    <div className="space-y-4">
       {filteredJobs.length === 0 ? (
         <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
           No jobs found matching your criteria.

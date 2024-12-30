@@ -49,83 +49,85 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
   const baseTitle = titleParts[0];
   const shiftType = titleParts[1] || '';
 
+  const handleClick = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    // Only toggle if not clicking the Apply button or its children
+    if (!target.closest('button[type="submit"]')) {
+      e.preventDefault();
+      e.stopPropagation();
+      onToggle();
+    }
+  };
+
   return (
-    <div className="border rounded-lg hover:border-primary/50 transition-colors cursor-pointer">
-      <div 
-        onClick={(e) => {
-          // Prevent toggling if clicking on the Apply button
-          const target = e.target as HTMLElement;
-          if (!target.closest('button[type="submit"]')) {
-            onToggle();
-          }
-        }}
-        className="h-full"
-      >
-        <div className="px-4 py-3 flex items-center justify-between hover:bg-muted/5">
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-medium">{baseTitle}</h3>
-              <span className="text-sm font-medium text-primary">
-                {formattedWeeklyRate}
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">{job.hospital?.name}</p>
+    <div 
+      className="border rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
+      onClick={handleClick}
+    >
+      <div className="px-4 py-3 flex items-center justify-between hover:bg-muted/5">
+        <div>
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-medium">{baseTitle}</h3>
+            <span className="text-sm font-medium text-primary">
+              {formattedWeeklyRate}
+            </span>
           </div>
-          <div className="flex flex-col items-end gap-1">
-            <span className={`px-2.5 py-0.5 text-xs rounded-full ${
-              job.specialty === 'Critical Care' 
-                ? 'bg-blue-50 text-blue-600' 
-                : 'bg-green-50 text-green-600'
-            }`}>
-              {job.specialty}
-            </span>
-            <span className="px-2.5 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
-              {shiftType}
-            </span>
+          <p className="text-xs text-muted-foreground mt-1">{job.hospital?.name}</p>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <span className={`px-2.5 py-0.5 text-xs rounded-full ${
+            job.specialty === 'Critical Care' 
+              ? 'bg-blue-50 text-blue-600' 
+              : 'bg-green-50 text-green-600'
+          }`}>
+            {job.specialty}
+          </span>
+          <span className="px-2.5 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
+            {shiftType}
+          </span>
+        </div>
+      </div>
+
+      {isExpanded && (
+        <div className="px-4 pb-4">
+          <div className="space-y-3 pt-2">
+            <div className="grid gap-2">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <MapPin className="h-3.5 w-3.5" />
+                <span>{job.hospital?.name}</span>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <DollarSign className="h-3.5 w-3.5" />
+                <span>{formattedWeeklyRate}</span>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Calendar className="h-3.5 w-3.5" />
+                <span>{job.duration}</span>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">{job.description}</p>
+              <div>
+                <h4 className="text-sm font-medium mb-1">Requirements:</h4>
+                <p className="text-xs text-muted-foreground">{job.requirements}</p>
+              </div>
+            </div>
+
+            <Button 
+              type="submit"
+              className="w-full h-8 text-xs bg-primary hover:bg-primary/90 text-primary-foreground" 
+              onClick={(e) => {
+                e.stopPropagation();
+                applyMutation.mutate();
+              }}
+              disabled={applyMutation.isPending}
+            >
+              {applyMutation.isPending ? "Applying..." : "Apply Now"}
+            </Button>
           </div>
         </div>
-
-        {isExpanded && (
-          <div className="px-4 pb-4">
-            <div className="space-y-3 pt-2">
-              <div className="grid gap-2">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <MapPin className="h-3.5 w-3.5" />
-                  <span>{job.hospital?.name}</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <DollarSign className="h-3.5 w-3.5" />
-                  <span>{formattedWeeklyRate}</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Calendar className="h-3.5 w-3.5" />
-                  <span>{job.duration}</span>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">{job.description}</p>
-                <div>
-                  <h4 className="text-sm font-medium mb-1">Requirements:</h4>
-                  <p className="text-xs text-muted-foreground">{job.requirements}</p>
-                </div>
-              </div>
-
-              <Button 
-                type="submit"
-                className="w-full h-8 text-xs bg-primary hover:bg-primary/90 text-primary-foreground" 
-                onClick={(e) => {
-                  e.stopPropagation();
-                  applyMutation.mutate();
-                }}
-                disabled={applyMutation.isPending}
-              >
-                {applyMutation.isPending ? "Applying..." : "Apply Now"}
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 }
