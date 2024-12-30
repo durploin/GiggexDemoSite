@@ -8,6 +8,64 @@ import { eq } from "drizzle-orm";
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
 
+  // Add profile update endpoint
+  app.put("/api/user/profile", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(400).json({ error: "User ID not found" });
+      }
+
+      const {
+        email,
+        fullName,
+        currentPassword,
+        newPassword,
+        specialties,
+        yearsOfExperience,
+        certifications,
+        defaultLocationName,
+        defaultRadius,
+        preferredShiftType,
+      } = req.body;
+
+      // Find the selected city coordinates
+      const defaultLocation = AVAILABLE_CITIES.find(
+        city => city.name === defaultLocationName
+      )?.coordinates;
+
+      // Update user profile
+      const [updatedUser] = await db
+        .update(users)
+        .set({
+          email,
+          fullName,
+          specialties,
+          yearsOfExperience,
+          certifications,
+          defaultLocationName,
+          defaultLocation,
+          defaultRadius,
+          preferredShiftType,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, userId))
+        .returning();
+
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      res.status(500).json({
+        error: "Failed to update profile",
+        details: error instanceof Error ? error.message : String(error),
+      });
+    }
+  });
+
   // Get jobs (different view based on user role)
   app.get("/api/jobs", async (req, res) => {
     try {
@@ -373,6 +431,24 @@ export function registerRoutes(app: Express): Server {
   const httpServer = createServer(app);
   return httpServer;
 }
+
+// Available cities with their coordinates
+const AVAILABLE_CITIES = [
+  { name: "New York", coordinates: { lat: 40.7128, lng: -74.0060 } },
+  { name: "Boston", coordinates: { lat: 42.3601, lng: -71.0589 } },
+  { name: "Philadelphia", coordinates: { lat: 39.9526, lng: -75.1652 } },
+  { name: "Baltimore", coordinates: { lat: 39.2904, lng: -76.6122 } },
+  { name: "Cleveland", coordinates: { lat: 41.4993, lng: -81.6944 } },
+  { name: "Chicago", coordinates: { lat: 41.8781, lng: -87.6298 } },
+  { name: "Rochester", coordinates: { lat: 44.0121, lng: -92.4802 } },
+  { name: "Nashville", coordinates: { lat: 36.1627, lng: -86.7816 } },
+  { name: "Houston", coordinates: { lat: 29.7604, lng: -95.3698 } },
+  { name: "Miami", coordinates: { lat: 25.7617, lng: -80.1918 } },
+  { name: "Denver", coordinates: { lat: 39.7392, lng: -104.9903 } },
+  { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
+  { name: "San Francisco", coordinates: { lat: 37.7749, lng: -122.4194 } },
+  { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } },
+];
 
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 3959; // Earth's radius in miles
