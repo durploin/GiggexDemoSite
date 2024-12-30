@@ -9,7 +9,8 @@ import {
   UserCircle,
   User,
   Briefcase,
-  ClipboardList
+  ClipboardList,
+  Settings
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -27,7 +28,8 @@ import React, { useEffect } from "react";
 
 const menuItems = [
   { label: "Job Search", icon: Briefcase, href: "/" },
-  { label: "My Applications", icon: ClipboardList, href: "/applications" }
+  { label: "My Applications", icon: ClipboardList, href: "/applications" },
+  { label: "My Profile", icon: Settings, href: "/profile" }
 ];
 
 export function NursePortalLayout({ children }: { children: React.ReactNode }) {
@@ -131,9 +133,9 @@ export function NursePortalLayout({ children }: { children: React.ReactNode }) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => handleNavigation("/account")}>
+                <DropdownMenuItem onClick={() => handleNavigation("/profile")}>
                   <User className="h-4 w-4 mr-1" />
-                  My Account
+                  My Profile
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleLogout}>
                   <LogOut className="h-4 w-4 mr-1" />
