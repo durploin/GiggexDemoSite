@@ -27,7 +27,7 @@ export function NavigationControls({
           onClick={onZoomOut}
           className="h-8 w-8 p-0 touch-manipulation bg-primary hover:bg-primary/90 text-primary-foreground"
         >
-          <Minus className="h-4 w-4" />
+          {/* Removed Icon */}
         </Button>
         <Button
           variant="secondary"
@@ -35,7 +35,7 @@ export function NavigationControls({
           onClick={onZoomIn}
           className="h-8 w-8 p-0 touch-manipulation bg-primary hover:bg-primary/90 text-primary-foreground"
         >
-          <Plus className="h-4 w-4" />
+          {/* Removed Icon */}
         </Button>
         <Button 
           variant="secondary" 
