@@ -107,6 +107,25 @@ export function registerRoutes(app: Express): Server {
 
       const { lat, lng, radius } = req.query;
 
+      // Admin sees all jobs with applicant count
+      if (req.user?.role === 'admin') {
+        const jobsWithApplications = await db.query.jobs.findMany({
+          with: {
+            jobApplications: true,
+            hospital: true
+          }
+        });
+
+        // Transform the result to include applicant count
+        const jobsWithCount = jobsWithApplications.map(job => ({
+          ...job,
+          applicantCount: job.jobApplications.length,
+          jobApplications: undefined // Remove the applications array from the response
+        }));
+
+        return res.json(jobsWithCount);
+      }
+
       // Hospital staff sees jobs from their hospital with applicant count
       if (req.user?.role === 'hospital_recruiter' && req.user?.hospitalId) {
         const jobsWithApplications = await db.query.jobs.findMany({
@@ -180,7 +199,8 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
+      // Allow both admin and hospital recruiter to view applicants
+      if (!req.user?.role || (req.user.role !== 'hospital_recruiter' && req.user.role !== 'admin')) {
         return res.status(403).json({ error: "Not authorized to view applicants" });
       }
 
@@ -221,12 +241,12 @@ export function registerRoutes(app: Express): Server {
       });
 
       // Check if the user has permission to manage jobs
-      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
+      if (!req.user?.role || (req.user.role !== 'hospital_recruiter' && req.user.role !== 'admin')) {
         console.log("Authorization failed - User role:", req.user?.role);
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
 
-      if (!req.user.hospitalId) {
+      if (!req.user.hospitalId && req.user.role !== 'admin') {
         console.log("No hospital ID found for user:", req.user?.id);
         return res.status(400).json({ error: "No hospital associated with user" });
       }
@@ -240,7 +260,7 @@ export function registerRoutes(app: Express): Server {
         duration,
         specialty,
         requirements,
-        hospitalId: req.user.hospitalId,
+        hospitalId: req.user.role === 'admin' ? null : req.user.hospitalId, // Allow admin to create jobs without hospital ID
         postedBy: req.user.id,
         status: 'open',
         postedAt: new Date(),
@@ -264,7 +284,7 @@ export function registerRoutes(app: Express): Server {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
-      if (req.user?.role !== 'hospital_recruiter') {
+      if (req.user?.role !== 'hospital_recruiter' && req.user?.role !== 'admin') {
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
       const jobId = parseInt(req.params.id);
@@ -289,7 +309,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Check if the user has permission to manage jobs
-      if (req.user?.role !== 'hospital_recruiter') {
+      if (req.user?.role !== 'hospital_recruiter' && req.user?.role !== 'admin') {
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
 
@@ -298,7 +318,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid job ID" });
       }
 
-      // Verify the job belongs to the user's hospital
+      // Verify the job belongs to the user's hospital or if the user is admin
       const [job] = await db.select()
         .from(jobs)
         .where(eq(jobs.id, jobId))
@@ -308,7 +328,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Job not found" });
       }
 
-      if (job.hospitalId !== req.user.hospitalId) {
+      if (req.user?.role !== 'admin' && job.hospitalId !== req.user.hospitalId) {
         return res.status(403).json({ error: "Not authorized to delete this job" });
       }
 
@@ -330,7 +350,9 @@ export function registerRoutes(app: Express): Server {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
-
+      if (req.user?.role !== 'admin') {
+        return res.status(403).json({ error: "Not authorized to view all jobs" });
+      }
       const allJobs = await db.query.jobs.findMany({
         with: {
           hospital: true
