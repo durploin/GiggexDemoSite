@@ -57,7 +57,7 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
               {formattedWeeklyRate}
             </span>
           </div>
-          <p className="text-xs text-muted-foreground mt-1">{job.hospital.name}</p>
+          <p className="text-xs text-muted-foreground mt-1">{job.hospital?.name}</p>
         </div>
         <span className={`px-2.5 py-0.5 text-xs rounded-full ${
           job.specialty === 'Critical Care' 
@@ -74,7 +74,7 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
             <div className="grid gap-2">
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <MapPin className="h-3.5 w-3.5" />
-                <span>{job.hospital.name}</span>
+                <span>{job.hospital?.name}</span>
               </div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <DollarSign className="h-3.5 w-3.5" />

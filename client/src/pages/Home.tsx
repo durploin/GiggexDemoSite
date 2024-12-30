@@ -21,8 +21,6 @@ const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
 type Center = { lat: number; lng: number } | null;
 const DEFAULT_RADIUS = 50;
 
-const SHIFTS = ["Day Shift", "Night Shift", "Evening Shift", "All Shifts"];
-
 // Ordered list of cities for geographical progression (East to West)
 const CITY_COORDINATES = [
   // NYC and surrounding areas
@@ -68,7 +66,7 @@ export default function Home() {
   const [showStats, setShowStats] = useState(false);
   const [jobCount, setJobCount] = useState(0);
   const [shiftType, setShiftType] = useState("Day Shift");
-  const [specialtyFilter, setSpecialtyFilter] = useState("All Shifts");
+  const [expandAll, setExpandAll] = useState(false);
   const mapRef = useRef<MapViewHandle>(null);
 
   const handleResetToDefault = () => {
@@ -149,7 +147,7 @@ export default function Home() {
               </div>
             </CardHeader>
             <CardContent className="p-4">
-              <div className="flex items-center gap-2 mb-4">
+              <div className="flex items-center justify-between mb-4">
                 <Select value={shiftType} onValueChange={setShiftType}>
                   <SelectTrigger className="w-[180px]">
                     <SelectValue placeholder="Day Shift" />
@@ -160,16 +158,14 @@ export default function Home() {
                     <SelectItem value="Evening Shift">Evening Shift</SelectItem>
                   </SelectContent>
                 </Select>
-                <Select value={specialtyFilter} onValueChange={setSpecialtyFilter}>
-                  <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder="All Shifts" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="All Shifts">All Shifts</SelectItem>
-                    <SelectItem value="Critical Care">Critical Care</SelectItem>
-                    <SelectItem value="Emergency">Emergency</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Button 
+                  variant="secondary" 
+                  size="sm"
+                  onClick={() => setExpandAll(!expandAll)}
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground"
+                >
+                  Expand All
+                </Button>
               </div>
               <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain">
                 <JobList
@@ -178,13 +174,13 @@ export default function Home() {
                   specialties={user?.specialties || []}
                   onJobsUpdate={setJobCount}
                   shiftType={shiftType}
-                  specialtyFilter={specialtyFilter}
+                  expandAll={expandAll}
                 />
               </div>
             </CardContent>
           </Card>
 
-          {/* Map/Stats Section */}
+          {/* Map Section */}
           <Card className="shadow-none border-0 md:border order-1 md:order-2">
             <CardHeader className="px-2 py-2 md:px-4 md:py-3">
               <div className="flex justify-between items-center">

@@ -1,62 +1,44 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
 import { MapPin } from "lucide-react";
 import JobCard from "@/components/JobCard";
-import type { Job, JobResponse } from "@/lib/types";
-import { useState, useEffect } from "react";
-import { useUser } from "@/hooks/use-user";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import type { Job } from "@/lib/types";
 
 interface JobListProps {
   center: { lat: number; lng: number } | null;
   radius: number;
   specialties: string[];
   onJobsUpdate?: (count: number) => void;
+  shiftType: string;
+  expandAll: boolean;
 }
 
-const SHIFT_TYPES = ["Day", "Evening", "Night", "Rotating"] as const;
-type ShiftType = typeof SHIFT_TYPES[number] | "all";
-
-export default function JobList({ center, radius, specialties, onJobsUpdate }: JobListProps) {
-  const { user } = useUser();
-  const [expandedJobs, setExpandedJobs] = useState<Set<number>>(new Set());
-  const [selectedShift, setSelectedShift] = useState<ShiftType>(
-    (user?.preferredShiftType || "all") as ShiftType
-  );
-
-  const { data: jobs = [], isLoading, error } = useQuery<JobResponse>({
+export default function JobList({ 
+  center, 
+  radius, 
+  specialties, 
+  onJobsUpdate,
+  shiftType,
+  expandAll
+}: JobListProps) {
+  const { data: jobs = [], isLoading, error } = useQuery<Job[]>({
     queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
     enabled: !!center,
   });
 
-  // Sort jobs by salary (highest first) and filter by shift type and specialty
+  // Filter jobs by shift type and specialty
   const filteredJobs = jobs
-    .filter(job => {
+    .filter((job: Job) => {
+      const matchesShift = job.title.includes(shiftType);
       const matchesSpecialty = specialties.length === 0 || specialties.includes(job.specialty);
-      const matchesShift = selectedShift === "all" || job.title.includes(`${selectedShift} Shift`);
-      return matchesSpecialty && matchesShift;
+      return matchesShift && matchesSpecialty;
     })
-    .sort((a, b) => Number(b.salary) - Number(a.salary));
+    .sort((a: Job, b: Job) => Number(b.salary) - Number(a.salary));
 
   useEffect(() => {
     onJobsUpdate?.(filteredJobs.length);
   }, [filteredJobs.length, onJobsUpdate]);
-
-  const toggleAll = () => {
-    if (expandedJobs.size === filteredJobs.length) {
-      setExpandedJobs(new Set());
-    } else {
-      setExpandedJobs(new Set(filteredJobs.map(job => job.id)));
-    }
-  };
 
   if (!center) {
     return (
@@ -91,39 +73,11 @@ export default function JobList({ center, radius, specialties, onJobsUpdate }: J
     );
   }
 
-  const isAllExpanded = expandedJobs.size === filteredJobs.length;
-
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <Select value={selectedShift} onValueChange={(value) => setSelectedShift(value as ShiftType)}>
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="All Shifts" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectItem value="all">All Shifts</SelectItem>
-              {SHIFT_TYPES.map((shift) => (
-                <SelectItem key={shift} value={shift}>
-                  {shift} Shift
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-        <Button 
-          variant="secondary" 
-          size="sm"
-          onClick={toggleAll}
-          className="bg-primary hover:bg-primary/90 text-primary-foreground"
-        >
-          {isAllExpanded ? "Collapse All" : "Expand All"}
-        </Button>
-      </div>
-
       {filteredJobs.length === 0 ? (
         <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
-          No jobs found matching your criteria. Try adjusting your search radius, specialty preferences, or shift type.
+          No jobs found matching your criteria.
         </div>
       ) : (
         <div className="space-y-4">
@@ -131,16 +85,8 @@ export default function JobList({ center, radius, specialties, onJobsUpdate }: J
             <JobCard 
               key={job.id} 
               job={job}
-              isExpanded={expandedJobs.has(job.id)}
-              onToggle={(expanded) => {
-                const newExpandedJobs = new Set(expandedJobs);
-                if (expanded) {
-                  newExpandedJobs.add(job.id);
-                } else {
-                  newExpandedJobs.delete(job.id);
-                }
-                setExpandedJobs(newExpandedJobs);
-              }}
+              isExpanded={expandAll}
+              onToggle={() => {}}
             />
           ))}
         </div>
