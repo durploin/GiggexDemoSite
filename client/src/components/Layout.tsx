@@ -8,7 +8,7 @@ import {
   SheetContent,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useCallback } from "react";
 
 const menuItems = [
@@ -28,16 +28,23 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     : "My Profile";
 
   const scrollToTop = useCallback(() => {
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth"
-    });
+    setTimeout(() => {
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
+    }, 100);
   }, []);
 
-  // Scroll to top when location changes
-  useEffect(() => {
+  const handleNavigation = useCallback((href: string) => {
+    setIsOpen(false);
     scrollToTop();
-  }, [location, scrollToTop]);
+  }, [scrollToTop]);
+
+  // Reset scroll position when location changes
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -47,7 +54,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="flex flex-1 items-center">
             <Sheet open={isOpen} onOpenChange={setIsOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-9 w-9">
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-9 w-9"
+                >
                   <MenuIcon className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
@@ -64,10 +75,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     <Link 
                       key={item.href} 
                       href={item.href}
-                      onClick={() => {
-                        setIsOpen(false);
-                        scrollToTop();
-                      }}
+                      onClick={() => handleNavigation(item.href)}
                     >
                       <span 
                         className={cn(
@@ -129,15 +137,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Main content */}
       <main className="h-[calc(100vh-3.5rem)] overflow-y-auto">
-        <motion.div 
-          key={location}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2 }}
-          className="p-4"
-        >
-          {children}
-        </motion.div>
+        <AnimatePresence mode="wait">
+          <motion.div 
+            key={location}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="p-4"
+          >
+            {children}
+          </motion.div>
+        </AnimatePresence>
       </main>
     </div>
   );
