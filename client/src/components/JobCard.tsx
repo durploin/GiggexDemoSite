@@ -41,16 +41,8 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
     },
   });
 
-  if (!job.hospital) {
-    return null;
-  }
-
   const weeklyRate = Number(job.salary);
-  const formattedWeeklyRate = weeklyRate.toLocaleString('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0
-  });
+  const formattedWeeklyRate = `$${weeklyRate.toLocaleString()}/week`;
 
   return (
     <div className="border rounded-lg hover:border-primary/50 transition-colors">
@@ -58,20 +50,22 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
         onClick={() => onToggle(!isExpanded)}
         className="w-full px-4 py-3 flex items-center justify-between hover:bg-muted/5 text-left"
       >
-        <div className="flex-1">
+        <div>
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-medium">{job.title}</h3>
             <span className="text-sm font-medium text-primary">
-              {formattedWeeklyRate}/week
+              {formattedWeeklyRate}
             </span>
           </div>
-          <p className="text-xs text-muted-foreground mt-0.5">{job.hospital.name}</p>
+          <p className="text-xs text-muted-foreground mt-1">{job.hospital.name}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="px-2.5 py-0.5 text-xs rounded-full bg-primary/10 text-primary">
-            {job.specialty}
-          </span>
-        </div>
+        <span className={`px-2.5 py-0.5 text-xs rounded-full ${
+          job.specialty === 'Critical Care' 
+            ? 'bg-blue-50 text-blue-600' 
+            : 'bg-green-50 text-green-600'
+        }`}>
+          {job.specialty}
+        </span>
       </button>
 
       {isExpanded && (
@@ -79,15 +73,15 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
           <div className="space-y-3 pt-2">
             <div className="grid gap-2">
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <MapPin className="h-3.5 w-3.5 shrink-0" />
+                <MapPin className="h-3.5 w-3.5" />
                 <span>{job.hospital.name}</span>
               </div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <DollarSign className="h-3.5 w-3.5 shrink-0" />
-                <span>{formattedWeeklyRate}/week</span>
+                <DollarSign className="h-3.5 w-3.5" />
+                <span>{formattedWeeklyRate}</span>
               </div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Calendar className="h-3.5 w-3.5 shrink-0" />
+                <Calendar className="h-3.5 w-3.5" />
                 <span>{job.duration}</span>
               </div>
             </div>
@@ -100,15 +94,13 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
               </div>
             </div>
 
-            <div className="pt-2">
-              <Button 
-                className="w-full h-8 text-xs bg-primary hover:bg-primary/90 text-primary-foreground" 
-                onClick={() => applyMutation.mutate()}
-                disabled={applyMutation.isPending}
-              >
-                {applyMutation.isPending ? "Applying..." : "Apply Now"}
-              </Button>
-            </div>
+            <Button 
+              className="w-full h-8 text-xs bg-primary hover:bg-primary/90 text-primary-foreground" 
+              onClick={() => applyMutation.mutate()}
+              disabled={applyMutation.isPending}
+            >
+              {applyMutation.isPending ? "Applying..." : "Apply Now"}
+            </Button>
           </div>
         </div>
       )}

@@ -67,16 +67,9 @@ export default function Home() {
   const [center, setCenter] = useState<Center>(DEFAULT_CENTER);
   const [showStats, setShowStats] = useState(false);
   const [jobCount, setJobCount] = useState(0);
-  const [selectedShift, setSelectedShift] = useState(SHIFTS[0]);
+  const [shiftType, setShiftType] = useState("Day Shift");
+  const [specialtyFilter, setSpecialtyFilter] = useState("All Shifts");
   const mapRef = useRef<MapViewHandle>(null);
-
-  // Update center and radius whenever user changes
-  //useEffect(() => {
-  //  if (user) {
-  //    setCenter(user.defaultLocation || DEFAULT_CENTER);
-  //    setRadius(user.defaultRadius || DEFAULT_RADIUS);
-  //  }
-  //}, [user]);
 
   const handleResetToDefault = () => {
     setCenter(user?.defaultLocation || DEFAULT_CENTER);
@@ -145,37 +138,38 @@ export default function Home() {
         <div className="grid md:grid-cols-2 gap-2 p-2 md:gap-4 md:p-4">
           {/* Jobs List Section */}
           <Card className="shadow-none border-0 md:border order-2 md:order-1">
-            <CardHeader className="px-2 py-2 md:px-4 md:py-3 sticky top-0 bg-background z-10">
+            <CardHeader className="px-4 py-3">
               <div>
-                <CardTitle className="text-base font-medium break-words">
+                <CardTitle className="text-base font-medium">
                   {getLocationName()}
                 </CardTitle>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {`${jobCount} jobs in ${getSpecialtiesText()}`}
+                  {`${jobCount} jobs in Critical Care, Emergency`}
                 </p>
               </div>
             </CardHeader>
-            <CardContent className="p-2 md:p-4">
-              <div className="flex items-center justify-between mb-4">
-                <Select value={selectedShift} onValueChange={setSelectedShift}>
-                  <SelectTrigger className="w-[180px] h-8">
-                    <SelectValue />
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2 mb-4">
+                <Select value={shiftType} onValueChange={setShiftType}>
+                  <SelectTrigger className="w-[180px]">
+                    <SelectValue placeholder="Day Shift" />
                   </SelectTrigger>
                   <SelectContent>
-                    {SHIFTS.map(shift => (
-                      <SelectItem key={shift} value={shift}>
-                        {shift}
-                      </SelectItem>
-                    ))}
+                    <SelectItem value="Day Shift">Day Shift</SelectItem>
+                    <SelectItem value="Night Shift">Night Shift</SelectItem>
+                    <SelectItem value="Evening Shift">Evening Shift</SelectItem>
                   </SelectContent>
                 </Select>
-                <Button 
-                  variant="secondary"
-                  size="sm"
-                  className="h-8 bg-primary hover:bg-primary/90 text-primary-foreground"
-                >
-                  Expand All
-                </Button>
+                <Select value={specialtyFilter} onValueChange={setSpecialtyFilter}>
+                  <SelectTrigger className="w-[180px]">
+                    <SelectValue placeholder="All Shifts" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="All Shifts">All Shifts</SelectItem>
+                    <SelectItem value="Critical Care">Critical Care</SelectItem>
+                    <SelectItem value="Emergency">Emergency</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain">
                 <JobList
@@ -183,7 +177,8 @@ export default function Home() {
                   radius={radius}
                   specialties={user?.specialties || []}
                   onJobsUpdate={setJobCount}
-                  shift={selectedShift}
+                  shiftType={shiftType}
+                  specialtyFilter={specialtyFilter}
                 />
               </div>
             </CardContent>
