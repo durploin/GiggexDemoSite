@@ -53,7 +53,6 @@ export default function JobManagementPage() {
   const [sortField, setSortField] = useState<SortField>('title');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
 
-  // Fetch jobs
   const { data: jobs, isLoading } = useQuery<(SelectJob & { applicantCount: number })[]>({
     queryKey: ["/api/jobs"],
   });
@@ -202,36 +201,6 @@ export default function JobManagementPage() {
     setLocation(`/hospital/jobs/${jobId}/applicants`);
   };
 
-  const createSampleApplicants = async (jobId: number) => {
-    try {
-      const response = await fetch("/api/seed-applicants", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({ jobId }),
-      });
-
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
-
-      const data = await response.json();
-      toast({
-        title: "Success",
-        description: "Sample applicants created successfully",
-      });
-      queryClient.invalidateQueries({ queryKey: ["/api/jobs"] });
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create sample applicants",
-      });
-    }
-  };
-
   if (isLoading) {
     return <div>Loading...</div>;
   }
@@ -344,25 +313,12 @@ export default function JobManagementPage() {
       </form>
     </Form>
   );
+
   return (
     <div className="container mx-auto py-6">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between py-4">
-          <div className="flex items-center gap-4">
-            <CardTitle className="text-lg font-medium">Job Listings</CardTitle>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                // Create sample applicants for a few jobs
-                createSampleApplicants(2353);
-                setTimeout(() => createSampleApplicants(1818), 500);
-                setTimeout(() => createSampleApplicants(1819), 1000);
-              }}
-            >
-              Add Sample Applicants
-            </Button>
-          </div>
+          <CardTitle className="text-lg font-medium">Job Listings</CardTitle>
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
               <Button className="h-9 bg-primary hover:bg-primary/90">
