@@ -4,7 +4,7 @@ import { type Express } from "express";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 import bcrypt from "bcrypt";
-import { users, insertUserSchema, type SelectUser } from "@db/schema";
+import { users, cities, insertUserSchema, type SelectUser } from "@db/schema";
 import { db } from "@db";
 import { eq } from "drizzle-orm";
 
@@ -14,6 +14,57 @@ const SALT_ROUNDS = 10;
 declare global {
   namespace Express {
     interface User extends SelectUser {}
+  }
+}
+
+export async function createTestUsers() {
+  try {
+    console.log('Creating test users...');
+    // Hash password '1234' for test users
+    const hashedPassword = await bcrypt.hash('1234', SALT_ROUNDS);
+
+    // Check for existing city
+    let sanFrancisco = await db.query.cities.findFirst({
+      where: eq(cities.name, 'San Francisco')
+    });
+
+    // Create city if it doesn't exist
+    if (!sanFrancisco) {
+      [sanFrancisco] = await db.insert(cities).values({
+        name: 'San Francisco',
+        coordinates: { lat: 37.7749, lng: -122.4194 }
+      }).returning();
+      console.log('Created San Francisco city');
+    }
+
+    // Check if test nurse users already exist
+    const existingTestUsers = await db.query.users.findMany({
+      where: eq(users.username, 'jay')
+    });
+
+    if (existingTestUsers.length === 0) {
+      // Create test nurse users
+      await db.insert(users).values({
+        username: 'jay',
+        password: hashedPassword,
+        email: 'jay@example.com',
+        fullName: 'Jay Wilson',
+        role: 'nurse',
+        specialties: ['Anesthesia', 'Critical Care', 'Surgery', 'Cardiology', 'Labor & Delivery', 'Trauma', 'Orthopedics', 'General Medicine', 'Neurology', 'Oncology', 'Pediatrics', 'Emergency'],
+        yearsOfExperience: 0,
+        certifications: ['RN', 'CNOR'],
+        defaultLocation: { lat: 37.7749, lng: -122.4194 },
+        defaultLocationName: 'San Francisco',
+        defaultRadius: 80,
+        preferredShiftType: 'Day'
+      });
+      console.log('Created test nurse user: jay');
+    }
+
+    console.log('Test users creation completed successfully');
+  } catch (error) {
+    console.error('Error creating test users:', error);
+    throw error;
   }
 }
 
@@ -37,6 +88,9 @@ export function setupAuth(app: Express) {
   app.use(session(sessionSettings));
   app.use(passport.initialize());
   app.use(passport.session());
+
+  // Create test users on startup
+  createTestUsers().catch(console.error);
 
   passport.serializeUser((user, done) => {
     console.log('Serializing user:', user.id);
