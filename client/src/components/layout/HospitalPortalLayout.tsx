@@ -35,11 +35,13 @@ const roleMenuItems = {
     { label: "Department Settings", icon: Settings, href: "/hospital/departments" },
   ],
   hospital_recruiter: [
+    { label: "Dashboard", icon: Building2, href: "/hospital/dashboard" },
     { label: "Job Management", icon: Briefcase, href: "/hospital/jobs/manage" },
     { label: "Applications", icon: ClipboardList, href: "/hospital/applications" },
     { label: "Candidate Search", icon: UserPlus, href: "/hospital/candidates" },
   ],
   hospital_credentialler: [
+    { label: "Dashboard", icon: Building2, href: "/hospital/dashboard" },
     { label: "Credentials Review", icon: FileCheck, href: "/hospital/credentials" },
     { label: "Requirements", icon: ClipboardList, href: "/hospital/requirements" },
   ],
@@ -62,7 +64,8 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
   }
 
   const menuItems = roleMenuItems[user.role as keyof typeof roleMenuItems] || [];
-  const currentPage = location.split("/").pop()?.replace("-", " ") || "Dashboard";
+  const currentItem = menuItems.find(item => location === item.href);
+  const currentPage = currentItem?.label || "Dashboard";
 
   const handleNavigation = (href: string) => {
     setIsOpen(false);
@@ -79,6 +82,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
       {/* Header */}
       <header className="border-b sticky top-0 bg-background z-50">
         <div className="flex h-14 items-center px-2 md:px-4">
+          {/* Left section: Hamburger menu and current page title */}
           <div className="flex flex-1 items-center">
             <Sheet open={isOpen} onOpenChange={setIsOpen}>
               <SheetTrigger asChild>
@@ -122,22 +126,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
                 </nav>
               </SheetContent>
             </Sheet>
-            <nav className="hidden md:flex items-center ml-2 space-x-1">
-              {menuItems.map((item) => (
-                <Button
-                  key={item.href}
-                  variant="ghost"
-                  className={cn(
-                    "text-sm",
-                    location === item.href && "bg-accent"
-                  )}
-                  onClick={() => handleNavigation(item.href)}
-                >
-                  <item.icon className="mr-2 h-4 w-4" />
-                  {item.label}
-                </Button>
-              ))}
-            </nav>
+            <span className="ml-4 text-sm font-medium">{currentPage}</span>
           </div>
 
           {/* Center: Logo */}
