@@ -36,7 +36,7 @@ const roleMenuItems = {
   ],
   hospital_recruiter: [
     { label: "Dashboard", icon: Building2, href: "/hospital/dashboard" },
-    { label: "Job Management", icon: Briefcase, href: "/hospital/jobs/manage" },
+    { label: "Manage Jobs", icon: Briefcase, href: "/hospital/jobs/manage" },
     { label: "Applications", icon: ClipboardList, href: "/hospital/applications" },
     { label: "Candidate Search", icon: UserPlus, href: "/hospital/candidates" },
   ],
