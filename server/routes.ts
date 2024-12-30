@@ -429,7 +429,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
+      if (!req.user?.role || (req.user.role !== 'hospital_recruiter' && req.user.role !== 'admin')) {
         return res.status(403).json({ error: "Not authorized" });
       }
 

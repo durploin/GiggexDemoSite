@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Pencil, Users, ChevronUp, ChevronDown, Loader2 } from "lucide-react";
+import { Pencil, Users, ChevronUp, ChevronDown, Loader2, UserPlus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -181,6 +181,45 @@ export default function JobManagementPage() {
     queryKey: ["/api/jobs"],
   });
 
+  const generateApplicants = useMutation({
+    mutationFn: async () => {
+      if (!jobs?.length) {
+        throw new Error("No jobs available to generate applicants for");
+      }
+
+      const response = await fetch("/api/seed-applicants", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          jobIds: jobs.map(job => job.id)
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/jobs"] });
+      toast({
+        title: "Success",
+        description: "Sample applicants generated successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to generate sample applicants",
+      });
+    },
+  });
+
   const handleSort = (field: typeof sortField) => {
     if (sortField === field) {
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
@@ -208,7 +247,6 @@ export default function JobManagementPage() {
     defaultValues,
   });
 
-  // Create job mutation
   const createJob = useMutation({
     mutationFn: async (values: JobFormValues) => {
       const response = await fetch("/api/jobs", {
@@ -247,7 +285,6 @@ export default function JobManagementPage() {
     },
   });
 
-  // Update job mutation
   const updateJob = useMutation({
     mutationFn: async ({ id, values }: { id: number; values: JobFormValues }) => {
       const response = await fetch(`/api/jobs/${id}`, {
@@ -330,27 +367,42 @@ export default function JobManagementPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between py-4">
           <CardTitle className="text-lg font-medium">Job Listings</CardTitle>
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button variant="secondary" className="h-9">
-                Create New Job
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Create New Job</DialogTitle>
-                <DialogDescription>
-                  Fill in the details below to create a new job listing.
-                </DialogDescription>
-              </DialogHeader>
-              <JobForm
-                form={createForm}
-                onSubmit={onCreateSubmit}
-                isSubmitting={createJob.isPending}
-                submitText="Create Job"
-              />
-            </DialogContent>
-          </Dialog>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              className="h-9"
+              onClick={() => generateApplicants.mutate()}
+              disabled={generateApplicants.isPending || !jobs?.length}
+            >
+              {generateApplicants.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <UserPlus className="mr-2 h-4 w-4" />
+              )}
+              Generate Sample Applicants
+            </Button>
+            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="secondary" className="h-9">
+                  Create New Job
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Create New Job</DialogTitle>
+                  <DialogDescription>
+                    Fill in the details below to create a new job listing.
+                  </DialogDescription>
+                </DialogHeader>
+                <JobForm
+                  form={createForm}
+                  onSubmit={onCreateSubmit}
+                  isSubmitting={createJob.isPending}
+                  submitText="Create Job"
+                />
+              </DialogContent>
+            </Dialog>
+          </div>
         </CardHeader>
         <CardContent>
           <Table>
@@ -460,7 +512,6 @@ export default function JobManagementPage() {
           </Table>
         </CardContent>
       </Card>
-
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent>
           <DialogHeader>
