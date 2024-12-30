@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import bcrypt from 'bcrypt';
 
 export function registerRoutes(app: Express): Server {
+  // Setup authentication first
   setupAuth(app);
 
   // Get hospital information
