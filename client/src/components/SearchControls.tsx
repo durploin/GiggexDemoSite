@@ -38,10 +38,10 @@ export default function SearchControls({
           </div>
         </div>
         <Button 
-          variant="outline" 
+          variant="secondary"
           size="sm"
           onClick={onResetLocation}
-          className="h-10 whitespace-nowrap touch-manipulation"
+          className="h-10 whitespace-nowrap touch-manipulation bg-primary hover:bg-primary/90 text-primary-foreground"
         >
           <MapPin className="mr-2 h-4 w-4" />
           Reset
@@ -50,27 +50,27 @@ export default function SearchControls({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={onZoomOut}
-            className="h-10 w-10 p-0 touch-manipulation"
+            className="h-10 w-10 p-0 touch-manipulation bg-primary hover:bg-primary/90 text-primary-foreground"
           >
             <Minus className="h-4 w-4" />
           </Button>
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={onZoomIn}
-            className="h-10 w-10 p-0 touch-manipulation"
+            className="h-10 w-10 p-0 touch-manipulation bg-primary hover:bg-primary/90 text-primary-foreground"
           >
             <Plus className="h-4 w-4" />
           </Button>
         </div>
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           onClick={onNextRegion}
-          className="h-10 touch-manipulation"
+          className="h-10 touch-manipulation bg-primary hover:bg-primary/90 text-primary-foreground"
         >
           <ArrowRight className="mr-2 h-4 w-4" />
           Next Region

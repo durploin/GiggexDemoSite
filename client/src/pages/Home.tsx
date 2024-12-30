@@ -119,6 +119,14 @@ export default function Home() {
     return specialties.join(", ");
   };
 
+  const toggleStats = () => {
+    setShowStats(!showStats);
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <main>
@@ -155,10 +163,10 @@ export default function Home() {
                   {showStats ? "Job Statistics" : "Job Selection Map"}
                 </CardTitle>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
-                  className="h-8 touch-manipulation"
-                  onClick={() => setShowStats(!showStats)}
+                  className="h-8 touch-manipulation bg-primary hover:bg-primary/90 text-primary-foreground"
+                  onClick={toggleStats}
                 >
                   {showStats ? (
                     <>

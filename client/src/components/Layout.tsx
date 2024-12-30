@@ -55,9 +55,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <Sheet open={isOpen} onOpenChange={setIsOpen}>
               <SheetTrigger asChild>
                 <Button 
-                  variant="ghost" 
+                  variant="secondary" 
                   size="icon" 
-                  className="h-9 w-9"
+                  className="h-9 w-9 bg-primary hover:bg-primary/90 text-primary-foreground"
                 >
                   <MenuIcon className="h-5 w-5" />
                 </Button>
@@ -117,7 +117,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* Right Section */}
-          <div className="flex-1 flex items-center justify-end gap-3">
+          <div className="flex flex-1 items-center justify-end gap-3">
             {user?.fullName && (
               <span className="text-sm text-muted-foreground hidden md:inline-block">
                 Logged in as {user.fullName}
