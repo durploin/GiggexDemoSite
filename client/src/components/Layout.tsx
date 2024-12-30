@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 const menuItems = [
   { name: "Job Selection", href: "/" },
@@ -36,20 +36,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     ? "My Account"
     : "My Profile";
 
-  // Reset scroll position when location changes
-  useEffect(() => {
-    const mainContent = document.querySelector('main');
-    if (mainContent) {
-      mainContent.scrollTop = 0;
-    }
-  }, [location]);
-
   const handleNavigation = (href: string) => {
-    // Reset scroll before navigation
-    const mainContent = document.querySelector('main');
-    if (mainContent) {
-      mainContent.scrollTop = 0;
-    }
     setIsOpen(false);
     navigate(href);
   };
@@ -166,12 +153,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             className="p-4 min-h-full"
-            onAnimationComplete={() => {
-              const mainContent = document.querySelector('main');
-              if (mainContent) {
-                mainContent.scrollTop = 0;
-              }
-            }}
           >
             {children}
           </motion.div>

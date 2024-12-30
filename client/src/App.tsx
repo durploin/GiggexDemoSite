@@ -6,6 +6,7 @@ import AuthPage from "@/pages/AuthPage";
 import ProfilePage from "@/pages/ProfilePage";
 import AccountPage from "@/pages/AccountPage";
 import Layout from "@/components/Layout";
+import ScrollToTop from "@/components/ScrollToTop";
 import { useUser } from "@/hooks/use-user";
 import ApplicationsPage from "@/pages/ApplicationsPage";
 
@@ -25,15 +26,18 @@ function App() {
   }
 
   return (
-    <Layout>
-      <Switch>
-        <Route path="/" component={Home} />
-        <Route path="/applications" component={ApplicationsPage} />
-        <Route path="/profile" component={ProfilePage} />
-        <Route path="/account" component={AccountPage} />
-        <Route component={NotFound} />
-      </Switch>
-    </Layout>
+    <>
+      <ScrollToTop />
+      <Layout>
+        <Switch>
+          <Route path="/" component={Home} />
+          <Route path="/applications" component={ApplicationsPage} />
+          <Route path="/profile" component={ProfilePage} />
+          <Route path="/account" component={AccountPage} />
+          <Route component={NotFound} />
+        </Switch>
+      </Layout>
+    </>
   );
 }
 
