@@ -22,9 +22,10 @@ export async function createTestUsers() {
     const hashedPassword = await bcrypt.hash('1234', SALT_ROUNDS);
 
     // Delete existing test users first
-    await db.delete(users).where(eq(users.username, 'lindsey'));
-    await db.delete(users).where(eq(users.username, 'jay'));
-    await db.delete(users).where(eq(users.username, 'guest'));
+    const testUsernames = ['lindsey', 'jay', 'guest', 'admin', 'recruiter', 'credentialler'];
+    for (const username of testUsernames) {
+      await db.delete(users).where(eq(users.username, username));
+    }
 
     // Create test users with complete profile data
     const testUsers = [
@@ -33,6 +34,7 @@ export async function createTestUsers() {
         password: hashedPassword,
         email: 'lindsey@example.com',
         fullName: 'Lindsey Thompson',
+        role: 'nurse',
         specialties: ['Critical Care', 'Emergency'],
         yearsOfExperience: 5,
         certifications: ['RN', 'CCRN'],
@@ -45,6 +47,7 @@ export async function createTestUsers() {
         password: hashedPassword,
         email: 'jay@example.com',
         fullName: 'Jay Wilson',
+        role: 'nurse',
         specialties: ['Surgery', 'Trauma'],
         yearsOfExperience: 8,
         certifications: ['RN', 'CNOR'],
@@ -52,11 +55,39 @@ export async function createTestUsers() {
         defaultLocationName: 'New York',
         defaultRadius: 30
       },
+      {
+        username: 'admin',
+        password: hashedPassword,
+        email: 'admin@hospital.com',
+        fullName: 'Sarah Admin',
+        role: 'hospital_admin',
+        department: 'Administration',
+        position: 'Hospital Administrator'
+      },
+      {
+        username: 'recruiter',
+        password: hashedPassword,
+        email: 'recruiter@hospital.com',
+        fullName: 'Robert Recruiter',
+        role: 'hospital_recruiter',
+        department: 'HR',
+        position: 'Senior Recruiter'
+      },
+      {
+        username: 'credentialler',
+        password: hashedPassword,
+        email: 'credentialler@hospital.com',
+        fullName: 'Clara Credential',
+        role: 'hospital_credentialler',
+        department: 'Credentialing',
+        position: 'Credentialing Specialist'
+      },
       { 
         username: 'guest',
         password: hashedPassword,
         email: 'guest@example.com',
         fullName: 'Guest User',
+        role: 'nurse',
         specialties: [],
         yearsOfExperience: 0,
         certifications: [],
