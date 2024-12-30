@@ -1,7 +1,7 @@
 import { Switch, Route, Redirect } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle, Loader2 } from "lucide-react";
-import Home from "@/pages/Home";
+import JobSearchPage from "@/pages/JobSearchPage";
 import AuthPage from "@/pages/AuthPage";
 import { useUser } from "@/hooks/use-user";
 import { HospitalPortalLayout } from "@/components/layout/HospitalPortalLayout";
@@ -31,9 +31,12 @@ function App() {
     return (
       <NursePortalLayout>
         <Switch>
-          <Route path="/" component={Home} />
+          <Route path="/jobs" component={JobSearchPage} />
           <Route path="/applications" component={ApplicationsPage} />
           <Route path="/profile" component={ProfilePage} />
+          <Route path="/">
+            <Redirect to="/jobs" />
+          </Route>
           <Route component={NotFound} />
         </Switch>
       </NursePortalLayout>
