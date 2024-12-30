@@ -10,8 +10,7 @@ import JobManagementPage from "@/pages/JobManagementPage";
 import JobApplicantsPage from "@/pages/JobApplicantsPage";
 import ApplicationsPage from "@/pages/ApplicationsPage";
 import ProfilePage from "@/pages/ProfilePage";
-import {Loader2} from "lucide-react";
-
+import { Loader2 } from "lucide-react";
 
 function App() {
   const { user, isLoading } = useUser();
