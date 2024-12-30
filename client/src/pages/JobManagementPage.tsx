@@ -21,12 +21,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
+import { Plus, Pencil, Users, ChevronUp, ChevronDown, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import type { SelectJob } from "@db/schema";
+import { useLocation } from "wouter";
 
 const createJobSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -39,15 +40,40 @@ const createJobSchema = z.object({
 
 type CreateJobFormValues = z.infer<typeof createJobSchema>;
 
+type SortField = 'title' | 'specialty' | 'salary' | 'duration' | 'status' | 'applicantCount';
+type SortDirection = 'asc' | 'desc';
+
 export default function JobManagementPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [editingJob, setEditingJob] = useState<SelectJob | null>(null);
+  const [sortField, setSortField] = useState<SortField>('title');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
 
   // Fetch jobs
-  const { data: jobs, isLoading } = useQuery<SelectJob[]>({
+  const { data: jobs, isLoading } = useQuery<(SelectJob & { applicantCount: number })[]>({
     queryKey: ["/api/jobs"],
   });
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+
+  const sortedJobs = jobs ? [...jobs].sort((a, b) => {
+    const direction = sortDirection === 'asc' ? 1 : -1;
+    if (sortField === 'salary') {
+      return (Number(a[sortField]) - Number(b[sortField])) * direction;
+    }
+    return String(a[sortField]).localeCompare(String(b[sortField])) * direction;
+  }) : [];
 
   // Create job mutation
   const createJob = useMutation({
@@ -87,36 +113,6 @@ export default function JobManagementPage() {
     },
   });
 
-  // Delete job mutation
-  const deleteJob = useMutation({
-    mutationFn: async (jobId: number) => {
-      const response = await fetch(`/api/jobs/${jobId}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
-
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/jobs"] });
-      toast({
-        title: "Success",
-        description: "Job listing deleted successfully",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error.message || "Failed to delete job",
-      });
-    },
-  });
-
   const form = useForm<CreateJobFormValues>({
     resolver: zodResolver(createJobSchema),
     defaultValues: {
@@ -133,9 +129,25 @@ export default function JobManagementPage() {
     createJob.mutate(values);
   };
 
+  const handleEdit = (job: SelectJob) => {
+    setEditingJob(job);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleViewApplicants = (jobId: number) => {
+    setLocation(`/hospital/jobs/${jobId}/applicants`);
+  };
+
   if (isLoading) {
     return <div>Loading...</div>;
   }
+
+  const SortIcon = ({ field }: { field: SortField }) => {
+    if (sortField !== field) return <ChevronUp className="h-4 w-4 text-muted-foreground/50" />;
+    return sortDirection === 'asc' ? 
+      <ChevronUp className="h-4 w-4" /> : 
+      <ChevronDown className="h-4 w-4" />;
+  };
 
   return (
     <div className="container mx-auto py-6">
@@ -258,32 +270,82 @@ export default function JobManagementPage() {
             <TableHeader>
               <TableRow className="h-10">
                 <TableHead className="w-[100px]">Actions</TableHead>
-                <TableHead>Title</TableHead>
-                <TableHead>Specialty</TableHead>
-                <TableHead>Salary</TableHead>
-                <TableHead>Duration</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead 
+                  className="cursor-pointer"
+                  onClick={() => handleSort('title')}
+                >
+                  <div className="flex items-center gap-2">
+                    Title
+                    <SortIcon field="title" />
+                  </div>
+                </TableHead>
+                <TableHead 
+                  className="cursor-pointer"
+                  onClick={() => handleSort('specialty')}
+                >
+                  <div className="flex items-center gap-2">
+                    Specialty
+                    <SortIcon field="specialty" />
+                  </div>
+                </TableHead>
+                <TableHead 
+                  className="cursor-pointer"
+                  onClick={() => handleSort('salary')}
+                >
+                  <div className="flex items-center gap-2">
+                    Salary
+                    <SortIcon field="salary" />
+                  </div>
+                </TableHead>
+                <TableHead 
+                  className="cursor-pointer"
+                  onClick={() => handleSort('duration')}
+                >
+                  <div className="flex items-center gap-2">
+                    Duration
+                    <SortIcon field="duration" />
+                  </div>
+                </TableHead>
+                <TableHead 
+                  className="cursor-pointer"
+                  onClick={() => handleSort('status')}
+                >
+                  <div className="flex items-center gap-2">
+                    Status
+                    <SortIcon field="status" />
+                  </div>
+                </TableHead>
+                <TableHead 
+                  className="cursor-pointer"
+                  onClick={() => handleSort('applicantCount')}
+                >
+                  <div className="flex items-center gap-2">
+                    Applicants
+                    <SortIcon field="applicantCount" />
+                  </div>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {jobs?.map((job) => (
+              {sortedJobs.map((job) => (
                 <TableRow key={job.id} className="h-12">
                   <TableCell className="py-2">
                     <div className="flex items-center gap-2">
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => handleEdit(job)}
+                      >
                         <Pencil className="h-4 w-4" />
                       </Button>
                       <Button
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8"
-                        onClick={() => {
-                          if (confirm('Are you sure you want to delete this job?')) {
-                            deleteJob.mutate(job.id);
-                          }
-                        }}
+                        onClick={() => handleViewApplicants(job.id)}
                       >
-                        <Trash2 className="h-4 w-4 text-destructive" />
+                        <Users className="h-4 w-4" />
                       </Button>
                     </div>
                   </TableCell>
@@ -292,6 +354,7 @@ export default function JobManagementPage() {
                   <TableCell className="py-2">${job.salary}</TableCell>
                   <TableCell className="py-2">{job.duration}</TableCell>
                   <TableCell className="py-2">{job.status}</TableCell>
+                  <TableCell className="py-2">{job.applicantCount || 0}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

@@ -8,7 +8,7 @@ import { eq } from "drizzle-orm";
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
 
-  // Get all jobs
+  // Get all jobs with applicant count
   app.get("/api/jobs", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -27,11 +27,22 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
 
-      const allJobs = await db.select().from(jobs).where(
-        eq(jobs.hospitalId, req.user.hospitalId!)
-      );
+      // Get jobs with applicant count
+      const jobsWithApplications = await db.query.jobs.findMany({
+        where: eq(jobs.hospitalId, req.user.hospitalId!),
+        with: {
+          jobApplications: true
+        }
+      });
 
-      res.json(allJobs);
+      // Transform the result to include applicant count
+      const jobsWithCount = jobsWithApplications.map(job => ({
+        ...job,
+        applicantCount: job.jobApplications.length,
+        jobApplications: undefined // Remove the applications array from the response
+      }));
+
+      res.json(jobsWithCount);
     } catch (error) {
       console.error('Error in GET /api/jobs:', error);
       res.status(500).json({
@@ -142,7 +153,7 @@ export function registerRoutes(app: Express): Server {
         .where(eq(users.id, userId))
         .limit(1);
 
-      res.json({ 
+      res.json({
         message: "Profile updated successfully",
         user: {
           id: updatedUser.id,
@@ -293,7 +304,7 @@ export function registerRoutes(app: Express): Server {
           job.hospital.coordinates.lng
         );
 
-        const matchesSpecialty = userSpecialties.length === 0 || 
+        const matchesSpecialty = userSpecialties.length === 0 ||
           userSpecialties.some(specialty => job.specialty.includes(specialty));
 
         return distance <= radius && matchesSpecialty;
