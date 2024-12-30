@@ -6,6 +6,7 @@ import AuthPage from "@/pages/AuthPage";
 import { useUser } from "@/hooks/use-user";
 import { HospitalPortalLayout } from "@/components/layout/HospitalPortalLayout";
 import { NursePortalLayout } from "@/components/layout/NursePortalLayout";
+import { AdminPortalLayout } from "@/components/layout/AdminPortalLayout";
 import JobManagementPage from "@/pages/JobManagementPage";
 import JobApplicantsPage from "@/pages/JobApplicantsPage";
 import ApplicationsPage from "@/pages/ApplicationsPage";
@@ -34,6 +35,39 @@ function App() {
     return <AuthPage />;
   }
 
+  // Admin Portal
+  if (user.role === 'admin') {
+    console.log('Routing to Admin Portal');
+    return (
+      <AdminPortalLayout>
+        <Switch>
+          <Route path="/admin/dashboard">
+            {/* TODO: Add AdminDashboardPage component */}
+            <div>Admin Dashboard</div>
+          </Route>
+          <Route path="/admin/users">
+            {/* TODO: Add UserManagementPage component */}
+            <div>User Management</div>
+          </Route>
+          <Route path="/admin/hospitals">
+            {/* TODO: Add HospitalManagementPage component */}
+            <div>Hospital Management</div>
+          </Route>
+          <Route path="/admin/settings">
+            {/* TODO: Add AdminSettingsPage component */}
+            <div>System Settings</div>
+          </Route>
+          <Route path="/">
+            <Redirect to="/admin/dashboard" />
+          </Route>
+          <Route>
+            <NotFound />
+          </Route>
+        </Switch>
+      </AdminPortalLayout>
+    );
+  }
+
   // Nurse Portal
   if (user.role === 'nurse') {
     console.log('Routing to Nurse Portal');
@@ -60,7 +94,7 @@ function App() {
     );
   }
 
-  // Hospital Staff Portal - using type assertion for strict role checking
+  // Hospital Staff Portal
   const hospitalRoles = ['hospital_admin', 'hospital_recruiter', 'hospital_credentialler'] as const;
   type HospitalRole = typeof hospitalRoles[number];
 
