@@ -9,8 +9,24 @@ import {
   LogOut,
   Settings,
   UserPlus,
-  Briefcase
+  Briefcase,
+  MenuIcon,
+  UserCircle,
+  User
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
+import React from 'react';
 
 const roleMenuItems = {
   hospital_admin: [
@@ -32,6 +48,7 @@ const roleMenuItems = {
 export function HospitalPortalLayout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useUser();
   const [location, setLocation] = useLocation();
+  const [isOpen, setIsOpen] = React.useState(false);
 
   if (!user) {
     setLocation('/login');
@@ -45,6 +62,12 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
   }
 
   const menuItems = roleMenuItems[user.role as keyof typeof roleMenuItems] || [];
+  const currentPage = location.split('/').pop()?.replace('-', ' ') || 'Dashboard';
+
+  const handleNavigation = (href: string) => {
+    setIsOpen(false);
+    setLocation(href);
+  };
 
   const handleLogout = async () => {
     await logout();
@@ -52,57 +75,99 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
   };
 
   return (
-    <div className="min-h-screen flex">
-      {/* Sidebar */}
-      <div className="w-64 bg-sidebar border-r border-border">
-        <div className="h-16 flex items-center px-6 border-b border-border">
-          <h1 className="text-lg font-semibold">Giggex Hospital Portal</h1>
-        </div>
-        <div className="p-4">
-          <nav className="space-y-2">
-            {menuItems.map((item) => (
-              <Button
-                key={item.href}
-                variant="ghost"
-                className="w-full justify-start"
-                onClick={() => setLocation(item.href)}
-              >
-                <item.icon className="mr-2 h-4 w-4" />
-                {item.label}
-              </Button>
-            ))}
-          </nav>
-        </div>
-        <div className="absolute bottom-4 left-4 right-4">
-          <Button
-            variant="outline"
-            className="w-full justify-start"
-            onClick={handleLogout}
-          >
-            <LogOut className="mr-2 h-4 w-4" />
-            Logout
-          </Button>
-        </div>
-      </div>
+    <div className="min-h-screen flex flex-col">
+      {/* Header */}
+      <header className="border-b sticky top-0 bg-background z-50">
+        <div className="flex h-14 items-center px-4">
+          {/* Left section: Logo and menu */}
+          <div className="flex items-center gap-4">
+            <Sheet open={isOpen} onOpenChange={setIsOpen}>
+              <SheetTrigger asChild>
+                <Button 
+                  variant="secondary" 
+                  size="icon" 
+                  className="h-8 w-8 bg-primary hover:bg-primary/90 text-primary-foreground"
+                >
+                  <MenuIcon className="h-4 w-4" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-[85vw] max-w-[300px] p-0">
+                <div className="border-b p-4">
+                  <img 
+                    src="/giggex-logo.png" 
+                    alt="Giggex" 
+                    className="h-8 w-auto"
+                  />
+                </div>
+                <nav className="flex flex-col p-2">
+                  {menuItems.map((item) => (
+                    <Button
+                      key={item.href}
+                      variant="ghost"
+                      className={cn(
+                        "w-full justify-start",
+                        location === item.href && "bg-accent"
+                      )}
+                      onClick={() => handleNavigation(item.href)}
+                    >
+                      <item.icon className="mr-2 h-4 w-4" />
+                      {item.label}
+                    </Button>
+                  ))}
+                </nav>
+              </SheetContent>
+            </Sheet>
+            <img 
+              src="/giggex-logo.png" 
+              alt="Giggex" 
+              className="h-8 w-auto cursor-pointer"
+              onClick={() => setLocation('/')}
+            />
+          </div>
 
-      {/* Main content */}
-      <div className="flex-1 flex flex-col">
-        <header className="h-16 border-b border-border flex items-center px-6">
-          <div className="flex-1">
+          {/* Center section: Current page */}
+          <div className="flex-1 flex justify-center">
             <h2 className="text-lg font-semibold capitalize">
-              {user.role.replace('_', ' ')} Dashboard
+              {currentPage}
             </h2>
           </div>
+
+          {/* Right section: User menu */}
           <div className="flex items-center gap-4">
-            <span className="text-sm text-muted-foreground">
-              {user.fullName}
-            </span>
+            {user?.fullName && (
+              <span className="text-sm text-muted-foreground hidden md:inline-block">
+                {user.fullName}
+              </span>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="h-8 w-8 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground"
+                >
+                  <UserCircle className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => handleNavigation("/account")}>
+                  <User className="h-4 w-4 mr-2" />
+                  My Account
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleLogout}>
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Log Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
-        </header>
-        <main className="flex-1 p-6">
-          {children}
-        </main>
-      </div>
+        </div>
+      </header>
+
+      {/* Main content */}
+      <main className="flex-1 overflow-y-auto p-6">
+        {children}
+      </main>
     </div>
   );
 }
