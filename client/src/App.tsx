@@ -1,7 +1,7 @@
 import { Switch, Route, Redirect } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle } from "lucide-react";
-import JobSearchPage from "@/pages/JobSearchPage";
+import Home from "@/pages/Home";
 import AuthPage from "@/pages/AuthPage";
 import { useUser } from "@/hooks/use-user";
 import { HospitalPortalLayout } from "@/components/layout/HospitalPortalLayout";
@@ -34,14 +34,14 @@ function App() {
     return <AuthPage />;
   }
 
-  // Strict role-based routing
+  // Nurse Portal
   if (user.role === 'nurse') {
     console.log('Routing to Nurse Portal');
     return (
       <NursePortalLayout>
         <Switch>
           <Route path="/jobs">
-            <JobSearchPage />
+            <Home />
           </Route>
           <Route path="/applications">
             <ApplicationsPage />
@@ -60,9 +60,11 @@ function App() {
     );
   }
 
-  // Hospital Staff Portal
+  // Hospital Staff Portal - using type assertion for strict role checking
   const hospitalRoles = ['hospital_admin', 'hospital_recruiter', 'hospital_credentialler'] as const;
-  if (hospitalRoles.includes(user.role as typeof hospitalRoles[number])) {
+  type HospitalRole = typeof hospitalRoles[number];
+
+  if (hospitalRoles.includes(user.role as HospitalRole)) {
     console.log('Routing to Hospital Portal');
     return (
       <HospitalPortalLayout>
