@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Pencil, Users, ChevronUp, ChevronDown, Loader2, UserPlus } from "lucide-react";
+import { Plus, Pencil, Users, ChevronUp, ChevronDown, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -152,40 +152,6 @@ export default function JobManagementPage() {
     },
   });
 
-  // Add new mutation for creating sample applicants
-  const createSampleApplicants = useMutation({
-    mutationFn: async (jobIds: number[]) => {
-      const response = await fetch("/api/seed-applicants", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({ jobIds }),
-      });
-
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
-
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/jobs"] });
-      toast({
-        title: "Success",
-        description: "Sample applicants created successfully",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error.message || "Failed to create sample applicants",
-      });
-    },
-  });
-
   const createForm = useForm<JobFormValues>({
     resolver: zodResolver(jobSchema),
     defaultValues: {
@@ -237,19 +203,6 @@ export default function JobManagementPage() {
 
   const handleViewApplicants = (jobId: number) => {
     setLocation(`/hospital/jobs/${jobId}/applicants`);
-  };
-
-  // Add handler for generating sample applicants
-  const handleGenerateSampleApplicants = async () => {
-    if (!jobs) return;
-
-    // Select 10 random jobs or all jobs if less than 10
-    const jobIds = [...jobs]
-      .sort(() => 0.5 - Math.random())
-      .slice(0, Math.min(10, jobs.length))
-      .map(job => job.id);
-
-    createSampleApplicants.mutate(jobIds);
   };
 
   if (isLoading) {
@@ -384,43 +337,28 @@ export default function JobManagementPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between py-4">
           <CardTitle className="text-lg font-medium">Job Listings</CardTitle>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              className="h-9"
-              onClick={handleGenerateSampleApplicants}
-              disabled={createSampleApplicants.isPending}
-            >
-              {createSampleApplicants.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              ) : (
-                <UserPlus className="h-4 w-4 mr-2" />
-              )}
-              Generate Sample Applicants
-            </Button>
-            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-              <DialogTrigger asChild>
-                <Button className="h-9 bg-primary hover:bg-primary/90">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create New Job
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Create New Job</DialogTitle>
-                  <DialogDescription>
-                    Fill in the details below to create a new job listing.
-                  </DialogDescription>
-                </DialogHeader>
-                <JobForm
-                  form={createForm}
-                  onSubmit={onCreateSubmit}
-                  isSubmitting={createJob.isPending}
-                  submitText="Create Job"
-                />
-              </DialogContent>
-            </Dialog>
-          </div>
+          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+            <DialogTrigger asChild>
+              <Button className="h-9 bg-primary hover:bg-primary/90">
+                <Plus className="h-4 w-4 mr-2" />
+                Create New Job
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Create New Job</DialogTitle>
+                <DialogDescription>
+                  Fill in the details below to create a new job listing.
+                </DialogDescription>
+              </DialogHeader>
+              <JobForm
+                form={createForm}
+                onSubmit={onCreateSubmit}
+                isSubmitting={createJob.isPending}
+                submitText="Create Job"
+              />
+            </DialogContent>
+          </Dialog>
         </CardHeader>
         <CardContent>
           <Table>
