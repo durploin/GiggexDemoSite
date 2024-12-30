@@ -2,7 +2,7 @@ import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgE
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 
-// Define roles enum
+// Define roles enum - added admin role
 export const userRoleEnum = pgEnum('user_role', ['nurse', 'admin', 'hospital_admin', 'hospital_recruiter', 'hospital_credentialler']);
 
 // Define shift types enum - matching the values used in seed.ts and UI
