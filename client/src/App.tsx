@@ -43,19 +43,39 @@ function App() {
     );
   }
 
-  // For hospital staff, redirect to job management by default
+  // Hospital staff (admin, recruiter, credentialler) get the hospital portal
+  if (['hospital_admin', 'hospital_recruiter', 'hospital_credentialler'].includes(user.role)) {
+    return (
+      <HospitalPortalLayout>
+        <Switch>
+          <Route path="/hospital/jobs/manage" component={JobManagementPage} />
+          <Route path="/hospital/jobs/:jobId/applicants" component={JobApplicantsPage} />
+          <Route path="/hospital/applications" component={ApplicationsPage} />
+          <Route path="/profile" component={ProfilePage} />
+          <Route path="/">
+            <Redirect to="/hospital/jobs/manage" />
+          </Route>
+          <Route component={NotFound} />
+        </Switch>
+      </HospitalPortalLayout>
+    );
+  }
+
+  // Fallback for unknown roles
   return (
-    <HospitalPortalLayout>
-      <Switch>
-        <Route path="/hospital/jobs/manage" component={JobManagementPage} />
-        <Route path="/hospital/jobs/:jobId/applicants" component={JobApplicantsPage} />
-        <Route path="/hospital/applications" component={ApplicationsPage} />
-        <Route path="/">
-          <Redirect to="/hospital/jobs/manage" />
-        </Route>
-        <Route component={NotFound} />
-      </Switch>
-    </HospitalPortalLayout>
+    <div className="w-full flex items-center justify-center">
+      <Card className="w-full max-w-md mx-4">
+        <CardContent className="pt-6">
+          <div className="flex mb-4 gap-2">
+            <AlertCircle className="h-8 w-8 text-red-500" />
+            <h1 className="text-2xl font-bold text-gray-900">Invalid Role</h1>
+          </div>
+          <p className="mt-4 text-sm text-gray-600">
+            Your user account has an invalid role. Please contact support.
+          </p>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 
