@@ -8,6 +8,82 @@ import { eq } from "drizzle-orm";
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
 
+  // Get all jobs
+  app.get("/api/jobs", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      console.log("Current user role:", req.user?.role);
+
+      // Check if the user has permission to manage jobs
+      if (req.user?.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized to manage jobs" });
+      }
+
+      const allJobs = await db.select().from(jobs).where(
+        eq(jobs.hospitalId, req.user.hospitalId!)
+      );
+
+      res.json(allJobs);
+    } catch (error) {
+      console.error('Error in GET /api/jobs:', error);
+      res.status(500).json({
+        error: "Failed to fetch jobs",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Create a new job
+  app.post("/api/jobs", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      console.log("User attempting to create job:", {
+        id: req.user?.id,
+        role: req.user?.role,
+        hospitalId: req.user?.hospitalId
+      });
+
+      // Check if the user has permission to manage jobs
+      if (req.user?.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized to manage jobs" });
+      }
+
+      if (!req.user.hospitalId) {
+        return res.status(400).json({ error: "No hospital associated with user" });
+      }
+
+      const { title, description, salary, duration, specialty, requirements } = req.body;
+
+      const [newJob] = await db.insert(jobs).values({
+        title,
+        description,
+        salary,
+        duration,
+        specialty,
+        requirements,
+        hospitalId: req.user.hospitalId,
+        postedBy: req.user.id,
+        status: 'open',
+        postedAt: new Date(),
+        updatedAt: new Date(),
+      }).returning();
+
+      res.status(201).json(newJob);
+    } catch (error) {
+      console.error('Error in POST /api/jobs:', error);
+      res.status(500).json({
+        error: "Failed to create job",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Update user profile
   app.put("/api/user/profile", async (req, res) => {
     try {
@@ -79,70 +155,6 @@ export function registerRoutes(app: Express): Server {
       res.status(500).json({
         error: "Failed to update profile",
         details: error instanceof Error ? error.message : String(error),
-      });
-    }
-  });
-
-  // Get all jobs
-  app.get("/api/jobs", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      // Check if the user has permission to manage jobs
-      if (req.user?.role !== 'hospital_recruiter') {
-        return res.status(403).json({ error: "Not authorized to manage jobs" });
-      }
-
-      const allJobs = await db.select().from(jobs).where(
-        eq(jobs.hospitalId, req.user.hospitalId!)
-      );
-
-      res.json(allJobs);
-    } catch (error) {
-      console.error('Error in GET /api/jobs:', error);
-      res.status(500).json({
-        error: "Failed to fetch jobs",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Create a new job
-  app.post("/api/jobs", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      // Check if the user has permission to manage jobs
-      if (req.user?.role !== 'hospital_recruiter') {
-        return res.status(403).json({ error: "Not authorized to manage jobs" });
-      }
-
-      const { title, description, salary, duration, specialty, requirements } = req.body;
-
-      const [newJob] = await db.insert(jobs).values({
-        title,
-        description,
-        salary,
-        duration,
-        specialty,
-        requirements,
-        hospitalId: req.user.hospitalId!,
-        postedBy: req.user.id,
-        status: 'open',
-        postedAt: new Date(),
-        updatedAt: new Date(),
-      }).returning();
-
-      res.status(201).json(newJob);
-    } catch (error) {
-      console.error('Error in POST /api/jobs:', error);
-      res.status(500).json({
-        error: "Failed to create job",
-        details: error instanceof Error ? error.message : String(error)
       });
     }
   });
