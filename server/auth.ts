@@ -4,31 +4,71 @@ import { type Express } from "express";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 import bcrypt from "bcrypt";
-import { users, insertUserSchema, type SelectUser } from "@db/schema";
+import { users, hospitals, cities, insertUserSchema, type SelectUser } from "@db/schema";
 import { db } from "@db";
 import { eq } from "drizzle-orm";
 
 const SALT_ROUNDS = 10;
-
-declare global {
-  namespace Express {
-    interface User extends SelectUser { }
-  }
-}
 
 export async function createTestUsers() {
   try {
     // Hash password '1234' for test users
     const hashedPassword = await bcrypt.hash('1234', SALT_ROUNDS);
 
-    // Delete existing test users first
+    // Delete existing test users and data
     const testUsernames = ['lindsey', 'jay', 'guest', 'admin', 'recruiter', 'credentialler'];
     for (const username of testUsernames) {
       await db.delete(users).where(eq(users.username, username));
     }
 
+    // Create test city
+    const [sanFrancisco] = await db.insert(cities).values({
+      name: 'San Francisco',
+      coordinates: { lat: 37.7749, lng: -122.4194 }
+    }).returning();
+
+    // Create test hospital
+    const [sfGeneral] = await db.insert(hospitals).values({
+      name: 'SF General Hospital',
+      cityId: sanFrancisco.id,
+      coordinates: { lat: 37.7558, lng: -122.4449 },
+      specialties: ['Emergency', 'Surgery', 'Critical Care'],
+      departments: ['Emergency', 'Surgery', 'ICU', 'Administration', 'HR']
+    }).returning();
+
     // Create test users with complete profile data
     await db.insert(users).values([
+      { 
+        username: 'admin',
+        password: hashedPassword,
+        email: 'admin@sfgeneral.com',
+        fullName: 'Sarah Admin',
+        role: 'hospital_admin',
+        hospitalId: sfGeneral.id,
+        department: 'Administration',
+        position: 'Hospital Administrator'
+      },
+      {
+        username: 'recruiter',
+        password: hashedPassword,
+        email: 'recruiter@sfgeneral.com',
+        fullName: 'Robert Recruiter',
+        role: 'hospital_recruiter',
+        hospitalId: sfGeneral.id,
+        department: 'HR',
+        position: 'Senior Recruiter'
+      },
+      {
+        username: 'credentialler',
+        password: hashedPassword,
+        email: 'credentialler@sfgeneral.com',
+        fullName: 'Clara Credential',
+        role: 'hospital_credentialler',
+        hospitalId: sfGeneral.id,
+        department: 'Credentialing',
+        position: 'Credentialing Specialist'
+      },
+      // Nurse users without hospital affiliation
       { 
         username: 'lindsey',
         password: hashedPassword,
@@ -43,46 +83,6 @@ export async function createTestUsers() {
         defaultRadius: 50
       },
       { 
-        username: 'jay',
-        password: hashedPassword,
-        email: 'jay@example.com',
-        fullName: 'Jay Wilson',
-        role: 'nurse',
-        specialties: ['Surgery', 'Trauma'],
-        yearsOfExperience: 0,
-        certifications: ['RN', 'CNOR'],
-        defaultLocation: { lat: 40.7128, lng: -74.0060 },
-        defaultLocationName: 'New York',
-        defaultRadius: 30
-      },
-      {
-        username: 'admin',
-        password: hashedPassword,
-        email: 'admin@hospital.com',
-        fullName: 'Sarah Admin',
-        role: 'hospital_admin',
-        department: 'Administration',
-        position: 'Hospital Administrator'
-      },
-      {
-        username: 'recruiter',
-        password: hashedPassword,
-        email: 'recruiter@hospital.com',
-        fullName: 'Robert Recruiter',
-        role: 'hospital_recruiter',
-        department: 'HR',
-        position: 'Senior Recruiter'
-      },
-      {
-        username: 'credentialler',
-        password: hashedPassword,
-        email: 'credentialler@hospital.com',
-        fullName: 'Clara Credential',
-        role: 'hospital_credentialler',
-        department: 'Credentialing',
-        position: 'Credentialing Specialist'
-      },
-      { 
         username: 'guest',
         password: hashedPassword,
         email: 'guest@example.com',
@@ -94,6 +94,19 @@ export async function createTestUsers() {
         defaultLocation: null,
         defaultLocationName: '',
         defaultRadius: 50
+      },
+      { 
+        username: 'jay',
+        password: hashedPassword,
+        email: 'jay@example.com',
+        fullName: 'Jay Wilson',
+        role: 'nurse',
+        specialties: ['Surgery', 'Trauma'],
+        yearsOfExperience: 0,
+        certifications: ['RN', 'CNOR'],
+        defaultLocation: { lat: 40.7128, lng: -74.0060 },
+        defaultLocationName: 'New York',
+        defaultRadius: 30
       }
     ]);
 
