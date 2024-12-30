@@ -1,4 +1,3 @@
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { MapPin, DollarSign, Calendar } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
@@ -57,19 +56,19 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
     <div className="border rounded-lg hover:border-primary/50 transition-colors">
       <button 
         onClick={() => onToggle(!isExpanded)}
-        className="w-full px-4 py-3 flex items-center justify-between hover:bg-muted/5"
+        className="w-full px-4 py-3 flex items-center justify-between hover:bg-muted/5 text-left"
       >
-        <div className="flex-1 text-left">
+        <div className="flex-1">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-medium">{job.title}</h3>
-            <span className="text-sm font-semibold text-primary">
+            <span className="text-sm font-medium text-primary">
               {formattedWeeklyRate}/week
             </span>
           </div>
-          <p className="text-xs text-muted-foreground">{job.hospital.name}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{job.hospital.name}</p>
         </div>
-        <div className="flex items-center gap-3">
-          <span className="px-2.5 py-0.5 text-xs rounded-full bg-primary/10 text-primary whitespace-nowrap">
+        <div className="flex items-center gap-2">
+          <span className="px-2.5 py-0.5 text-xs rounded-full bg-primary/10 text-primary">
             {job.specialty}
           </span>
         </div>
@@ -93,10 +92,10 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
               </div>
             </div>
 
-            <div className="space-y-2 text-sm">
-              <p className="text-muted-foreground">{job.description}</p>
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">{job.description}</p>
               <div>
-                <h4 className="font-medium mb-1">Requirements:</h4>
+                <h4 className="text-sm font-medium mb-1">Requirements:</h4>
                 <p className="text-xs text-muted-foreground">{job.requirements}</p>
               </div>
             </div>

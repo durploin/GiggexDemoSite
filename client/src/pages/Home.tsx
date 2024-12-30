@@ -1,5 +1,12 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import MapView, { type MapViewHandle } from "@/components/MapView";
 import { MapErrorBoundary } from "@/components/MapErrorBoundary";
@@ -13,6 +20,8 @@ import { useUser } from "@/hooks/use-user";
 const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
 type Center = { lat: number; lng: number } | null;
 const DEFAULT_RADIUS = 50;
+
+const SHIFTS = ["Day Shift", "Night Shift", "Evening Shift", "All Shifts"];
 
 // Ordered list of cities for geographical progression (East to West)
 const CITY_COORDINATES = [
@@ -58,15 +67,16 @@ export default function Home() {
   const [center, setCenter] = useState<Center>(DEFAULT_CENTER);
   const [showStats, setShowStats] = useState(false);
   const [jobCount, setJobCount] = useState(0);
+  const [selectedShift, setSelectedShift] = useState(SHIFTS[0]);
   const mapRef = useRef<MapViewHandle>(null);
 
   // Update center and radius whenever user changes
-  useEffect(() => {
-    if (user) {
-      setCenter(user.defaultLocation || DEFAULT_CENTER);
-      setRadius(user.defaultRadius || DEFAULT_RADIUS);
-    }
-  }, [user]);
+  //useEffect(() => {
+  //  if (user) {
+  //    setCenter(user.defaultLocation || DEFAULT_CENTER);
+  //    setRadius(user.defaultRadius || DEFAULT_RADIUS);
+  //  }
+  //}, [user]);
 
   const handleResetToDefault = () => {
     setCenter(user?.defaultLocation || DEFAULT_CENTER);
@@ -146,12 +156,34 @@ export default function Home() {
               </div>
             </CardHeader>
             <CardContent className="p-2 md:p-4">
+              <div className="flex items-center justify-between mb-4">
+                <Select value={selectedShift} onValueChange={setSelectedShift}>
+                  <SelectTrigger className="w-[180px] h-8">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SHIFTS.map(shift => (
+                      <SelectItem key={shift} value={shift}>
+                        {shift}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button 
+                  variant="secondary"
+                  size="sm"
+                  className="h-8 bg-primary hover:bg-primary/90 text-primary-foreground"
+                >
+                  Expand All
+                </Button>
+              </div>
               <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain">
                 <JobList
                   center={center}
                   radius={radius}
                   specialties={user?.specialties || []}
                   onJobsUpdate={setJobCount}
+                  shift={selectedShift}
                 />
               </div>
             </CardContent>
