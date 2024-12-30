@@ -1,6 +1,6 @@
 import { Switch, Route, Redirect } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import JobSearchPage from "@/pages/JobSearchPage";
 import AuthPage from "@/pages/AuthPage";
 import { useUser } from "@/hooks/use-user";
@@ -10,6 +10,8 @@ import JobManagementPage from "@/pages/JobManagementPage";
 import JobApplicantsPage from "@/pages/JobApplicantsPage";
 import ApplicationsPage from "@/pages/ApplicationsPage";
 import ProfilePage from "@/pages/ProfilePage";
+import {Loader2} from "lucide-react";
+
 
 function App() {
   const { user, isLoading } = useUser();
