@@ -1,7 +1,6 @@
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
-import { Minus, Plus } from "lucide-react";
 
 interface SearchControlsProps {
   radius: number;
@@ -25,23 +24,23 @@ export function NavigationControls({
           variant="secondary"
           size="sm"
           onClick={onZoomOut}
-          className="h-8 w-8 p-0 touch-manipulation bg-primary hover:bg-primary/90 text-primary-foreground"
+          className="h-8 w-8 p-0 touch-manipulation"
         >
-          {/* Removed Icon */}
+          -
         </Button>
         <Button
           variant="secondary"
           size="sm"
           onClick={onZoomIn}
-          className="h-8 w-8 p-0 touch-manipulation bg-primary hover:bg-primary/90 text-primary-foreground"
+          className="h-8 w-8 p-0 touch-manipulation"
         >
-          {/* Removed Icon */}
+          +
         </Button>
         <Button 
           variant="secondary" 
           size="sm"
           onClick={onResetLocation}
-          className="h-8 touch-manipulation bg-primary hover:bg-primary/90 text-primary-foreground"
+          className="h-8 touch-manipulation"
         >
           Default Region
         </Button>
@@ -50,7 +49,7 @@ export function NavigationControls({
         variant="secondary"
         size="sm"
         onClick={onNextRegion}
-        className="h-8 touch-manipulation bg-primary hover:bg-primary/90 text-primary-foreground"
+        className="h-8 touch-manipulation"
       >
         Next Region
       </Button>

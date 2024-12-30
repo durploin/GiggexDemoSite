@@ -162,7 +162,6 @@ export default function Home() {
                   variant="secondary"
                   size="sm"
                   onClick={() => setExpandAll(!expandAll)}
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground"
                 >
                   Expand All
                 </Button>
@@ -190,7 +189,7 @@ export default function Home() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  className="h-8 touch-manipulation bg-primary hover:bg-primary/90 text-primary-foreground"
+                  className="h-8 touch-manipulation"
                   onClick={toggleStats}
                 >
                   {showStats ? "Show Map" : "Show Stats"}
@@ -198,14 +197,12 @@ export default function Home() {
               </div>
             </CardHeader>
             <CardContent className="space-y-2 p-2 md:p-4">
-              {!showStats && (
-                <NavigationControls
-                  onResetLocation={handleResetToDefault}
-                  onNextRegion={handleNextRegion}
-                  onZoomIn={() => mapRef.current?.zoomIn()}
-                  onZoomOut={() => mapRef.current?.zoomOut()}
-                />
-              )}
+              <NavigationControls
+                onResetLocation={handleResetToDefault}
+                onNextRegion={handleNextRegion}
+                onZoomIn={() => mapRef.current?.zoomIn()}
+                onZoomOut={() => mapRef.current?.zoomOut()}
+              />
               <div className="h-[250px] md:h-[400px] touch-manipulation">
                 {showStats ? (
                   <JobStats />
@@ -220,12 +217,10 @@ export default function Home() {
                   </MapErrorBoundary>
                 )}
               </div>
-              {!showStats && (
-                <RadiusControl
-                  radius={radius}
-                  onRadiusChange={setRadius}
-                />
-              )}
+              <RadiusControl
+                radius={radius}
+                onRadiusChange={setRadius}
+              />
             </CardContent>
           </Card>
         </div>
