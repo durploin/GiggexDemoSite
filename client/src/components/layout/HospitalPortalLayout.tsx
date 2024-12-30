@@ -27,7 +27,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import React, { useEffect } from "react";
+import React from "react";
 
 const menuItems = {
   hospital_admin: [
@@ -52,10 +52,20 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
   const [location, setLocation] = useLocation();
   const [isOpen, setIsOpen] = React.useState(false);
 
-  // Fetch hospital information - UPDATED
-  const { data: hospitalInfo } = useQuery<{ name: string; id: number }>({
-    queryKey: [`/api/hospitals/${user?.hospitalId}`],
-    enabled: !!user?.hospitalId,
+  // Fetch hospital information with debug logging
+  const { data: hospitalInfo } = useQuery({
+    queryKey: ['/api/hospitals', user?.hospitalId],
+    queryFn: async () => {
+      if (!user?.hospitalId) return null;
+      const response = await fetch(`/api/hospitals/${user.hospitalId}`, {
+        credentials: 'include'
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to fetch hospital info: ${response.status}`);
+      }
+      return response.json();
+    },
+    enabled: !!user?.hospitalId
   });
 
   if (!user) {
@@ -103,7 +113,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
                     alt="Giggex"
                     className="h-8 w-auto"
                   />
-                  {hospitalInfo && ( // Added mobile hospital name display
+                  {hospitalInfo && (
                     <p className="text-sm text-muted-foreground mt-2">
                       {hospitalInfo.name}
                     </p>
