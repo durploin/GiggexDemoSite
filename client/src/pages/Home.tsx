@@ -125,10 +125,6 @@ export default function Home() {
 
   const toggleStats = () => {
     setShowStats(!showStats);
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth"
-    });
   };
 
   return (
