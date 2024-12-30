@@ -407,18 +407,15 @@ export function registerRoutes(app: Express): Server {
   // Create sample applicants (temporary route for testing)
   app.post("/api/seed-applicants", async (req, res) => {
     try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
+      // Get all jobs
+      const allJobs = await db.query.jobs.findMany();
 
-      if (!req.user?.role || (req.user.role !== 'hospital_recruiter' && req.user.role !== 'admin')) {
-        return res.status(403).json({ error: "Not authorized" });
-      }
-
-      const jobIds = req.body.jobIds;
-      if (!jobIds || !Array.isArray(jobIds)) {
-        return res.status(400).json({ error: "Job IDs array is required" });
-      }
+      // Select random jobs (about 30% of all jobs)
+      const numberOfJobsToUse = Math.floor(allJobs.length * 0.3);
+      const selectedJobs = allJobs
+        .sort(() => 0.5 - Math.random())
+        .slice(0, numberOfJobsToUse)
+        .map(job => job.id);
 
       // Create sample nurse users if they don't exist
       const nurseData = [
@@ -483,49 +480,48 @@ export function registerRoutes(app: Express): Server {
       const nursesToCreate = nurseData.filter(n => !existingUsernames.has(n.username));
 
       const createdNurses = await Promise.all(
-        nursesToCreate.map(nurse =>
-          db.insert(users)
+        nursesToCreate.map(async nurse => {
+          const [newNurse] = await db
+            .insert(users)
             .values({
               ...nurse,
               updatedAt: new Date()
             })
-            .returning()
-            .then(([user]) => user)
-        )
+            .returning();
+          return newNurse;
+        })
       );
 
       const allNurses = [...existingNurses, ...createdNurses];
 
-      // Create applications for each job
+      // Create applications for each selected job
       const applications = [];
-      for (const jobId of jobIds) {
+      for (const jobId of selectedJobs) {
         // Randomly select 2-4 nurses for each job
         const numApplicants = Math.floor(Math.random() * 3) + 2; // 2 to 4 applicants
         const selectedNurses = [...allNurses]
           .sort(() => 0.5 - Math.random())
           .slice(0, numApplicants);
 
-        const jobApplications = await Promise.all(
-          selectedNurses.map(nurse =>
-            db.insert(jobApplications)
-              .values({
-                userId: nurse.id,
-                jobId: jobId,
-                status: ["applied", "reviewing", "interviewed"][Math.floor(Math.random() * 3)],
-                notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
-                appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
-                updatedAt: new Date(),
-              })
-              .returning()
-          )
-        );
+        for (const nurse of selectedNurses) {
+          const [application] = await db.insert(jobApplications)
+            .values({
+              userId: nurse.id,
+              jobId: jobId,
+              status: ["applied", "screening", "interviewing"][Math.floor(Math.random() * 3)],
+              notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
+              appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
+              updatedAt: new Date(),
+            })
+            .returning();
 
-        applications.push(...jobApplications);
+          applications.push(application);
+        }
       }
 
       res.json({
         message: "Sample applicants created successfully",
-        applications
+        applicationsCreated: applications.length
       });
     } catch (error) {
       console.error('Error in POST /api/seed-applicants:', error);

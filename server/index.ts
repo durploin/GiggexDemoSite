@@ -1,6 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import fetch from "node-fetch";
 
 const app = express();
 app.use(express.json());
@@ -36,6 +37,28 @@ app.use((req, res, next) => {
   next();
 });
 
+// Function to generate sample applicants
+async function generateSampleApplicants() {
+  try {
+    log('Creating test users...');
+    const response = await fetch('http://localhost:5000/api/seed-applicants', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to generate sample applicants: ${response.statusText}`);
+    }
+
+    const result = await response.json();
+    log('Test users creation completed successfully');
+  } catch (err) {
+    console.error('Failed to generate sample applicants:', err);
+  }
+}
+
 (async () => {
   try {
     const server = registerRoutes(app);
@@ -54,8 +77,10 @@ app.use((req, res, next) => {
     }
 
     const PORT = 5000;
-    server.listen(PORT, "0.0.0.0", () => {
+    server.listen(PORT, "0.0.0.0", async () => {
       log(`Server started on port ${PORT}`);
+      // Generate sample applicants after server starts
+      await generateSampleApplicants();
     });
 
   } catch (err) {
