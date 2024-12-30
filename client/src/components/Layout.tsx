@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const menuItems = [
   { name: "Job Selection", href: "/" },
@@ -36,11 +36,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     ? "My Account"
     : "My Profile";
 
+  // Add effect to reset scroll position when location changes
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location]);
+
   const handleNavigation = (href: string) => {
     setIsOpen(false);
     navigate(href);
-    // Force immediate scroll reset
-    window.scrollTo(0, 0);
   };
 
   return (
