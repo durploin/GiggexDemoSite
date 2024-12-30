@@ -8,6 +8,8 @@ import { HospitalPortalLayout } from "@/components/layout/HospitalPortalLayout";
 import { NursePortalLayout } from "@/components/layout/NursePortalLayout";
 import JobManagementPage from "@/pages/JobManagementPage";
 import JobApplicantsPage from "@/pages/JobApplicantsPage";
+import ApplicationsPage from "@/pages/ApplicationsPage";
+import ProfilePage from "@/pages/ProfilePage";
 
 // Hospital Portal Pages
 const HospitalDashboard = () => (
@@ -45,7 +47,8 @@ function App() {
       <NursePortalLayout>
         <Switch>
           <Route path="/" component={Home} />
-          <Route path="/applications" component={Applications} />
+          <Route path="/applications" component={ApplicationsPage} />
+          <Route path="/profile" component={ProfilePage} />
           <Route component={NotFound} />
         </Switch>
       </NursePortalLayout>
