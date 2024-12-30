@@ -36,7 +36,7 @@ const menuItems = {
     { label: "Department Settings", icon: Settings, href: "/hospital/departments" },
   ],
   hospital_recruiter: [
-    { label: "Manage Jobs", icon: Briefcase, href: "/hospital/jobs/manage" },
+    { label: "Job Listings", icon: Briefcase, href: "/hospital/jobs" },
     { label: "Applications", icon: ClipboardList, href: "/hospital/applications" },
     { label: "Candidate Search", icon: UserPlus, href: "/hospital/candidates" },
   ],
@@ -148,7 +148,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
 
           {/* Center: Logo */}
           <div className="flex-1 flex justify-center">
-            <Link href="/hospital/jobs/manage">
+            <Link href="/hospital/jobs">
               <span className="flex items-center cursor-pointer">
                 <img
                   src="/giggex-logo.png"

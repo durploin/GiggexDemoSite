@@ -48,12 +48,12 @@ function App() {
     return (
       <HospitalPortalLayout>
         <Switch>
-          <Route path="/hospital/jobs/manage" component={JobManagementPage} />
+          <Route path="/hospital/jobs" component={JobManagementPage} />
           <Route path="/hospital/jobs/:jobId/applicants" component={JobApplicantsPage} />
           <Route path="/hospital/applications" component={ApplicationsPage} />
           <Route path="/profile" component={ProfilePage} />
           <Route path="/">
-            <Redirect to="/hospital/jobs/manage" />
+            <Redirect to="/hospital/jobs" />
           </Route>
           <Route component={NotFound} />
         </Switch>
