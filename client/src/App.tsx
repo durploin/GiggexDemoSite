@@ -11,51 +11,16 @@ import JobApplicantsPage from "@/pages/JobApplicantsPage";
 
 // Hospital Portal Pages
 const HospitalDashboard = () => (
-  <div className="p-4">
+  <div>
     <h1 className="text-2xl font-bold mb-4">Hospital Dashboard</h1>
     {/* Add dashboard content */}
   </div>
 );
 
-const HospitalStaff = () => (
-  <div className="p-4">
-    <h1 className="text-2xl font-bold mb-4">Staff Management</h1>
-    {/* Add staff management content */}
-  </div>
-);
-
-const HospitalDepartments = () => (
-  <div className="p-4">
-    <h1 className="text-2xl font-bold mb-4">Department Settings</h1>
-    {/* Add department settings content */}
-  </div>
-);
-
 const Applications = () => (
-  <div className="p-4">
+  <div>
     <h1 className="text-2xl font-bold mb-4">Applications</h1>
     {/* Add applications content */}
-  </div>
-);
-
-const CandidateSearch = () => (
-  <div className="p-4">
-    <h1 className="text-2xl font-bold mb-4">Candidate Search</h1>
-    {/* Add candidate search content */}
-  </div>
-);
-
-const CredentialsReview = () => (
-  <div className="p-4">
-    <h1 className="text-2xl font-bold mb-4">Credentials Review</h1>
-    {/* Add credentials review content */}
-  </div>
-);
-
-const Requirements = () => (
-  <div className="p-4">
-    <h1 className="text-2xl font-bold mb-4">Requirements</h1>
-    {/* Add requirements content */}
   </div>
 );
 
@@ -92,14 +57,9 @@ function App() {
     <HospitalPortalLayout>
       <Switch>
         <Route path="/hospital/dashboard" component={HospitalDashboard} />
-        <Route path="/hospital/staff" component={HospitalStaff} />
-        <Route path="/hospital/departments" component={HospitalDepartments} />
         <Route path="/hospital/jobs/manage" component={JobManagementPage} />
         <Route path="/hospital/jobs/:jobId/applicants" component={JobApplicantsPage} />
         <Route path="/hospital/applications" component={Applications} />
-        <Route path="/hospital/candidates" component={CandidateSearch} />
-        <Route path="/hospital/credentials" component={CredentialsReview} />
-        <Route path="/hospital/requirements" component={Requirements} />
         <Route path="/" component={HospitalDashboard} />
         <Route component={NotFound} />
       </Switch>
@@ -117,7 +77,6 @@ function NotFound() {
             <AlertCircle className="h-8 w-8 text-red-500" />
             <h1 className="text-2xl font-bold text-gray-900">404 Page Not Found</h1>
           </div>
-
           <p className="mt-4 text-sm text-gray-600">
             The page you're looking for doesn't exist.
           </p>
