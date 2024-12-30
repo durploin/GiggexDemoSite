@@ -396,28 +396,22 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
             el.innerHTML = `
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                width="14"
-                height="14"
+                width="16"
+                height="16"
                 viewBox="0 0 24 24"
                 fill="none"
-                stroke="currentColor"
+                stroke="#4A90E2"
                 stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                style="color: #4A90E2;"
               >
-                <rect x="2" y="2" width="20" height="20" rx="2" />
-                <path d="M16 12h-3m0 0H8m5 0V9m0 3v3" />
+                <circle cx="12" cy="12" r="10" stroke="#4A90E2" fill="transparent"/>
+                <path d="M12 8v8M8 12h8" stroke="#4A90E2" stroke-linecap="round"/>
               </svg>
             `;
             el.style.display = 'flex';
             el.style.alignItems = 'center';
             el.style.justifyContent = 'center';
-            el.style.width = '16px';
-            el.style.height = '16px';
-            el.style.background = 'white';
-            el.style.borderRadius = '50%';
-            el.style.boxShadow = '0 0 2px rgba(0,0,0,0.3)';
+            el.style.width = '20px';
+            el.style.height = '20px';
 
             const marker = new mapboxgl.Marker({ element: el })
               .setLngLat([hospital.coordinates.lng, hospital.coordinates.lat])
