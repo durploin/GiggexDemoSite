@@ -21,6 +21,9 @@ const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
 type Center = { lat: number; lng: number } | null;
 const DEFAULT_RADIUS = 50;
 
+// Available shift types (synchronized with ProfilePage)
+const SHIFT_TYPES = ["all", "Day", "Evening", "Night", "Rotating"] as const;
+
 // Ordered list of cities for geographical progression (East to West)
 const CITY_COORDINATES = [
   // NYC and surrounding areas
@@ -65,7 +68,7 @@ export default function Home() {
   const [center, setCenter] = useState<Center>(DEFAULT_CENTER);
   const [showStats, setShowStats] = useState(false);
   const [jobCount, setJobCount] = useState(0);
-  const [shiftType, setShiftType] = useState("Day Shift");
+  const [shiftType, setShiftType] = useState(user?.preferredShiftType || "Day");
   const [expandAll, setExpandAll] = useState(false);
   const mapRef = useRef<MapViewHandle>(null);
 
@@ -147,12 +150,14 @@ export default function Home() {
               <div className="flex items-center justify-between mt-2">
                 <Select value={shiftType} onValueChange={setShiftType}>
                   <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder="Day Shift" />
+                    <SelectValue placeholder="Select shift type" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Day Shift">Day Shift</SelectItem>
-                    <SelectItem value="Night Shift">Night Shift</SelectItem>
-                    <SelectItem value="Evening Shift">Evening Shift</SelectItem>
+                    {SHIFT_TYPES.map(type => (
+                      <SelectItem key={type} value={type}>
+                        {type === "all" ? "All Shifts" : `${type} Shift`}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <Button
@@ -161,7 +166,7 @@ export default function Home() {
                   onClick={() => setExpandAll(!expandAll)}
                   className="h-8"
                 >
-                  Expand All
+                  {expandAll ? "Collapse All" : "Expand All"}
                 </Button>
               </div>
               <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain mt-4">

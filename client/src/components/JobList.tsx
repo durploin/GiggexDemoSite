@@ -33,7 +33,7 @@ export default function JobList({
   // Filter jobs by shift type and specialty
   const filteredJobs = jobs
     .filter((job: Job) => {
-      const matchesShift = job.title.includes(shiftType);
+      const matchesShift = shiftType === "all" || job.title.includes(shiftType);
       const matchesSpecialty = specialties.length === 0 || specialties.includes(job.specialty);
       return matchesShift && matchesSpecialty;
     })
