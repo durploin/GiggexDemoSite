@@ -23,20 +23,6 @@ export async function createTestUsers() {
     // Hash password '1234' for test users
     const hashedPassword = await bcrypt.hash('1234', SALT_ROUNDS);
 
-    // Check for existing city
-    let sanFrancisco = await db.query.cities.findFirst({
-      where: eq(cities.name, 'San Francisco')
-    });
-
-    // Create city if it doesn't exist
-    if (!sanFrancisco) {
-      [sanFrancisco] = await db.insert(cities).values({
-        name: 'San Francisco',
-        coordinates: { lat: 37.7749, lng: -122.4194 }
-      }).returning();
-      console.log('Created San Francisco city');
-    }
-
     // Check if test nurse users already exist
     const existingTestUsers = await db.query.users.findMany({
       where: eq(users.username, 'jay')
@@ -56,7 +42,8 @@ export async function createTestUsers() {
         defaultLocation: { lat: 37.7749, lng: -122.4194 },
         defaultLocationName: 'San Francisco',
         defaultRadius: 80,
-        preferredShiftType: 'Day'
+        preferredShiftType: 'Day',
+        updatedAt: new Date()
       });
       console.log('Created test nurse user: jay');
     }
