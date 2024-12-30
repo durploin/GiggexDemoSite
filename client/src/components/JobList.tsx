@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin } from "lucide-react";
@@ -24,6 +24,7 @@ export default function JobList({
 }: JobListProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollPositionRef = useRef(0);
+  const [expandedJobs, setExpandedJobs] = useState<Set<number>>(new Set());
 
   const { data: jobs = [], isLoading, error } = useQuery<Job[]>({
     queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
@@ -43,6 +44,15 @@ export default function JobList({
     onJobsUpdate?.(filteredJobs.length);
   }, [filteredJobs.length, onJobsUpdate]);
 
+  // Handle expandAll changes
+  useEffect(() => {
+    if (expandAll) {
+      setExpandedJobs(new Set(filteredJobs.map(job => job.id)));
+    } else {
+      setExpandedJobs(new Set());
+    }
+  }, [expandAll, filteredJobs]);
+
   // Save scroll position before update
   useEffect(() => {
     if (scrollRef.current) {
@@ -56,6 +66,18 @@ export default function JobList({
       scrollRef.current.scrollTop = scrollPositionRef.current;
     }
   }, [filteredJobs]);
+
+  const handleToggleJob = (jobId: number) => {
+    setExpandedJobs(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(jobId)) {
+        newSet.delete(jobId);
+      } else {
+        newSet.add(jobId);
+      }
+      return newSet;
+    });
+  };
 
   if (!center) {
     return (
@@ -102,8 +124,8 @@ export default function JobList({
             <JobCard 
               key={job.id} 
               job={job}
-              isExpanded={expandAll}
-              onToggle={() => {}}
+              isExpanded={expandedJobs.has(job.id)}
+              onToggle={() => handleToggleJob(job.id)}
             />
           ))}
         </div>
