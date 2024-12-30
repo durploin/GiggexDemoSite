@@ -15,7 +15,6 @@ import { Loader2 } from "lucide-react";
 function App() {
   const { user, isLoading } = useUser();
 
-  // Debug logs for routing
   console.log('App render - Current user:', user);
 
   if (isLoading) {
@@ -32,11 +31,7 @@ function App() {
   }
 
   // Strict role-based routing
-  const userRole = user.role;
-  console.log('Routing user with role:', userRole);
-
-  // Nurse Portal
-  if (userRole === 'nurse') {
+  if (user.role === 'nurse') {
     console.log('Routing to Nurse Portal');
     return (
       <NursePortalLayout>
@@ -63,7 +58,7 @@ function App() {
 
   // Hospital Staff Portal
   const hospitalRoles = ['hospital_admin', 'hospital_recruiter', 'hospital_credentialler'];
-  if (hospitalRoles.includes(userRole)) {
+  if (hospitalRoles.includes(user.role)) {
     console.log('Routing to Hospital Portal');
     return (
       <HospitalPortalLayout>
@@ -92,7 +87,7 @@ function App() {
   }
 
   // Invalid role fallback
-  console.error('Invalid user role detected:', userRole);
+  console.error('Invalid user role detected:', user.role);
   return (
     <div className="w-full flex items-center justify-center">
       <Card className="w-full max-w-md mx-4">
@@ -102,7 +97,7 @@ function App() {
             <h1 className="text-2xl font-bold text-gray-900">Invalid Role</h1>
           </div>
           <p className="mt-4 text-sm text-gray-600">
-            Your user account has an invalid role ({userRole || 'unknown'}). Please contact support.
+            Your user account has an invalid role ({user.role || 'unknown'}). Please contact support.
           </p>
         </CardContent>
       </Card>

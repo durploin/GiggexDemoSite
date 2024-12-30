@@ -36,21 +36,28 @@ export async function createTestUsers() {
       console.log('Created San Francisco city');
     }
 
-    // Check for existing hospital
-    let sfGeneral = await db.query.hospitals.findFirst({
-      where: eq(hospitals.name, 'SF General Hospital')
+    // Check if test nurse users already exist
+    const existingTestUsers = await db.query.users.findMany({
+      where: eq(users.username, 'jay')
     });
 
-    // Create hospital if it doesn't exist
-    if (!sfGeneral) {
-      [sfGeneral] = await db.insert(hospitals).values({
-        name: 'SF General Hospital',
-        cityId: sanFrancisco.id,
-        coordinates: { lat: 37.7558, lng: -122.4449 },
-        specialties: ['Emergency', 'Surgery', 'Critical Care'],
-        departments: ['Emergency', 'Surgery', 'ICU', 'Administration', 'HR']
-      }).returning();
-      console.log('Created SF General Hospital');
+    if (existingTestUsers.length === 0) {
+      // Create test nurse users
+      await db.insert(users).values({
+        username: 'jay',
+        password: hashedPassword,
+        email: 'jay@example.com',
+        fullName: 'Jay Wilson',
+        role: 'nurse',
+        specialties: ['Critical Care', 'Emergency'],
+        yearsOfExperience: 5,
+        certifications: ['RN', 'CCRN'],
+        defaultLocation: { lat: 37.7749, lng: -122.4194 },
+        defaultLocationName: 'San Francisco',
+        defaultRadius: 50,
+        preferredShiftType: 'day'
+      });
+      console.log('Created test nurse user: jay');
     }
 
     console.log('Test users creation completed successfully');
@@ -231,7 +238,7 @@ export function setupAuth(app: Express) {
           return next(err);
         }
 
-        console.log('Login successful for user:', user.username);
+        console.log('Login successful for user:', user.username, 'with role:', user.role);
         return res.json({
           message: "Login successful",
           user: {
@@ -239,14 +246,7 @@ export function setupAuth(app: Express) {
             username: user.username,
             email: user.email,
             fullName: user.fullName,
-            role: user.role,
-            hospitalId: user.hospitalId,
-            specialties: user.specialties,
-            yearsOfExperience: user.yearsOfExperience,
-            certifications: user.certifications,
-            defaultLocation: user.defaultLocation,
-            defaultLocationName: user.defaultLocationName,
-            defaultRadius: user.defaultRadius
+            role: user.role
           },
         });
       });
