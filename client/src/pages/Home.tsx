@@ -114,12 +114,12 @@ export default function Home() {
     }, { name: "", distance: Infinity });
 
     const cityName = closestCity.distance <= 25 ? closestCity.name : 'Selected Area';
-    return `Jobs in ${cityName} (${radius} mile radius) - ${jobCount} positions`;
+    return `Jobs in ${cityName} (${radius} mile radius)`;
   };
 
   const getSpecialtiesText = () => {
     const specialties = user?.specialties || [];
-    if (specialties.length === 0) return "All Specialties";
+    if (specialties.length === 0) return "Critical Care, Emergency";
     return specialties.join(", ");
   };
 
@@ -143,7 +143,7 @@ export default function Home() {
                   {getLocationName()}
                 </CardTitle>
                 <p className="text-xs text-muted-foreground -mt-1">
-                  {`Jobs in Critical Care, Emergency`}
+                  {`${jobCount} Jobs in ${getSpecialtiesText()}`}
                 </p>
               </div>
             </CardHeader>
