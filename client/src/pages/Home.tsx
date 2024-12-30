@@ -12,7 +12,7 @@ import MapView, { type MapViewHandle } from "@/components/MapView";
 import { MapErrorBoundary } from "@/components/MapErrorBoundary";
 import JobList from "@/components/JobList";
 import JobStats from "@/components/JobStats";
-import SearchControls from "@/components/SearchControls";
+import { NavigationControls, RadiusControl } from "@/components/SearchControls";
 import { MapPin, BarChart } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
 
@@ -142,7 +142,7 @@ export default function Home() {
                   {getLocationName()}
                 </CardTitle>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {`${jobCount} jobs in Critical Care, Emergency`}
+                  {`Jobs in Critical Care, Emergency`}
                 </p>
               </div>
             </CardHeader>
@@ -208,31 +208,35 @@ export default function Home() {
               </div>
             </CardHeader>
             <CardContent className="space-y-2 p-2 md:p-4">
-                <div className="h-[250px] md:h-[400px] touch-manipulation">
-                  {showStats ? (
-                    <JobStats />
-                  ) : (
-                    <MapErrorBoundary>
-                      <MapView
-                        ref={mapRef}
-                        center={center}
-                        radius={radius}
-                        onCenterChange={handleCenterChange}
-                      />
-                    </MapErrorBoundary>
-                  )}
-                </div>
-                {!showStats && (
-                  <SearchControls
-                    radius={radius}
-                    onRadiusChange={setRadius}
-                    onResetLocation={handleResetToDefault}
-                    onNextRegion={handleNextRegion}
-                    onZoomIn={() => mapRef.current?.zoomIn()}
-                    onZoomOut={() => mapRef.current?.zoomOut()}
-                  />
+              {!showStats && (
+                <NavigationControls
+                  onResetLocation={handleResetToDefault}
+                  onNextRegion={handleNextRegion}
+                  onZoomIn={() => mapRef.current?.zoomIn()}
+                  onZoomOut={() => mapRef.current?.zoomOut()}
+                />
+              )}
+              <div className="h-[250px] md:h-[400px] touch-manipulation">
+                {showStats ? (
+                  <JobStats />
+                ) : (
+                  <MapErrorBoundary>
+                    <MapView
+                      ref={mapRef}
+                      center={center}
+                      radius={radius}
+                      onCenterChange={handleCenterChange}
+                    />
+                  </MapErrorBoundary>
                 )}
-              </CardContent>
+              </div>
+              {!showStats && (
+                <RadiusControl
+                  radius={radius}
+                  onRadiusChange={setRadius}
+                />
+              )}
+            </CardContent>
           </Card>
         </div>
       </main>
