@@ -44,6 +44,11 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
   const weeklyRate = Number(job.salary);
   const formattedWeeklyRate = `$${weeklyRate.toLocaleString()}/week`;
 
+  // Extract the base title without the shift type
+  const titleParts = job.title.split(' - ');
+  const baseTitle = titleParts[0];
+  const shiftType = titleParts[1] || '';
+
   return (
     <div className="border rounded-lg hover:border-primary/50 transition-colors">
       <button 
@@ -52,20 +57,25 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
       >
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-medium">{job.title}</h3>
+            <h3 className="text-sm font-medium">{baseTitle}</h3>
             <span className="text-sm font-medium text-primary">
               {formattedWeeklyRate}
             </span>
           </div>
           <p className="text-xs text-muted-foreground mt-1">{job.hospital?.name}</p>
         </div>
-        <span className={`px-2.5 py-0.5 text-xs rounded-full ${
-          job.specialty === 'Critical Care' 
-            ? 'bg-blue-50 text-blue-600' 
-            : 'bg-green-50 text-green-600'
-        }`}>
-          {job.specialty}
-        </span>
+        <div className="flex flex-col items-end gap-1">
+          <span className={`px-2.5 py-0.5 text-xs rounded-full ${
+            job.specialty === 'Critical Care' 
+              ? 'bg-blue-50 text-blue-600' 
+              : 'bg-green-50 text-green-600'
+          }`}>
+            {job.specialty}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {shiftType}
+          </span>
+        </div>
       </button>
 
       {isExpanded && (

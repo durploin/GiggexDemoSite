@@ -6,7 +6,6 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-// Add request logging middleware
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
@@ -37,14 +36,10 @@ app.use((req, res, next) => {
   next();
 });
 
-// ALWAYS serve the app on port 5000
-const PORT = 5000;
-
 (async () => {
   try {
     const server = registerRoutes(app);
 
-    // Error handling middleware
     app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
       const status = err.status || err.statusCode || 500;
       const message = err.message || "Internal Server Error";
@@ -52,13 +47,13 @@ const PORT = 5000;
       res.status(status).json({ message });
     });
 
-    // Setup Vite or static serving
     if (app.get("env") === "development") {
       await setupVite(app, server);
     } else {
       serveStatic(app);
     }
 
+    const PORT = 5000;
     server.listen(PORT, "0.0.0.0", () => {
       log(`Server started on port ${PORT}`);
     });
