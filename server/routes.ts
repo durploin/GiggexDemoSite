@@ -4,6 +4,7 @@ import { setupAuth } from "./auth";
 import { db } from "@db";
 import { jobs, users, hospitals, jobApplications } from "@db/schema";
 import { eq } from "drizzle-orm";
+import bcrypt from 'bcrypt';
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
@@ -123,7 +124,7 @@ export function registerRoutes(app: Express): Server {
         }));
 
         return res.json(jobsWithCount);
-      } 
+      }
       // Nurses see filtered jobs based on location and preferences
       else if (req.user?.role === 'nurse') {
         const userLat = parseFloat(lat as string);
@@ -131,7 +132,7 @@ export function registerRoutes(app: Express): Server {
         const searchRadius = parseFloat(radius as string) || 50; // Default 50 mile radius
 
         if (isNaN(userLat) || isNaN(userLng)) {
-          return res.status(400).json({ 
+          return res.status(400).json({
             error: "Invalid location parameters",
             details: { lat, lng }
           });
@@ -409,61 +410,113 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ error: "Not authorized" });
       }
 
-      const jobId = req.body.jobId;
-      if (!jobId) {
-        return res.status(400).json({ error: "Job ID is required" });
+      const jobIds = req.body.jobIds;
+      if (!jobIds || !Array.isArray(jobIds)) {
+        return res.status(400).json({ error: "Job IDs array is required" });
       }
 
       // Create sample nurse users if they don't exist
-      const nurseUsers = await Promise.all([
-        db.insert(users).values({
+      const nurseData = [
+        {
           username: "nurse1",
-          password: "password123",
+          password: await bcrypt.hash("password123", 10),
           email: "nurse1@example.com",
           fullName: "Sarah Johnson",
           role: "nurse",
           specialties: ["Critical Care", "Emergency"],
           yearsOfExperience: 5,
           certifications: ["RN", "CCRN"],
-          updatedAt: new Date(),
-        }).returning().then(([user]) => user),
-        db.insert(users).values({
+        },
+        {
           username: "nurse2",
-          password: "password123",
+          password: await bcrypt.hash("password123", 10),
           email: "nurse2@example.com",
           fullName: "Michael Chen",
           role: "nurse",
           specialties: ["ICU", "Emergency"],
           yearsOfExperience: 3,
           certifications: ["RN", "CEN"],
-          updatedAt: new Date(),
-        }).returning().then(([user]) => user),
-        db.insert(users).values({
+        },
+        {
           username: "nurse3",
-          password: "password123",
+          password: await bcrypt.hash("password123", 10),
           email: "nurse3@example.com",
           fullName: "Emily Rodriguez",
           role: "nurse",
           specialties: ["Emergency", "Pediatrics"],
           yearsOfExperience: 7,
           certifications: ["RN", "CPEN"],
-          updatedAt: new Date(),
-        }).returning().then(([user]) => user),
-      ]);
+        },
+        {
+          username: "nurse4",
+          password: await bcrypt.hash("password123", 10),
+          email: "nurse4@example.com",
+          fullName: "David Kim",
+          role: "nurse",
+          specialties: ["Surgery", "Critical Care"],
+          yearsOfExperience: 4,
+          certifications: ["RN", "CNOR"],
+        },
+        {
+          username: "nurse5",
+          password: await bcrypt.hash("password123", 10),
+          email: "nurse5@example.com",
+          fullName: "Lisa Martinez",
+          role: "nurse",
+          specialties: ["Pediatrics", "Emergency"],
+          yearsOfExperience: 6,
+          certifications: ["RN", "CPN"],
+        }
+      ];
 
-      // Create applications for the nurses
-      const applications = await Promise.all(
-        nurseUsers.map(nurse =>
-          db.insert(jobApplications).values({
-            userId: nurse.id,
-            jobId: jobId,
-            status: "applied",
-            notes: `Application from ${nurse.fullName}`,
-            appliedAt: new Date(),
-            updatedAt: new Date(),
-          }).returning()
+      // Create or update nurses
+      const existingNurses = await db.query.users.findMany({
+        where: eq(users.role, 'nurse')
+      });
+
+      const existingUsernames = new Set(existingNurses.map(n => n.username));
+      const nursesToCreate = nurseData.filter(n => !existingUsernames.has(n.username));
+
+      const createdNurses = await Promise.all(
+        nursesToCreate.map(nurse =>
+          db.insert(users)
+            .values({
+              ...nurse,
+              updatedAt: new Date()
+            })
+            .returning()
+            .then(([user]) => user)
         )
       );
+
+      const allNurses = [...existingNurses, ...createdNurses];
+
+      // Create applications for each job
+      const applications = [];
+      for (const jobId of jobIds) {
+        // Randomly select 2-4 nurses for each job
+        const numApplicants = Math.floor(Math.random() * 3) + 2; // 2 to 4 applicants
+        const selectedNurses = [...allNurses]
+          .sort(() => 0.5 - Math.random())
+          .slice(0, numApplicants);
+
+        const jobApplications = await Promise.all(
+          selectedNurses.map(nurse =>
+            db.insert(jobApplications)
+              .values({
+                userId: nurse.id,
+                jobId: jobId,
+                status: ["applied", "reviewing", "interviewed"][Math.floor(Math.random() * 3)],
+                notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
+                appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
+                updatedAt: new Date(),
+              })
+              .returning()
+          )
+        );
+
+        applications.push(...jobApplications);
+      }
 
       res.json({
         message: "Sample applicants created successfully",
