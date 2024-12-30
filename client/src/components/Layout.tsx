@@ -75,9 +75,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                       <span 
                         className={cn(
                           "flex items-center px-4 py-3 text-sm font-medium rounded-md transition-colors cursor-pointer",
-                          "hover:bg-primary hover:text-primary-foreground",
+                          "hover:bg-secondary hover:text-secondary-foreground",
                           location === item.href 
-                            ? "bg-primary text-primary-foreground" 
+                            ? "bg-secondary text-secondary-foreground" 
                             : "text-muted-foreground"
                         )}
                       >
