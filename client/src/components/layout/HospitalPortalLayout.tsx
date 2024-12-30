@@ -52,8 +52,8 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
   const [location, setLocation] = useLocation();
   const [isOpen, setIsOpen] = React.useState(false);
 
-  // Fetch hospital information
-  const { data: hospitalInfo } = useQuery<{ name: string }>({
+  // Fetch hospital information - UPDATED
+  const { data: hospitalInfo } = useQuery<{ name: string; id: number }>({
     queryKey: [`/api/hospitals/${user?.hospitalId}`],
     enabled: !!user?.hospitalId,
   });
@@ -103,6 +103,11 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
                     alt="Giggex"
                     className="h-8 w-auto"
                   />
+                  {hospitalInfo && ( // Added mobile hospital name display
+                    <p className="text-sm text-muted-foreground mt-2">
+                      {hospitalInfo.name}
+                    </p>
+                  )}
                 </div>
                 <nav className="flex flex-col p-2">
                   {currentMenuItems.map((item) => (

@@ -36,11 +36,12 @@ const jobSchema = z.object({
   duration: z.string().min(1, "Duration is required"),
   specialty: z.string().min(1, "Specialty is required"),
   requirements: z.string().min(1, "Requirements is required"),
+  shiftType: z.string().min(1, "Shift Type is required"), // Added shiftType to schema
 });
 
 type JobFormValues = z.infer<typeof jobSchema>;
 
-type SortField = 'title' | 'specialty' | 'salary' | 'duration' | 'status' | 'applicantCount';
+type SortField = 'title' | 'specialty' | 'salary' | 'duration' | 'status' | 'applicantCount' | 'shiftType'; // Added shiftType
 type SortDirection = 'asc' | 'desc';
 
 export default function JobManagementPage() {
@@ -160,6 +161,7 @@ export default function JobManagementPage() {
       duration: "",
       specialty: "",
       requirements: "",
+      shiftType: "", // Added default value for shiftType
     },
   });
 
@@ -172,6 +174,7 @@ export default function JobManagementPage() {
       duration: "",
       specialty: "",
       requirements: "",
+      shiftType: "", // Added default value for shiftType
     },
   });
 
@@ -193,6 +196,7 @@ export default function JobManagementPage() {
       duration: job.duration,
       specialty: job.specialty,
       requirements: job.requirements,
+      shiftType: job.shiftType, // Added shiftType to editForm reset
     });
     setIsEditDialogOpen(true);
   };
@@ -304,6 +308,21 @@ export default function JobManagementPage() {
           )}
         />
 
+        <FormField
+          control={form.control}
+          name="shiftType"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Shift Type</FormLabel>
+              <FormControl>
+                <Input {...field} placeholder="e.g., Day, Night, Rotating" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+
         <Button type="submit" className="w-full" disabled={isSubmitting}>
           {isSubmitting && (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -363,6 +382,15 @@ export default function JobManagementPage() {
                   <div className="flex items-center gap-2">
                     Specialty
                     <SortIcon field="specialty" />
+                  </div>
+                </TableHead>
+                <TableHead
+                  className="cursor-pointer"
+                  onClick={() => handleSort('shiftType')}
+                >
+                  <div className="flex items-center gap-2">
+                    Shift Type
+                    <SortIcon field="shiftType" />
                   </div>
                 </TableHead>
                 <TableHead
@@ -428,6 +456,9 @@ export default function JobManagementPage() {
                   </TableCell>
                   <TableCell className="py-2">{job.title}</TableCell>
                   <TableCell className="py-2">{job.specialty}</TableCell>
+                  <TableCell className="py-2">
+                    {job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1)}
+                  </TableCell>
                   <TableCell className="py-2">${job.salary}</TableCell>
                   <TableCell className="py-2">{job.duration}</TableCell>
                   <TableCell className="py-2">{job.status}</TableCell>
