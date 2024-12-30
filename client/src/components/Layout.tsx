@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { MenuIcon, UserCircle } from "lucide-react";
+import { MenuIcon, UserCircle, LogOut, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/use-user";
@@ -8,8 +8,14 @@ import {
   SheetContent,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 
 const menuItems = [
   { name: "Job Selection", href: "/" },
@@ -19,32 +25,23 @@ const menuItems = [
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useUser();
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   const [isOpen, setIsOpen] = useState(false);
+
   const currentPage = location === "/" 
     ? "Job Selection" 
     : location === "/applications"
     ? "My Schedule"
+    : location === "/account"
+    ? "My Account"
     : "My Profile";
 
-  const scrollToTop = useCallback(() => {
-    setTimeout(() => {
-      window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-      });
-    }, 100);
-  }, []);
-
-  const handleNavigation = useCallback((href: string) => {
+  const handleNavigation = (href: string) => {
     setIsOpen(false);
-    scrollToTop();
-  }, [scrollToTop]);
-
-  // Reset scroll position when location changes
-  useEffect(() => {
+    navigate(href);
+    // Force immediate scroll reset
     window.scrollTo(0, 0);
-  }, [location]);
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -123,14 +120,27 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 Logged in as {user.fullName}
               </span>
             )}
-            <Button
-              variant="secondary"
-              size="icon"
-              className="h-8 w-8 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground"
-              onClick={() => logout()}
-            >
-              <UserCircle className="h-4 w-4" />
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="h-8 w-8 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground"
+                >
+                  <UserCircle className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => handleNavigation("/account")}>
+                  <User className="h-4 w-4 mr-1" />
+                  My Account
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => logout()}>
+                  <LogOut className="h-4 w-4 mr-1" />
+                  Log Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </header>

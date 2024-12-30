@@ -22,30 +22,19 @@ export default function SearchControls({
 }: SearchControlsProps) {
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-4">
-        <div className="flex-1">
-          <Label htmlFor="radius" className="text-sm text-muted-foreground">Search Radius: {radius} miles</Label>
-          <div className="touch-manipulation mt-2">
-            <Slider
-              id="radius"
-              min={10}
-              max={100}
-              step={5}
-              value={[radius]}
-              onValueChange={([value]) => onRadiusChange(value)}
-              className="cursor-pointer touch-manipulation"
-            />
-          </div>
+      <div>
+        <Label htmlFor="radius" className="text-sm text-muted-foreground">Search Radius: {radius} miles</Label>
+        <div className="touch-manipulation mt-2">
+          <Slider
+            id="radius"
+            min={10}
+            max={100}
+            step={5}
+            value={[radius]}
+            onValueChange={([value]) => onRadiusChange(value)}
+            className="cursor-pointer touch-manipulation"
+          />
         </div>
-        <Button 
-          variant="secondary"
-          size="sm"
-          onClick={onResetLocation}
-          className="h-8 whitespace-nowrap touch-manipulation bg-primary hover:bg-primary/90 text-primary-foreground"
-        >
-          <MapPin className="mr-2 h-4 w-4" />
-          Reset
-        </Button>
       </div>
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -65,6 +54,15 @@ export default function SearchControls({
           >
             <Plus className="h-4 w-4" />
           </Button>
+          <Button 
+            variant="secondary" 
+            size="sm"
+            onClick={onResetLocation}
+            className="h-8 whitespace-nowrap touch-manipulation bg-primary hover:bg-primary/90 text-primary-foreground"
+          >
+            <MapPin className="mr-1 h-4 w-4" />
+            Default Region
+          </Button>
         </div>
         <Button
           variant="secondary"
@@ -72,7 +70,7 @@ export default function SearchControls({
           onClick={onNextRegion}
           className="h-8 touch-manipulation bg-primary hover:bg-primary/90 text-primary-foreground"
         >
-          <ArrowRight className="mr-2 h-4 w-4" />
+          <ArrowRight className="mr-1 h-4 w-4" />
           Next Region
         </Button>
       </div>

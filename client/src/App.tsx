@@ -4,6 +4,7 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import Home from "@/pages/Home";
 import AuthPage from "@/pages/AuthPage";
 import ProfilePage from "@/pages/ProfilePage";
+import AccountPage from "@/pages/AccountPage";
 import Layout from "@/components/Layout";
 import { useUser } from "@/hooks/use-user";
 import ApplicationsPage from "@/pages/ApplicationsPage";
@@ -29,6 +30,7 @@ function App() {
         <Route path="/" component={Home} />
         <Route path="/applications" component={ApplicationsPage} />
         <Route path="/profile" component={ProfilePage} />
+        <Route path="/account" component={AccountPage} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
