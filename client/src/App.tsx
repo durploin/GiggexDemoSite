@@ -15,6 +15,9 @@ import { Loader2 } from "lucide-react";
 function App() {
   const { user, isLoading } = useUser();
 
+  // Debug logs for routing
+  console.log('App render - Current user:', user);
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -24,16 +27,17 @@ function App() {
   }
 
   if (!user) {
+    console.log('No user found, showing auth page');
     return <AuthPage />;
   }
 
-  // Debug logs to track user role and routing
-  console.log('User data:', user);
-  console.log('Current user role:', user.role);
+  // Strict role-based routing
+  const userRole = user.role;
+  console.log('Routing user with role:', userRole);
 
-  // If user is a nurse, show nurse portal
-  if (user?.role === 'nurse') {
-    console.log('Rendering nurse portal');
+  // Nurse Portal
+  if (userRole === 'nurse') {
+    console.log('Routing to Nurse Portal');
     return (
       <NursePortalLayout>
         <Switch>
@@ -57,9 +61,10 @@ function App() {
     );
   }
 
-  // Hospital staff (admin, recruiter, credentialler) get the hospital portal
-  if (['hospital_admin', 'hospital_recruiter', 'hospital_credentialler'].includes(user?.role || '')) {
-    console.log('Rendering hospital portal');
+  // Hospital Staff Portal
+  const hospitalRoles = ['hospital_admin', 'hospital_recruiter', 'hospital_credentialler'];
+  if (hospitalRoles.includes(userRole)) {
+    console.log('Routing to Hospital Portal');
     return (
       <HospitalPortalLayout>
         <Switch>
@@ -86,8 +91,8 @@ function App() {
     );
   }
 
-  // Fallback for unknown roles
-  console.log('Invalid role detected:', user?.role);
+  // Invalid role fallback
+  console.error('Invalid user role detected:', userRole);
   return (
     <div className="w-full flex items-center justify-center">
       <Card className="w-full max-w-md mx-4">
@@ -97,7 +102,7 @@ function App() {
             <h1 className="text-2xl font-bold text-gray-900">Invalid Role</h1>
           </div>
           <p className="mt-4 text-sm text-gray-600">
-            Your user account has an invalid role ({user?.role || 'unknown'}). Please contact support.
+            Your user account has an invalid role ({userRole || 'unknown'}). Please contact support.
           </p>
         </CardContent>
       </Card>
