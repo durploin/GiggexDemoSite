@@ -105,6 +105,8 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
+      console.log('GET /api/jobs - User role:', req.user?.role);
+
       // Admin sees all jobs with applicant count
       if (req.user?.role === 'admin') {
         const allJobs = await db.query.jobs.findMany({
@@ -130,20 +132,23 @@ export function registerRoutes(app: Express): Server {
 
       // Nurses see filtered jobs based on location and preferences
       if (req.user?.role === 'nurse') {
-        const userLat = parseFloat(req.query.lat as string);
-        const userLng = parseFloat(req.query.lng as string);
-        const searchRadius = parseFloat(req.query.radius as string) || 50;
-
-        // If no location is provided, return all jobs
+        // Get all jobs initially if no location is provided
         if (!req.query.lat || !req.query.lng) {
+          console.log('No location provided, returning all jobs');
           const allJobs = await db.query.jobs.findMany({
             with: {
               hospital: true
             },
             orderBy: (jobs, { desc }) => [desc(jobs.postedAt)]
           });
+          console.log(`Returning ${allJobs.length} jobs without location filter`);
           return res.json(allJobs);
         }
+
+        // If location is provided, filter by distance
+        const userLat = parseFloat(req.query.lat as string);
+        const userLng = parseFloat(req.query.lng as string);
+        const searchRadius = parseFloat(req.query.radius as string) || 50;
 
         if (isNaN(userLat) || isNaN(userLng)) {
           return res.status(400).json({
@@ -151,6 +156,8 @@ export function registerRoutes(app: Express): Server {
             details: { lat: req.query.lat, lng: req.query.lng }
           });
         }
+
+        console.log(`Filtering jobs by location: lat=${userLat}, lng=${userLng}, radius=${searchRadius}`);
 
         const allJobs = await db.query.jobs.findMany({
           with: {
@@ -173,6 +180,7 @@ export function registerRoutes(app: Express): Server {
           return distance <= searchRadius;
         });
 
+        console.log(`Found ${filteredJobs.length} jobs within ${searchRadius} miles`);
         return res.json(filteredJobs);
       }
 
