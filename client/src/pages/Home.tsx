@@ -158,8 +158,8 @@ export default function Home() {
                     <SelectItem value="Evening Shift">Evening Shift</SelectItem>
                   </SelectContent>
                 </Select>
-                <Button 
-                  variant="secondary" 
+                <Button
+                  variant="secondary"
                   size="sm"
                   onClick={() => setExpandAll(!expandAll)}
                   className="bg-primary hover:bg-primary/90 text-primary-foreground"
@@ -208,31 +208,31 @@ export default function Home() {
               </div>
             </CardHeader>
             <CardContent className="space-y-2 p-2 md:p-4">
-              {!showStats && (
-                <SearchControls
-                  radius={radius}
-                  onRadiusChange={setRadius}
-                  onResetLocation={handleResetToDefault}
-                  onNextRegion={handleNextRegion}
-                  onZoomIn={() => mapRef.current?.zoomIn()}
-                  onZoomOut={() => mapRef.current?.zoomOut()}
-                />
-              )}
-              <div className="h-[250px] md:h-[400px] touch-manipulation">
-                {showStats ? (
-                  <JobStats />
-                ) : (
-                  <MapErrorBoundary>
-                    <MapView
-                      ref={mapRef}
-                      center={center}
-                      radius={radius}
-                      onCenterChange={handleCenterChange}
-                    />
-                  </MapErrorBoundary>
+                <div className="h-[250px] md:h-[400px] touch-manipulation">
+                  {showStats ? (
+                    <JobStats />
+                  ) : (
+                    <MapErrorBoundary>
+                      <MapView
+                        ref={mapRef}
+                        center={center}
+                        radius={radius}
+                        onCenterChange={handleCenterChange}
+                      />
+                    </MapErrorBoundary>
+                  )}
+                </div>
+                {!showStats && (
+                  <SearchControls
+                    radius={radius}
+                    onRadiusChange={setRadius}
+                    onResetLocation={handleResetToDefault}
+                    onNextRegion={handleNextRegion}
+                    onZoomIn={() => mapRef.current?.zoomIn()}
+                    onZoomOut={() => mapRef.current?.zoomOut()}
+                  />
                 )}
-              </div>
-            </CardContent>
+              </CardContent>
           </Card>
         </div>
       </main>
