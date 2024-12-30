@@ -36,23 +36,25 @@ export function NavigationControls({
         >
           +
         </Button>
+      </div>
+      <div className="flex items-center gap-2">
         <Button 
           variant="secondary" 
           size="sm"
           onClick={onResetLocation}
-          className="h-8 touch-manipulation"
+          className="h-8 touch-manipulation w-[110px]"
         >
           Default Region
         </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={onNextRegion}
+          className="h-8 touch-manipulation w-[110px]"
+        >
+          Next Region
+        </Button>
       </div>
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={onNextRegion}
-        className="h-8 touch-manipulation"
-      >
-        Next Region
-      </Button>
     </div>
   );
 }

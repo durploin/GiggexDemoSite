@@ -138,16 +138,16 @@ export default function Home() {
           <Card className="shadow-none border-0 md:border order-2 md:order-1">
             <CardHeader className="px-4 py-3">
               <div>
-                <CardTitle className="text-base font-medium">
+                <CardTitle className="text-base font-medium mb-0.5">
                   {getLocationName()}
                 </CardTitle>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-xs text-muted-foreground">
                   {`Jobs in Critical Care, Emergency`}
                 </p>
               </div>
             </CardHeader>
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between mb-4">
+            <CardContent className="p-4 pt-0">
+              <div className="flex items-center justify-between mt-2">
                 <Select value={shiftType} onValueChange={setShiftType}>
                   <SelectTrigger className="w-[180px]">
                     <SelectValue placeholder="Day Shift" />
@@ -162,11 +162,12 @@ export default function Home() {
                   variant="secondary"
                   size="sm"
                   onClick={() => setExpandAll(!expandAll)}
+                  className="h-8"
                 >
                   Expand All
                 </Button>
               </div>
-              <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain">
+              <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain mt-4">
                 <JobList
                   center={center}
                   radius={radius}
@@ -181,20 +182,18 @@ export default function Home() {
 
           {/* Map Section */}
           <Card className="shadow-none border-0 md:border order-1 md:order-2">
-            <CardHeader className="px-2 py-2 md:px-4 md:py-3">
-              <div className="flex justify-between items-center">
-                <CardTitle className="text-base font-medium">
-                  {showStats ? "Job Statistics" : "Job Selection Map"}
-                </CardTitle>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="h-8 touch-manipulation"
-                  onClick={toggleStats}
-                >
-                  {showStats ? "Show Map" : "Show Stats"}
-                </Button>
-              </div>
+            <CardHeader className="px-2 py-2 md:px-4 md:py-3 flex-row justify-between items-center">
+              <CardTitle className="text-base font-medium">
+                {showStats ? "Job Statistics" : "Job Selection Map"}
+              </CardTitle>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="h-8 touch-manipulation w-[110px]"
+                onClick={toggleStats}
+              >
+                {showStats ? "Show Map" : "Show Stats"}
+              </Button>
             </CardHeader>
             <CardContent className="space-y-2 p-2 md:p-4">
               <NavigationControls
