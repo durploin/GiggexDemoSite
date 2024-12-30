@@ -8,7 +8,7 @@ import { eq } from "drizzle-orm";
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
 
-  // Get all jobs with applicant count
+  // Get jobs (different view based on user role)
   app.get("/api/jobs", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -21,28 +21,38 @@ export function registerRoutes(app: Express): Server {
         hospitalId: req.user?.hospitalId
       });
 
-      // Check if the user has permission to manage jobs
-      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
-        console.log("Authorization failed - User role:", req.user?.role);
-        return res.status(403).json({ error: "Not authorized to manage jobs" });
+      // Hospital staff sees jobs from their hospital with applicant count
+      if (req.user?.role === 'hospital_recruiter' && req.user?.hospitalId) {
+        const jobsWithApplications = await db.query.jobs.findMany({
+          where: eq(jobs.hospitalId, req.user.hospitalId),
+          with: {
+            jobApplications: true,
+            hospital: true
+          }
+        });
+
+        // Transform the result to include applicant count
+        const jobsWithCount = jobsWithApplications.map(job => ({
+          ...job,
+          applicantCount: job.jobApplications.length,
+          jobApplications: undefined // Remove the applications array from the response
+        }));
+
+        return res.json(jobsWithCount);
+      } 
+      // Nurses see all available jobs with hospital info
+      else if (req.user?.role === 'nurse') {
+        const allJobs = await db.query.jobs.findMany({
+          with: {
+            hospital: true
+          },
+          where: eq(jobs.status, 'open')
+        });
+
+        return res.json(allJobs);
       }
 
-      // Get jobs with applicant count
-      const jobsWithApplications = await db.query.jobs.findMany({
-        where: eq(jobs.hospitalId, req.user.hospitalId!),
-        with: {
-          jobApplications: true
-        }
-      });
-
-      // Transform the result to include applicant count
-      const jobsWithCount = jobsWithApplications.map(job => ({
-        ...job,
-        applicantCount: job.jobApplications.length,
-        jobApplications: undefined // Remove the applications array from the response
-      }));
-
-      res.json(jobsWithCount);
+      return res.status(403).json({ error: "Not authorized to view jobs" });
     } catch (error) {
       console.error('Error in GET /api/jobs:', error);
       res.status(500).json({
@@ -133,81 +143,6 @@ export function registerRoutes(app: Express): Server {
       res.status(500).json({
         error: "Failed to create job",
         details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Update user profile
-  app.put("/api/user/profile", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      const userId = req.user?.id;
-      if (!userId) {
-        return res.status(401).json({ error: "User ID not found" });
-      }
-
-      const {
-        email,
-        fullName,
-        currentPassword,
-        newPassword,
-        specialties,
-        yearsOfExperience,
-        certifications,
-        defaultLocation,
-        defaultLocationName,
-        defaultRadius,
-        preferredShiftType,
-      } = req.body;
-
-      // Update other profile fields including preferences
-      await db
-        .update(users)
-        .set({
-          email,
-          fullName,
-          specialties,
-          yearsOfExperience,
-          certifications,
-          defaultLocation,
-          defaultLocationName,
-          defaultRadius,
-          preferredShiftType,
-          updatedAt: new Date(),
-        })
-        .where(eq(users.id, userId));
-
-      // Return updated user data
-      const [updatedUser] = await db
-        .select()
-        .from(users)
-        .where(eq(users.id, userId))
-        .limit(1);
-
-      res.json({
-        message: "Profile updated successfully",
-        user: {
-          id: updatedUser.id,
-          username: updatedUser.username,
-          email: updatedUser.email,
-          fullName: updatedUser.fullName,
-          specialties: updatedUser.specialties,
-          yearsOfExperience: updatedUser.yearsOfExperience,
-          certifications: updatedUser.certifications,
-          defaultLocation: updatedUser.defaultLocation,
-          defaultLocationName: updatedUser.defaultLocationName,
-          defaultRadius: updatedUser.defaultRadius,
-          preferredShiftType: updatedUser.preferredShiftType,
-        }
-      });
-    } catch (error) {
-      console.error("Error updating profile:", error);
-      res.status(500).json({
-        error: "Failed to update profile",
-        details: error instanceof Error ? error.message : String(error),
       });
     }
   });
