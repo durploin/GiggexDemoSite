@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin } from "lucide-react";
@@ -22,6 +22,9 @@ export default function JobList({
   shiftType,
   expandAll
 }: JobListProps) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollPositionRef = useRef(0);
+
   const { data: jobs = [], isLoading, error } = useQuery<Job[]>({
     queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
     enabled: !!center,
@@ -39,6 +42,20 @@ export default function JobList({
   useEffect(() => {
     onJobsUpdate?.(filteredJobs.length);
   }, [filteredJobs.length, onJobsUpdate]);
+
+  // Save scroll position before update
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollPositionRef.current = scrollRef.current.scrollTop;
+    }
+  }, [shiftType]);
+
+  // Restore scroll position after update
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollPositionRef.current;
+    }
+  }, [filteredJobs]);
 
   if (!center) {
     return (
@@ -74,7 +91,7 @@ export default function JobList({
   }
 
   return (
-    <div className="space-y-4">
+    <div ref={scrollRef} className="space-y-4 overflow-y-auto h-full">
       {filteredJobs.length === 0 ? (
         <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
           No jobs found matching your criteria.
