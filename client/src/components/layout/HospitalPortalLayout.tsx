@@ -1,6 +1,7 @@
 import { useUser } from "@/hooks/use-user";
 import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
+import { useQuery } from "@tanstack/react-query";
 import {
   Building2,
   Users,
@@ -35,7 +36,6 @@ const menuItems = {
     { label: "Department Settings", icon: Settings, href: "/hospital/departments" },
   ],
   hospital_recruiter: [
-    { label: "Dashboard", icon: Building2, href: "/hospital/dashboard" },
     { label: "Manage Jobs", icon: Briefcase, href: "/hospital/jobs/manage" },
     { label: "Applications", icon: ClipboardList, href: "/hospital/applications" },
     { label: "Candidate Search", icon: UserPlus, href: "/hospital/candidates" },
@@ -52,10 +52,11 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
   const [location, setLocation] = useLocation();
   const [isOpen, setIsOpen] = React.useState(false);
 
-  useEffect(() => {
-    // Debug logging
-    console.log('Current user role:', user?.role);
-  }, [user]);
+  // Fetch hospital information
+  const { data: hospitalInfo } = useQuery<{ name: string }>({
+    queryKey: [`/api/hospitals/${user?.hospitalId}`],
+    enabled: !!user?.hospitalId,
+  });
 
   if (!user) {
     setLocation("/login");
@@ -67,9 +68,6 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
   const currentMenuItems = menuItems[role] || [];
   const currentItem = currentMenuItems.find(item => location === item.href);
   const currentPage = currentItem?.label || "Dashboard";
-
-  // Debug logging
-  console.log('Available menu items:', currentMenuItems);
 
   const handleNavigation = (href: string) => {
     setIsOpen(false);
@@ -133,9 +131,9 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
             <span className="ml-4 text-sm font-medium">{currentPage}</span>
           </div>
 
-          {/* Center: Logo */}
-          <div className="flex-1 flex justify-center items-center">
-            <Link href="/hospital/dashboard">
+          {/* Center: Hospital Name and Logo */}
+          <div className="flex-1 flex justify-center items-center gap-3">
+            <Link href="/hospital/jobs/manage">
               <span className="flex items-center cursor-pointer">
                 <img
                   src="/giggex-logo.png"
@@ -144,13 +142,19 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
                 />
               </span>
             </Link>
+            {hospitalInfo && (
+              <div className="hidden md:flex flex-col items-start">
+                <span className="text-xs text-muted-foreground">Hospital Portal</span>
+                <span className="text-sm font-semibold">{hospitalInfo.name}</span>
+              </div>
+            )}
           </div>
 
           {/* Right section: User menu */}
           <div className="flex flex-1 items-center justify-end gap-3">
             {user?.fullName && (
               <span className="text-sm text-muted-foreground hidden md:inline-block">
-                Logged in as {user.fullName}
+                {user.fullName}
               </span>
             )}
             <DropdownMenu>

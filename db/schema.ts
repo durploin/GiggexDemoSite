@@ -5,6 +5,9 @@ import { relations } from "drizzle-orm";
 // Define roles enum
 export const userRoleEnum = pgEnum('user_role', ['nurse', 'hospital_admin', 'hospital_recruiter', 'hospital_credentialler']);
 
+// Define shift types enum
+export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call']);
+
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").unique().notNull(),
@@ -19,7 +22,7 @@ export const users = pgTable("users", {
   defaultLocation: jsonb("default_location").$type<{lat: number, lng: number} | null>().default(null),
   defaultLocationName: text("default_location_name").default(''),
   defaultRadius: integer("default_radius").default(50),
-  preferredShiftType: text("preferred_shift_type").default('all'),
+  preferredShiftType: shiftTypeEnum("preferred_shift_type").default('day'),
   // Hospital staff-specific fields
   hospitalId: integer("hospital_id").references(() => hospitals.id),
   department: text("department").default(''),
@@ -56,6 +59,7 @@ export const jobs = pgTable("jobs", {
   specialty: text("specialty").notNull(),
   requirements: text("requirements").notNull(),
   status: text("status").notNull().default('open'),
+  shiftType: shiftTypeEnum("shift_type").notNull().default('day'),
   postedBy: integer("posted_by").references(() => users.id),
   postedAt: timestamp("posted_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),

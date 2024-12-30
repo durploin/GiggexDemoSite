@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, Redirect } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle, Loader2 } from "lucide-react";
 import Home from "@/pages/Home";
@@ -10,21 +10,6 @@ import JobManagementPage from "@/pages/JobManagementPage";
 import JobApplicantsPage from "@/pages/JobApplicantsPage";
 import ApplicationsPage from "@/pages/ApplicationsPage";
 import ProfilePage from "@/pages/ProfilePage";
-
-// Hospital Portal Pages
-const HospitalDashboard = () => (
-  <div>
-    <h1 className="text-2xl font-bold mb-4">Hospital Dashboard</h1>
-    {/* Add dashboard content */}
-  </div>
-);
-
-const Applications = () => (
-  <div>
-    <h1 className="text-2xl font-bold mb-4">Applications</h1>
-    {/* Add applications content */}
-  </div>
-);
 
 function App() {
   const { user, isLoading } = useUser();
@@ -55,15 +40,16 @@ function App() {
     );
   }
 
-  // For hospital staff, show hospital portal with appropriate layout
+  // For hospital staff, redirect to job management by default
   return (
     <HospitalPortalLayout>
       <Switch>
-        <Route path="/hospital/dashboard" component={HospitalDashboard} />
         <Route path="/hospital/jobs/manage" component={JobManagementPage} />
         <Route path="/hospital/jobs/:jobId/applicants" component={JobApplicantsPage} />
-        <Route path="/hospital/applications" component={Applications} />
-        <Route path="/" component={HospitalDashboard} />
+        <Route path="/hospital/applications" component={ApplicationsPage} />
+        <Route path="/">
+          <Redirect to="/hospital/jobs/manage" />
+        </Route>
         <Route component={NotFound} />
       </Switch>
     </HospitalPortalLayout>
