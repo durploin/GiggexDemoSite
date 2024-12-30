@@ -27,11 +27,13 @@ function App() {
     return <AuthPage />;
   }
 
-  console.log('Current user role:', user.role); // Debug log
+  // Debug logs to track user role and routing
+  console.log('User data:', user);
+  console.log('Current user role:', user.role);
 
   // If user is a nurse, show nurse portal
-  if (user.role === 'nurse') {
-    console.log('Rendering nurse portal'); // Debug log
+  if (user?.role === 'nurse') {
+    console.log('Rendering nurse portal');
     return (
       <NursePortalLayout>
         <Switch>
@@ -56,8 +58,8 @@ function App() {
   }
 
   // Hospital staff (admin, recruiter, credentialler) get the hospital portal
-  if (['hospital_admin', 'hospital_recruiter', 'hospital_credentialler'].includes(user.role)) {
-    console.log('Rendering hospital portal'); // Debug log
+  if (['hospital_admin', 'hospital_recruiter', 'hospital_credentialler'].includes(user?.role || '')) {
+    console.log('Rendering hospital portal');
     return (
       <HospitalPortalLayout>
         <Switch>
@@ -85,6 +87,7 @@ function App() {
   }
 
   // Fallback for unknown roles
+  console.log('Invalid role detected:', user?.role);
   return (
     <div className="w-full flex items-center justify-center">
       <Card className="w-full max-w-md mx-4">
@@ -94,7 +97,7 @@ function App() {
             <h1 className="text-2xl font-bold text-gray-900">Invalid Role</h1>
           </div>
           <p className="mt-4 text-sm text-gray-600">
-            Your user account has an invalid role ({user.role}). Please contact support.
+            Your user account has an invalid role ({user?.role || 'unknown'}). Please contact support.
           </p>
         </CardContent>
       </Card>

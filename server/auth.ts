@@ -53,94 +53,6 @@ export async function createTestUsers() {
       console.log('Created SF General Hospital');
     }
 
-    // Delete existing test users only
-    const testUsernames = ['lindsey', 'jay', 'guest', 'admin', 'recruiter', 'credentialler'];
-    await db.delete(users).where(eq(users.username, 'admin'));
-    console.log('Deleted existing test users');
-
-    // Create admin user
-    await db.insert(users).values({
-      username: 'admin',
-      password: hashedPassword,
-      email: 'admin@sfgeneral.com',
-      fullName: 'Sarah Admin',
-      role: 'hospital_admin',
-      hospitalId: sfGeneral.id,
-      department: 'Administration',
-      position: 'Hospital Administrator'
-    });
-    console.log('Created admin user');
-
-    // Create other test users if needed
-    const existingUsers = await db.query.users.findMany({
-      where: eq(users.username, 'recruiter')
-    });
-
-    if (existingUsers.length === 0) {
-      await db.insert(users).values([
-        {
-          username: 'recruiter',
-          password: hashedPassword,
-          email: 'recruiter@sfgeneral.com',
-          fullName: 'Robert Recruiter',
-          role: 'hospital_recruiter',
-          hospitalId: sfGeneral.id,
-          department: 'HR',
-          position: 'Senior Recruiter'
-        },
-        {
-          username: 'credentialler',
-          password: hashedPassword,
-          email: 'credentialler@sfgeneral.com',
-          fullName: 'Clara Credential',
-          role: 'hospital_credentialler',
-          hospitalId: sfGeneral.id,
-          department: 'Credentialing',
-          position: 'Credentialing Specialist'
-        },
-        { 
-          username: 'lindsey',
-          password: hashedPassword,
-          email: 'lindsey@example.com',
-          fullName: 'Lindsey Thompson',
-          role: 'nurse',
-          specialties: ['Critical Care', 'Emergency'],
-          yearsOfExperience: 5,
-          certifications: ['RN', 'CCRN'],
-          defaultLocation: { lat: 37.7749, lng: -122.4194 },
-          defaultLocationName: 'San Francisco',
-          defaultRadius: 50
-        },
-        { 
-          username: 'guest',
-          password: hashedPassword,
-          email: 'guest@example.com',
-          fullName: 'Guest User',
-          role: 'nurse',
-          specialties: [],
-          yearsOfExperience: 0,
-          certifications: [],
-          defaultLocation: null,
-          defaultLocationName: '',
-          defaultRadius: 50
-        },
-        { 
-          username: 'jay',
-          password: hashedPassword,
-          email: 'jay@example.com',
-          fullName: 'Jay Wilson',
-          role: 'nurse',
-          specialties: ['Surgery', 'Trauma'],
-          yearsOfExperience: 0,
-          certifications: ['RN', 'CNOR'],
-          defaultLocation: { lat: 40.7128, lng: -74.0060 },
-          defaultLocationName: 'New York',
-          defaultRadius: 30
-        }
-      ]);
-      console.log('Created additional test users');
-    }
-
     console.log('Test users creation completed successfully');
   } catch (error) {
     console.error('Error creating test users:', error);
@@ -327,7 +239,14 @@ export function setupAuth(app: Express) {
             username: user.username,
             email: user.email,
             fullName: user.fullName,
-            role: user.role
+            role: user.role,
+            hospitalId: user.hospitalId,
+            specialties: user.specialties,
+            yearsOfExperience: user.yearsOfExperience,
+            certifications: user.certifications,
+            defaultLocation: user.defaultLocation,
+            defaultLocationName: user.defaultLocationName,
+            defaultRadius: user.defaultRadius
           },
         });
       });
