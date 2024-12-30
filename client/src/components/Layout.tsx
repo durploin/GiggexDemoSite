@@ -57,9 +57,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <Button 
                   variant="secondary" 
                   size="icon" 
-                  className="h-9 w-9 bg-primary hover:bg-primary/90 text-primary-foreground"
+                  className="h-8 w-8 bg-primary hover:bg-primary/90 text-primary-foreground"
                 >
-                  <MenuIcon className="h-5 w-5" />
+                  <MenuIcon className="h-4 w-4" />
                 </Button>
               </SheetTrigger>
               <SheetContent side="left" className="w-[85vw] max-w-[300px] p-0">
@@ -126,10 +126,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <Button
               variant="secondary"
               size="icon"
-              className="rounded-full h-9 w-9 bg-primary hover:bg-primary/90 text-primary-foreground"
+              className="h-8 w-8 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground"
               onClick={() => logout()}
             >
-              <UserCircle className="h-5 w-5" />
+              <UserCircle className="h-4 w-4" />
             </Button>
           </div>
         </div>
