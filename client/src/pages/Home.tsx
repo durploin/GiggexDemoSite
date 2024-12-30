@@ -104,6 +104,8 @@ export default function Home() {
   };
 
   const getLocationName = () => {
+    if (!center) return "Select a Location";
+
     // Find the closest major city
     const closestCity = CITY_COORDINATES.reduce((closest, city) => {
       const distance = calculateDistance(center.lat, center.lng, city.lat, city.lng);
@@ -170,12 +172,12 @@ export default function Home() {
                 >
                   {showStats ? (
                     <>
-                      <MapPin className="h-4 w-4 mr-2" />
+                      <MapPin className="h-4 w-4 mr-1" />
                       Show Map
                     </>
                   ) : (
                     <>
-                      <BarChart className="h-4 w-4 mr-2" />
+                      <BarChart className="h-4 w-4 mr-1" />
                       Show Stats
                     </>
                   )}

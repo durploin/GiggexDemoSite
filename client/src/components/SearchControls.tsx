@@ -58,7 +58,7 @@ export default function SearchControls({
             variant="secondary" 
             size="sm"
             onClick={onResetLocation}
-            className="h-8 whitespace-nowrap touch-manipulation bg-primary hover:bg-primary/90 text-primary-foreground"
+            className="h-8 touch-manipulation bg-primary hover:bg-primary/90 text-primary-foreground"
           >
             <MapPin className="mr-1 h-4 w-4" />
             Default Region
