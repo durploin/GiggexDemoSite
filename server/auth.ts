@@ -212,7 +212,7 @@ export function setupAuth(app: Express) {
   });
 
   app.post("/api/login", (req, res, next) => {
-    console.log('Login request received:', req.body);
+    console.log('Login request received:', { username: req.body.username, password: req.body.password });
     const result = insertUserSchema.safeParse(req.body);
     if (!result.success) {
       console.log('Login validation failed:', result.error.issues);
@@ -246,7 +246,17 @@ export function setupAuth(app: Express) {
             username: user.username,
             email: user.email,
             fullName: user.fullName,
-            role: user.role
+            role: user.role,
+            specialties: user.specialties,
+            yearsOfExperience: user.yearsOfExperience,
+            certifications: user.certifications,
+            defaultLocation: user.defaultLocation,
+            defaultLocationName: user.defaultLocationName,
+            defaultRadius: user.defaultRadius,
+            preferredShiftType: user.preferredShiftType,
+            hospitalId: user.hospitalId,
+            department: user.department,
+            position: user.position
           },
         });
       });

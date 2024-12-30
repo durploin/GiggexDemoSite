@@ -15,7 +15,11 @@ import { Loader2 } from "lucide-react";
 function App() {
   const { user, isLoading } = useUser();
 
-  console.log('App render - Current user:', user);
+  console.log('App render - Current user:', { 
+    id: user?.id,
+    username: user?.username,
+    role: user?.role
+  });
 
   if (isLoading) {
     return (
@@ -57,8 +61,8 @@ function App() {
   }
 
   // Hospital Staff Portal
-  const hospitalRoles = ['hospital_admin', 'hospital_recruiter', 'hospital_credentialler'];
-  if (hospitalRoles.includes(user.role)) {
+  const hospitalRoles = ['hospital_admin', 'hospital_recruiter', 'hospital_credentialler'] as const;
+  if (hospitalRoles.includes(user.role as typeof hospitalRoles[number])) {
     console.log('Routing to Hospital Portal');
     return (
       <HospitalPortalLayout>
