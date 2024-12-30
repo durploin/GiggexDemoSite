@@ -3,12 +3,65 @@ import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle, Loader2 } from "lucide-react";
 import Home from "@/pages/Home";
 import AuthPage from "@/pages/AuthPage";
-import ProfilePage from "@/pages/ProfilePage";
-import AccountPage from "@/pages/AccountPage";
-import Layout from "@/components/Layout";
-import ScrollToTop from "@/components/ScrollToTop";
 import { useUser } from "@/hooks/use-user";
-import ApplicationsPage from "@/pages/ApplicationsPage";
+import { HospitalPortalLayout } from "@/components/layout/HospitalPortalLayout";
+
+// Hospital Portal Pages
+const HospitalDashboard = () => (
+  <div className="p-4">
+    <h1 className="text-2xl font-bold mb-4">Hospital Dashboard</h1>
+    {/* Add dashboard content */}
+  </div>
+);
+
+const HospitalStaff = () => (
+  <div className="p-4">
+    <h1 className="text-2xl font-bold mb-4">Staff Management</h1>
+    {/* Add staff management content */}
+  </div>
+);
+
+const HospitalDepartments = () => (
+  <div className="p-4">
+    <h1 className="text-2xl font-bold mb-4">Department Settings</h1>
+    {/* Add department settings content */}
+  </div>
+);
+
+const JobListings = () => (
+  <div className="p-4">
+    <h1 className="text-2xl font-bold mb-4">Job Listings</h1>
+    {/* Add job listings content */}
+  </div>
+);
+
+const Applications = () => (
+  <div className="p-4">
+    <h1 className="text-2xl font-bold mb-4">Applications</h1>
+    {/* Add applications content */}
+  </div>
+);
+
+const CandidateSearch = () => (
+  <div className="p-4">
+    <h1 className="text-2xl font-bold mb-4">Candidate Search</h1>
+    {/* Add candidate search content */}
+  </div>
+);
+
+const CredentialsReview = () => (
+  <div className="p-4">
+    <h1 className="text-2xl font-bold mb-4">Credentials Review</h1>
+    {/* Add credentials review content */}
+  </div>
+);
+
+const Requirements = () => (
+  <div className="p-4">
+    <h1 className="text-2xl font-bold mb-4">Requirements</h1>
+    {/* Add requirements content */}
+  </div>
+);
 
 function App() {
   const { user, isLoading } = useUser();
@@ -25,19 +78,32 @@ function App() {
     return <AuthPage />;
   }
 
+  // If user is a nurse, show nurse portal
+  if (user.role === 'nurse') {
+    return (
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route component={NotFound} />
+      </Switch>
+    );
+  }
+
+  // For hospital staff, show hospital portal with appropriate layout
   return (
-    <>
-      <ScrollToTop />
-      <Layout>
-        <Switch>
-          <Route path="/" component={Home} />
-          <Route path="/applications" component={ApplicationsPage} />
-          <Route path="/profile" component={ProfilePage} />
-          <Route path="/account" component={AccountPage} />
-          <Route component={NotFound} />
-        </Switch>
-      </Layout>
-    </>
+    <HospitalPortalLayout>
+      <Switch>
+        <Route path="/hospital/dashboard" component={HospitalDashboard} />
+        <Route path="/hospital/staff" component={HospitalStaff} />
+        <Route path="/hospital/departments" component={HospitalDepartments} />
+        <Route path="/hospital/jobs" component={JobListings} />
+        <Route path="/hospital/applications" component={Applications} />
+        <Route path="/hospital/candidates" component={CandidateSearch} />
+        <Route path="/hospital/credentials" component={CredentialsReview} />
+        <Route path="/hospital/requirements" component={Requirements} />
+        <Route path="/" component={HospitalDashboard} />
+        <Route component={NotFound} />
+      </Switch>
+    </HospitalPortalLayout>
   );
 }
 

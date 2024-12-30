@@ -28,7 +28,7 @@ export async function createTestUsers() {
     }
 
     // Create test users with complete profile data
-    const testUsers = [
+    await db.insert(users).values([
       { 
         username: 'lindsey',
         password: hashedPassword,
@@ -36,7 +36,7 @@ export async function createTestUsers() {
         fullName: 'Lindsey Thompson',
         role: 'nurse',
         specialties: ['Critical Care', 'Emergency'],
-        yearsOfExperience: 5,
+        yearsOfExperience: 0,
         certifications: ['RN', 'CCRN'],
         defaultLocation: { lat: 37.7749, lng: -122.4194 },
         defaultLocationName: 'San Francisco',
@@ -49,7 +49,7 @@ export async function createTestUsers() {
         fullName: 'Jay Wilson',
         role: 'nurse',
         specialties: ['Surgery', 'Trauma'],
-        yearsOfExperience: 8,
+        yearsOfExperience: 0,
         certifications: ['RN', 'CNOR'],
         defaultLocation: { lat: 40.7128, lng: -74.0060 },
         defaultLocationName: 'New York',
@@ -95,11 +95,7 @@ export async function createTestUsers() {
         defaultLocationName: '',
         defaultRadius: 50
       }
-    ];
-
-    for (const user of testUsers) {
-      await db.insert(users).values(user);
-    }
+    ]);
 
     console.log('Test users created successfully');
   } catch (error) {
@@ -196,7 +192,7 @@ export function setupAuth(app: Express) {
           .send("Invalid input: " + result.error.issues.map(i => i.message).join(", "));
       }
 
-      const { username, password, email = '', fullName = '', specialties = [], yearsOfExperience = 0, certifications = [], defaultLocation = null, defaultLocationName = '', defaultRadius = 50 } = result.data;
+      const { username, password, email = '', fullName = '', role = 'nurse' } = result.data;
       console.log('Attempting to register user:', username);
 
       // Check if user already exists
@@ -214,7 +210,7 @@ export function setupAuth(app: Express) {
       // Hash the password
       const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
-      // Create the new user with all fields
+      // Create the new user
       const [newUser] = await db
         .insert(users)
         .values({
@@ -222,12 +218,7 @@ export function setupAuth(app: Express) {
           password: hashedPassword,
           email,
           fullName,
-          specialties,
-          yearsOfExperience,
-          certifications,
-          defaultLocation,
-          defaultLocationName,
-          defaultRadius,
+          role
         })
         .returning();
 
@@ -246,12 +237,7 @@ export function setupAuth(app: Express) {
             username: newUser.username,
             email: newUser.email,
             fullName: newUser.fullName,
-            specialties: newUser.specialties,
-            yearsOfExperience: newUser.yearsOfExperience,
-            certifications: newUser.certifications,
-            defaultLocation: newUser.defaultLocation,
-            defaultLocationName: newUser.defaultLocationName,
-            defaultRadius: newUser.defaultRadius
+            role: newUser.role
           },
         });
       });
@@ -296,12 +282,7 @@ export function setupAuth(app: Express) {
             username: user.username,
             email: user.email,
             fullName: user.fullName,
-            specialties: user.specialties,
-            yearsOfExperience: user.yearsOfExperience,
-            certifications: user.certifications,
-            defaultLocation: user.defaultLocation,
-            defaultLocationName: user.defaultLocationName,
-            defaultRadius: user.defaultRadius,
+            role: user.role
           },
         });
       });
