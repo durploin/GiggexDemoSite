@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin } from "lucide-react";
@@ -44,14 +44,10 @@ export default function JobList({
 
   // Handle expandAll changes
   useEffect(() => {
-    if (expandAll) {
-      setExpandedJobs(new Set(filteredJobs.map(job => job.id)));
-    } else {
-      setExpandedJobs(new Set());
-    }
+    setExpandedJobs(new Set(expandAll ? filteredJobs.map(job => job.id) : []));
   }, [expandAll, filteredJobs]);
 
-  const handleToggleJob = (jobId: number) => {
+  const handleToggleJob = useCallback((jobId: number) => {
     setExpandedJobs(prev => {
       const newSet = new Set(prev);
       if (newSet.has(jobId)) {
@@ -61,7 +57,7 @@ export default function JobList({
       }
       return newSet;
     });
-  };
+  }, []);
 
   if (!center) {
     return (

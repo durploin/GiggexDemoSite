@@ -49,12 +49,8 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
   const baseTitle = titleParts[0];
   const shiftType = titleParts[1] || '';
 
-  const handleClick = (e: React.MouseEvent) => {
-    const target = e.target as HTMLElement;
-    // Only toggle if not clicking the Apply button or its children
-    if (!target.closest('button[type="submit"]')) {
-      e.preventDefault();
-      e.stopPropagation();
+  const handleCardClick = (e: React.MouseEvent) => {
+    if (!(e.target instanceof HTMLButtonElement)) {
       onToggle();
     }
   };
@@ -62,7 +58,7 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
   return (
     <div 
       className="border rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
-      onClick={handleClick}
+      onClick={handleCardClick}
     >
       <div className="px-4 py-3 flex items-center justify-between hover:bg-muted/5">
         <div>
