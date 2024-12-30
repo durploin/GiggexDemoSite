@@ -193,17 +193,7 @@ export default function Home() {
                   className="h-8 touch-manipulation bg-primary hover:bg-primary/90 text-primary-foreground"
                   onClick={toggleStats}
                 >
-                  {showStats ? (
-                    <>
-                      <MapPin className="h-4 w-4 mr-1" />
-                      Show Map
-                    </>
-                  ) : (
-                    <>
-                      <BarChart className="h-4 w-4 mr-1" />
-                      Show Stats
-                    </>
-                  )}
+                  {showStats ? "Show Map" : "Show Stats"}
                 </Button>
               </div>
             </CardHeader>
