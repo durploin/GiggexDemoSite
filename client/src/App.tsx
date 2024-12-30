@@ -5,6 +5,7 @@ import Home from "@/pages/Home";
 import AuthPage from "@/pages/AuthPage";
 import { useUser } from "@/hooks/use-user";
 import { HospitalPortalLayout } from "@/components/layout/HospitalPortalLayout";
+import { NursePortalLayout } from "@/components/layout/NursePortalLayout";
 import JobManagementPage from "@/pages/JobManagementPage";
 import JobApplicantsPage from "@/pages/JobApplicantsPage";
 
@@ -27,13 +28,6 @@ const HospitalDepartments = () => (
   <div className="p-4">
     <h1 className="text-2xl font-bold mb-4">Department Settings</h1>
     {/* Add department settings content */}
-  </div>
-);
-
-const JobListings = () => (
-  <div className="p-4">
-    <h1 className="text-2xl font-bold mb-4">Job Listings</h1>
-    {/* Add job listings content */}
   </div>
 );
 
@@ -83,10 +77,13 @@ function App() {
   // If user is a nurse, show nurse portal
   if (user.role === 'nurse') {
     return (
-      <Switch>
-        <Route path="/" component={Home} />
-        <Route component={NotFound} />
-      </Switch>
+      <NursePortalLayout>
+        <Switch>
+          <Route path="/" component={Home} />
+          <Route path="/applications" component={Applications} />
+          <Route component={NotFound} />
+        </Switch>
+      </NursePortalLayout>
     );
   }
 
