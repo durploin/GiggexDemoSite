@@ -393,11 +393,30 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           city.hospitals.forEach(hospital => {
             const el = document.createElement('div');
             el.className = 'hospital-marker';
-            el.style.backgroundColor = '#4A90E2';
-            el.style.width = '12px';
-            el.style.height = '12px';
+            el.innerHTML = `
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                style="color: #4A90E2;"
+              >
+                <rect x="2" y="2" width="20" height="20" rx="2" />
+                <path d="M16 12h-3m0 0H8m5 0V9m0 3v3" />
+              </svg>
+            `;
+            el.style.display = 'flex';
+            el.style.alignItems = 'center';
+            el.style.justifyContent = 'center';
+            el.style.width = '16px';
+            el.style.height = '16px';
+            el.style.background = 'white';
             el.style.borderRadius = '50%';
-            el.style.border = '2px solid white';
             el.style.boxShadow = '0 0 2px rgba(0,0,0,0.3)';
 
             const marker = new mapboxgl.Marker({ element: el })
