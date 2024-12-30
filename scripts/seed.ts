@@ -127,9 +127,20 @@ async function seed() {
     `);
     console.log("Cleared existing data");
 
-    // Create a recruiter user first
-    console.log("Creating recruiter user...");
+    // Create admin user first
+    console.log("Creating admin user...");
     const hashedPassword = await bcrypt.hash('1234', SALT_ROUNDS);
+    const [admin] = await db.insert(users).values({
+      username: 'admin',
+      password: hashedPassword,
+      email: 'admin@example.com',
+      fullName: 'System Admin',
+      role: 'admin'
+    }).returning();
+    console.log("Created admin user:", admin.id);
+
+    // Create a recruiter user
+    console.log("Creating recruiter user...");
     const [recruiter] = await db.insert(users).values({
       username: 'recruiter',
       password: hashedPassword,
