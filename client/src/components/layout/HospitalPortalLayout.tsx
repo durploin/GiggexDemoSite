@@ -62,9 +62,9 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
     return null;
   }
 
-  // Set default role to hospital_recruiter for testing
-  const role = user.role || 'hospital_recruiter';
-  const currentMenuItems = menuItems[role as keyof typeof menuItems] || [];
+  // For testing purposes, force the role to be hospital_recruiter
+  const role = 'hospital_recruiter';
+  const currentMenuItems = menuItems[role] || [];
   const currentItem = currentMenuItems.find(item => location === item.href);
   const currentPage = currentItem?.label || "Dashboard";
 
