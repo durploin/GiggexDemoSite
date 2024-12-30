@@ -8,6 +8,36 @@ import { eq } from "drizzle-orm";
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
 
+  // Get hospital information
+  app.get("/api/hospitals/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const hospitalId = parseInt(req.params.id);
+      if (isNaN(hospitalId)) {
+        return res.status(400).json({ error: "Invalid hospital ID" });
+      }
+
+      const hospital = await db.query.hospitals.findFirst({
+        where: eq(hospitals.id, hospitalId)
+      });
+
+      if (!hospital) {
+        return res.status(404).json({ error: "Hospital not found" });
+      }
+
+      res.json(hospital);
+    } catch (error) {
+      console.error('Error fetching hospital:', error);
+      res.status(500).json({
+        error: "Failed to fetch hospital information",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Add profile update endpoint
   app.put("/api/user/profile", async (req, res) => {
     try {
