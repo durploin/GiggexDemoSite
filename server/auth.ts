@@ -4,7 +4,7 @@ import { type Express } from "express";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 import bcrypt from "bcrypt";
-import { users, cities, insertUserSchema, type SelectUser } from "@db/schema";
+import { users, insertUserSchema, type SelectUser } from "@db/schema";
 import { db } from "@db";
 import { eq } from "drizzle-orm";
 
@@ -23,29 +23,22 @@ export async function createTestUsers() {
     // Hash password '1234' for test users
     const hashedPassword = await bcrypt.hash('1234', SALT_ROUNDS);
 
-    // Check if test nurse users already exist
-    const existingTestUsers = await db.query.users.findMany({
-      where: eq(users.username, 'jay')
+    // Check if admin user exists
+    const existingAdmin = await db.query.users.findFirst({
+      where: eq(users.username, 'admin')
     });
 
-    if (existingTestUsers.length === 0) {
-      // Create test nurse users
+    if (!existingAdmin) {
+      // Create admin user
       await db.insert(users).values({
-        username: 'jay',
+        username: 'admin',
         password: hashedPassword,
-        email: 'jay@example.com',
-        fullName: 'Jay Wilson',
-        role: 'nurse',
-        specialties: ['Anesthesia', 'Critical Care', 'Surgery', 'Cardiology', 'Labor & Delivery', 'Trauma', 'Orthopedics', 'General Medicine', 'Neurology', 'Oncology', 'Pediatrics', 'Emergency'],
-        yearsOfExperience: 0,
-        certifications: ['RN', 'CNOR'],
-        defaultLocation: { lat: 37.7749, lng: -122.4194 },
-        defaultLocationName: 'San Francisco',
-        defaultRadius: 80,
-        preferredShiftType: 'Day',
+        email: 'admin@giggex.com',
+        fullName: 'Admin User',
+        role: 'admin',
         updatedAt: new Date()
       });
-      console.log('Created test nurse user: jay');
+      console.log('Created admin user');
     }
 
     console.log('Test users creation completed successfully');
@@ -239,17 +232,7 @@ export function setupAuth(app: Express) {
             username: user.username,
             email: user.email,
             fullName: user.fullName,
-            role: user.role,
-            specialties: user.specialties,
-            yearsOfExperience: user.yearsOfExperience,
-            certifications: user.certifications,
-            defaultLocation: user.defaultLocation,
-            defaultLocationName: user.defaultLocationName,
-            defaultRadius: user.defaultRadius,
-            preferredShiftType: user.preferredShiftType,
-            hospitalId: user.hospitalId,
-            department: user.department,
-            position: user.position
+            role: user.role
           },
         });
       });
