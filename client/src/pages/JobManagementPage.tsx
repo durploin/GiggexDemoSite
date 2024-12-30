@@ -339,8 +339,7 @@ export default function JobManagementPage() {
           <CardTitle className="text-lg font-medium">Job Listings</CardTitle>
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="h-9 bg-primary hover:bg-primary/90">
-                <Plus className="h-4 w-4 mr-2" />
+              <Button variant="secondary" className="h-9">
                 Create New Job
               </Button>
             </DialogTrigger>
