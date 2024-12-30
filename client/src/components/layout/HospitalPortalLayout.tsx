@@ -146,8 +146,8 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
             <span className="ml-4 text-sm font-medium">{currentPage}</span>
           </div>
 
-          {/* Center: Hospital Name and Logo */}
-          <div className="flex-1 flex justify-center items-center gap-3">
+          {/* Center: Logo */}
+          <div className="flex-1 flex justify-center">
             <Link href="/hospital/jobs/manage">
               <span className="flex items-center cursor-pointer">
                 <img
@@ -157,21 +157,22 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
                 />
               </span>
             </Link>
-            {hospitalInfo && (
-              <div className="hidden md:flex flex-col items-start">
-                <span className="text-xs text-muted-foreground">Hospital Portal</span>
-                <span className="text-sm font-semibold">{hospitalInfo.name}</span>
-              </div>
-            )}
           </div>
 
-          {/* Right section: User menu */}
+          {/* Right section: User info and menu */}
           <div className="flex flex-1 items-center justify-end gap-3">
-            {user?.fullName && (
-              <span className="text-sm text-muted-foreground hidden md:inline-block">
-                {user.fullName}
-              </span>
-            )}
+            <div className="hidden md:flex flex-col items-end">
+              {user?.fullName && (
+                <span className="text-sm font-medium">
+                  {user.fullName}
+                </span>
+              )}
+              {hospitalInfo && (
+                <span className="text-sm text-muted-foreground">
+                  {hospitalInfo.name}
+                </span>
+              )}
+            </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
