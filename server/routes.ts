@@ -15,10 +15,15 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      console.log("Current user role:", req.user?.role);
+      console.log("GET /api/jobs - User:", {
+        id: req.user?.id,
+        role: req.user?.role,
+        hospitalId: req.user?.hospitalId
+      });
 
       // Check if the user has permission to manage jobs
-      if (req.user?.role !== 'hospital_recruiter') {
+      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
+        console.log("Authorization failed - User role:", req.user?.role);
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
 
@@ -43,18 +48,20 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      console.log("User attempting to create job:", {
+      console.log("POST /api/jobs - User attempting to create job:", {
         id: req.user?.id,
         role: req.user?.role,
         hospitalId: req.user?.hospitalId
       });
 
       // Check if the user has permission to manage jobs
-      if (req.user?.role !== 'hospital_recruiter') {
+      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
+        console.log("Authorization failed - User role:", req.user?.role);
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
 
       if (!req.user.hospitalId) {
+        console.log("No hospital ID found for user:", req.user?.id);
         return res.status(400).json({ error: "No hospital associated with user" });
       }
 
@@ -74,6 +81,7 @@ export function registerRoutes(app: Express): Server {
         updatedAt: new Date(),
       }).returning();
 
+      console.log("Job created successfully:", newJob);
       res.status(201).json(newJob);
     } catch (error) {
       console.error('Error in POST /api/jobs:', error);
