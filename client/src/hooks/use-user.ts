@@ -8,10 +8,21 @@ type RequestResult = {
   message: string;
 };
 
+type ProfileUpdateData = {
+  email?: string;
+  fullName?: string;
+  specialties?: string[];
+  yearsOfExperience?: number;
+  certifications?: string[];
+  defaultLocationName?: string;
+  defaultRadius?: number;
+  preferredShiftType?: string;
+};
+
 async function handleRequest(
   url: string,
   method: string,
-  body?: InsertUser
+  body?: InsertUser | ProfileUpdateData
 ): Promise<RequestResult> {
   try {
     const response = await fetch(url, {
@@ -80,11 +91,21 @@ export function useUser() {
     },
   });
 
+  const updateProfileMutation = useMutation<RequestResult, Error, ProfileUpdateData>({
+    mutationFn: (profileData) => handleRequest('/api/user/profile', 'PUT', profileData),
+    onSuccess: () => {
+      // Invalidate both user data and jobs data since they depend on user preferences
+      queryClient.invalidateQueries({ queryKey: ['user'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/jobs'] });
+    },
+  });
+
   return {
     user,
     isLoading,
     error,
     login: loginMutation.mutateAsync,
     logout: logoutMutation.mutateAsync,
+    updateProfile: updateProfileMutation.mutateAsync,
   };
 }

@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
   Select,
@@ -64,16 +64,45 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
 
 export default function Home() {
   const { user } = useUser();
-  const [radius, setRadius] = useState(DEFAULT_RADIUS);
-  const [center, setCenter] = useState<Center>(DEFAULT_CENTER);
+  const [radius, setRadius] = useState(user?.defaultRadius || DEFAULT_RADIUS);
+  const [center, setCenter] = useState<Center>(
+    user?.defaultLocation
+      ? { lat: user.defaultLocation.lat, lng: user.defaultLocation.lng }
+      : DEFAULT_CENTER
+  );
   const [showStats, setShowStats] = useState(false);
   const [jobCount, setJobCount] = useState(0);
-  const [shiftType, setShiftType] = useState(user?.preferredShiftType || "Day");
+  const [shiftType, setShiftType] = useState<string>(user?.preferredShiftType || "all");
   const [expandAll, setExpandAll] = useState(false);
   const mapRef = useRef<MapViewHandle>(null);
 
+  // Update state when user preferences change
+  useEffect(() => {
+    if (user) {
+      if (user.defaultRadius) {
+        setRadius(user.defaultRadius);
+      }
+      if (user.defaultLocation) {
+        setCenter({
+          lat: user.defaultLocation.lat,
+          lng: user.defaultLocation.lng
+        });
+      }
+      if (user.preferredShiftType) {
+        setShiftType(user.preferredShiftType);
+      }
+    }
+  }, [user]);
+
   const handleResetToDefault = () => {
-    setCenter(user?.defaultLocation || DEFAULT_CENTER);
+    if (user?.defaultLocation) {
+      setCenter({
+        lat: user.defaultLocation.lat,
+        lng: user.defaultLocation.lng
+      });
+    } else {
+      setCenter(DEFAULT_CENTER);
+    }
     setRadius(user?.defaultRadius || DEFAULT_RADIUS);
   };
 
