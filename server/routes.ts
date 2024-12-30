@@ -73,11 +73,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      console.log("GET /api/jobs - User:", {
-        id: req.user?.id,
-        role: req.user?.role,
-        hospitalId: req.user?.hospitalId
-      });
+      const { lat, lng, radius } = req.query;
 
       // Hospital staff sees jobs from their hospital with applicant count
       if (req.user?.role === 'hospital_recruiter' && req.user?.hospitalId) {
@@ -98,8 +94,19 @@ export function registerRoutes(app: Express): Server {
 
         return res.json(jobsWithCount);
       } 
-      // Nurses see all available jobs with hospital info
+      // Nurses see filtered jobs based on location and preferences
       else if (req.user?.role === 'nurse') {
+        const userLat = parseFloat(lat as string);
+        const userLng = parseFloat(lng as string);
+        const searchRadius = parseFloat(radius as string) || 50; // Default 50 mile radius
+
+        if (isNaN(userLat) || isNaN(userLng)) {
+          return res.status(400).json({ 
+            error: "Invalid location parameters",
+            details: { lat, lng }
+          });
+        }
+
         const allJobs = await db.query.jobs.findMany({
           with: {
             hospital: true
@@ -107,7 +114,21 @@ export function registerRoutes(app: Express): Server {
           where: eq(jobs.status, 'open')
         });
 
-        return res.json(allJobs);
+        // Filter jobs based on hospital location
+        const filteredJobs = allJobs.filter(job => {
+          if (!job.hospital?.coordinates) return false;
+
+          const distance = calculateDistance(
+            userLat,
+            userLng,
+            job.hospital.coordinates.lat,
+            job.hospital.coordinates.lng
+          );
+
+          return distance <= searchRadius;
+        });
+
+        return res.json(filteredJobs);
       }
 
       return res.status(403).json({ error: "Not authorized to view jobs" });
