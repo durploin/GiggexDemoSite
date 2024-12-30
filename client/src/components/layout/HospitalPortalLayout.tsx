@@ -26,9 +26,9 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import React from "react";
+import React, { useEffect } from "react";
 
-const roleMenuItems = {
+const menuItems = {
   hospital_admin: [
     { label: "Dashboard", icon: Building2, href: "/hospital/dashboard" },
     { label: "Staff Management", icon: Users, href: "/hospital/staff" },
@@ -52,20 +52,24 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
   const [location, setLocation] = useLocation();
   const [isOpen, setIsOpen] = React.useState(false);
 
+  useEffect(() => {
+    // Debug logging
+    console.log('Current user role:', user?.role);
+  }, [user]);
+
   if (!user) {
     setLocation("/login");
     return null;
   }
 
-  // Redirect nurses to their portal
-  if (user.role === "nurse") {
-    setLocation("/nurse");
-    return null;
-  }
-
-  const menuItems = roleMenuItems[user.role as keyof typeof roleMenuItems] || [];
-  const currentItem = menuItems.find(item => location === item.href);
+  // Set default role to hospital_recruiter for testing
+  const role = user.role || 'hospital_recruiter';
+  const currentMenuItems = menuItems[role as keyof typeof menuItems] || [];
+  const currentItem = currentMenuItems.find(item => location === item.href);
   const currentPage = currentItem?.label || "Dashboard";
+
+  // Debug logging
+  console.log('Available menu items:', currentMenuItems);
 
   const handleNavigation = (href: string) => {
     setIsOpen(false);
@@ -103,7 +107,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
                   />
                 </div>
                 <nav className="flex flex-col p-2">
-                  {menuItems.map((item) => (
+                  {currentMenuItems.map((item) => (
                     <Link
                       key={item.href}
                       href={item.href}
@@ -131,16 +135,15 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
 
           {/* Center: Logo */}
           <div className="flex-1 flex justify-center items-center">
-            <a href="/" className="flex items-center cursor-pointer" onClick={(e) => {
-              e.preventDefault();
-              setLocation("/");
-            }}>
-              <img
-                src="/giggex-logo.png"
-                alt="Giggex"
-                className="h-10 md:h-[54px] w-auto"
-              />
-            </a>
+            <Link href="/hospital/dashboard">
+              <span className="flex items-center cursor-pointer">
+                <img
+                  src="/giggex-logo.png"
+                  alt="Giggex"
+                  className="h-10 md:h-[54px] w-auto"
+                />
+              </span>
+            </Link>
           </div>
 
           {/* Right section: User menu */}
