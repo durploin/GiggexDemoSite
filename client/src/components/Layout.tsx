@@ -36,18 +36,26 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     ? "My Account"
     : "My Profile";
 
-  // Add effect to reset scroll position when location changes
+  // Reset scroll position when location changes
   useEffect(() => {
-    window.scrollTo(0, 0);
+    const mainContent = document.querySelector('main');
+    if (mainContent) {
+      mainContent.scrollTop = 0;
+    }
   }, [location]);
 
   const handleNavigation = (href: string) => {
+    // Reset scroll before navigation
+    const mainContent = document.querySelector('main');
+    if (mainContent) {
+      mainContent.scrollTop = 0;
+    }
     setIsOpen(false);
     navigate(href);
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
       <header className="border-b sticky top-0 bg-background z-50">
         <div className="flex h-14 items-center px-2 md:px-4">
@@ -149,7 +157,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main content */}
-      <main className="h-[calc(100vh-3.5rem)] overflow-y-auto">
+      <main className="flex-1 overflow-y-auto">
         <AnimatePresence mode="wait">
           <motion.div 
             key={location}
@@ -157,7 +165,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="p-4"
+            className="p-4 min-h-full"
           >
             {children}
           </motion.div>
