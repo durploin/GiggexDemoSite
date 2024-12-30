@@ -113,7 +113,8 @@ export default function Home() {
       return distance < closest.distance ? { name: city.name, distance } : closest;
     }, { name: "", distance: Infinity });
 
-    return `Jobs in ${closestCity.distance <= 25 ? closestCity.name : 'Selected Area'} (${radius} mile radius)`;
+    const cityName = closestCity.distance <= 25 ? closestCity.name : 'Selected Area';
+    return `Jobs in ${cityName} (${radius} mile radius) - ${jobCount} positions`;
   };
 
   const getSpecialtiesText = () => {
@@ -138,10 +139,10 @@ export default function Home() {
           <Card className="shadow-none border-0 md:border order-2 md:order-1">
             <CardHeader className="px-4 py-3">
               <div>
-                <CardTitle className="text-base font-medium mb-0.5">
+                <CardTitle className="text-base font-medium mb-0">
                   {getLocationName()}
                 </CardTitle>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground -mt-1">
                   {`Jobs in Critical Care, Emergency`}
                 </p>
               </div>
