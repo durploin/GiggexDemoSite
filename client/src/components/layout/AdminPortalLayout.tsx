@@ -10,6 +10,7 @@ import {
   User,
   Building2,
   Shield,
+  Briefcase,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -27,6 +28,7 @@ import React from "react";
 
 const menuItems = [
   { label: "Dashboard", icon: Shield, href: "/admin/dashboard" },
+  { label: "Job Listings", icon: Briefcase, href: "/admin/jobs" },
   { label: "User Management", icon: Users, href: "/admin/users" },
   { label: "Hospital Management", icon: Building2, href: "/admin/hospitals" },
   { label: "System Settings", icon: Settings, href: "/admin/settings" }

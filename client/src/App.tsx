@@ -45,6 +45,12 @@ function App() {
             {/* TODO: Add AdminDashboardPage component */}
             <div>Admin Dashboard</div>
           </Route>
+          <Route path="/admin/jobs">
+            <JobManagementPage />
+          </Route>
+          <Route path="/admin/jobs/:jobId/applicants">
+            <JobApplicantsPage />
+          </Route>
           <Route path="/admin/users">
             {/* TODO: Add UserManagementPage component */}
             <div>User Management</div>
