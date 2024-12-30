@@ -3,7 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin } from "lucide-react";
 import JobCard from "@/components/JobCard";
+import SkillMatchGraph from "@/components/SkillMatchGraph";
 import type { Job } from "@/lib/types";
+import { useUser } from "@/hooks/use-user";
 
 interface JobListProps {
   center: { lat: number; lng: number } | null;
@@ -22,6 +24,7 @@ export default function JobList({
   shiftType,
   expandAll
 }: JobListProps) {
+  const { user } = useUser();
   const { data: jobs = [], isLoading, error } = useQuery<Job[]>({
     queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
     enabled: !!center,
@@ -74,7 +77,15 @@ export default function JobList({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      {/* Only show skill match graph for nurses */}
+      {user?.role === 'nurse' && user?.specialties && (
+        <SkillMatchGraph 
+          userSkills={user.specialties}
+          selectedJobId={undefined}
+        />
+      )}
+
       {filteredJobs.length === 0 ? (
         <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
           No jobs found matching your criteria.

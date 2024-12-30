@@ -533,6 +533,57 @@ export function registerRoutes(app: Express): Server {
   });
 
 
+  // Add this endpoint after the other job-related routes
+  app.get("/api/jobs/recommendations", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const user = req.user;
+      if (!user || !user.specialties || user.specialties.length === 0) {
+        return res.status(400).json({ error: "User skills not found" });
+      }
+
+      // Get all jobs with their hospital information
+      const allJobs = await db.query.jobs.findMany({
+        with: {
+          hospital: true,
+        },
+        orderBy: (jobs, { desc }) => [desc(jobs.postedAt)],
+        limit: 50, // Limit to recent 50 jobs for better visualization
+      });
+
+      // Calculate match score for each job based on user specialties
+      const scoredJobs = allJobs.map(job => {
+        const jobSkills = job.requirements.toLowerCase().split(',').map(s => s.trim());
+        const matchScore = user.specialties.reduce((score, specialty) => {
+          return score + (jobSkills.some(skill =>
+            skill.includes(specialty.toLowerCase())
+          ) ? 1 : 0);
+        }, 0);
+
+        return {
+          ...job,
+          matchScore,
+        };
+      });
+
+      // Sort by match score and return top matches
+      const recommendations = scoredJobs
+        .sort((a, b) => b.matchScore - a.matchScore)
+        .filter(job => job.matchScore > 0);
+
+      res.json(recommendations);
+    } catch (error) {
+      console.error('Error in GET /api/jobs/recommendations:', error);
+      res.status(500).json({
+        error: "Failed to fetch job recommendations",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Helper function for distance calculation
   function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
     const R = 3959; // Earth's radius in miles
