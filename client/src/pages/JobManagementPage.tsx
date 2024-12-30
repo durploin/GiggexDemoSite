@@ -140,11 +140,11 @@ export default function JobManagementPage() {
   return (
     <div className="container mx-auto py-6">
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Job Listings</CardTitle>
+        <CardHeader className="flex flex-row items-center justify-between py-4">
+          <CardTitle className="text-lg font-medium">Job Listings</CardTitle>
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
-              <Button>
+              <Button className="h-9 bg-primary hover:bg-primary/90">
                 <Plus className="h-4 w-4 mr-2" />
                 Create New Job
               </Button>
@@ -256,39 +256,42 @@ export default function JobManagementPage() {
         <CardContent>
           <Table>
             <TableHeader>
-              <TableRow>
+              <TableRow className="h-10">
+                <TableHead className="w-[100px]">Actions</TableHead>
                 <TableHead>Title</TableHead>
                 <TableHead>Specialty</TableHead>
                 <TableHead>Salary</TableHead>
                 <TableHead>Duration</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {jobs?.map((job) => (
-                <TableRow key={job.id}>
-                  <TableCell>{job.title}</TableCell>
-                  <TableCell>{job.specialty}</TableCell>
-                  <TableCell>${job.salary}</TableCell>
-                  <TableCell>{job.duration}</TableCell>
-                  <TableCell>{job.status}</TableCell>
-                  <TableCell className="flex items-center gap-2">
-                    <Button variant="ghost" size="icon">
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => {
-                        if (confirm('Are you sure you want to delete this job?')) {
-                          deleteJob.mutate(job.id);
-                        }
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
+                <TableRow key={job.id} className="h-12">
+                  <TableCell className="py-2">
+                    <div className="flex items-center gap-2">
+                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => {
+                          if (confirm('Are you sure you want to delete this job?')) {
+                            deleteJob.mutate(job.id);
+                          }
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
                   </TableCell>
+                  <TableCell className="py-2">{job.title}</TableCell>
+                  <TableCell className="py-2">{job.specialty}</TableCell>
+                  <TableCell className="py-2">${job.salary}</TableCell>
+                  <TableCell className="py-2">{job.duration}</TableCell>
+                  <TableCell className="py-2">{job.status}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
