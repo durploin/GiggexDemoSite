@@ -55,7 +55,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen flex flex-col">
       {/* Header */}
       <header className="border-b sticky top-0 bg-background z-50">
         <div className="flex h-14 items-center px-2 md:px-4">
@@ -166,6 +166,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             className="p-4 min-h-full"
+            onAnimationComplete={() => {
+              const mainContent = document.querySelector('main');
+              if (mainContent) {
+                mainContent.scrollTop = 0;
+              }
+            }}
           >
             {children}
           </motion.div>
