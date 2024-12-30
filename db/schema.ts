@@ -256,7 +256,6 @@ export const favoriteJobsRelations = relations(favoriteJobs, ({ one }) => ({
   }),
 }));
 
-
 export const jobApplicationStatusesRelations = relations(jobApplicationStatuses, ({ one }) => ({
   application: one(jobApplications, {
     fields: [jobApplicationStatuses.applicationId],

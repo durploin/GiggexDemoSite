@@ -16,12 +16,6 @@ import { Loader2 } from "lucide-react";
 function App() {
   const { user, isLoading } = useUser();
 
-  console.log('App render - Current user:', { 
-    id: user?.id,
-    username: user?.username,
-    role: user?.role
-  });
-
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -31,20 +25,14 @@ function App() {
   }
 
   if (!user) {
-    console.log('No user found, showing auth page');
     return <AuthPage />;
   }
 
   // Admin Portal
   if (user.role === 'admin') {
-    console.log('Routing to Admin Portal');
     return (
       <AdminPortalLayout>
         <Switch>
-          <Route path="/admin/dashboard">
-            {/* TODO: Add AdminDashboardPage component */}
-            <div>Admin Dashboard</div>
-          </Route>
           <Route path="/admin/jobs">
             <JobManagementPage />
           </Route>
@@ -52,19 +40,16 @@ function App() {
             <JobApplicantsPage />
           </Route>
           <Route path="/admin/users">
-            {/* TODO: Add UserManagementPage component */}
             <div>User Management</div>
           </Route>
           <Route path="/admin/hospitals">
-            {/* TODO: Add HospitalManagementPage component */}
             <div>Hospital Management</div>
           </Route>
           <Route path="/admin/settings">
-            {/* TODO: Add AdminSettingsPage component */}
             <div>System Settings</div>
           </Route>
           <Route path="/">
-            <Redirect to="/admin/dashboard" />
+            <Redirect to="/admin/jobs" />
           </Route>
           <Route>
             <NotFound />
@@ -76,7 +61,6 @@ function App() {
 
   // Nurse Portal
   if (user.role === 'nurse') {
-    console.log('Routing to Nurse Portal');
     return (
       <NursePortalLayout>
         <Switch>
@@ -105,7 +89,6 @@ function App() {
   type HospitalRole = typeof hospitalRoles[number];
 
   if (hospitalRoles.includes(user.role as HospitalRole)) {
-    console.log('Routing to Hospital Portal');
     return (
       <HospitalPortalLayout>
         <Switch>
@@ -133,7 +116,6 @@ function App() {
   }
 
   // Invalid role fallback
-  console.error('Invalid user role detected:', user.role);
   return (
     <div className="w-full flex items-center justify-center">
       <Card className="w-full max-w-md mx-4">

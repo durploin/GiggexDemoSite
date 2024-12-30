@@ -105,22 +105,20 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const { lat, lng, radius } = req.query;
-
       // Admin sees all jobs with applicant count
       if (req.user?.role === 'admin') {
-        const jobsWithApplications = await db.query.jobs.findMany({
+        const jobsWithDetails = await db.query.jobs.findMany({
           with: {
-            jobApplications: true,
-            hospital: true
+            hospital: true,
+            applications: true,
           }
         });
 
         // Transform the result to include applicant count
-        const jobsWithCount = jobsWithApplications.map(job => ({
+        const jobsWithCount = jobsWithDetails.map(job => ({
           ...job,
-          applicantCount: job.jobApplications.length,
-          jobApplications: undefined // Remove the applications array from the response
+          applicantCount: job.applications.length,
+          applications: undefined // Remove the applications array from the response
         }));
 
         return res.json(jobsWithCount);
@@ -128,33 +126,34 @@ export function registerRoutes(app: Express): Server {
 
       // Hospital staff sees jobs from their hospital with applicant count
       if (req.user?.role === 'hospital_recruiter' && req.user?.hospitalId) {
-        const jobsWithApplications = await db.query.jobs.findMany({
+        const jobsWithDetails = await db.query.jobs.findMany({
           where: eq(jobs.hospitalId, req.user.hospitalId),
           with: {
-            jobApplications: true,
-            hospital: true
+            hospital: true,
+            applications: true,
           }
         });
 
         // Transform the result to include applicant count
-        const jobsWithCount = jobsWithApplications.map(job => ({
+        const jobsWithCount = jobsWithDetails.map(job => ({
           ...job,
-          applicantCount: job.jobApplications.length,
-          jobApplications: undefined // Remove the applications array from the response
+          applicantCount: job.applications.length,
+          applications: undefined // Remove the applications array from the response
         }));
 
         return res.json(jobsWithCount);
       }
+
       // Nurses see filtered jobs based on location and preferences
-      else if (req.user?.role === 'nurse') {
-        const userLat = parseFloat(lat as string);
-        const userLng = parseFloat(lng as string);
-        const searchRadius = parseFloat(radius as string) || 50; // Default 50 mile radius
+      if (req.user?.role === 'nurse') {
+        const userLat = parseFloat(req.query.lat as string);
+        const userLng = parseFloat(req.query.lng as string);
+        const searchRadius = parseFloat(req.query.radius as string) || 50; // Default 50 mile radius
 
         if (isNaN(userLat) || isNaN(userLng)) {
           return res.status(400).json({
             error: "Invalid location parameters",
-            details: { lat, lng }
+            details: { lat: req.query.lat, lng: req.query.lng }
           });
         }
 

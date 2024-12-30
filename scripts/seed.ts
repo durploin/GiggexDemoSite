@@ -41,35 +41,6 @@ const CITIES = [
   { name: "Bronx", coordinates: { lat: 40.8807, lng: -73.8780 } },
 ];
 
-// Function to generate hospital names and coordinates for a city
-function generateHospitalsForCity(city: { name: string; coordinates: { lat: number; lng: number } }) {
-  const hospitalTypes = ["Medical Center", "General Hospital", "Memorial Hospital", "Regional Hospital", "University Hospital"];
-  const directions = ["North", "South", "East", "West", "Central"];
-
-  // Generate 3 hospitals for each city (2 for smaller cities)
-  const count = ["Staten Island", "Bronx"].includes(city.name) ? 2 : 3;
-
-  return Array.from({ length: count }, (_, i) => {
-    // Add small offset to hospital coordinates to spread them within the city
-    const latOffset = (Math.random() - 0.5) * 0.02;
-    const lngOffset = (Math.random() - 0.5) * 0.02;
-
-    return {
-      name: i === 0 
-        ? `${city.name} ${hospitalTypes[Math.floor(Math.random() * hospitalTypes.length)]}` 
-        : `${directions[i]} ${city.name} ${hospitalTypes[Math.floor(Math.random() * hospitalTypes.length)]}`,
-      cityName: city.name,
-      coordinates: {
-        lat: city.coordinates.lat + latOffset,
-        lng: city.coordinates.lng + lngOffset
-      }
-    };
-  });
-}
-
-// Generate hospitals for all cities
-const HOSPITALS = CITIES.flatMap(city => generateHospitalsForCity(city));
-
 async function generateSampleJobs(hospitalId: number, recruiterId: number): Promise<InsertJob[]> {
   const sampleJobs: InsertJob[] = [];
   const durations = ["13 weeks", "26 weeks", "8 weeks", "16 weeks"];
@@ -97,13 +68,14 @@ async function generateSampleJobs(hospitalId: number, recruiterId: number): Prom
                    `${specialty} Nurse`;
 
       const position: InsertJob = {
-        title: `${title} - ${shift} Shift`,
+        title: title,
         hospitalId: hospitalId,
-        description: `Join our ${department} team as a ${title}. We're seeking experienced professionals for our ${shift.toLowerCase()} shift position.`,
+        description: `Join our ${department} team as a ${title}. We're seeking experienced professionals.`,
         salary: baseRate.toString(),
         duration: duration,
         specialty: specialty,
         requirements: `2+ years ${specialty} experience, Active RN License, BLS/ACLS Certification${specialty === "Anesthesia" ? ", CRNA Certification" : ""}`,
+        shiftType: shift,
         postedAt: new Date(),
         updatedAt: new Date(),
         status: 'open',
@@ -133,9 +105,10 @@ async function seed() {
     const [admin] = await db.insert(users).values({
       username: 'admin',
       password: hashedPassword,
-      email: 'admin@example.com',
+      email: 'admin@giggex.com',
       fullName: 'System Admin',
-      role: 'admin'
+      role: 'admin',
+      updatedAt: new Date()
     }).returning();
     console.log("Created admin user:", admin.id);
 
@@ -144,11 +117,31 @@ async function seed() {
     const [recruiter] = await db.insert(users).values({
       username: 'recruiter',
       password: hashedPassword,
-      email: 'recruiter@example.com',
+      email: 'recruiter@giggex.com',
       fullName: 'Hospital Recruiter',
-      role: 'hospital_recruiter'
+      role: 'hospital_recruiter',
+      updatedAt: new Date()
     }).returning();
     console.log("Created recruiter user:", recruiter.id);
+
+    // Create test nurse user
+    console.log("Creating test nurse user...");
+    const [nurse] = await db.insert(users).values({
+      username: 'jay',
+      password: hashedPassword,
+      email: 'jay@example.com',
+      fullName: 'Jay Wilson',
+      role: 'nurse',
+      specialties: ['Anesthesia', 'Critical Care', 'Surgery'],
+      yearsOfExperience: 5,
+      certifications: ['RN', 'CNOR'],
+      defaultLocation: { lat: 37.7749, lng: -122.4194 },
+      defaultLocationName: 'San Francisco',
+      defaultRadius: 80,
+      preferredShiftType: 'Day',
+      updatedAt: new Date()
+    }).returning();
+    console.log("Created test nurse user:", nurse.id);
 
     // Insert cities
     console.log("Inserting cities...");
@@ -163,18 +156,25 @@ async function seed() {
     // Insert hospitals
     console.log("Inserting hospitals...");
     const hospitalInserts = await Promise.all(
-      HOSPITALS.map(async hospital => {
-        const city = cityInserts.find(c => c.name === hospital.cityName);
-        if (!city) {
-          console.warn(`City not found for hospital: ${hospital.name}`);
+      CITIES.map(async city => {
+        const cityMatch = cityInserts.find(c => c.name === city.name);
+        if (!cityMatch) {
+          console.warn(`City not found for hospital: ${city.name}`);
           return null;
         }
 
         const [insertedHospital] = await db.insert(hospitals).values({
-          name: hospital.name,
-          cityId: city.id,
-          coordinates: hospital.coordinates,
+          name: `${city.name} Medical Center`,
+          cityId: cityMatch.id,
+          coordinates: city.coordinates,
           specialties: MEDICAL_SPECIALTIES,
+          departments: ['Emergency', 'Surgery', 'ICU', 'General'],
+          credentiallingRequirements: {
+            basic: ['RN License', 'BLS Certification'],
+            preferred: ['ACLS Certification']
+          },
+          createdAt: new Date(),
+          updatedAt: new Date()
         }).returning();
 
         return insertedHospital;
