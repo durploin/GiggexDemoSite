@@ -48,11 +48,8 @@ function App() {
           <Route path="/admin/settings">
             <div>System Settings</div>
           </Route>
-          <Route path="/">
+          <Route path="*">
             <Redirect to="/admin/jobs" />
-          </Route>
-          <Route>
-            <NotFound />
           </Route>
         </Switch>
       </AdminPortalLayout>
@@ -73,11 +70,8 @@ function App() {
           <Route path="/profile">
             <ProfilePage />
           </Route>
-          <Route path="/">
+          <Route path="*">
             <Redirect to="/jobs" />
-          </Route>
-          <Route>
-            <NotFound />
           </Route>
         </Switch>
       </NursePortalLayout>
@@ -104,11 +98,8 @@ function App() {
           <Route path="/profile">
             <ProfilePage />
           </Route>
-          <Route path="/">
+          <Route path="*">
             <Redirect to="/hospital/jobs" />
-          </Route>
-          <Route>
-            <NotFound />
           </Route>
         </Switch>
       </HospitalPortalLayout>
@@ -126,25 +117,6 @@ function App() {
           </div>
           <p className="mt-4 text-sm text-gray-600">
             Your user account has an invalid role ({user.role || 'unknown'}). Please contact support.
-          </p>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-// fallback 404 not found page
-function NotFound() {
-  return (
-    <div className="w-full flex items-center justify-center">
-      <Card className="w-full max-w-md mx-4">
-        <CardContent className="pt-6">
-          <div className="flex mb-4 gap-2">
-            <AlertCircle className="h-8 w-8 text-red-500" />
-            <h1 className="text-2xl font-bold text-gray-900">404 Page Not Found</h1>
-          </div>
-          <p className="mt-4 text-sm text-gray-600">
-            The page you're looking for doesn't exist.
           </p>
         </CardContent>
       </Card>

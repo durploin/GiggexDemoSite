@@ -107,48 +107,32 @@ export function registerRoutes(app: Express): Server {
 
       // Admin sees all jobs with applicant count
       if (req.user?.role === 'admin') {
-        const jobsWithDetails = await db.query.jobs.findMany({
+        const allJobs = await db.query.jobs.findMany({
           with: {
             hospital: true,
-            applications: true,
           }
         });
 
-        // Transform the result to include applicant count
-        const jobsWithCount = jobsWithDetails.map(job => ({
-          ...job,
-          applicantCount: job.applications.length,
-          applications: undefined // Remove the applications array from the response
-        }));
-
-        return res.json(jobsWithCount);
+        return res.json(allJobs);
       }
 
-      // Hospital staff sees jobs from their hospital with applicant count
+      // Hospital staff sees jobs from their hospital
       if (req.user?.role === 'hospital_recruiter' && req.user?.hospitalId) {
-        const jobsWithDetails = await db.query.jobs.findMany({
+        const hospitalJobs = await db.query.jobs.findMany({
           where: eq(jobs.hospitalId, req.user.hospitalId),
           with: {
             hospital: true,
-            applications: true,
           }
         });
 
-        // Transform the result to include applicant count
-        const jobsWithCount = jobsWithDetails.map(job => ({
-          ...job,
-          applicantCount: job.applications.length,
-          applications: undefined // Remove the applications array from the response
-        }));
-
-        return res.json(jobsWithCount);
+        return res.json(hospitalJobs);
       }
 
       // Nurses see filtered jobs based on location and preferences
       if (req.user?.role === 'nurse') {
         const userLat = parseFloat(req.query.lat as string);
         const userLng = parseFloat(req.query.lng as string);
-        const searchRadius = parseFloat(req.query.radius as string) || 50; // Default 50 mile radius
+        const searchRadius = parseFloat(req.query.radius as string) || 50;
 
         if (isNaN(userLat) || isNaN(userLng)) {
           return res.status(400).json({
@@ -160,8 +144,7 @@ export function registerRoutes(app: Express): Server {
         const allJobs = await db.query.jobs.findMany({
           with: {
             hospital: true
-          },
-          where: eq(jobs.status, 'open')
+          }
         });
 
         // Filter jobs based on hospital location
@@ -554,6 +537,19 @@ export function registerRoutes(app: Express): Server {
   });
 
 
+  // Helper function for distance calculation
+  function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
+    const R = 3959; // Earth's radius in miles
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
   const httpServer = createServer(app);
   return httpServer;
 }
@@ -575,15 +571,3 @@ const AVAILABLE_CITIES = [
   { name: "San Francisco", coordinates: { lat: 37.7749, lng: -122.4194 } },
   { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } },
 ];
-
-function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
-  const R = 3959; // Earth's radius in miles
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-    Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-}
