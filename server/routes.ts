@@ -354,6 +354,86 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Create sample applicants (temporary route for testing)
+  app.post("/api/seed-applicants", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized" });
+      }
+
+      const jobId = req.body.jobId;
+      if (!jobId) {
+        return res.status(400).json({ error: "Job ID is required" });
+      }
+
+      // Create sample nurse users if they don't exist
+      const nurseUsers = await Promise.all([
+        db.insert(users).values({
+          username: "nurse1",
+          password: "password123",
+          email: "nurse1@example.com",
+          fullName: "Sarah Johnson",
+          role: "nurse",
+          specialties: ["Critical Care", "Emergency"],
+          yearsOfExperience: 5,
+          certifications: ["RN", "CCRN"],
+          updatedAt: new Date(),
+        }).returning().then(([user]) => user),
+        db.insert(users).values({
+          username: "nurse2",
+          password: "password123",
+          email: "nurse2@example.com",
+          fullName: "Michael Chen",
+          role: "nurse",
+          specialties: ["ICU", "Emergency"],
+          yearsOfExperience: 3,
+          certifications: ["RN", "CEN"],
+          updatedAt: new Date(),
+        }).returning().then(([user]) => user),
+        db.insert(users).values({
+          username: "nurse3",
+          password: "password123",
+          email: "nurse3@example.com",
+          fullName: "Emily Rodriguez",
+          role: "nurse",
+          specialties: ["Emergency", "Pediatrics"],
+          yearsOfExperience: 7,
+          certifications: ["RN", "CPEN"],
+          updatedAt: new Date(),
+        }).returning().then(([user]) => user),
+      ]);
+
+      // Create applications for the nurses
+      const applications = await Promise.all(
+        nurseUsers.map(nurse =>
+          db.insert(jobApplications).values({
+            userId: nurse.id,
+            jobId: jobId,
+            status: "applied",
+            notes: `Application from ${nurse.fullName}`,
+            appliedAt: new Date(),
+            updatedAt: new Date(),
+          }).returning()
+        )
+      );
+
+      res.json({
+        message: "Sample applicants created successfully",
+        applications
+      });
+    } catch (error) {
+      console.error('Error in POST /api/seed-applicants:', error);
+      res.status(500).json({
+        error: "Failed to create sample applicants",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
 
   const httpServer = createServer(app);
   return httpServer;
