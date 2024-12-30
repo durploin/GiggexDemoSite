@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin } from "lucide-react";
@@ -22,8 +22,6 @@ export default function JobList({
   shiftType,
   expandAll
 }: JobListProps) {
-  const [expandedJobs, setExpandedJobs] = useState<Set<number>>(new Set());
-
   const { data: jobs = [], isLoading, error } = useQuery<Job[]>({
     queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
     enabled: !!center,
@@ -41,23 +39,6 @@ export default function JobList({
   useEffect(() => {
     onJobsUpdate?.(filteredJobs.length);
   }, [filteredJobs.length, onJobsUpdate]);
-
-  // Handle expandAll changes
-  useEffect(() => {
-    setExpandedJobs(new Set(expandAll ? filteredJobs.map(job => job.id) : []));
-  }, [expandAll, filteredJobs]);
-
-  const handleToggleJob = useCallback((jobId: number) => {
-    setExpandedJobs(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(jobId)) {
-        newSet.delete(jobId);
-      } else {
-        newSet.add(jobId);
-      }
-      return newSet;
-    });
-  }, []);
 
   if (!center) {
     return (
@@ -104,8 +85,7 @@ export default function JobList({
             <JobCard 
               key={job.id} 
               job={job}
-              isExpanded={expandedJobs.has(job.id)}
-              onToggle={() => handleToggleJob(job.id)}
+              expandAll={expandAll}
             />
           ))}
         </div>

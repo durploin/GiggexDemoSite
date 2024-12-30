@@ -3,15 +3,22 @@ import { MapPin, DollarSign, Calendar } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import type { Job } from "@/lib/types";
+import { useState, useEffect } from "react";
 
 interface JobCardProps {
   job: Job;
-  isExpanded: boolean;
-  onToggle: () => void;
+  expandAll: boolean;
 }
 
-export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
+export default function JobCard({ job, expandAll }: JobCardProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
   const { toast } = useToast();
+
+  // Update isExpanded when expandAll changes
+  useEffect(() => {
+    setIsExpanded(expandAll);
+  }, [expandAll]);
+
   const applyMutation = useMutation({
     mutationFn: async () => {
       const res = await fetch(`/api/jobs/${job.id}/apply`, {
@@ -49,16 +56,17 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
   const baseTitle = titleParts[0];
   const shiftType = titleParts[1] || '';
 
-  const handleCardClick = (e: React.MouseEvent) => {
+  const toggleCard = (e: React.MouseEvent) => {
+    // Don't toggle if clicking the Apply button
     if (!(e.target instanceof HTMLButtonElement)) {
-      onToggle();
+      setIsExpanded(!isExpanded);
     }
   };
 
   return (
     <div 
       className="border rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
-      onClick={handleCardClick}
+      onClick={toggleCard}
     >
       <div className="px-4 py-3 flex items-center justify-between hover:bg-muted/5">
         <div>
