@@ -202,18 +202,48 @@ export default function JobManagementPage() {
     setLocation(`/hospital/jobs/${jobId}/applicants`);
   };
 
+  const createSampleApplicants = async (jobId: number) => {
+    try {
+      const response = await fetch("/api/seed-applicants", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({ jobId }),
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      const data = await response.json();
+      toast({
+        title: "Success",
+        description: "Sample applicants created successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/jobs"] });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to create sample applicants",
+      });
+    }
+  };
+
   if (isLoading) {
     return <div>Loading...</div>;
   }
 
   const SortIcon = ({ field }: { field: SortField }) => {
     if (sortField !== field) return <ChevronUp className="h-4 w-4 text-muted-foreground/50" />;
-    return sortDirection === 'asc' ? 
-      <ChevronUp className="h-4 w-4" /> : 
+    return sortDirection === 'asc' ?
+      <ChevronUp className="h-4 w-4" /> :
       <ChevronDown className="h-4 w-4" />;
   };
 
-  const JobForm = ({ form, onSubmit, isSubmitting, submitText }: { 
+  const JobForm = ({ form, onSubmit, isSubmitting, submitText }: {
     form: any;
     onSubmit: (values: JobFormValues) => void;
     isSubmitting: boolean;
@@ -314,12 +344,25 @@ export default function JobManagementPage() {
       </form>
     </Form>
   );
-
   return (
     <div className="container mx-auto py-6">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between py-4">
-          <CardTitle className="text-lg font-medium">Job Listings</CardTitle>
+          <div className="flex items-center gap-4">
+            <CardTitle className="text-lg font-medium">Job Listings</CardTitle>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                // Create sample applicants for a few jobs
+                createSampleApplicants(2353);
+                setTimeout(() => createSampleApplicants(1818), 500);
+                setTimeout(() => createSampleApplicants(1819), 1000);
+              }}
+            >
+              Add Sample Applicants
+            </Button>
+          </div>
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
               <Button className="h-9 bg-primary hover:bg-primary/90">
@@ -334,9 +377,9 @@ export default function JobManagementPage() {
                   Fill in the details below to create a new job listing.
                 </DialogDescription>
               </DialogHeader>
-              <JobForm 
-                form={createForm} 
-                onSubmit={onCreateSubmit} 
+              <JobForm
+                form={createForm}
+                onSubmit={onCreateSubmit}
                 isSubmitting={createJob.isPending}
                 submitText="Create Job"
               />
@@ -348,7 +391,7 @@ export default function JobManagementPage() {
             <TableHeader>
               <TableRow className="h-10">
                 <TableHead className="w-[100px]">Actions</TableHead>
-                <TableHead 
+                <TableHead
                   className="cursor-pointer"
                   onClick={() => handleSort('title')}
                 >
@@ -357,7 +400,7 @@ export default function JobManagementPage() {
                     <SortIcon field="title" />
                   </div>
                 </TableHead>
-                <TableHead 
+                <TableHead
                   className="cursor-pointer"
                   onClick={() => handleSort('specialty')}
                 >
@@ -366,7 +409,7 @@ export default function JobManagementPage() {
                     <SortIcon field="specialty" />
                   </div>
                 </TableHead>
-                <TableHead 
+                <TableHead
                   className="cursor-pointer"
                   onClick={() => handleSort('salary')}
                 >
@@ -375,7 +418,7 @@ export default function JobManagementPage() {
                     <SortIcon field="salary" />
                   </div>
                 </TableHead>
-                <TableHead 
+                <TableHead
                   className="cursor-pointer"
                   onClick={() => handleSort('duration')}
                 >
@@ -384,7 +427,7 @@ export default function JobManagementPage() {
                     <SortIcon field="duration" />
                   </div>
                 </TableHead>
-                <TableHead 
+                <TableHead
                   className="cursor-pointer"
                   onClick={() => handleSort('status')}
                 >
@@ -393,7 +436,7 @@ export default function JobManagementPage() {
                     <SortIcon field="status" />
                   </div>
                 </TableHead>
-                <TableHead 
+                <TableHead
                   className="cursor-pointer"
                   onClick={() => handleSort('applicantCount')}
                 >
@@ -448,9 +491,9 @@ export default function JobManagementPage() {
               Update the job listing details below.
             </DialogDescription>
           </DialogHeader>
-          <JobForm 
-            form={editForm} 
-            onSubmit={onEditSubmit} 
+          <JobForm
+            form={editForm}
+            onSubmit={onEditSubmit}
             isSubmitting={updateJob.isPending}
             submitText="Update Job"
           />
