@@ -1,5 +1,9 @@
 import { db } from "../db";
-import { cities, hospitals, jobs, type InsertJob, type InsertCity, type InsertHospital } from "../db/schema";
+import { cities, hospitals, jobs, users, type InsertJob, type InsertCity, type InsertHospital } from "../db/schema";
+import { sql } from 'drizzle-orm';
+import bcrypt from 'bcrypt';
+
+const SALT_ROUNDS = 10;
 
 const MEDICAL_SPECIALTIES = [
   "Critical Care",
@@ -37,66 +41,36 @@ const CITIES = [
   { name: "Bronx", coordinates: { lat: 40.8807, lng: -73.8780 } },
 ];
 
-const HOSPITALS = [
-  {
-    name: "Mount Sinai Hospital",
-    cityName: "New York",
-    coordinates: { lat: 40.7900, lng: -73.9527 }
-  },
-  {
-    name: "NYU Langone Medical Center",
-    cityName: "New York",
-    coordinates: { lat: 40.7421, lng: -73.9740 }
-  },
-  {
-    name: "NewYork-Presbyterian Hospital",
-    cityName: "New York",
-    coordinates: { lat: 40.7644, lng: -73.9550 }
-  },
-  {
-    name: "Memorial Sloan Kettering Cancer Center",
-    cityName: "New York",
-    coordinates: { lat: 40.7644, lng: -73.9577 }
-  },
-  {
-    name: "Massachusetts General Hospital",
-    cityName: "Boston",
-    coordinates: { lat: 42.3626, lng: -71.0686 }
-  },
-  {
-    name: "Brigham and Women's Hospital",
-    cityName: "Boston",
-    coordinates: { lat: 42.3355, lng: -71.1070 }
-  },
-  {
-    name: "Beth Israel Deaconess Medical Center",
-    cityName: "Boston",
-    coordinates: { lat: 42.3389, lng: -71.1031 }
-  },
-  // Add more hospitals for each city...
-  {
-    name: "Mayo Clinic Hospital - Saint Marys",
-    cityName: "Rochester",
-    coordinates: { lat: 44.0201, lng: -92.4674 }
-  },
-  {
-    name: "Mayo Clinic Hospital - Methodist",
-    cityName: "Rochester",
-    coordinates: { lat: 44.0224, lng: -92.4666 }
-  },
-  {
-    name: "Vanderbilt University Medical Center",
-    cityName: "Nashville",
-    coordinates: { lat: 36.1447, lng: -86.8027 }
-  },
-  {
-    name: "TriStar Centennial Medical Center",
-    cityName: "Nashville",
-    coordinates: { lat: 36.1515, lng: -86.8096 }
-  }
-];
+// Function to generate hospital names and coordinates for a city
+function generateHospitalsForCity(city: { name: string; coordinates: { lat: number; lng: number } }) {
+  const hospitalTypes = ["Medical Center", "General Hospital", "Memorial Hospital", "Regional Hospital", "University Hospital"];
+  const directions = ["North", "South", "East", "West", "Central"];
 
-function generateSampleJobs(hospitalId: number): InsertJob[] {
+  // Generate 3 hospitals for each city (2 for smaller cities)
+  const count = ["Staten Island", "Bronx"].includes(city.name) ? 2 : 3;
+
+  return Array.from({ length: count }, (_, i) => {
+    // Add small offset to hospital coordinates to spread them within the city
+    const latOffset = (Math.random() - 0.5) * 0.02;
+    const lngOffset = (Math.random() - 0.5) * 0.02;
+
+    return {
+      name: i === 0 
+        ? `${city.name} ${hospitalTypes[Math.floor(Math.random() * hospitalTypes.length)]}` 
+        : `${directions[i]} ${city.name} ${hospitalTypes[Math.floor(Math.random() * hospitalTypes.length)]}`,
+      cityName: city.name,
+      coordinates: {
+        lat: city.coordinates.lat + latOffset,
+        lng: city.coordinates.lng + lngOffset
+      }
+    };
+  });
+}
+
+// Generate hospitals for all cities
+const HOSPITALS = CITIES.flatMap(city => generateHospitalsForCity(city));
+
+async function generateSampleJobs(hospitalId: number, recruiterId: number): Promise<InsertJob[]> {
   const sampleJobs: InsertJob[] = [];
   const durations = ["13 weeks", "26 weeks", "8 weeks", "16 weeks"];
   const shifts = ["Day", "Night", "Evening", "Rotating"];
@@ -131,6 +105,9 @@ function generateSampleJobs(hospitalId: number): InsertJob[] {
         specialty: specialty,
         requirements: `2+ years ${specialty} experience, Active RN License, BLS/ACLS Certification${specialty === "Anesthesia" ? ", CRNA Certification" : ""}`,
         postedAt: new Date(),
+        updatedAt: new Date(),
+        status: 'open',
+        postedBy: recruiterId,
       };
 
       sampleJobs.push(position);
@@ -143,6 +120,24 @@ function generateSampleJobs(hospitalId: number): InsertJob[] {
 async function seed() {
   try {
     console.log("Starting database seeding...");
+
+    // Clear existing data first
+    await db.execute(sql`
+      TRUNCATE TABLE cities CASCADE;
+    `);
+    console.log("Cleared existing data");
+
+    // Create a recruiter user first
+    console.log("Creating recruiter user...");
+    const hashedPassword = await bcrypt.hash('1234', SALT_ROUNDS);
+    const [recruiter] = await db.insert(users).values({
+      username: 'recruiter',
+      password: hashedPassword,
+      email: 'recruiter@example.com',
+      fullName: 'Hospital Recruiter',
+      role: 'hospital_recruiter'
+    }).returning();
+    console.log("Created recruiter user:", recruiter.id);
 
     // Insert cities
     console.log("Inserting cities...");
@@ -182,7 +177,7 @@ async function seed() {
     for (const hospital of hospitalInserts.filter(Boolean)) {
       if (!hospital) continue;
 
-      const jobsForHospital = generateSampleJobs(hospital.id);
+      const jobsForHospital = await generateSampleJobs(hospital.id, recruiter.id);
       await db.insert(jobs).values(jobsForHospital);
       totalJobs += jobsForHospital.length;
     }
