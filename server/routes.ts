@@ -83,6 +83,136 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Get all jobs
+  app.get("/api/jobs", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      // Check if the user has permission to manage jobs
+      if (req.user?.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized to manage jobs" });
+      }
+
+      const allJobs = await db.select().from(jobs).where(
+        eq(jobs.hospitalId, req.user.hospitalId!)
+      );
+
+      res.json(allJobs);
+    } catch (error) {
+      console.error('Error in GET /api/jobs:', error);
+      res.status(500).json({
+        error: "Failed to fetch jobs",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Create a new job
+  app.post("/api/jobs", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      // Check if the user has permission to manage jobs
+      if (req.user?.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized to manage jobs" });
+      }
+
+      const { title, description, salary, duration, specialty, requirements } = req.body;
+
+      const [newJob] = await db.insert(jobs).values({
+        title,
+        description,
+        salary,
+        duration,
+        specialty,
+        requirements,
+        hospitalId: req.user.hospitalId!,
+        postedBy: req.user.id,
+        status: 'open',
+        postedAt: new Date(),
+        updatedAt: new Date(),
+      }).returning();
+
+      res.status(201).json(newJob);
+    } catch (error) {
+      console.error('Error in POST /api/jobs:', error);
+      res.status(500).json({
+        error: "Failed to create job",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Update a job
+  app.put("/api/jobs/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      if (req.user?.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized to manage jobs" });
+      }
+      const jobId = parseInt(req.params.id);
+      if (isNaN(jobId)) {
+        return res.status(400).json({ error: "Invalid job ID" });
+      }
+      const { title, description, salary, duration, specialty, requirements, status } = req.body;
+      await db.update(jobs).set({ title, description, salary, duration, specialty, requirements, status, updatedAt: new Date() }).where(eq(jobs.id, jobId));
+      const updatedJob = await db.select().from(jobs).where(eq(jobs.id, jobId)).limit(1);
+      res.json(updatedJob);
+    } catch (error) {
+      console.error("Error updating job:", error);
+      res.status(500).json({ error: "Failed to update job", details: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
+  // Delete a job
+  app.delete("/api/jobs/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      // Check if the user has permission to manage jobs
+      if (req.user?.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized to manage jobs" });
+      }
+
+      const jobId = parseInt(req.params.id);
+      if (isNaN(jobId)) {
+        return res.status(400).json({ error: "Invalid job ID" });
+      }
+
+      // Verify the job belongs to the user's hospital
+      const [job] = await db.select()
+        .from(jobs)
+        .where(eq(jobs.id, jobId))
+        .limit(1);
+
+      if (!job) {
+        return res.status(404).json({ error: "Job not found" });
+      }
+
+      if (job.hospitalId !== req.user.hospitalId) {
+        return res.status(403).json({ error: "Not authorized to delete this job" });
+      }
+
+      await db.delete(jobs).where(eq(jobs.id, jobId));
+
+      res.json({ message: "Job deleted successfully" });
+    } catch (error) {
+      console.error('Error in DELETE /api/jobs:', error);
+      res.status(500).json({
+        error: "Failed to delete job",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Get all jobs with their hospital information
   app.get("/api/jobs/all", async (req, res) => {
     try {
@@ -107,7 +237,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Get available jobs with hospital information
-  app.get("/api/jobs", async (req, res) => {
+  app.get("/api/jobs-geo", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
@@ -151,13 +281,14 @@ export function registerRoutes(app: Express): Server {
 
       res.json(filteredJobs);
     } catch (error) {
-      console.error('Error in /api/jobs:', error);
+      console.error('Error in /api/jobs-geo:', error);
       res.status(500).json({
         error: "Failed to fetch jobs",
         details: error instanceof Error ? error.message : String(error)
       });
     }
   });
+
 
   const httpServer = createServer(app);
   return httpServer;

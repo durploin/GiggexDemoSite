@@ -5,6 +5,7 @@ import Home from "@/pages/Home";
 import AuthPage from "@/pages/AuthPage";
 import { useUser } from "@/hooks/use-user";
 import { HospitalPortalLayout } from "@/components/layout/HospitalPortalLayout";
+import JobManagementPage from "@/pages/JobManagementPage";
 
 // Hospital Portal Pages
 const HospitalDashboard = () => (
@@ -95,7 +96,7 @@ function App() {
         <Route path="/hospital/dashboard" component={HospitalDashboard} />
         <Route path="/hospital/staff" component={HospitalStaff} />
         <Route path="/hospital/departments" component={HospitalDepartments} />
-        <Route path="/hospital/jobs" component={JobListings} />
+        <Route path="/hospital/jobs/manage" component={JobManagementPage} />
         <Route path="/hospital/applications" component={Applications} />
         <Route path="/hospital/candidates" component={CandidateSearch} />
         <Route path="/hospital/credentials" component={CredentialsReview} />
