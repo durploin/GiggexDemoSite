@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { db } from "@db";
-import { jobs, users, hospitals } from "@db/schema";
+import { jobs, users, hospitals, jobApplications } from "@db/schema";
 import { eq } from "drizzle-orm";
 
 export function registerRoutes(app: Express): Server {
@@ -47,6 +47,40 @@ export function registerRoutes(app: Express): Server {
       console.error('Error in GET /api/jobs:', error);
       res.status(500).json({
         error: "Failed to fetch jobs",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get job applicants
+  app.get("/api/jobs/:jobId/applicants", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized to view applicants" });
+      }
+
+      const jobId = parseInt(req.params.jobId);
+      if (isNaN(jobId)) {
+        return res.status(400).json({ error: "Invalid job ID" });
+      }
+
+      // Get the job with its applicants
+      const applicants = await db.query.jobApplications.findMany({
+        where: eq(jobApplications.jobId, jobId),
+        with: {
+          user: true
+        }
+      });
+
+      res.json(applicants);
+    } catch (error) {
+      console.error('Error in GET /api/jobs/:jobId/applicants:', error);
+      res.status(500).json({
+        error: "Failed to fetch applicants",
         details: error instanceof Error ? error.message : String(error)
       });
     }
