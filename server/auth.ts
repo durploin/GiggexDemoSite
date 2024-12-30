@@ -10,109 +10,141 @@ import { eq } from "drizzle-orm";
 
 const SALT_ROUNDS = 10;
 
+// Extend express user object with our schema
+declare global {
+  namespace Express {
+    interface User extends SelectUser {}
+  }
+}
+
 export async function createTestUsers() {
   try {
     // Hash password '1234' for test users
     const hashedPassword = await bcrypt.hash('1234', SALT_ROUNDS);
 
-    // Delete existing test users and data
-    const testUsernames = ['lindsey', 'jay', 'guest', 'admin', 'recruiter', 'credentialler'];
-    for (const username of testUsernames) {
-      await db.delete(users).where(eq(users.username, username));
+    // Check for existing city
+    let sanFrancisco = await db.query.cities.findFirst({
+      where: eq(cities.name, 'San Francisco')
+    });
+
+    // Create city if it doesn't exist
+    if (!sanFrancisco) {
+      [sanFrancisco] = await db.insert(cities).values({
+        name: 'San Francisco',
+        coordinates: { lat: 37.7749, lng: -122.4194 }
+      }).returning();
+      console.log('Created San Francisco city');
     }
 
-    // Create test city
-    const [sanFrancisco] = await db.insert(cities).values({
-      name: 'San Francisco',
-      coordinates: { lat: 37.7749, lng: -122.4194 }
-    }).returning();
+    // Check for existing hospital
+    let sfGeneral = await db.query.hospitals.findFirst({
+      where: eq(hospitals.name, 'SF General Hospital')
+    });
 
-    // Create test hospital
-    const [sfGeneral] = await db.insert(hospitals).values({
-      name: 'SF General Hospital',
-      cityId: sanFrancisco.id,
-      coordinates: { lat: 37.7558, lng: -122.4449 },
-      specialties: ['Emergency', 'Surgery', 'Critical Care'],
-      departments: ['Emergency', 'Surgery', 'ICU', 'Administration', 'HR']
-    }).returning();
+    // Create hospital if it doesn't exist
+    if (!sfGeneral) {
+      [sfGeneral] = await db.insert(hospitals).values({
+        name: 'SF General Hospital',
+        cityId: sanFrancisco.id,
+        coordinates: { lat: 37.7558, lng: -122.4449 },
+        specialties: ['Emergency', 'Surgery', 'Critical Care'],
+        departments: ['Emergency', 'Surgery', 'ICU', 'Administration', 'HR']
+      }).returning();
+      console.log('Created SF General Hospital');
+    }
 
-    // Create test users with complete profile data
-    await db.insert(users).values([
-      { 
-        username: 'admin',
-        password: hashedPassword,
-        email: 'admin@sfgeneral.com',
-        fullName: 'Sarah Admin',
-        role: 'hospital_admin',
-        hospitalId: sfGeneral.id,
-        department: 'Administration',
-        position: 'Hospital Administrator'
-      },
-      {
-        username: 'recruiter',
-        password: hashedPassword,
-        email: 'recruiter@sfgeneral.com',
-        fullName: 'Robert Recruiter',
-        role: 'hospital_recruiter',
-        hospitalId: sfGeneral.id,
-        department: 'HR',
-        position: 'Senior Recruiter'
-      },
-      {
-        username: 'credentialler',
-        password: hashedPassword,
-        email: 'credentialler@sfgeneral.com',
-        fullName: 'Clara Credential',
-        role: 'hospital_credentialler',
-        hospitalId: sfGeneral.id,
-        department: 'Credentialing',
-        position: 'Credentialing Specialist'
-      },
-      // Nurse users without hospital affiliation
-      { 
-        username: 'lindsey',
-        password: hashedPassword,
-        email: 'lindsey@example.com',
-        fullName: 'Lindsey Thompson',
-        role: 'nurse',
-        specialties: ['Critical Care', 'Emergency'],
-        yearsOfExperience: 0,
-        certifications: ['RN', 'CCRN'],
-        defaultLocation: { lat: 37.7749, lng: -122.4194 },
-        defaultLocationName: 'San Francisco',
-        defaultRadius: 50
-      },
-      { 
-        username: 'guest',
-        password: hashedPassword,
-        email: 'guest@example.com',
-        fullName: 'Guest User',
-        role: 'nurse',
-        specialties: [],
-        yearsOfExperience: 0,
-        certifications: [],
-        defaultLocation: null,
-        defaultLocationName: '',
-        defaultRadius: 50
-      },
-      { 
-        username: 'jay',
-        password: hashedPassword,
-        email: 'jay@example.com',
-        fullName: 'Jay Wilson',
-        role: 'nurse',
-        specialties: ['Surgery', 'Trauma'],
-        yearsOfExperience: 0,
-        certifications: ['RN', 'CNOR'],
-        defaultLocation: { lat: 40.7128, lng: -74.0060 },
-        defaultLocationName: 'New York',
-        defaultRadius: 30
-      }
-    ]);
+    // Delete existing test users only
+    const testUsernames = ['lindsey', 'jay', 'guest', 'admin', 'recruiter', 'credentialler'];
+    await db.delete(users).where(eq(users.username, 'admin'));
+    console.log('Deleted existing test users');
 
-    console.log('Test users created successfully');
+    // Create admin user
+    await db.insert(users).values({
+      username: 'admin',
+      password: hashedPassword,
+      email: 'admin@sfgeneral.com',
+      fullName: 'Sarah Admin',
+      role: 'hospital_admin',
+      hospitalId: sfGeneral.id,
+      department: 'Administration',
+      position: 'Hospital Administrator'
+    });
+    console.log('Created admin user');
+
+    // Create other test users if needed
+    const existingUsers = await db.query.users.findMany({
+      where: eq(users.username, 'recruiter')
+    });
+
+    if (existingUsers.length === 0) {
+      await db.insert(users).values([
+        {
+          username: 'recruiter',
+          password: hashedPassword,
+          email: 'recruiter@sfgeneral.com',
+          fullName: 'Robert Recruiter',
+          role: 'hospital_recruiter',
+          hospitalId: sfGeneral.id,
+          department: 'HR',
+          position: 'Senior Recruiter'
+        },
+        {
+          username: 'credentialler',
+          password: hashedPassword,
+          email: 'credentialler@sfgeneral.com',
+          fullName: 'Clara Credential',
+          role: 'hospital_credentialler',
+          hospitalId: sfGeneral.id,
+          department: 'Credentialing',
+          position: 'Credentialing Specialist'
+        },
+        { 
+          username: 'lindsey',
+          password: hashedPassword,
+          email: 'lindsey@example.com',
+          fullName: 'Lindsey Thompson',
+          role: 'nurse',
+          specialties: ['Critical Care', 'Emergency'],
+          yearsOfExperience: 5,
+          certifications: ['RN', 'CCRN'],
+          defaultLocation: { lat: 37.7749, lng: -122.4194 },
+          defaultLocationName: 'San Francisco',
+          defaultRadius: 50
+        },
+        { 
+          username: 'guest',
+          password: hashedPassword,
+          email: 'guest@example.com',
+          fullName: 'Guest User',
+          role: 'nurse',
+          specialties: [],
+          yearsOfExperience: 0,
+          certifications: [],
+          defaultLocation: null,
+          defaultLocationName: '',
+          defaultRadius: 50
+        },
+        { 
+          username: 'jay',
+          password: hashedPassword,
+          email: 'jay@example.com',
+          fullName: 'Jay Wilson',
+          role: 'nurse',
+          specialties: ['Surgery', 'Trauma'],
+          yearsOfExperience: 0,
+          certifications: ['RN', 'CNOR'],
+          defaultLocation: { lat: 40.7128, lng: -74.0060 },
+          defaultLocationName: 'New York',
+          defaultRadius: 30
+        }
+      ]);
+      console.log('Created additional test users');
+    }
+
+    console.log('Test users creation completed successfully');
   } catch (error) {
     console.error('Error creating test users:', error);
+    throw error;
   }
 }
 
@@ -143,7 +175,7 @@ export function setupAuth(app: Express) {
   app.use(passport.session());
 
   // Create test users on startup
-  createTestUsers();
+  createTestUsers().catch(console.error);
 
   passport.use(
     new LocalStrategy(async (username, password, done) => {
