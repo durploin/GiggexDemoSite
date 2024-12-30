@@ -52,7 +52,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
   const [location, setLocation] = useLocation();
   const [isOpen, setIsOpen] = React.useState(false);
 
-  // Fetch hospital information with debug logging
+  // Fetch hospital information
   const { data: hospitalInfo } = useQuery({
     queryKey: ['/api/hospitals', user?.hospitalId],
     queryFn: async () => {
@@ -73,9 +73,8 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
     return null;
   }
 
-  // For testing purposes, force the role to be hospital_recruiter
-  const role = 'hospital_recruiter';
-  const currentMenuItems = menuItems[role] || [];
+  // Use the actual user role from the user object
+  const currentMenuItems = menuItems[user.role as keyof typeof menuItems] || [];
   const currentItem = currentMenuItems.find(item => location === item.href);
   const currentPage = currentItem?.label || "Dashboard";
 
