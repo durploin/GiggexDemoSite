@@ -27,18 +27,29 @@ function App() {
     return <AuthPage />;
   }
 
+  console.log('Current user role:', user.role); // Debug log
+
   // If user is a nurse, show nurse portal
   if (user.role === 'nurse') {
+    console.log('Rendering nurse portal'); // Debug log
     return (
       <NursePortalLayout>
         <Switch>
-          <Route path="/jobs" component={JobSearchPage} />
-          <Route path="/applications" component={ApplicationsPage} />
-          <Route path="/profile" component={ProfilePage} />
+          <Route path="/jobs">
+            <JobSearchPage />
+          </Route>
+          <Route path="/applications">
+            <ApplicationsPage />
+          </Route>
+          <Route path="/profile">
+            <ProfilePage />
+          </Route>
           <Route path="/">
             <Redirect to="/jobs" />
           </Route>
-          <Route component={NotFound} />
+          <Route>
+            <NotFound />
+          </Route>
         </Switch>
       </NursePortalLayout>
     );
@@ -46,17 +57,28 @@ function App() {
 
   // Hospital staff (admin, recruiter, credentialler) get the hospital portal
   if (['hospital_admin', 'hospital_recruiter', 'hospital_credentialler'].includes(user.role)) {
+    console.log('Rendering hospital portal'); // Debug log
     return (
       <HospitalPortalLayout>
         <Switch>
-          <Route path="/hospital/jobs" component={JobManagementPage} />
-          <Route path="/hospital/jobs/:jobId/applicants" component={JobApplicantsPage} />
-          <Route path="/hospital/applications" component={ApplicationsPage} />
-          <Route path="/profile" component={ProfilePage} />
+          <Route path="/hospital/jobs">
+            <JobManagementPage />
+          </Route>
+          <Route path="/hospital/jobs/:jobId/applicants">
+            <JobApplicantsPage />
+          </Route>
+          <Route path="/hospital/applications">
+            <ApplicationsPage />
+          </Route>
+          <Route path="/profile">
+            <ProfilePage />
+          </Route>
           <Route path="/">
             <Redirect to="/hospital/jobs" />
           </Route>
-          <Route component={NotFound} />
+          <Route>
+            <NotFound />
+          </Route>
         </Switch>
       </HospitalPortalLayout>
     );
@@ -72,7 +94,7 @@ function App() {
             <h1 className="text-2xl font-bold text-gray-900">Invalid Role</h1>
           </div>
           <p className="mt-4 text-sm text-gray-600">
-            Your user account has an invalid role. Please contact support.
+            Your user account has an invalid role ({user.role}). Please contact support.
           </p>
         </CardContent>
       </Card>
