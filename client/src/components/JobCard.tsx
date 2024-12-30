@@ -72,7 +72,7 @@ export default function JobCard({ job, isExpanded, onToggle }: JobCardProps) {
           }`}>
             {job.specialty}
           </span>
-          <span className="text-xs text-muted-foreground">
+          <span className="px-2.5 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
             {shiftType}
           </span>
         </div>
