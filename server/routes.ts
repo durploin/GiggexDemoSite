@@ -9,6 +9,79 @@ import bcrypt from 'bcrypt';
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
 
+  // Add a test job endpoint for development
+  app.post("/api/test/add-jobs", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      // Only allow hospital staff to add jobs
+      if (req.user?.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized to add jobs" });
+      }
+
+      // Add sample jobs
+      const sampleJobs = [
+        {
+          title: "ICU Nurse",
+          hospitalId: 1, // SF General Hospital
+          description: "We are seeking an experienced ICU nurse to join our team.",
+          salary: "95000",
+          duration: "13 weeks",
+          specialty: "Critical Care",
+          requirements: "Minimum 2 years ICU experience, BLS and ACLS certification required",
+          status: "open",
+          shiftType: "day",
+          postedBy: req.user.id,
+          postedAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          title: "ER Nurse",
+          hospitalId: 1,
+          description: "Join our fast-paced emergency department team.",
+          salary: "90000",
+          duration: "8 weeks",
+          specialty: "Emergency",
+          requirements: "Current ER experience, trauma certification preferred",
+          status: "open",
+          shiftType: "night",
+          postedBy: req.user.id,
+          postedAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          title: "Med-Surg Nurse",
+          hospitalId: 1,
+          description: "Medical-Surgical unit position available.",
+          salary: "85000",
+          duration: "26 weeks",
+          specialty: "Medical-Surgical",
+          requirements: "Med-Surg experience required, BSN preferred",
+          status: "open",
+          shiftType: "rotating",
+          postedBy: req.user.id,
+          postedAt: new Date(),
+          updatedAt: new Date(),
+        }
+      ];
+
+      const createdJobs = await db.insert(jobs).values(sampleJobs).returning();
+
+      res.status(201).json({
+        message: "Sample jobs created successfully",
+        jobs: createdJobs
+      });
+    } catch (error) {
+      console.error('Error adding sample jobs:', error);
+      res.status(500).json({
+        error: "Failed to add sample jobs",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Get hospital information
   app.get("/api/hospitals/:id", async (req, res) => {
     try {
