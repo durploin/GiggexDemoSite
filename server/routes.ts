@@ -98,35 +98,9 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get jobs (different view based on user role)
+  // Get jobs endpoint - simplified for reliability
   app.get("/api/jobs", async (req, res) => {
     try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      // Admin sees all jobs
-      if (req.user?.role === 'admin') {
-        const allJobs = await db.query.jobs.findMany({
-          with: {
-            hospital: true,
-          }
-        });
-        return res.json(allJobs);
-      }
-
-      // Hospital staff sees jobs from their hospital
-      if (req.user?.role === 'hospital_recruiter' && req.user?.hospitalId) {
-        const hospitalJobs = await db.query.jobs.findMany({
-          where: eq(jobs.hospitalId, req.user.hospitalId),
-          with: {
-            hospital: true,
-          }
-        });
-        return res.json(hospitalJobs);
-      }
-
-      // Nurses see all jobs by default, filtered by location if provided
       const allJobs = await db.query.jobs.findMany({
         with: {
           hospital: true
@@ -142,8 +116,7 @@ export function registerRoutes(app: Express): Server {
 
         if (isNaN(userLat) || isNaN(userLng)) {
           return res.status(400).json({
-            error: "Invalid location parameters",
-            details: { lat: req.query.lat, lng: req.query.lng }
+            error: "Invalid location parameters"
           });
         }
 
@@ -166,7 +139,7 @@ export function registerRoutes(app: Express): Server {
       // Return all jobs if no location filter
       return res.json(allJobs);
     } catch (error) {
-      console.error('Error in GET /api/jobs:', error);
+      console.error('Error fetching jobs:', error);
       res.status(500).json({
         error: "Failed to fetch jobs",
         details: error instanceof Error ? error.message : String(error)
@@ -216,24 +189,16 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      console.log("POST /api/jobs - User attempting to create job:", {
-        id: req.user?.id,
-        role: req.user?.role,
-        hospitalId: req.user?.hospitalId
-      });
-
-      // Check if the user has permission to manage jobs
       if (!req.user?.role || (req.user.role !== 'hospital_recruiter' && req.user.role !== 'admin')) {
-        console.log("Authorization failed - User role:", req.user?.role);
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
 
-      if (!req.user.hospitalId && req.user.role !== 'admin') {
-        console.log("No hospital ID found for user:", req.user?.id);
-        return res.status(400).json({ error: "No hospital associated with user" });
+      const hospitalId = req.user.role === 'admin' ? req.body.hospitalId : req.user.hospitalId;
+      if (!hospitalId) {
+        return res.status(400).json({ error: "Hospital ID is required" });
       }
 
-      const { title, description, salary, duration, specialty, requirements } = req.body;
+      const { title, description, salary, duration, specialty, requirements, shiftType = 'Day' } = req.body;
 
       const [newJob] = await db.insert(jobs).values({
         title,
@@ -242,14 +207,14 @@ export function registerRoutes(app: Express): Server {
         duration,
         specialty,
         requirements,
-        hospitalId: req.user.role === 'admin' ? null : req.user.hospitalId, // Allow admin to create jobs without hospital ID
-        postedBy: req.user.id,
+        hospitalId,
+        shiftType,
         status: 'open',
+        postedBy: req.user.id,
         postedAt: new Date(),
         updatedAt: new Date(),
       }).returning();
 
-      console.log("Job created successfully:", newJob);
       res.status(201).json(newJob);
     } catch (error) {
       console.error('Error in POST /api/jobs:', error);

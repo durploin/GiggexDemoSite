@@ -8,8 +8,16 @@ export const userRoleEnum = pgEnum('user_role', ['nurse', 'admin', 'hospital_adm
 // Define shift types enum - matching the values used in seed.ts and UI
 export const shiftTypeEnum = pgEnum('shift_type', ['Day', 'Night', 'Evening', 'Rotating', 'all']);
 
-// Define application status enum
-export const applicationStatusEnum = pgEnum('application_status', ['applied', 'screening', 'interviewing', 'offered', 'accepted', 'rejected', 'withdrawn']);
+// Define application status enum to match existing data
+export const applicationStatusEnum = pgEnum('application_status', [
+  'applied',
+  'screening',
+  'interviewing',
+  'offered',
+  'accepted',
+  'rejected',
+  'withdrawn'
+]);
 
 // Define contract status enum
 export const contractStatusEnum = pgEnum('contract_status', ['draft', 'pending', 'active', 'completed', 'terminated']);
@@ -142,7 +150,7 @@ export const jobApplications = pgTable("job_applications", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
   jobId: integer("job_id").notNull().references(() => jobs.id),
-  status: applicationStatusEnum("status").notNull().default('applied'),
+  status: applicationStatusEnum("status").notNull().default('pending'),
   notes: text("notes"),
   resume: jsonb("resume").default({}),
   coverLetter: text("cover_letter"),

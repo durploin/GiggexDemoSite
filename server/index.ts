@@ -53,6 +53,7 @@ app.use((req, res, next) => {
       serveStatic(app);
     }
 
+    // IMPORTANT: Always use port 5000 as specified in the guidelines
     const PORT = 5000;
     server.listen(PORT, "0.0.0.0", () => {
       log(`Server started on port ${PORT}`);
