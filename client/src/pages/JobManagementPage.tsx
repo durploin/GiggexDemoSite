@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Pencil, Users, ChevronUp, ChevronDown, Loader2 } from "lucide-react";
+import { Pencil, Users, ChevronUp, ChevronDown, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -362,7 +362,7 @@ export default function JobManagementPage() {
         <CardContent>
           <Table>
             <TableHeader>
-              <TableRow className="h-10">
+              <TableRow>
                 <TableHead className="w-[100px]">Actions</TableHead>
                 <TableHead
                   className="cursor-pointer"
@@ -431,11 +431,11 @@ export default function JobManagementPage() {
             </TableHeader>
             <TableBody>
               {sortedJobs.map((job) => (
-                <TableRow key={job.id} className="h-12">
+                <TableRow key={job.id}>
                   <TableCell className="py-2">
                     <div className="flex items-center gap-2">
                       <Button
-                        variant="ghost"
+                        variant="secondary"
                         size="icon"
                         className="h-8 w-8"
                         onClick={() => handleEdit(job)}
@@ -443,7 +443,7 @@ export default function JobManagementPage() {
                         <Pencil className="h-4 w-4" />
                       </Button>
                       <Button
-                        variant="ghost"
+                        variant="secondary"
                         size="icon"
                         className="h-8 w-8"
                         onClick={() => handleViewApplicants(job.id)}
