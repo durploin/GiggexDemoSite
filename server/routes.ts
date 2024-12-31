@@ -6,7 +6,7 @@ import { jobs, users, hospitals, jobApplications, shiftTypeEnum } from "@db/sche
 import { eq, sql } from "drizzle-orm";
 import bcrypt from 'bcrypt';
 
-export function registerRoutes(app: Express): Server {
+export async function registerRoutes(app: Express): Server {
   setupAuth(app);
 
   // Add test jobs endpoint
@@ -241,20 +241,22 @@ export function registerRoutes(app: Express): Server {
       const {
         email,
         fullName,
-        currentPassword,
-        newPassword,
         specialties,
         yearsOfExperience,
         certifications,
         defaultLocationName,
+        defaultLocation,
         defaultRadius,
         preferredShiftType,
       } = req.body;
 
-      // Find the selected city coordinates
-      const defaultLocation = AVAILABLE_CITIES.find(
-        city => city.name === defaultLocationName
-      )?.coordinates;
+      // Validate defaultLocation if provided
+      if (defaultLocation && (!defaultLocation.lat || !defaultLocation.lng)) {
+        return res.status(400).json({
+          error: "Invalid location format",
+          details: "Location must include lat and lng coordinates"
+        });
+      }
 
       // Update user profile
       const [updatedUser] = await db
@@ -273,6 +275,14 @@ export function registerRoutes(app: Express): Server {
         })
         .where(eq(users.id, userId))
         .returning();
+
+      console.log('Profile updated successfully:', {
+        userId,
+        defaultLocation,
+        defaultLocationName,
+        defaultRadius,
+        preferredShiftType
+      });
 
       res.json(updatedUser);
     } catch (error) {
@@ -698,7 +708,7 @@ export function registerRoutes(app: Express): Server {
       const allNurses = [...existingNurses, ...createdNurses];
 
       // Create applications for each job
-      const applications = [];
+      const applications: Array<any> = []; // Explicitly type the applications array
       for (const jobId of jobIds) {
         // Randomly select 2-4 nurses for each job
         const numApplicants = Math.floor(Math.random() * 3) + 2; // 2 to 4 applicants
@@ -707,8 +717,8 @@ export function registerRoutes(app: Express): Server {
           .slice(0, numApplicants);
 
         const jobApplications = await Promise.all(
-          selectedNurses.map(nurse =>
-            db.insert(jobApplications)
+          selectedNurses.map(async (nurse) => {
+            const [application] = await db.insert(jobApplications)
               .values({
                 userId: nurse.id,
                 jobId: jobId,
@@ -717,8 +727,9 @@ export function registerRoutes(app: Express): Server {
                 appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
                 updatedAt: new Date(),
               })
-              .returning()
-          )
+              .returning();
+            return application;
+          })
         );
 
         applications.push(...jobApplications);

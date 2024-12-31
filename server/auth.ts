@@ -39,7 +39,7 @@ export async function createTestUsers() {
       console.log('Created SF General Hospital');
     }
 
-    // Create test users with proper roles
+    // Create test users with proper roles and preferences
     const testUsers = [
       {
         username: 'admin',
@@ -49,7 +49,11 @@ export async function createTestUsers() {
         role: 'hospital_recruiter',
         hospitalId: sfGeneral.id,
         department: 'Administration',
-        position: 'Hospital Administrator'
+        position: 'Hospital Administrator',
+        defaultLocationName: 'San Francisco',
+        defaultLocation: { lat: 37.7749, lng: -122.4194 },
+        defaultRadius: 50,
+        preferredShiftType: 'all'
       },
       {
         username: 'recruiter',
@@ -59,7 +63,11 @@ export async function createTestUsers() {
         role: 'hospital_recruiter',
         hospitalId: sfGeneral.id,
         department: 'HR',
-        position: 'Senior Recruiter'
+        position: 'Senior Recruiter',
+        defaultLocationName: 'San Francisco',
+        defaultLocation: { lat: 37.7749, lng: -122.4194 },
+        defaultRadius: 50,
+        preferredShiftType: 'all'
       },
       {
         username: 'nurse1',
@@ -69,7 +77,11 @@ export async function createTestUsers() {
         role: 'nurse',
         specialties: ['Critical Care', 'Emergency'],
         yearsOfExperience: 5,
-        certifications: ['RN', 'CCRN']
+        certifications: ['RN', 'CCRN'],
+        defaultLocationName: 'San Francisco',
+        defaultLocation: { lat: 37.7749, lng: -122.4194 },
+        defaultRadius: 50,
+        preferredShiftType: 'day'
       },
       { 
         username: 'nurse2',
@@ -79,7 +91,11 @@ export async function createTestUsers() {
         role: 'nurse',
         specialties: ['Surgery', 'Trauma'],
         yearsOfExperience: 3,
-        certifications: ['RN', 'CNOR']
+        certifications: ['RN', 'CNOR'],
+        defaultLocationName: 'New York',
+        defaultLocation: { lat: 40.7128, lng: -74.0060 },
+        defaultRadius: 25,
+        preferredShiftType: 'night'
       }
     ];
 
