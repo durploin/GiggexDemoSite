@@ -2,9 +2,6 @@ import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgE
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 
-// Define roles enum
-export const userRoleEnum = pgEnum('user_role', ['nurse', 'hospital_admin', 'hospital_recruiter', 'hospital_credentialler']);
-
 // Define shift types enum
 export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call']);
 
@@ -14,16 +11,10 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   email: text("email").notNull().default(''),
   fullName: text("full_name").notNull().default(''),
-  role: userRoleEnum("role").notNull().default('nurse'),
-  // Nurse-specific fields
+  role: text("role").notNull().default('nurse'),
   specialties: text("specialties").array().notNull().default([]),
   yearsOfExperience: integer("years_of_experience").notNull().default(0),
   certifications: text("certifications").array().notNull().default([]),
-  defaultLocation: jsonb("default_location").$type<{lat: number, lng: number} | null>().default(null),
-  defaultLocationName: text("default_location_name").default(''),
-  defaultRadius: integer("default_radius").default(50),
-  preferredShiftType: shiftTypeEnum("preferred_shift_type").default('day'),
-  // Hospital staff-specific fields
   hospitalId: integer("hospital_id").references(() => hospitals.id),
   department: text("department").default(''),
   position: text("position").default(''),
@@ -33,20 +24,11 @@ export const users = pgTable("users", {
 export const hospitals = pgTable("hospitals", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
-  cityId: integer("city_id").notNull().references(() => cities.id),
-  coordinates: jsonb("coordinates").$type<{lat: number, lng: number}>().notNull(),
+  location: jsonb("location").$type<{lat: number, lng: number}>().notNull(),
   specialties: text("specialties").array().notNull().default([]),
   departments: text("departments").array().notNull().default([]),
-  credentiallingRequirements: jsonb("credentialling_requirements").default({}),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
-export const cities = pgTable("cities", {
-  id: serial("id").primaryKey(),
-  name: text("name").unique().notNull(),
-  coordinates: jsonb("coordinates").$type<{lat: number, lng: number}>().notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
 export const jobs = pgTable("jobs", {
@@ -65,22 +47,6 @@ export const jobs = pgTable("jobs", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const jobApplicationStatuses = pgTable("job_application_statuses", {
-  id: serial("id").primaryKey(),
-  applicationId: integer("application_id").notNull().references(() => jobApplications.id),
-  status: text("status").notNull(),
-  notes: text("notes"),
-  updatedBy: integer("updated_by").references(() => users.id),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
-export const favoriteJobs = pgTable("favorite_jobs", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  jobId: integer("job_id").notNull().references(() => jobs.id),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
 export const jobApplications = pgTable("job_applications", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
@@ -91,30 +57,7 @@ export const jobApplications = pgTable("job_applications", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const usersRelations = relations(users, ({ one, many }) => ({
-  favoriteJobs: many(favoriteJobs),
-  jobApplications: many(jobApplications),
-  hospital: one(hospitals, {
-    fields: [users.hospitalId],
-    references: [hospitals.id],
-  }),
-  postedJobs: many(jobs, { relationName: "postedJobs" }),
-}));
-
-export const citiesRelations = relations(cities, ({ many }) => ({
-  hospitals: many(hospitals),
-}));
-
-export const hospitalsRelations = relations(hospitals, ({ one, many }) => ({
-  city: one(cities, {
-    fields: [hospitals.cityId],
-    references: [cities.id],
-  }),
-  jobs: many(jobs),
-  staff: many(users),
-}));
-
-export const jobsRelations = relations(jobs, ({ one, many }) => ({
+export const jobsRelations = relations(jobs, ({ one }) => ({
   hospital: one(hospitals, {
     fields: [jobs.hospitalId],
     references: [hospitals.id],
@@ -122,24 +65,23 @@ export const jobsRelations = relations(jobs, ({ one, many }) => ({
   postedBy: one(users, {
     fields: [jobs.postedBy],
     references: [users.id],
-    relationName: "postedJobs",
   }),
-  favoriteJobs: many(favoriteJobs),
+}));
+
+export const hospitalRelations = relations(hospitals, ({ many }) => ({
+  jobs: many(jobs),
+  staff: many(users),
+}));
+
+export const userRelations = relations(users, ({ one, many }) => ({
+  hospital: one(hospitals, {
+    fields: [users.hospitalId],
+    references: [hospitals.id],
+  }),
   jobApplications: many(jobApplications),
 }));
 
-export const favoriteJobsRelations = relations(favoriteJobs, ({ one }) => ({
-  user: one(users, {
-    fields: [favoriteJobs.userId],
-    references: [users.id],
-  }),
-  job: one(jobs, {
-    fields: [favoriteJobs.jobId],
-    references: [jobs.id],
-  }),
-}));
-
-export const jobApplicationsRelations = relations(jobApplications, ({ one, many }) => ({
+export const jobApplicationsRelations = relations(jobApplications, ({ one }) => ({
   user: one(users, {
     fields: [jobApplications.userId],
     references: [users.id],
@@ -148,29 +90,12 @@ export const jobApplicationsRelations = relations(jobApplications, ({ one, many 
     fields: [jobApplications.jobId],
     references: [jobs.id],
   }),
-  statuses: many(jobApplicationStatuses),
-}));
-
-export const jobApplicationStatusesRelations = relations(jobApplicationStatuses, ({ one }) => ({
-  application: one(jobApplications, {
-    fields: [jobApplicationStatuses.applicationId],
-    references: [jobApplications.id],
-  }),
-  updatedBy: one(users, {
-    fields: [jobApplicationStatuses.updatedBy],
-    references: [users.id],
-  }),
 }));
 
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
 export type InsertUser = typeof users.$inferInsert;
 export type SelectUser = typeof users.$inferSelect;
-
-export const insertCitySchema = createInsertSchema(cities);
-export const selectCitySchema = createSelectSchema(cities);
-export type InsertCity = typeof cities.$inferInsert;
-export type SelectCity = typeof cities.$inferSelect;
 
 export const insertHospitalSchema = createInsertSchema(hospitals);
 export const selectHospitalSchema = createSelectSchema(hospitals);
@@ -186,8 +111,3 @@ export const insertJobApplicationSchema = createInsertSchema(jobApplications);
 export const selectJobApplicationSchema = createSelectSchema(jobApplications);
 export type InsertJobApplication = typeof jobApplications.$inferInsert;
 export type SelectJobApplication = typeof jobApplications.$inferSelect;
-
-export const insertJobApplicationStatusSchema = createInsertSchema(jobApplicationStatuses);
-export const selectJobApplicationStatusSchema = createSelectSchema(jobApplicationStatuses);
-export type InsertJobApplicationStatus = typeof jobApplicationStatuses.$inferInsert;
-export type SelectJobApplicationStatus = typeof jobApplicationStatuses.$inferSelect;

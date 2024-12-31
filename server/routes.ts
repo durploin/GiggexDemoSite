@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { db } from "@db";
 import { jobs, users, hospitals, jobApplications } from "@db/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import bcrypt from 'bcrypt';
 
 export function registerRoutes(app: Express): Server {
@@ -181,19 +181,26 @@ export function registerRoutes(app: Express): Server {
 
       // Hospital staff sees jobs from their hospital with applicant count
       if (req.user?.role === 'hospital_recruiter' && req.user?.hospitalId) {
-        const jobsWithApplications = await db.query.jobs.findMany({
+        const jobsResult = await db.query.jobs.findMany({
           where: eq(jobs.hospitalId, req.user.hospitalId),
           with: {
-            jobApplications: true,
             hospital: true
           }
         });
 
-        // Transform the result to include applicant count
-        const jobsWithCount = jobsWithApplications.map(job => ({
+        // Get application counts in a separate query
+        const applicationCounts = await db
+          .select({
+            jobId: jobApplications.jobId,
+            count: sql`count(*)::int`
+          })
+          .from(jobApplications)
+          .groupBy(jobApplications.jobId);
+
+        // Combine the jobs with their application counts
+        const jobsWithCount = jobsResult.map(job => ({
           ...job,
-          applicantCount: job.jobApplications.length,
-          jobApplications: undefined // Remove the applications array from the response
+          applicantCount: applicationCounts.find(ac => ac.jobId === job.id)?.count || 0
         }));
 
         return res.json(jobsWithCount);
@@ -220,13 +227,13 @@ export function registerRoutes(app: Express): Server {
 
         // Filter jobs based on hospital location
         const filteredJobs = allJobs.filter(job => {
-          if (!job.hospital?.coordinates) return false;
+          if (!job.hospital?.location) return false;
 
           const distance = calculateDistance(
             userLat,
             userLng,
-            job.hospital.coordinates.lat,
-            job.hospital.coordinates.lng
+            job.hospital.location.lat,
+            job.hospital.location.lng
           );
 
           return distance <= searchRadius;
@@ -452,8 +459,8 @@ export function registerRoutes(app: Express): Server {
         const distance = calculateDistance(
           lat,
           lng,
-          job.hospital.coordinates.lat,
-          job.hospital.coordinates.lng
+          job.hospital.location.lat,
+          job.hospital.location.lng
         );
 
         const matchesSpecialty = userSpecialties.length === 0 ||
@@ -627,6 +634,7 @@ const AVAILABLE_CITIES = [
   { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } },
 ];
 
+// Calculate distance between two points using Haversine formula
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 3959; // Earth's radius in miles
   const dLat = (lat2 - lat1) * Math.PI / 180;
