@@ -1,9 +1,5 @@
 import { db } from "../db";
-import { cities, hospitals, jobs, users, type InsertJob, type InsertCity, type InsertHospital } from "../db/schema";
-import { sql } from 'drizzle-orm';
-import bcrypt from 'bcrypt';
-
-const SALT_ROUNDS = 10;
+import { cities, hospitals, jobs, type InsertJob, type InsertCity, type InsertHospital } from "../db/schema";
 
 const MEDICAL_SPECIALTIES = [
   "Critical Care",
@@ -41,7 +37,66 @@ const CITIES = [
   { name: "Bronx", coordinates: { lat: 40.8807, lng: -73.8780 } },
 ];
 
-async function generateSampleJobs(hospitalId: number, recruiterId: number): Promise<InsertJob[]> {
+const HOSPITALS = [
+  {
+    name: "Mount Sinai Hospital",
+    cityName: "New York",
+    coordinates: { lat: 40.7900, lng: -73.9527 }
+  },
+  {
+    name: "NYU Langone Medical Center",
+    cityName: "New York",
+    coordinates: { lat: 40.7421, lng: -73.9740 }
+  },
+  {
+    name: "NewYork-Presbyterian Hospital",
+    cityName: "New York",
+    coordinates: { lat: 40.7644, lng: -73.9550 }
+  },
+  {
+    name: "Memorial Sloan Kettering Cancer Center",
+    cityName: "New York",
+    coordinates: { lat: 40.7644, lng: -73.9577 }
+  },
+  {
+    name: "Massachusetts General Hospital",
+    cityName: "Boston",
+    coordinates: { lat: 42.3626, lng: -71.0686 }
+  },
+  {
+    name: "Brigham and Women's Hospital",
+    cityName: "Boston",
+    coordinates: { lat: 42.3355, lng: -71.1070 }
+  },
+  {
+    name: "Beth Israel Deaconess Medical Center",
+    cityName: "Boston",
+    coordinates: { lat: 42.3389, lng: -71.1031 }
+  },
+  // Add more hospitals for each city...
+  {
+    name: "Mayo Clinic Hospital - Saint Marys",
+    cityName: "Rochester",
+    coordinates: { lat: 44.0201, lng: -92.4674 }
+  },
+  {
+    name: "Mayo Clinic Hospital - Methodist",
+    cityName: "Rochester",
+    coordinates: { lat: 44.0224, lng: -92.4666 }
+  },
+  {
+    name: "Vanderbilt University Medical Center",
+    cityName: "Nashville",
+    coordinates: { lat: 36.1447, lng: -86.8027 }
+  },
+  {
+    name: "TriStar Centennial Medical Center",
+    cityName: "Nashville",
+    coordinates: { lat: 36.1515, lng: -86.8096 }
+  }
+];
+
+function generateSampleJobs(hospitalId: number): InsertJob[] {
   const sampleJobs: InsertJob[] = [];
   const durations = ["13 weeks", "26 weeks", "8 weeks", "16 weeks"];
   const shifts = ["Day", "Night", "Evening", "Rotating"];
@@ -68,18 +123,14 @@ async function generateSampleJobs(hospitalId: number, recruiterId: number): Prom
                    `${specialty} Nurse`;
 
       const position: InsertJob = {
-        title: title,
+        title: `${title} - ${shift} Shift`,
         hospitalId: hospitalId,
-        description: `Join our ${department} team as a ${title}. We're seeking experienced professionals.`,
+        description: `Join our ${department} team as a ${title}. We're seeking experienced professionals for our ${shift.toLowerCase()} shift position.`,
         salary: baseRate.toString(),
         duration: duration,
         specialty: specialty,
         requirements: `2+ years ${specialty} experience, Active RN License, BLS/ACLS Certification${specialty === "Anesthesia" ? ", CRNA Certification" : ""}`,
-        shiftType: shift,
         postedAt: new Date(),
-        updatedAt: new Date(),
-        status: 'open',
-        postedBy: recruiterId,
       };
 
       sampleJobs.push(position);
@@ -92,56 +143,6 @@ async function generateSampleJobs(hospitalId: number, recruiterId: number): Prom
 async function seed() {
   try {
     console.log("Starting database seeding...");
-
-    // Clear existing data first
-    await db.execute(sql`
-      TRUNCATE TABLE cities CASCADE;
-    `);
-    console.log("Cleared existing data");
-
-    // Create admin user first
-    console.log("Creating admin user...");
-    const hashedPassword = await bcrypt.hash('1234', SALT_ROUNDS);
-    const [admin] = await db.insert(users).values({
-      username: 'admin',
-      password: hashedPassword,
-      email: 'admin@giggex.com',
-      fullName: 'System Admin',
-      role: 'admin',
-      updatedAt: new Date()
-    }).returning();
-    console.log("Created admin user:", admin.id);
-
-    // Create a recruiter user
-    console.log("Creating recruiter user...");
-    const [recruiter] = await db.insert(users).values({
-      username: 'recruiter',
-      password: hashedPassword,
-      email: 'recruiter@giggex.com',
-      fullName: 'Hospital Recruiter',
-      role: 'hospital_recruiter',
-      updatedAt: new Date()
-    }).returning();
-    console.log("Created recruiter user:", recruiter.id);
-
-    // Create test nurse user
-    console.log("Creating test nurse user...");
-    const [nurse] = await db.insert(users).values({
-      username: 'jay',
-      password: hashedPassword,
-      email: 'jay@example.com',
-      fullName: 'Jay Wilson',
-      role: 'nurse',
-      specialties: ['Anesthesia', 'Critical Care', 'Surgery'],
-      yearsOfExperience: 5,
-      certifications: ['RN', 'CNOR'],
-      defaultLocation: { lat: 37.7749, lng: -122.4194 },
-      defaultLocationName: 'San Francisco',
-      defaultRadius: 80,
-      preferredShiftType: 'Day',
-      updatedAt: new Date()
-    }).returning();
-    console.log("Created test nurse user:", nurse.id);
 
     // Insert cities
     console.log("Inserting cities...");
@@ -156,25 +157,18 @@ async function seed() {
     // Insert hospitals
     console.log("Inserting hospitals...");
     const hospitalInserts = await Promise.all(
-      CITIES.map(async city => {
-        const cityMatch = cityInserts.find(c => c.name === city.name);
-        if (!cityMatch) {
-          console.warn(`City not found for hospital: ${city.name}`);
+      HOSPITALS.map(async hospital => {
+        const city = cityInserts.find(c => c.name === hospital.cityName);
+        if (!city) {
+          console.warn(`City not found for hospital: ${hospital.name}`);
           return null;
         }
 
         const [insertedHospital] = await db.insert(hospitals).values({
-          name: `${city.name} Medical Center`,
-          cityId: cityMatch.id,
-          coordinates: city.coordinates,
+          name: hospital.name,
+          cityId: city.id,
+          coordinates: hospital.coordinates,
           specialties: MEDICAL_SPECIALTIES,
-          departments: ['Emergency', 'Surgery', 'ICU', 'General'],
-          credentiallingRequirements: {
-            basic: ['RN License', 'BLS Certification'],
-            preferred: ['ACLS Certification']
-          },
-          createdAt: new Date(),
-          updatedAt: new Date()
         }).returning();
 
         return insertedHospital;
@@ -188,7 +182,7 @@ async function seed() {
     for (const hospital of hospitalInserts.filter(Boolean)) {
       if (!hospital) continue;
 
-      const jobsForHospital = await generateSampleJobs(hospital.id, recruiter.id);
+      const jobsForHospital = generateSampleJobs(hospital.id);
       await db.insert(jobs).values(jobsForHospital);
       totalJobs += jobsForHospital.length;
     }

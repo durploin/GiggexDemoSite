@@ -4,7 +4,7 @@ import { type Express } from "express";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 import bcrypt from "bcrypt";
-import { users, insertUserSchema, type SelectUser } from "@db/schema";
+import { users, hospitals, cities, insertUserSchema, type SelectUser } from "@db/schema";
 import { db } from "@db";
 import { eq } from "drizzle-orm";
 
@@ -19,26 +19,126 @@ declare global {
 
 export async function createTestUsers() {
   try {
-    console.log('Creating test users...');
     // Hash password '1234' for test users
     const hashedPassword = await bcrypt.hash('1234', SALT_ROUNDS);
 
-    // Check if admin user exists
-    const existingAdmin = await db.query.users.findFirst({
-      where: eq(users.username, 'admin')
+    // Check for existing city
+    let sanFrancisco = await db.query.cities.findFirst({
+      where: eq(cities.name, 'San Francisco')
     });
 
-    if (!existingAdmin) {
-      // Create admin user
-      await db.insert(users).values({
-        username: 'admin',
-        password: hashedPassword,
-        email: 'admin@giggex.com',
-        fullName: 'Admin User',
-        role: 'admin',
-        updatedAt: new Date()
-      });
-      console.log('Created admin user');
+    // Create city if it doesn't exist
+    if (!sanFrancisco) {
+      [sanFrancisco] = await db.insert(cities).values({
+        name: 'San Francisco',
+        coordinates: { lat: 37.7749, lng: -122.4194 }
+      }).returning();
+      console.log('Created San Francisco city');
+    }
+
+    // Check for existing hospital
+    let sfGeneral = await db.query.hospitals.findFirst({
+      where: eq(hospitals.name, 'SF General Hospital')
+    });
+
+    // Create hospital if it doesn't exist
+    if (!sfGeneral) {
+      [sfGeneral] = await db.insert(hospitals).values({
+        name: 'SF General Hospital',
+        cityId: sanFrancisco.id,
+        coordinates: { lat: 37.7558, lng: -122.4449 },
+        specialties: ['Emergency', 'Surgery', 'Critical Care'],
+        departments: ['Emergency', 'Surgery', 'ICU', 'Administration', 'HR']
+      }).returning();
+      console.log('Created SF General Hospital');
+    }
+
+    // Delete existing test users only
+    const testUsernames = ['lindsey', 'jay', 'guest', 'admin', 'recruiter', 'credentialler'];
+    await db.delete(users).where(eq(users.username, 'admin'));
+    console.log('Deleted existing test users');
+
+    // Create admin user
+    await db.insert(users).values({
+      username: 'admin',
+      password: hashedPassword,
+      email: 'admin@sfgeneral.com',
+      fullName: 'Sarah Admin',
+      role: 'hospital_admin',
+      hospitalId: sfGeneral.id,
+      department: 'Administration',
+      position: 'Hospital Administrator'
+    });
+    console.log('Created admin user');
+
+    // Create other test users if needed
+    const existingUsers = await db.query.users.findMany({
+      where: eq(users.username, 'recruiter')
+    });
+
+    if (existingUsers.length === 0) {
+      await db.insert(users).values([
+        {
+          username: 'recruiter',
+          password: hashedPassword,
+          email: 'recruiter@sfgeneral.com',
+          fullName: 'Robert Recruiter',
+          role: 'hospital_recruiter',
+          hospitalId: sfGeneral.id,
+          department: 'HR',
+          position: 'Senior Recruiter'
+        },
+        {
+          username: 'credentialler',
+          password: hashedPassword,
+          email: 'credentialler@sfgeneral.com',
+          fullName: 'Clara Credential',
+          role: 'hospital_credentialler',
+          hospitalId: sfGeneral.id,
+          department: 'Credentialing',
+          position: 'Credentialing Specialist'
+        },
+        { 
+          username: 'lindsey',
+          password: hashedPassword,
+          email: 'lindsey@example.com',
+          fullName: 'Lindsey Thompson',
+          role: 'nurse',
+          specialties: ['Critical Care', 'Emergency'],
+          yearsOfExperience: 5,
+          certifications: ['RN', 'CCRN'],
+          defaultLocation: { lat: 37.7749, lng: -122.4194 },
+          defaultLocationName: 'San Francisco',
+          defaultRadius: 50
+        },
+        { 
+          username: 'guest',
+          password: hashedPassword,
+          email: 'guest@example.com',
+          fullName: 'Guest User',
+          role: 'nurse',
+          specialties: [],
+          yearsOfExperience: 0,
+          certifications: [],
+          defaultLocation: null,
+          defaultLocationName: '',
+          defaultRadius: 50
+        },
+        { 
+          username: 'jay',
+          password: hashedPassword,
+          email: 'jay@example.com',
+          fullName: 'Jay Wilson',
+          role: 'nurse',
+          specialties: ['Surgery', 'Trauma'],
+          yearsOfExperience: 0,
+          certifications: ['RN', 'CNOR'],
+          defaultLocation: { lat: 40.7128, lng: -74.0060 },
+          defaultLocationName: 'New York',
+          defaultRadius: 30
+        }
+      ]);
+      console.log('Created additional test users');
     }
 
     console.log('Test users creation completed successfully');
@@ -52,18 +152,23 @@ export function setupAuth(app: Express) {
   const MemoryStore = createMemoryStore(session);
   const sessionSettings: session.SessionOptions = {
     secret: process.env.REPL_ID || "giggex-secret",
-    resave: true, // Changed to true to ensure session is saved
-    saveUninitialized: true, // Changed to true to ensure new sessions are saved
+    resave: false,
+    saveUninitialized: false,
     cookie: {
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-      secure: app.get("env") === "production",
-      httpOnly: true
+      maxAge: 24 * 60 * 60 * 1000 // 24 hours
     },
     store: new MemoryStore({
-      checkPeriod: 24 * 60 * 60 * 1000, // Prune expired entries every 24h
-      stale: false // Don't serve stale sessions
+      checkPeriod: 86400000, // prune expired entries every 24h
     }),
   };
+
+  if (app.get("env") === "production") {
+    app.set("trust proxy", 1);
+    sessionSettings.cookie = {
+      secure: true,
+      maxAge: 24 * 60 * 60 * 1000 // 24 hours
+    };
+  }
 
   app.use(session(sessionSettings));
   app.use(passport.initialize());
@@ -71,33 +176,6 @@ export function setupAuth(app: Express) {
 
   // Create test users on startup
   createTestUsers().catch(console.error);
-
-  passport.serializeUser((user, done) => {
-    console.log('Serializing user:', user.id);
-    done(null, user.id);
-  });
-
-  passport.deserializeUser(async (id: number, done) => {
-    try {
-      console.log('Deserializing user:', id);
-      const [user] = await db
-        .select()
-        .from(users)
-        .where(eq(users.id, id))
-        .limit(1);
-
-      if (!user) {
-        console.error('User not found during deserialization:', id);
-        return done(null, false);
-      }
-
-      console.log('Successfully deserialized user:', user.id);
-      done(null, user);
-    } catch (err) {
-      console.error('Error deserializing user:', err);
-      done(err);
-    }
-  });
 
   passport.use(
     new LocalStrategy(async (username, password, done) => {
@@ -130,6 +208,23 @@ export function setupAuth(app: Express) {
       }
     })
   );
+
+  passport.serializeUser((user, done) => {
+    done(null, user.id);
+  });
+
+  passport.deserializeUser(async (id: number, done) => {
+    try {
+      const [user] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, id))
+        .limit(1);
+      done(null, user);
+    } catch (err) {
+      done(err);
+    }
+  });
 
   app.post("/api/register", async (req, res, next) => {
     try {
@@ -198,7 +293,7 @@ export function setupAuth(app: Express) {
   });
 
   app.post("/api/login", (req, res, next) => {
-    console.log('Login request received:', { username: req.body.username });
+    console.log('Login request received:', req.body);
     const result = insertUserSchema.safeParse(req.body);
     if (!result.success) {
       console.log('Login validation failed:', result.error.issues);
@@ -207,7 +302,7 @@ export function setupAuth(app: Express) {
         .send("Invalid input: " + result.error.issues.map(i => i.message).join(", "));
     }
 
-    const cb = (err: any, user: Express.User | false, info: IVerifyOptions) => {
+    const cb = (err: any, user: Express.User, info: IVerifyOptions) => {
       if (err) {
         console.error('Login error:', err);
         return next(err);
@@ -224,7 +319,7 @@ export function setupAuth(app: Express) {
           return next(err);
         }
 
-        console.log('Login successful for user:', user.username, 'with role:', user.role);
+        console.log('Login successful for user:', user.username);
         return res.json({
           message: "Login successful",
           user: {

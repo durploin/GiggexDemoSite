@@ -7,7 +7,6 @@ import { eq } from "drizzle-orm";
 import bcrypt from 'bcrypt';
 
 export function registerRoutes(app: Express): Server {
-  // Setup authentication first
   setupAuth(app);
 
   // Get hospital information
@@ -98,28 +97,55 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get jobs endpoint - simplified for reliability
+  // Get jobs (different view based on user role)
   app.get("/api/jobs", async (req, res) => {
     try {
-      const allJobs = await db.query.jobs.findMany({
-        with: {
-          hospital: true
-        },
-        orderBy: (jobs, { desc }) => [desc(jobs.postedAt)]
-      });
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
 
-      // If location parameters are provided, filter by distance
-      if (req.query.lat && req.query.lng) {
-        const userLat = parseFloat(req.query.lat as string);
-        const userLng = parseFloat(req.query.lng as string);
-        const searchRadius = parseFloat(req.query.radius as string) || 50;
+      const { lat, lng, radius } = req.query;
+
+      // Hospital staff sees jobs from their hospital with applicant count
+      if (req.user?.role === 'hospital_recruiter' && req.user?.hospitalId) {
+        const jobsWithApplications = await db.query.jobs.findMany({
+          where: eq(jobs.hospitalId, req.user.hospitalId),
+          with: {
+            jobApplications: true,
+            hospital: true
+          }
+        });
+
+        // Transform the result to include applicant count
+        const jobsWithCount = jobsWithApplications.map(job => ({
+          ...job,
+          applicantCount: job.jobApplications.length,
+          jobApplications: undefined // Remove the applications array from the response
+        }));
+
+        return res.json(jobsWithCount);
+      }
+      // Nurses see filtered jobs based on location and preferences
+      else if (req.user?.role === 'nurse') {
+        const userLat = parseFloat(lat as string);
+        const userLng = parseFloat(lng as string);
+        const searchRadius = parseFloat(radius as string) || 50; // Default 50 mile radius
 
         if (isNaN(userLat) || isNaN(userLng)) {
           return res.status(400).json({
-            error: "Invalid location parameters"
+            error: "Invalid location parameters",
+            details: { lat, lng }
           });
         }
 
+        const allJobs = await db.query.jobs.findMany({
+          with: {
+            hospital: true
+          },
+          where: eq(jobs.status, 'open')
+        });
+
+        // Filter jobs based on hospital location
         const filteredJobs = allJobs.filter(job => {
           if (!job.hospital?.coordinates) return false;
 
@@ -136,10 +162,9 @@ export function registerRoutes(app: Express): Server {
         return res.json(filteredJobs);
       }
 
-      // Return all jobs if no location filter
-      return res.json(allJobs);
+      return res.status(403).json({ error: "Not authorized to view jobs" });
     } catch (error) {
-      console.error('Error fetching jobs:', error);
+      console.error('Error in GET /api/jobs:', error);
       res.status(500).json({
         error: "Failed to fetch jobs",
         details: error instanceof Error ? error.message : String(error)
@@ -154,8 +179,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      // Allow both admin and hospital recruiter to view applicants
-      if (!req.user?.role || (req.user.role !== 'hospital_recruiter' && req.user.role !== 'admin')) {
+      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
         return res.status(403).json({ error: "Not authorized to view applicants" });
       }
 
@@ -189,16 +213,24 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (!req.user?.role || (req.user.role !== 'hospital_recruiter' && req.user.role !== 'admin')) {
+      console.log("POST /api/jobs - User attempting to create job:", {
+        id: req.user?.id,
+        role: req.user?.role,
+        hospitalId: req.user?.hospitalId
+      });
+
+      // Check if the user has permission to manage jobs
+      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
+        console.log("Authorization failed - User role:", req.user?.role);
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
 
-      const hospitalId = req.user.role === 'admin' ? req.body.hospitalId : req.user.hospitalId;
-      if (!hospitalId) {
-        return res.status(400).json({ error: "Hospital ID is required" });
+      if (!req.user.hospitalId) {
+        console.log("No hospital ID found for user:", req.user?.id);
+        return res.status(400).json({ error: "No hospital associated with user" });
       }
 
-      const { title, description, salary, duration, specialty, requirements, shiftType = 'Day' } = req.body;
+      const { title, description, salary, duration, specialty, requirements } = req.body;
 
       const [newJob] = await db.insert(jobs).values({
         title,
@@ -207,14 +239,14 @@ export function registerRoutes(app: Express): Server {
         duration,
         specialty,
         requirements,
-        hospitalId,
-        shiftType,
-        status: 'open',
+        hospitalId: req.user.hospitalId,
         postedBy: req.user.id,
+        status: 'open',
         postedAt: new Date(),
         updatedAt: new Date(),
       }).returning();
 
+      console.log("Job created successfully:", newJob);
       res.status(201).json(newJob);
     } catch (error) {
       console.error('Error in POST /api/jobs:', error);
@@ -231,7 +263,7 @@ export function registerRoutes(app: Express): Server {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
-      if (req.user?.role !== 'hospital_recruiter' && req.user?.role !== 'admin') {
+      if (req.user?.role !== 'hospital_recruiter') {
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
       const jobId = parseInt(req.params.id);
@@ -256,7 +288,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Check if the user has permission to manage jobs
-      if (req.user?.role !== 'hospital_recruiter' && req.user?.role !== 'admin') {
+      if (req.user?.role !== 'hospital_recruiter') {
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
 
@@ -265,7 +297,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid job ID" });
       }
 
-      // Verify the job belongs to the user's hospital or if the user is admin
+      // Verify the job belongs to the user's hospital
       const [job] = await db.select()
         .from(jobs)
         .where(eq(jobs.id, jobId))
@@ -275,7 +307,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Job not found" });
       }
 
-      if (req.user?.role !== 'admin' && job.hospitalId !== req.user.hospitalId) {
+      if (job.hospitalId !== req.user.hospitalId) {
         return res.status(403).json({ error: "Not authorized to delete this job" });
       }
 
@@ -297,9 +329,7 @@ export function registerRoutes(app: Express): Server {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
-      if (req.user?.role !== 'admin') {
-        return res.status(403).json({ error: "Not authorized to view all jobs" });
-      }
+
       const allJobs = await db.query.jobs.findMany({
         with: {
           hospital: true
@@ -372,15 +402,18 @@ export function registerRoutes(app: Express): Server {
   // Create sample applicants (temporary route for testing)
   app.post("/api/seed-applicants", async (req, res) => {
     try {
-      // Get all jobs
-      const allJobs = await db.query.jobs.findMany();
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
 
-      // Select random jobs (about 30% of all jobs)
-      const numberOfJobsToUse = Math.floor(allJobs.length * 0.3);
-      const selectedJobs = allJobs
-        .sort(() => 0.5 - Math.random())
-        .slice(0, numberOfJobsToUse)
-        .map(job => job.id);
+      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized" });
+      }
+
+      const jobIds = req.body.jobIds;
+      if (!jobIds || !Array.isArray(jobIds)) {
+        return res.status(400).json({ error: "Job IDs array is required" });
+      }
 
       // Create sample nurse users if they don't exist
       const nurseData = [
@@ -445,48 +478,49 @@ export function registerRoutes(app: Express): Server {
       const nursesToCreate = nurseData.filter(n => !existingUsernames.has(n.username));
 
       const createdNurses = await Promise.all(
-        nursesToCreate.map(async nurse => {
-          const [newNurse] = await db
-            .insert(users)
+        nursesToCreate.map(nurse =>
+          db.insert(users)
             .values({
               ...nurse,
               updatedAt: new Date()
             })
-            .returning();
-          return newNurse;
-        })
+            .returning()
+            .then(([user]) => user)
+        )
       );
 
       const allNurses = [...existingNurses, ...createdNurses];
 
-      // Create applications for each selected job
+      // Create applications for each job
       const applications = [];
-      for (const jobId of selectedJobs) {
+      for (const jobId of jobIds) {
         // Randomly select 2-4 nurses for each job
         const numApplicants = Math.floor(Math.random() * 3) + 2; // 2 to 4 applicants
         const selectedNurses = [...allNurses]
           .sort(() => 0.5 - Math.random())
           .slice(0, numApplicants);
 
-        for (const nurse of selectedNurses) {
-          const [application] = await db.insert(jobApplications)
-            .values({
-              userId: nurse.id,
-              jobId: jobId,
-              status: ["applied", "screening", "interviewing"][Math.floor(Math.random() * 3)],
-              notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
-              appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
-              updatedAt: new Date(),
-            })
-            .returning();
+        const jobApplications = await Promise.all(
+          selectedNurses.map(nurse =>
+            db.insert(jobApplications)
+              .values({
+                userId: nurse.id,
+                jobId: jobId,
+                status: ["applied", "reviewing", "interviewed"][Math.floor(Math.random() * 3)],
+                notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
+                appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
+                updatedAt: new Date(),
+              })
+              .returning()
+          )
+        );
 
-          applications.push(application);
-        }
+        applications.push(...jobApplications);
       }
 
       res.json({
         message: "Sample applicants created successfully",
-        applicationsCreated: applications.length
+        applications
       });
     } catch (error) {
       console.error('Error in POST /api/seed-applicants:', error);
@@ -497,19 +531,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-
-  // Helper function for distance calculation
-  function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
-    const R = 3959; // Earth's radius in miles
-    const dLat = (lat2 - lat1) * Math.PI / 180;
-    const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-      Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c;
-  }
 
   const httpServer = createServer(app);
   return httpServer;
@@ -532,3 +553,15 @@ const AVAILABLE_CITIES = [
   { name: "San Francisco", coordinates: { lat: 37.7749, lng: -122.4194 } },
   { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } },
 ];
+
+function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 3959; // Earth's radius in miles
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}

@@ -14,10 +14,10 @@ interface JobListProps {
   expandAll: boolean;
 }
 
-export default function JobList({
-  center,
-  radius,
-  specialties,
+export default function JobList({ 
+  center, 
+  radius, 
+  specialties, 
   onJobsUpdate,
   shiftType,
   expandAll
@@ -82,8 +82,8 @@ export default function JobList({
       ) : (
         <div className="space-y-4">
           {filteredJobs.map((job: Job) => (
-            <JobCard
-              key={job.id}
+            <JobCard 
+              key={job.id} 
               job={job}
               expandAll={expandAll}
             />

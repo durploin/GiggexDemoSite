@@ -1,17 +1,15 @@
 import { Switch, Route, Redirect } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import Home from "@/pages/Home";
 import AuthPage from "@/pages/AuthPage";
 import { useUser } from "@/hooks/use-user";
 import { HospitalPortalLayout } from "@/components/layout/HospitalPortalLayout";
 import { NursePortalLayout } from "@/components/layout/NursePortalLayout";
-import { AdminPortalLayout } from "@/components/layout/AdminPortalLayout";
 import JobManagementPage from "@/pages/JobManagementPage";
 import JobApplicantsPage from "@/pages/JobApplicantsPage";
 import ApplicationsPage from "@/pages/ApplicationsPage";
 import ProfilePage from "@/pages/ProfilePage";
-import { Loader2 } from "lucide-react";
 
 function App() {
   const { user, isLoading } = useUser();
@@ -28,95 +26,48 @@ function App() {
     return <AuthPage />;
   }
 
-  // Admin Portal
-  if (user.role === 'admin') {
-    return (
-      <AdminPortalLayout>
-        <Switch>
-          <Route path="/admin/jobs">
-            <JobManagementPage />
-          </Route>
-          <Route path="/admin/jobs/:jobId/applicants">
-            <JobApplicantsPage />
-          </Route>
-          <Route path="/admin/users">
-            <div>User Management</div>
-          </Route>
-          <Route path="/admin/hospitals">
-            <div>Hospital Management</div>
-          </Route>
-          <Route path="/admin/settings">
-            <div>System Settings</div>
-          </Route>
-          <Route path="*">
-            <Redirect to="/admin/jobs" />
-          </Route>
-        </Switch>
-      </AdminPortalLayout>
-    );
-  }
-
-  // Nurse Portal
+  // If user is a nurse, show nurse portal
   if (user.role === 'nurse') {
     return (
       <NursePortalLayout>
         <Switch>
-          <Route path="/jobs">
-            <Home />
-          </Route>
-          <Route path="/applications">
-            <ApplicationsPage />
-          </Route>
-          <Route path="/profile">
-            <ProfilePage />
-          </Route>
-          <Route path="*">
-            <Redirect to="/jobs" />
-          </Route>
+          <Route path="/" component={Home} />
+          <Route path="/applications" component={ApplicationsPage} />
+          <Route path="/profile" component={ProfilePage} />
+          <Route component={NotFound} />
         </Switch>
       </NursePortalLayout>
     );
   }
 
-  // Hospital Staff Portal
-  const hospitalRoles = ['hospital_admin', 'hospital_recruiter', 'hospital_credentialler'] as const;
-  type HospitalRole = typeof hospitalRoles[number];
+  // For hospital staff, redirect to job management by default
+  return (
+    <HospitalPortalLayout>
+      <Switch>
+        <Route path="/hospital/jobs/manage" component={JobManagementPage} />
+        <Route path="/hospital/jobs/:jobId/applicants" component={JobApplicantsPage} />
+        <Route path="/hospital/applications" component={ApplicationsPage} />
+        <Route path="/">
+          <Redirect to="/hospital/jobs/manage" />
+        </Route>
+        <Route component={NotFound} />
+      </Switch>
+    </HospitalPortalLayout>
+  );
+}
 
-  if (hospitalRoles.includes(user.role as HospitalRole)) {
-    return (
-      <HospitalPortalLayout>
-        <Switch>
-          <Route path="/hospital/jobs">
-            <JobManagementPage />
-          </Route>
-          <Route path="/hospital/jobs/:jobId/applicants">
-            <JobApplicantsPage />
-          </Route>
-          <Route path="/hospital/applications">
-            <ApplicationsPage />
-          </Route>
-          <Route path="/profile">
-            <ProfilePage />
-          </Route>
-          <Route path="*">
-            <Redirect to="/hospital/jobs" />
-          </Route>
-        </Switch>
-      </HospitalPortalLayout>
-    );
-  }
-
-  // Invalid role fallback
+// fallback 404 not found page
+function NotFound() {
   return (
     <div className="w-full flex items-center justify-center">
       <Card className="w-full max-w-md mx-4">
         <CardContent className="pt-6">
           <div className="flex mb-4 gap-2">
             <AlertCircle className="h-8 w-8 text-red-500" />
-            <h1 className="text-2xl font-bold text-gray-900">Invalid Role</h1>
+            <h1 className="text-2xl font-bold text-gray-900">404 Page Not Found</h1>
           </div>
           <p className="mt-4 text-sm text-gray-600">
-            Your user account has an invalid role ({user.role || 'unknown'}). Please contact support.
+            The page you're looking for doesn't exist.
           </p>
         </CardContent>
       </Card>

@@ -36,7 +36,7 @@ const menuItems = {
     { label: "Department Settings", icon: Settings, href: "/hospital/departments" },
   ],
   hospital_recruiter: [
-    { label: "Job Listings", icon: Briefcase, href: "/hospital/jobs" },
+    { label: "Manage Jobs", icon: Briefcase, href: "/hospital/jobs/manage" },
     { label: "Applications", icon: ClipboardList, href: "/hospital/applications" },
     { label: "Candidate Search", icon: UserPlus, href: "/hospital/candidates" },
   ],
@@ -52,7 +52,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
   const [location, setLocation] = useLocation();
   const [isOpen, setIsOpen] = React.useState(false);
 
-  // Fetch hospital information
+  // Fetch hospital information with debug logging
   const { data: hospitalInfo } = useQuery({
     queryKey: ['/api/hospitals', user?.hospitalId],
     queryFn: async () => {
@@ -73,8 +73,9 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
     return null;
   }
 
-  // Use the actual user role from the user object
-  const currentMenuItems = menuItems[user.role as keyof typeof menuItems] || [];
+  // For testing purposes, force the role to be hospital_recruiter
+  const role = 'hospital_recruiter';
+  const currentMenuItems = menuItems[role] || [];
   const currentItem = currentMenuItems.find(item => location === item.href);
   const currentPage = currentItem?.label || "Dashboard";
 
@@ -147,7 +148,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
 
           {/* Center: Logo */}
           <div className="flex-1 flex justify-center">
-            <Link href="/hospital/jobs">
+            <Link href="/hospital/jobs/manage">
               <span className="flex items-center cursor-pointer">
                 <img
                   src="/giggex-logo.png"

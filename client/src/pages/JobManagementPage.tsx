@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Pencil, Users, ChevronUp, ChevronDown, Loader2, UserPlus } from "lucide-react";
+import { Plus, Pencil, Users, ChevronUp, ChevronDown, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -41,131 +41,8 @@ const jobSchema = z.object({
 
 type JobFormValues = z.infer<typeof jobSchema>;
 
-const defaultValues: JobFormValues = {
-  title: "",
-  description: "",
-  salary: "",
-  duration: "",
-  specialty: "",
-  requirements: "",
-  shiftType: "",
-};
-
-const JobForm = ({ form, onSubmit, isSubmitting, submitText }: {
-  form: ReturnType<typeof useForm<JobFormValues>>;
-  onSubmit: (values: JobFormValues) => void;
-  isSubmitting: boolean;
-  submitText: string;
-}) => (
-  <Form {...form}>
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-      <FormField
-        control={form.control}
-        name="title"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Title</FormLabel>
-            <FormControl>
-              <Input {...field} placeholder="Enter job title" tabIndex={1} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <FormField
-        control={form.control}
-        name="specialty"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Specialty</FormLabel>
-            <FormControl>
-              <Input {...field} placeholder="e.g., Critical Care, Emergency" tabIndex={2} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <FormField
-        control={form.control}
-        name="shiftType"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Shift Type</FormLabel>
-            <FormControl>
-              <Input {...field} placeholder="e.g., Day, Night, Rotating" tabIndex={3} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <FormField
-        control={form.control}
-        name="salary"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Salary</FormLabel>
-            <FormControl>
-              <Input {...field} type="number" placeholder="Enter salary" tabIndex={4} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <FormField
-        control={form.control}
-        name="duration"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Duration</FormLabel>
-            <FormControl>
-              <Input {...field} placeholder="e.g., 3 months, 6 months" tabIndex={5} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <FormField
-        control={form.control}
-        name="description"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Description</FormLabel>
-            <FormControl>
-              <Textarea {...field} placeholder="Enter job description" tabIndex={6} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <FormField
-        control={form.control}
-        name="requirements"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Requirements</FormLabel>
-            <FormControl>
-              <Textarea {...field} placeholder="Enter job requirements" tabIndex={7} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <Button type="submit" className="w-full" disabled={isSubmitting} tabIndex={8}>
-        {isSubmitting && (
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        )}
-        {submitText}
-      </Button>
-    </form>
-  </Form>
-);
+type SortField = 'title' | 'specialty' | 'salary' | 'duration' | 'status' | 'applicantCount' | 'shiftType';
+type SortDirection = 'asc' | 'desc';
 
 export default function JobManagementPage() {
   const { toast } = useToast();
@@ -174,53 +51,14 @@ export default function JobManagementPage() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<SelectJob | null>(null);
-  const [sortField, setSortField] = useState<'title' | 'specialty' | 'salary' | 'duration' | 'status' | 'applicantCount' | 'shiftType'>('title');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [sortField, setSortField] = useState<SortField>('title');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
 
   const { data: jobs, isLoading } = useQuery<(SelectJob & { applicantCount: number })[]>({
     queryKey: ["/api/jobs"],
   });
 
-  const generateApplicants = useMutation({
-    mutationFn: async () => {
-      if (!jobs?.length) {
-        throw new Error("No jobs available to generate applicants for");
-      }
-
-      const response = await fetch("/api/seed-applicants", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          jobIds: jobs.map(job => job.id)
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
-
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/jobs"] });
-      toast({
-        title: "Success",
-        description: "Sample applicants generated successfully",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error.message || "Failed to generate sample applicants",
-      });
-    },
-  });
-
-  const handleSort = (field: typeof sortField) => {
+  const handleSort = (field: SortField) => {
     if (sortField === field) {
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
     } else {
@@ -237,16 +75,7 @@ export default function JobManagementPage() {
     return String(a[sortField]).localeCompare(String(b[sortField])) * direction;
   }) : [];
 
-  const createForm = useForm<JobFormValues>({
-    resolver: zodResolver(jobSchema),
-    defaultValues,
-  });
-
-  const editForm = useForm<JobFormValues>({
-    resolver: zodResolver(jobSchema),
-    defaultValues,
-  });
-
+  // Create job mutation
   const createJob = useMutation({
     mutationFn: async (values: JobFormValues) => {
       const response = await fetch("/api/jobs", {
@@ -270,7 +99,6 @@ export default function JobManagementPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/jobs"] });
       setIsCreateDialogOpen(false);
-      createForm.reset();
       toast({
         title: "Success",
         description: "Job created successfully",
@@ -285,6 +113,7 @@ export default function JobManagementPage() {
     },
   });
 
+  // Update job mutation
   const updateJob = useMutation({
     mutationFn: async ({ id, values }: { id: number; values: JobFormValues }) => {
       const response = await fetch(`/api/jobs/${id}`, {
@@ -309,7 +138,6 @@ export default function JobManagementPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/jobs"] });
       setIsEditDialogOpen(false);
       setEditingJob(null);
-      editForm.reset();
       toast({
         title: "Success",
         description: "Job updated successfully",
@@ -321,6 +149,32 @@ export default function JobManagementPage() {
         title: "Error",
         description: error.message || "Failed to update job",
       });
+    },
+  });
+
+  const createForm = useForm<JobFormValues>({
+    resolver: zodResolver(jobSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      salary: "",
+      duration: "",
+      specialty: "",
+      requirements: "",
+      shiftType: "",
+    },
+  });
+
+  const editForm = useForm<JobFormValues>({
+    resolver: zodResolver(jobSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      salary: "",
+      duration: "",
+      specialty: "",
+      requirements: "",
+      shiftType: "",
     },
   });
 
@@ -355,54 +209,155 @@ export default function JobManagementPage() {
     return <div>Loading...</div>;
   }
 
-  const SortIcon = ({ field }: { field: typeof sortField }) => {
+  const SortIcon = ({ field }: { field: SortField }) => {
     if (sortField !== field) return <ChevronUp className="h-4 w-4 text-muted-foreground/50" />;
     return sortDirection === 'asc' ?
       <ChevronUp className="h-4 w-4" /> :
       <ChevronDown className="h-4 w-4" />;
   };
 
+  const JobForm = ({ form, onSubmit, isSubmitting, submitText }: {
+    form: any;
+    onSubmit: (values: JobFormValues) => void;
+    isSubmitting: boolean;
+    submitText: string;
+  }) => (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <FormField
+          control={form.control}
+          name="title"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Title</FormLabel>
+              <FormControl>
+                <Input {...field} placeholder="Enter job title" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="description"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Description</FormLabel>
+              <FormControl>
+                <Textarea {...field} placeholder="Enter job description" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="salary"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Salary</FormLabel>
+              <FormControl>
+                <Input {...field} type="number" placeholder="Enter salary" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="duration"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Duration</FormLabel>
+              <FormControl>
+                <Input {...field} placeholder="e.g., 3 months, 6 months" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="specialty"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Specialty</FormLabel>
+              <FormControl>
+                <Input {...field} placeholder="e.g., Critical Care, Emergency" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="requirements"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Requirements</FormLabel>
+              <FormControl>
+                <Textarea {...field} placeholder="Enter job requirements" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="shiftType"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Shift Type</FormLabel>
+              <FormControl>
+                <Input {...field} placeholder="e.g., Day, Night, Rotating" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
+          {isSubmitting && (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          )}
+          {submitText}
+        </Button>
+      </form>
+    </Form>
+  );
+
   return (
     <div className="container mx-auto py-6">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between py-4">
           <CardTitle className="text-lg font-medium">Job Listings</CardTitle>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              className="h-9"
-              onClick={() => generateApplicants.mutate()}
-              disabled={generateApplicants.isPending || !jobs?.length}
-            >
-              {generateApplicants.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <UserPlus className="mr-2 h-4 w-4" />
-              )}
-              Generate Sample Applicants
-            </Button>
-            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-              <DialogTrigger asChild>
-                <Button variant="secondary" className="h-9">
-                  Create New Job
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Create New Job</DialogTitle>
-                  <DialogDescription>
-                    Fill in the details below to create a new job listing.
-                  </DialogDescription>
-                </DialogHeader>
-                <JobForm
-                  form={createForm}
-                  onSubmit={onCreateSubmit}
-                  isSubmitting={createJob.isPending}
-                  submitText="Create Job"
-                />
-              </DialogContent>
-            </Dialog>
-          </div>
+          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="secondary" className="h-9">
+                Create New Job
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Create New Job</DialogTitle>
+                <DialogDescription>
+                  Fill in the details below to create a new job listing.
+                </DialogDescription>
+              </DialogHeader>
+              <JobForm
+                form={createForm}
+                onSubmit={onCreateSubmit}
+                isSubmitting={createJob.isPending}
+                submitText="Create Job"
+              />
+            </DialogContent>
+          </Dialog>
         </CardHeader>
         <CardContent>
           <Table>
@@ -512,6 +467,7 @@ export default function JobManagementPage() {
           </Table>
         </CardContent>
       </Card>
+
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent>
           <DialogHeader>

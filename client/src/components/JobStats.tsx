@@ -5,14 +5,8 @@ import { ChartPie, Building2, DollarSign, MapPin, Loader2 } from "lucide-react";
 interface Job {
   id: number;
   title: string;
-  hospital: {
-    id: number;
-    name: string;
-    city: {
-      name: string;
-    };
-  };
-  salary: string;
+  hospital: string;
+  salary: number;
   duration: string;
   specialty: string;
 }
@@ -32,18 +26,18 @@ export default function JobStats() {
 
   // Calculate statistics
   const totalJobs = jobs.length;
-  const uniqueHospitals = new Set(jobs.map(job => job.hospital?.id)).size;
+  const uniqueHospitals = new Set(jobs.map(job => job.hospital)).size;
 
-  // Calculate average weekly salary
-  const avgWeeklySalary = jobs.length > 0 
-    ? (jobs.reduce((acc, job) => acc + (Number(job.salary) || 0), 0) / jobs.length)
+  // Calculate hourly rate from weekly salary (assuming 40-hour work week)
+  const avgHourlyRate = jobs.length > 0 
+    ? (jobs.reduce((acc, job) => acc + (Number(job.salary) || 0), 0) / jobs.length / 40)
       .toLocaleString('en-US', {
         style: 'currency',
         currency: 'USD',
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
       })
-    : "$0";
+    : "$0.00";
 
   // Count specialties and sort by frequency
   const specialtyCounts = jobs.reduce((acc: Record<string, number>, job) => {
@@ -54,7 +48,7 @@ export default function JobStats() {
   const topSpecialties = Object.entries(specialtyCounts)
     .sort(([, a], [, b]) => b - a)
     .slice(0, 3)
-    .map(([specialty, count]) => `${specialty} (${count})`);
+    .map(([specialty, count]) => `${specialty}: ${count}`);
 
   const stats = [
     {
@@ -65,16 +59,16 @@ export default function JobStats() {
       bgColor: "bg-blue-100"
     },
     {
-      title: "Active Hospitals",
+      title: "Hospitals",
       value: uniqueHospitals,
       Icon: Building2,
       iconColor: "text-green-600",
       bgColor: "bg-green-100"
     },
     {
-      title: "Avg Weekly Rate",
-      value: avgWeeklySalary,
-      subtext: "per week",
+      title: "Avg Hourly Rate",
+      value: avgHourlyRate,
+      subtext: "per hour",
       Icon: DollarSign,
       iconColor: "text-yellow-600",
       bgColor: "bg-yellow-100"
