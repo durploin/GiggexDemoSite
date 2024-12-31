@@ -20,14 +20,28 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ error: "Not authorized to add jobs" });
       }
 
-      // Sample hospitals data with major medical centers
+      // Sample hospitals data with major medical centers across regions
       const sampleHospitals = [
+        // West Coast
         {
           name: 'SF General Hospital',
           location: { lat: 37.7558, lng: -122.4449 },
           specialties: ['Emergency', 'Surgery', 'Critical Care', 'Trauma'],
           departments: ['Emergency', 'Surgery', 'ICU', 'Administration']
         },
+        {
+          name: 'UCLA Medical Center',
+          location: { lat: 34.0663, lng: -118.4438 },
+          specialties: ['Oncology', 'Neurology', 'Cardiology', 'Pediatrics'],
+          departments: ['Oncology', 'Neurology', 'Cardiology', 'Pediatrics']
+        },
+        {
+          name: 'Stanford Hospital',
+          location: { lat: 37.4348, lng: -122.1750 },
+          specialties: ['Research', 'Oncology', 'Neurology', 'Transplant'],
+          departments: ['Research', 'Oncology', 'Neurology', 'Surgery']
+        },
+        // East Coast - New York Area
         {
           name: 'NY Presbyterian',
           location: { lat: 40.7644, lng: -73.9857 },
@@ -46,11 +60,31 @@ export function registerRoutes(app: Express): Server {
           specialties: ['Neurology', 'Orthopedics', 'Rehabilitation', 'Research'],
           departments: ['Neurology', 'Orthopedics', 'Research', 'ICU']
         },
+        // South
         {
-          name: 'Montefiore Medical Center',
-          location: { lat: 40.8802, lng: -73.8784 },
-          specialties: ['Pediatrics', 'Emergency', 'Cardiology', 'Primary Care'],
-          departments: ['Pediatrics', 'Emergency', 'Cardiology', 'Primary Care']
+          name: 'Mayo Clinic Jacksonville',
+          location: { lat: 30.2646, lng: -81.6512 },
+          specialties: ['Research', 'Oncology', 'Cardiology', 'Neurology'],
+          departments: ['Research', 'Oncology', 'Cardiology', 'ICU']
+        },
+        {
+          name: 'Houston Methodist',
+          location: { lat: 29.7107, lng: -95.3975 },
+          specialties: ['Cardiology', 'Oncology', 'Transplant', 'Research'],
+          departments: ['Cardiology', 'Oncology', 'Surgery', 'ICU']
+        },
+        // Midwest
+        {
+          name: 'Cleveland Clinic',
+          location: { lat: 41.5024, lng: -81.6210 },
+          specialties: ['Cardiology', 'Research', 'Surgery', 'Oncology'],
+          departments: ['Cardiology', 'Research', 'Surgery', 'ICU']
+        },
+        {
+          name: 'Mayo Clinic Rochester',
+          location: { lat: 44.0225, lng: -92.4667 },
+          specialties: ['Research', 'Surgery', 'Oncology', 'Transplant'],
+          departments: ['Research', 'Surgery', 'Oncology', 'ICU']
         }
       ];
 
@@ -115,12 +149,14 @@ export function registerRoutes(app: Express): Server {
           console.log(`Created hospital: ${hospital.name}`);
         }
 
-        // Create 5-10 jobs for this hospital
-        const numJobs = Math.floor(Math.random() * 6) + 5; // 5 to 10 jobs
+        // Create 8-12 jobs for this hospital
+        const numJobs = Math.floor(Math.random() * 5) + 8; // 8 to 12 jobs
         console.log(`Creating ${numJobs} jobs for ${hospital.name}`);
 
         for (let i = 0; i < numJobs; i++) {
-          const template = jobTemplates[Math.floor(Math.random() * jobTemplates.length)];
+          // Ensure better distribution of job templates
+          const templateIndex = i % jobTemplates.length;
+          const template = jobTemplates[templateIndex];
           const salary = 85000 + Math.floor(Math.random() * 40000); // $85k to $125k
           const duration = ["8 weeks", "13 weeks", "26 weeks"][Math.floor(Math.random() * 3)];
 
