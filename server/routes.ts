@@ -328,6 +328,8 @@ export function registerRoutes(app: Express): Server {
         const userLng = parseFloat(lng as string);
         const searchRadius = parseFloat(radius as string) || 50; // Default 50 mile radius
 
+        console.log('Searching jobs with params:', { userLat, userLng, searchRadius });
+
         if (isNaN(userLat) || isNaN(userLng)) {
           return res.status(400).json({
             error: "Invalid location parameters",
@@ -335,6 +337,7 @@ export function registerRoutes(app: Express): Server {
           });
         }
 
+        // Get all jobs with their hospital information
         const allJobs = await db.query.jobs.findMany({
           with: {
             hospital: true
@@ -342,9 +345,14 @@ export function registerRoutes(app: Express): Server {
           where: eq(jobs.status, 'open')
         });
 
-        // Filter jobs based on hospital location
+        console.log(`Found ${allJobs.length} total jobs`);
+
+        // Filter jobs based on hospital location and log the process
         const filteredJobs = allJobs.filter(job => {
-          if (!job.hospital?.location) return false;
+          if (!job.hospital?.location) {
+            console.log(`Job ${job.id} skipped - no hospital location`);
+            return false;
+          }
 
           const distance = calculateDistance(
             userLat,
@@ -353,9 +361,13 @@ export function registerRoutes(app: Express): Server {
             job.hospital.location.lng
           );
 
-          return distance <= searchRadius;
+          const isWithinRadius = distance <= searchRadius;
+          console.log(`Job ${job.id} at ${job.hospital.name}: distance=${distance.toFixed(2)}mi, within radius=${isWithinRadius}`);
+
+          return isWithinRadius;
         });
 
+        console.log(`Filtered to ${filteredJobs.length} jobs within ${searchRadius} miles`);
         return res.json(filteredJobs);
       }
 
