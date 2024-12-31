@@ -20,23 +20,41 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ error: "Not authorized to add jobs" });
       }
 
-      // Sample hospitals data
+      // Sample hospitals data with major medical centers
       const sampleHospitals = [
         {
           name: 'SF General Hospital',
           location: { lat: 37.7558, lng: -122.4449 },
-          specialties: ['Emergency', 'Surgery', 'Critical Care'],
+          specialties: ['Emergency', 'Surgery', 'Critical Care', 'Trauma'],
           departments: ['Emergency', 'Surgery', 'ICU', 'Administration']
         },
         {
           name: 'NY Presbyterian',
           location: { lat: 40.7644, lng: -73.9857 },
-          specialties: ['Cardiology', 'Neurology', 'Oncology'],
+          specialties: ['Cardiology', 'Neurology', 'Oncology', 'Pediatrics'],
           departments: ['Cardiology', 'Neurology', 'Oncology', 'ICU']
+        },
+        {
+          name: 'Mount Sinai Hospital',
+          location: { lat: 40.7900, lng: -73.9527 },
+          specialties: ['Surgery', 'Oncology', 'Transplant', 'Research'],
+          departments: ['Surgery', 'Oncology', 'Research', 'ICU']
+        },
+        {
+          name: 'NYU Langone Medical Center',
+          location: { lat: 40.7421, lng: -73.9739 },
+          specialties: ['Neurology', 'Orthopedics', 'Rehabilitation', 'Research'],
+          departments: ['Neurology', 'Orthopedics', 'Research', 'ICU']
+        },
+        {
+          name: 'Montefiore Medical Center',
+          location: { lat: 40.8802, lng: -73.8784 },
+          specialties: ['Pediatrics', 'Emergency', 'Cardiology', 'Primary Care'],
+          departments: ['Pediatrics', 'Emergency', 'Cardiology', 'Primary Care']
         }
       ];
 
-      // Job templates with correct shift types from enum
+      // Comprehensive job templates with all shift types
       const jobTemplates = [
         {
           title: "ICU Nurse",
@@ -55,6 +73,30 @@ export function registerRoutes(app: Express): Server {
           specialty: "Surgery",
           requirements: "Surgical nursing experience, CNOR preferred",
           shiftType: shiftTypeEnum.enumValues[2] // swing
+        },
+        {
+          title: "Pediatric Nurse",
+          specialty: "Pediatrics",
+          requirements: "Pediatric nursing experience, PALS certification required",
+          shiftType: shiftTypeEnum.enumValues[3] // rotating
+        },
+        {
+          title: "Cardiology Nurse",
+          specialty: "Cardiology",
+          requirements: "Cardiology experience, ACLS certification required",
+          shiftType: shiftTypeEnum.enumValues[4] // on_call
+        },
+        {
+          title: "Neurology Nurse",
+          specialty: "Neurology",
+          requirements: "Neurology experience, stroke care certification preferred",
+          shiftType: shiftTypeEnum.enumValues[0] // day
+        },
+        {
+          title: "Oncology Nurse",
+          specialty: "Oncology",
+          requirements: "Oncology experience, OCN certification preferred",
+          shiftType: shiftTypeEnum.enumValues[1] // night
         }
       ];
 
@@ -73,13 +115,13 @@ export function registerRoutes(app: Express): Server {
           console.log(`Created hospital: ${hospital.name}`);
         }
 
-        // Create 3-5 jobs for this hospital
-        const numJobs = Math.floor(Math.random() * 3) + 3;
+        // Create 5-10 jobs for this hospital
+        const numJobs = Math.floor(Math.random() * 6) + 5; // 5 to 10 jobs
         console.log(`Creating ${numJobs} jobs for ${hospital.name}`);
 
         for (let i = 0; i < numJobs; i++) {
           const template = jobTemplates[Math.floor(Math.random() * jobTemplates.length)];
-          const salary = 85000 + Math.floor(Math.random() * 20000);
+          const salary = 85000 + Math.floor(Math.random() * 40000); // $85k to $125k
           const duration = ["8 weeks", "13 weeks", "26 weeks"][Math.floor(Math.random() * 3)];
 
           const jobData = {
