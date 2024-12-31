@@ -51,10 +51,8 @@ export default function JobCard({ job, expandAll }: JobCardProps) {
   const weeklyRate = Number(job.salary);
   const formattedWeeklyRate = `$${weeklyRate.toLocaleString()}/week`;
 
-  // Extract the base title without the shift type
-  const titleParts = job.title.split(' - ');
-  const baseTitle = titleParts[0];
-  const shiftType = titleParts[1] || '';
+  // Format shift type to be properly capitalized
+  const formattedShiftType = job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1).toLowerCase();
 
   const toggleCard = (e: React.MouseEvent) => {
     // Don't toggle if clicking the Apply button
@@ -71,7 +69,7 @@ export default function JobCard({ job, expandAll }: JobCardProps) {
       <div className="px-4 py-3 flex items-center justify-between hover:bg-muted/5">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-medium">{baseTitle}</h3>
+            <h3 className="text-sm font-medium">{job.title}</h3>
             <span className="text-sm font-medium text-primary">
               {formattedWeeklyRate}
             </span>
@@ -87,7 +85,7 @@ export default function JobCard({ job, expandAll }: JobCardProps) {
             {job.specialty}
           </span>
           <span className="px-2.5 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
-            {shiftType}
+            {formattedShiftType} Shift
           </span>
         </div>
       </div>
