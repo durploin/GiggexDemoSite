@@ -105,16 +105,13 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      console.log('GET /api/jobs - User role:', req.user?.role);
-
-      // Admin sees all jobs with applicant count
+      // Admin sees all jobs
       if (req.user?.role === 'admin') {
         const allJobs = await db.query.jobs.findMany({
           with: {
             hospital: true,
           }
         });
-
         return res.json(allJobs);
       }
 
@@ -126,26 +123,19 @@ export function registerRoutes(app: Express): Server {
             hospital: true,
           }
         });
-
         return res.json(hospitalJobs);
       }
 
-      // Nurses see filtered jobs based on location and preferences
-      if (req.user?.role === 'nurse') {
-        // Get all jobs initially if no location is provided
-        if (!req.query.lat || !req.query.lng) {
-          console.log('No location provided, returning all jobs');
-          const allJobs = await db.query.jobs.findMany({
-            with: {
-              hospital: true
-            },
-            orderBy: (jobs, { desc }) => [desc(jobs.postedAt)]
-          });
-          console.log(`Returning ${allJobs.length} jobs without location filter`);
-          return res.json(allJobs);
-        }
+      // Nurses see all jobs by default, filtered by location if provided
+      const allJobs = await db.query.jobs.findMany({
+        with: {
+          hospital: true
+        },
+        orderBy: (jobs, { desc }) => [desc(jobs.postedAt)]
+      });
 
-        // If location is provided, filter by distance
+      // If location parameters are provided, filter by distance
+      if (req.query.lat && req.query.lng) {
         const userLat = parseFloat(req.query.lat as string);
         const userLng = parseFloat(req.query.lng as string);
         const searchRadius = parseFloat(req.query.radius as string) || 50;
@@ -157,16 +147,6 @@ export function registerRoutes(app: Express): Server {
           });
         }
 
-        console.log(`Filtering jobs by location: lat=${userLat}, lng=${userLng}, radius=${searchRadius}`);
-
-        const allJobs = await db.query.jobs.findMany({
-          with: {
-            hospital: true
-          },
-          orderBy: (jobs, { desc }) => [desc(jobs.postedAt)]
-        });
-
-        // Filter jobs based on hospital location
         const filteredJobs = allJobs.filter(job => {
           if (!job.hospital?.coordinates) return false;
 
@@ -180,11 +160,11 @@ export function registerRoutes(app: Express): Server {
           return distance <= searchRadius;
         });
 
-        console.log(`Found ${filteredJobs.length} jobs within ${searchRadius} miles`);
         return res.json(filteredJobs);
       }
 
-      return res.status(403).json({ error: "Not authorized to view jobs" });
+      // Return all jobs if no location filter
+      return res.json(allJobs);
     } catch (error) {
       console.error('Error in GET /api/jobs:', error);
       res.status(500).json({
