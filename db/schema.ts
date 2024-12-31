@@ -2,8 +2,8 @@ import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgE
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 
-// Define shift types enum
-export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call']);
+// Define shift types enum - updated to match application needs
+export const shiftTypeEnum = pgEnum('shift_type', ['all', 'day', 'evening', 'night', 'rotating']);
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
@@ -18,6 +18,11 @@ export const users = pgTable("users", {
   hospitalId: integer("hospital_id").references(() => hospitals.id),
   department: text("department").default(''),
   position: text("position").default(''),
+  // Added user preferences
+  defaultLocation: jsonb("default_location").$type<{lat: number, lng: number}>(),
+  defaultLocationName: text("default_location_name"),
+  defaultRadius: integer("default_radius").default(50),
+  preferredShiftType: shiftTypeEnum("preferred_shift_type").default('all'),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
