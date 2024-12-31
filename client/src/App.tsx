@@ -10,6 +10,7 @@ import JobManagementPage from "@/pages/JobManagementPage";
 import JobApplicantsPage from "@/pages/JobApplicantsPage";
 import ApplicationsPage from "@/pages/ApplicationsPage";
 import ProfilePage from "@/pages/ProfilePage";
+import TestJobsPage from "@/pages/TestJobsPage";
 
 function App() {
   const { user, isLoading } = useUser();
@@ -47,6 +48,7 @@ function App() {
         <Route path="/hospital/jobs/manage" component={JobManagementPage} />
         <Route path="/hospital/jobs/:jobId/applicants" component={JobApplicantsPage} />
         <Route path="/hospital/applications" component={ApplicationsPage} />
+        <Route path="/hospital/test-jobs" component={TestJobsPage} />
         <Route path="/">
           <Redirect to="/hospital/jobs/manage" />
         </Route>
