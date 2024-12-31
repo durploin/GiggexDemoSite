@@ -21,8 +21,10 @@ export function registerRoutes(app: Express): Server {
       }
 
       // First clear existing test data
+      console.log('Clearing existing test data...');
       await db.delete(jobs);
       await db.delete(hospitals);
+      console.log('Existing test data cleared');
 
       // Sample hospitals data with major medical centers across regions
       const sampleHospitals = [
@@ -92,7 +94,6 @@ export function registerRoutes(app: Express): Server {
         }
       ];
 
-      // Comprehensive job templates with all shift types
       const jobTemplates = [
         {
           title: "ICU Nurse",
@@ -141,46 +142,42 @@ export function registerRoutes(app: Express): Server {
       const createdJobs = [];
 
       for (const hospitalData of sampleHospitals) {
-        console.log(`Processing hospital: ${hospitalData.name}`);
+        try {
+          console.log(`Creating hospital: ${hospitalData.name}`);
+          const [hospital] = await db.insert(hospitals).values(hospitalData).returning();
+          console.log(`Created hospital: ${hospital.name}`);
 
-        // Create hospital
-        const [hospital] = await db.insert(hospitals).values(hospitalData).returning();
-        console.log(`Created hospital: ${hospital.name}`);
+          // Create 8-12 jobs for this hospital
+          const numJobs = Math.floor(Math.random() * 5) + 8; // 8 to 12 jobs
+          console.log(`Creating ${numJobs} jobs for ${hospital.name}`);
 
-        // Create 8-12 jobs for this hospital
-        const numJobs = Math.floor(Math.random() * 5) + 8; // 8 to 12 jobs
-        console.log(`Creating ${numJobs} jobs for ${hospital.name}`);
+          for (let i = 0; i < numJobs; i++) {
+            const template = jobTemplates[i % jobTemplates.length];
+            const salary = 85000 + Math.floor(Math.random() * 40000); // $85k to $125k
+            const duration = ["8 weeks", "13 weeks", "26 weeks"][Math.floor(Math.random() * 3)];
 
-        for (let i = 0; i < numJobs; i++) {
-          // Ensure better distribution of job templates
-          const templateIndex = i % jobTemplates.length;
-          const template = jobTemplates[templateIndex];
-          const salary = 85000 + Math.floor(Math.random() * 40000); // $85k to $125k
-          const duration = ["8 weeks", "13 weeks", "26 weeks"][Math.floor(Math.random() * 3)];
+            const jobData = {
+              title: template.title,
+              hospitalId: hospital.id,
+              description: `Join our team as a ${template.title} at ${hospital.name}. We are seeking experienced nurses to provide excellent patient care.`,
+              salary: salary.toString(),
+              duration: duration,
+              specialty: template.specialty,
+              requirements: template.requirements,
+              status: "open",
+              shiftType: template.shiftType,
+              postedBy: req.user.id,
+              postedAt: new Date(),
+              updatedAt: new Date()
+            };
 
-          const jobData = {
-            title: template.title,
-            hospitalId: hospital.id,
-            description: `Join our team as a ${template.title} at ${hospital.name}. We are seeking experienced nurses to provide excellent patient care.`,
-            salary: salary.toString(),
-            duration: duration,
-            specialty: template.specialty,
-            requirements: template.requirements,
-            status: "open",
-            shiftType: template.shiftType,
-            postedBy: req.user.id,
-            postedAt: new Date(),
-            updatedAt: new Date()
-          };
-
-          try {
             const [createdJob] = await db.insert(jobs).values(jobData).returning();
             console.log(`Created job: ${createdJob.title} at ${hospital.name}`);
             createdJobs.push(createdJob);
-          } catch (jobError) {
-            console.error(`Failed to create job at ${hospital.name}:`, jobError);
-            throw jobError;
           }
+        } catch (hospitalError) {
+          console.error(`Error processing hospital ${hospitalData.name}:`, hospitalError);
+          throw hospitalError;
         }
       }
 
