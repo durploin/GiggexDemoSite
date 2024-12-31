@@ -3,7 +3,7 @@ import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 
 // Define shift types enum - maintaining compatibility with existing data
-export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'evening', 'rotating']);
+export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'on_call', 'rotating']);
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),

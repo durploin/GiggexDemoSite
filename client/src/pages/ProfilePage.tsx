@@ -46,7 +46,8 @@ const MEDICAL_SPECIALTIES = [
   "Orthopedics"
 ];
 
-const SHIFT_TYPES = ["all", "Day", "Evening", "Night", "Rotating"] as const;
+// Update shift types to match database values
+const SHIFT_TYPES = ["all", "day", "night", "swing", "on_call", "rotating"] as const;
 type ShiftType = typeof SHIFT_TYPES[number];
 
 const profileSchema = z.object({
@@ -270,7 +271,8 @@ export default function ProfilePage() {
                           <SelectItem value="all">All Shifts</SelectItem>
                           {SHIFT_TYPES.slice(1).map((shift) => (
                             <SelectItem key={shift} value={shift}>
-                              {shift} Shift
+                              {shift === "on_call" ? "On Call" : 
+                               shift.charAt(0).toUpperCase() + shift.slice(1)} Shift
                             </SelectItem>
                           ))}
                         </SelectContent>

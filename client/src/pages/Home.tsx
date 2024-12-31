@@ -21,8 +21,8 @@ const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
 type Center = { lat: number; lng: number } | null;
 const DEFAULT_RADIUS = 50;
 
-// Available shift types (synchronized with ProfilePage)
-const SHIFT_TYPES = ["all", "Day", "Evening", "Night", "Rotating"] as const;
+// Update shift types to match database values
+const SHIFT_TYPES = ["all", "day", "night", "swing", "on_call", "rotating"] as const;
 
 // Ordered list of cities for geographical progression (East to West)
 const CITY_COORDINATES = [
@@ -184,7 +184,9 @@ export default function Home() {
                   <SelectContent>
                     {SHIFT_TYPES.map(type => (
                       <SelectItem key={type} value={type}>
-                        {type === "all" ? "All Shifts" : `${type} Shift`}
+                        {type === "all" ? "All Shifts" : 
+                         type === "on_call" ? "On Call Shift" :
+                         `${type.charAt(0).toUpperCase() + type.slice(1)} Shift`}
                       </SelectItem>
                     ))}
                   </SelectContent>
