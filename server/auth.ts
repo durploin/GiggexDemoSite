@@ -19,6 +19,7 @@ declare global {
 
 export async function createTestUsers() {
   try {
+    console.log('Starting test users creation...');
     // Hash password '1234' for test users
     const hashedPassword = await bcrypt.hash('1234', SALT_ROUNDS);
 
@@ -38,28 +39,18 @@ export async function createTestUsers() {
       console.log('Created SF General Hospital');
     }
 
-    // Delete existing test users
-    const testUsernames = ['admin', 'recruiter', 'nurse1', 'nurse2'];
-    for (const username of testUsernames) {
-      await db.delete(users).where(eq(users.username, username));
-    }
-    console.log('Deleted existing test users');
-
-    // Create admin user
-    await db.insert(users).values({
-      username: 'admin',
-      password: hashedPassword,
-      email: 'admin@sfgeneral.com',
-      fullName: 'Sarah Admin',
-      role: 'hospital_recruiter',
-      hospitalId: sfGeneral.id,
-      department: 'Administration',
-      position: 'Hospital Administrator'
-    });
-    console.log('Created admin user');
-
-    // Create other test users
-    await db.insert(users).values([
+    // Create test users with proper roles
+    const testUsers = [
+      {
+        username: 'admin',
+        password: hashedPassword,
+        email: 'admin@sfgeneral.com',
+        fullName: 'Sarah Admin',
+        role: 'hospital_recruiter',
+        hospitalId: sfGeneral.id,
+        department: 'Administration',
+        position: 'Hospital Administrator'
+      },
       {
         username: 'recruiter',
         password: hashedPassword,
@@ -90,8 +81,28 @@ export async function createTestUsers() {
         yearsOfExperience: 3,
         certifications: ['RN', 'CNOR']
       }
-    ]);
-    console.log('Created additional test users');
+    ];
+
+    // Create or update each test user
+    for (const userData of testUsers) {
+      // Check if user exists
+      const existingUser = await db.query.users.findFirst({
+        where: eq(users.username, userData.username)
+      });
+
+      if (existingUser) {
+        // Update existing user
+        await db
+          .update(users)
+          .set(userData)
+          .where(eq(users.id, existingUser.id));
+        console.log(`Updated existing user: ${userData.username}`);
+      } else {
+        // Create new user
+        await db.insert(users).values(userData);
+        console.log(`Created new user: ${userData.username}`);
+      }
+    }
 
     console.log('Test users creation completed successfully');
   } catch (error) {
@@ -126,7 +137,7 @@ export function setupAuth(app: Express) {
   app.use(passport.initialize());
   app.use(passport.session());
 
-  // Create test users on startup
+  // Create test users after database is initialized
   createTestUsers().catch(console.error);
 
   passport.use(
@@ -234,7 +245,8 @@ export function setupAuth(app: Express) {
             username: newUser.username,
             email: newUser.email,
             fullName: newUser.fullName,
-            role: newUser.role
+            role: newUser.role,
+            hospitalId: newUser.hospitalId
           },
         });
       });
@@ -246,15 +258,7 @@ export function setupAuth(app: Express) {
 
   app.post("/api/login", (req, res, next) => {
     console.log('Login request received:', req.body);
-    const result = insertUserSchema.safeParse(req.body);
-    if (!result.success) {
-      console.log('Login validation failed:', result.error.issues);
-      return res
-        .status(400)
-        .send("Invalid input: " + result.error.issues.map(i => i.message).join(", "));
-    }
-
-    const cb = (err: any, user: Express.User, info: IVerifyOptions) => {
+    passport.authenticate("local", (err: any, user: Express.User, info: IVerifyOptions) => {
       if (err) {
         console.error('Login error:', err);
         return next(err);
@@ -284,9 +288,7 @@ export function setupAuth(app: Express) {
           },
         });
       });
-    };
-
-    passport.authenticate("local", cb)(req, res, next);
+    })(req, res, next);
   });
 
   app.post("/api/logout", (req, res) => {
