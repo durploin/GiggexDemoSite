@@ -20,6 +20,10 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ error: "Not authorized to add jobs" });
       }
 
+      // First clear existing test data
+      await db.delete(jobs);
+      await db.delete(hospitals);
+
       // Sample hospitals data with major medical centers across regions
       const sampleHospitals = [
         // West Coast
@@ -139,15 +143,9 @@ export function registerRoutes(app: Express): Server {
       for (const hospitalData of sampleHospitals) {
         console.log(`Processing hospital: ${hospitalData.name}`);
 
-        // Find or create hospital
-        let hospital = await db.query.hospitals.findFirst({
-          where: eq(hospitals.name, hospitalData.name)
-        });
-
-        if (!hospital) {
-          [hospital] = await db.insert(hospitals).values(hospitalData).returning();
-          console.log(`Created hospital: ${hospital.name}`);
-        }
+        // Create hospital
+        const [hospital] = await db.insert(hospitals).values(hospitalData).returning();
+        console.log(`Created hospital: ${hospital.name}`);
 
         // Create 8-12 jobs for this hospital
         const numJobs = Math.floor(Math.random() * 5) + 8; // 8 to 12 jobs
