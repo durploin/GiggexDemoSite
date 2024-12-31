@@ -20,61 +20,104 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ error: "Not authorized to add jobs" });
       }
 
-      // First create or get SF General Hospital
-      const sfGeneralData = {
-        name: 'SF General Hospital',
-        location: { lat: 37.7558, lng: -122.4449 },
-        specialties: ['Emergency', 'Surgery', 'Critical Care', 'Trauma'],
-        departments: ['Emergency', 'Surgery', 'ICU', 'Administration']
-      };
+      // Sample hospitals data
+      const sampleHospitals = [
+        {
+          name: 'SF General Hospital',
+          location: { lat: 37.7558, lng: -122.4449 },
+          specialties: ['Emergency', 'Surgery', 'Critical Care'],
+          departments: ['Emergency', 'Surgery', 'ICU', 'Administration']
+        },
+        {
+          name: 'NY Presbyterian',
+          location: { lat: 40.7644, lng: -73.9857 },
+          specialties: ['Cardiology', 'Neurology', 'Oncology'],
+          departments: ['Cardiology', 'Neurology', 'Oncology', 'ICU']
+        }
+      ];
 
-      // Find or create SF General
-      let sfGeneral = await db.query.hospitals.findFirst({
-        where: eq(hospitals.name, sfGeneralData.name)
+      // Job templates with correct shift types from enum
+      const jobTemplates = [
+        {
+          title: "ICU Nurse",
+          specialty: "Critical Care",
+          requirements: "Minimum 2 years ICU experience, BLS and ACLS certification required",
+          shiftType: shiftTypeEnum.enumValues[0] // day
+        },
+        {
+          title: "ER Nurse",
+          specialty: "Emergency",
+          requirements: "Current ER experience, trauma certification preferred",
+          shiftType: shiftTypeEnum.enumValues[1] // night
+        },
+        {
+          title: "OR Nurse",
+          specialty: "Surgery",
+          requirements: "Surgical nursing experience, CNOR preferred",
+          shiftType: shiftTypeEnum.enumValues[2] // swing
+        }
+      ];
+
+      const createdJobs = [];
+
+      for (const hospitalData of sampleHospitals) {
+        console.log(`Processing hospital: ${hospitalData.name}`);
+
+        // Find or create hospital
+        let hospital = await db.query.hospitals.findFirst({
+          where: eq(hospitals.name, hospitalData.name)
+        });
+
+        if (!hospital) {
+          [hospital] = await db.insert(hospitals).values(hospitalData).returning();
+          console.log(`Created hospital: ${hospital.name}`);
+        }
+
+        // Create 3-5 jobs for this hospital
+        const numJobs = Math.floor(Math.random() * 3) + 3;
+        console.log(`Creating ${numJobs} jobs for ${hospital.name}`);
+
+        for (let i = 0; i < numJobs; i++) {
+          const template = jobTemplates[Math.floor(Math.random() * jobTemplates.length)];
+          const salary = 85000 + Math.floor(Math.random() * 20000);
+          const duration = ["8 weeks", "13 weeks", "26 weeks"][Math.floor(Math.random() * 3)];
+
+          const jobData = {
+            title: template.title,
+            hospitalId: hospital.id,
+            description: `Join our team as a ${template.title} at ${hospital.name}. We are seeking experienced nurses to provide excellent patient care.`,
+            salary: salary.toString(),
+            duration: duration,
+            specialty: template.specialty,
+            requirements: template.requirements,
+            status: "open",
+            shiftType: template.shiftType,
+            postedBy: req.user.id,
+            postedAt: new Date(),
+            updatedAt: new Date()
+          };
+
+          try {
+            const [createdJob] = await db.insert(jobs).values(jobData).returning();
+            console.log(`Created job: ${createdJob.title} at ${hospital.name}`);
+            createdJobs.push(createdJob);
+          } catch (jobError) {
+            console.error(`Failed to create job at ${hospital.name}:`, jobError);
+            throw jobError;
+          }
+        }
+      }
+
+      res.status(201).json({
+        message: "Sample jobs created successfully",
+        jobsCreated: createdJobs.length,
+        jobs: createdJobs
       });
 
-      if (!sfGeneral) {
-        [sfGeneral] = await db.insert(hospitals).values(sfGeneralData).returning();
-        console.log('Created SF General Hospital');
-      }
-
-      // Create a single test job first
-      const testJobData = {
-        title: "ICU Nurse",
-        hospitalId: sfGeneral.id,
-        description: "Join our team as an ICU Nurse at SF General Hospital. We are seeking experienced nurses to provide excellent patient care.",
-        salary: "95000",
-        duration: "13 weeks",
-        specialty: "Critical Care",
-        requirements: "Minimum 2 years ICU experience, BLS and ACLS certification required",
-        status: "open",
-        shiftType: "day",
-        postedBy: req.user.id,
-        postedAt: new Date(),
-        updatedAt: new Date()
-      };
-
-      console.log('Attempting to create test job with data:', testJobData);
-
-      try {
-        const [createdJob] = await db.insert(jobs).values(testJobData).returning();
-        console.log('Successfully created test job:', createdJob);
-
-        res.status(201).json({
-          message: "Test job created successfully",
-          job: createdJob
-        });
-      } catch (error) {
-        console.error('Error creating test job:', error);
-        res.status(500).json({
-          error: "Failed to create test job",
-          details: error instanceof Error ? error.message : String(error)
-        });
-      }
     } catch (error) {
       console.error('Error in test jobs endpoint:', error);
       res.status(500).json({
-        error: "Failed to add test job",
+        error: "Failed to add test jobs",
         details: error instanceof Error ? error.message : String(error)
       });
     }
