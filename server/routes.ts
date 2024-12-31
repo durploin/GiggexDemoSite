@@ -2,147 +2,79 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { db } from "@db";
-import { jobs, users, hospitals, jobApplications } from "@db/schema";
+import { jobs, users, hospitals, jobApplications, shiftTypeEnum } from "@db/schema";
 import { eq, sql } from "drizzle-orm";
 import bcrypt from 'bcrypt';
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
 
-  // Add a test job endpoint for development
+  // Add test jobs endpoint
   app.post("/api/test/add-jobs", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      // Only allow hospital staff to add jobs
       if (req.user?.role !== 'hospital_recruiter') {
         return res.status(403).json({ error: "Not authorized to add jobs" });
       }
 
-      // Create sample hospitals if they don't exist
-      const sampleHospitals = [
-        {
-          name: 'SF General Hospital',
-          location: { lat: 37.7558, lng: -122.4449 },
-          specialties: ['Emergency', 'Surgery', 'Critical Care', 'Trauma'],
-          departments: ['Emergency', 'Surgery', 'ICU', 'Administration']
-        },
-        {
-          name: 'NY Presbyterian',
-          location: { lat: 40.7644, lng: -73.9857 },
-          specialties: ['Cardiology', 'Neurology', 'Oncology', 'Pediatrics'],
-          departments: ['Cardiology', 'Neurology', 'Pediatrics', 'ICU']
-        },
-        {
-          name: 'Mass General',
-          location: { lat: 42.3626, lng: -71.0686 },
-          specialties: ['Emergency', 'Research', 'Oncology', 'Transplant'],
-          departments: ['Emergency', 'Research', 'Oncology', 'Surgery']
-        },
-        {
-          name: 'Mayo Clinic Rochester',
-          location: { lat: 44.0225, lng: -92.4669 },
-          specialties: ['Research', 'Cardiology', 'Neurology', 'Transplant'],
-          departments: ['Research', 'Cardiology', 'Transplant', 'ICU']
-        },
-        {
-          name: 'Cleveland Clinic',
-          location: { lat: 41.5024, lng: -81.6210 },
-          specialties: ['Cardiology', 'Orthopedics', 'Research', 'Surgery'],
-          departments: ['Cardiology', 'Orthopedics', 'Research', 'Surgery']
-        }
-      ];
+      // First create or get SF General Hospital
+      const sfGeneralData = {
+        name: 'SF General Hospital',
+        location: { lat: 37.7558, lng: -122.4449 },
+        specialties: ['Emergency', 'Surgery', 'Critical Care', 'Trauma'],
+        departments: ['Emergency', 'Surgery', 'ICU', 'Administration']
+      };
 
-      for (const hospitalData of sampleHospitals) {
-        let hospital = await db.query.hospitals.findFirst({
-          where: eq(hospitals.name, hospitalData.name)
-        });
+      // Find or create SF General
+      let sfGeneral = await db.query.hospitals.findFirst({
+        where: eq(hospitals.name, sfGeneralData.name)
+      });
 
-        if (!hospital) {
-          [hospital] = await db.insert(hospitals).values(hospitalData).returning();
-          console.log(`Created hospital: ${hospital.name}`);
-        }
-
-        // Create multiple jobs for each hospital
-        const jobTypes = [
-          {
-            title: "ICU Nurse",
-            specialty: "Critical Care",
-            requirements: "Minimum 2 years ICU experience, BLS and ACLS certification required",
-            shiftType: "day"
-          },
-          {
-            title: "ER Nurse",
-            specialty: "Emergency",
-            requirements: "Current ER experience, trauma certification preferred",
-            shiftType: "night"
-          },
-          {
-            title: "Pediatric Nurse",
-            specialty: "Pediatrics",
-            requirements: "Pediatric nursing experience, PALS certification required",
-            shiftType: "rotating"
-          },
-          {
-            title: "OR Nurse",
-            specialty: "Surgery",
-            requirements: "Surgical nursing experience, CNOR preferred",
-            shiftType: "day"
-          },
-          {
-            title: "Cardiac ICU Nurse",
-            specialty: "Cardiology",
-            requirements: "Cardiac ICU experience, ACLS required",
-            shiftType: "night"
-          }
-        ];
-
-        const durations = ["8 weeks", "13 weeks", "26 weeks"];
-        const salaryRanges = [
-          { min: 85000, max: 95000 },
-          { min: 90000, max: 100000 },
-          { min: 95000, max: 105000 }
-        ];
-
-        // Create 5-10 jobs per hospital
-        const numJobs = Math.floor(Math.random() * 6) + 5; // 5-10 jobs
-        const jobs = [];
-
-        for (let i = 0; i < numJobs; i++) {
-          const jobType = jobTypes[Math.floor(Math.random() * jobTypes.length)];
-          const duration = durations[Math.floor(Math.random() * durations.length)];
-          const salaryRange = salaryRanges[Math.floor(Math.random() * salaryRanges.length)];
-          const salary = Math.floor(Math.random() * (salaryRange.max - salaryRange.min)) + salaryRange.min;
-
-          jobs.push({
-            title: jobType.title,
-            hospitalId: hospital.id,
-            description: `Join our team as a ${jobType.title}. We are seeking experienced nurses to provide excellent patient care.`,
-            salary: salary.toString(),
-            duration: duration,
-            specialty: jobType.specialty,
-            requirements: jobType.requirements,
-            status: "open",
-            shiftType: jobType.shiftType,
-            postedBy: req.user.id,
-            postedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
-            updatedAt: new Date()
-          });
-        }
-
-        const createdJobs = await db.insert(jobs).values(jobs).returning();
-        console.log(`Created ${createdJobs.length} jobs for ${hospital.name}`);
+      if (!sfGeneral) {
+        [sfGeneral] = await db.insert(hospitals).values(sfGeneralData).returning();
+        console.log('Created SF General Hospital');
       }
 
-      res.status(201).json({
-        message: "Sample jobs created successfully"
-      });
+      // Create a single test job first
+      const testJobData = {
+        title: "ICU Nurse",
+        hospitalId: sfGeneral.id,
+        description: "Join our team as an ICU Nurse at SF General Hospital. We are seeking experienced nurses to provide excellent patient care.",
+        salary: "95000",
+        duration: "13 weeks",
+        specialty: "Critical Care",
+        requirements: "Minimum 2 years ICU experience, BLS and ACLS certification required",
+        status: "open",
+        shiftType: "day",
+        postedBy: req.user.id,
+        postedAt: new Date(),
+        updatedAt: new Date()
+      };
+
+      console.log('Attempting to create test job with data:', testJobData);
+
+      try {
+        const [createdJob] = await db.insert(jobs).values(testJobData).returning();
+        console.log('Successfully created test job:', createdJob);
+
+        res.status(201).json({
+          message: "Test job created successfully",
+          job: createdJob
+        });
+      } catch (error) {
+        console.error('Error creating test job:', error);
+        res.status(500).json({
+          error: "Failed to create test job",
+          details: error instanceof Error ? error.message : String(error)
+        });
+      }
     } catch (error) {
-      console.error('Error adding sample jobs:', error);
+      console.error('Error in test jobs endpoint:', error);
       res.status(500).json({
-        error: "Failed to add sample jobs",
+        error: "Failed to add test job",
         details: error instanceof Error ? error.message : String(error)
       });
     }
