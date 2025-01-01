@@ -14,6 +14,7 @@ import {
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useParams } from "wouter";
 
 type SortField = 'fullName' | 'email' | 'experience' | 'appliedAt' | 'status';
 type SortDirection = 'asc' | 'desc';
@@ -37,9 +38,11 @@ type Applicant = {
 export default function ApplicationsPage() {
   const [sortField, setSortField] = useState<SortField>('appliedAt');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
+  const params = useParams();
+  const jobId = params.jobId ? parseInt(params.jobId) : undefined;
 
   const { data: applicants = [], isLoading } = useQuery<Applicant[]>({
-    queryKey: ['/api/applications/all'],
+    queryKey: [jobId ? `/api/jobs/${jobId}/applicants` : '/api/applications/all'],
     refetchInterval: 30000, // Refetch every 30 seconds
   });
 
@@ -113,7 +116,9 @@ export default function ApplicationsPage() {
     <div className="container mx-auto py-6">
       <Card>
         <CardHeader className="py-4">
-          <CardTitle className="text-xl">Applications</CardTitle>
+          <CardTitle className="text-xl">
+            {jobId ? `Applicants for ${applicants[0]?.job.title || 'Job'}` : 'All Applications'}
+          </CardTitle>
         </CardHeader>
         <CardContent>
           {applicants.length === 0 ? (
@@ -133,7 +138,7 @@ export default function ApplicationsPage() {
                       <SortIcon field="fullName" />
                     </div>
                   </TableHead>
-                  <TableHead>Job Title</TableHead>
+                  {!jobId && <TableHead>Job Title</TableHead>}
                   <TableHead 
                     className="cursor-pointer"
                     onClick={() => handleSort('email')}
@@ -176,7 +181,7 @@ export default function ApplicationsPage() {
                 {sortedApplicants.map((applicant) => (
                   <TableRow key={applicant.id}>
                     <TableCell className="font-medium">{applicant.user.fullName}</TableCell>
-                    <TableCell>{applicant.job.title}</TableCell>
+                    {!jobId && <TableCell>{applicant.job.title}</TableCell>}
                     <TableCell>{applicant.user.email}</TableCell>
                     <TableCell>{applicant.user.yearsOfExperience} years</TableCell>
                     <TableCell>{new Date(applicant.appliedAt).toLocaleDateString()}</TableCell>
