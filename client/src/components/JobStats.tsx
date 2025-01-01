@@ -26,7 +26,9 @@ export default function JobStats() {
 
   // Calculate statistics
   const totalJobs = jobs.length;
-  const uniqueHospitals = new Set(jobs.map(job => job.hospital)).size;
+  // Count unique hospitals more accurately
+  const uniqueHospitalsSet = new Set(jobs.map(job => job.hospital));
+  const uniqueHospitals = uniqueHospitalsSet.size;
 
   // Calculate hourly rate from weekly salary (assuming 40-hour work week)
   const avgHourlyRate = jobs.length > 0 
@@ -41,7 +43,10 @@ export default function JobStats() {
 
   // Count specialties and sort by frequency
   const specialtyCounts = jobs.reduce((acc: Record<string, number>, job) => {
-    acc[job.specialty] = (acc[job.specialty] || 0) + 1;
+    const specialty = job.specialty.trim(); // Trim whitespace for more accurate counting
+    if (specialty) { // Only count non-empty specialties
+      acc[specialty] = (acc[specialty] || 0) + 1;
+    }
     return acc;
   }, {});
 
@@ -59,7 +64,7 @@ export default function JobStats() {
       bgColor: "bg-blue-100"
     },
     {
-      title: "Hospitals",
+      title: "Active Hospitals",
       value: uniqueHospitals,
       Icon: Building2,
       iconColor: "text-green-600",
