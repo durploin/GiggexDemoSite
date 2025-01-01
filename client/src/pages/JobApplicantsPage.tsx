@@ -139,9 +139,11 @@ export default function ApplicationsPage() {
     );
   }
 
-  const pageTitle = jobId && jobDetails
-    ? `${jobDetails.title} Applicants`
-    : 'All Applications';
+  // Only construct the title after we've confirmed loading is complete
+  let pageTitle = 'All Applications';
+  if (jobId && jobDetails?.title) {
+    pageTitle = `${jobDetails.title} Applicants`;
+  }
 
   return (
     <div className="container mx-auto py-6">
