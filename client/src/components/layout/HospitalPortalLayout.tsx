@@ -60,7 +60,12 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
   // For testing purposes, force the role to be hospital_recruiter
   const role = 'hospital_recruiter';
   const currentMenuItems = menuItems[role] || [];
-  const currentItem = currentMenuItems.find(item => location === item.href);
+  const currentItem = currentMenuItems.find(item => {
+    // Handle both exact matches and applicant detail pages
+    if (location === item.href) return true;
+    if (item.href === '/hospital/applications' && location.startsWith('/hospital/jobs/') && location.endsWith('/applicants')) return true;
+    return false;
+  });
   const currentPage = currentItem?.label || "Job Listings";
 
   const handleNavigation = (href: string) => {
@@ -104,26 +109,29 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
                   )}
                 </div>
                 <nav className="flex flex-col p-2">
-                  {currentMenuItems.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => handleNavigation(item.href)}
-                    >
-                      <span
-                        className={cn(
-                          "flex items-center px-4 py-3 text-sm font-medium rounded-md transition-colors cursor-pointer",
-                          "hover:bg-secondary hover:text-secondary-foreground",
-                          location === item.href
-                            ? "bg-secondary text-secondary-foreground"
-                            : "text-muted-foreground"
-                        )}
+                  {currentMenuItems.map((item) => {
+                    const isActive = currentItem?.href === item.href;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => handleNavigation(item.href)}
                       >
-                        <item.icon className="mr-2 h-4 w-4" />
-                        {item.label}
-                      </span>
-                    </Link>
-                  ))}
+                        <span
+                          className={cn(
+                            "flex items-center px-4 py-3 text-sm font-medium rounded-md transition-colors cursor-pointer",
+                            "hover:bg-secondary hover:text-secondary-foreground",
+                            isActive
+                              ? "bg-secondary text-secondary-foreground"
+                              : "text-muted-foreground"
+                          )}
+                        >
+                          <item.icon className="mr-2 h-4 w-4" />
+                          {item.label}
+                        </span>
+                      </Link>
+                    );
+                  })}
                 </nav>
               </SheetContent>
             </Sheet>
