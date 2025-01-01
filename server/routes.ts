@@ -284,38 +284,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get job applicant counts for a hospital
-  app.get("/api/hospitals/:hospitalId/job-stats", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      const hospitalId = parseInt(req.params.hospitalId);
-      if (isNaN(hospitalId)) {
-        return res.status(400).json({ error: "Invalid hospital ID" });
-      }
-
-      const jobStats = await db.select({
-        jobId: jobs.id,
-        title: jobs.title,
-        totalApplicants: jobs.applicantCount,
-        activeApplicants: jobs.activeApplicants,
-        status: jobs.status
-      })
-      .from(jobs)
-      .where(eq(jobs.hospitalId, hospitalId));
-
-      res.json(jobStats);
-    } catch (error) {
-      console.error('Error fetching job stats:', error);
-      res.status(500).json({
-        error: "Failed to fetch job statistics",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
   // Get jobs (different view based on user role)
   app.get("/api/jobs", async (req, res) => {
     try {
