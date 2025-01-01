@@ -11,6 +11,7 @@ import JobApplicantsPage from "@/pages/JobApplicantsPage";
 import ApplicationsPage from "@/pages/ApplicationsPage";
 import ProfilePage from "@/pages/ProfilePage";
 import TestJobsPage from "@/pages/TestJobsPage";
+import ScrollToTop from "@/components/ScrollToTop";
 
 function App() {
   const { user, isLoading } = useUser();
@@ -31,6 +32,7 @@ function App() {
   if (user.role === 'nurse') {
     return (
       <NursePortalLayout>
+        <ScrollToTop />
         <Switch>
           <Route path="/" component={Home} />
           <Route path="/applications" component={ApplicationsPage} />
@@ -44,6 +46,7 @@ function App() {
   // For hospital staff, redirect to job management by default
   return (
     <HospitalPortalLayout>
+      <ScrollToTop />
       <Switch>
         <Route path="/hospital/jobs/manage" component={JobManagementPage} />
         <Route path="/hospital/jobs/:jobId/applicants" component={JobApplicantsPage} />
