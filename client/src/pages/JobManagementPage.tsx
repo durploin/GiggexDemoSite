@@ -361,9 +361,11 @@ export default function JobManagementPage() {
         <CardContent>
           <div className="relative h-[calc(100vh-12rem)] overflow-auto border rounded-md">
             <Table>
-              <TableHeader className="sticky top-0">
-                <TableRow className="bg-background">
-                  <TableHead className="sticky top-0 bg-background z-10 whitespace-nowrap">Actions</TableHead>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="sticky top-0 bg-background z-10 whitespace-nowrap">
+                    Actions
+                  </TableHead>
                   <TableHead
                     className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
                     onClick={() => handleSort('title')}
