@@ -39,6 +39,12 @@ export default function JobStats() {
   const uniqueHospitalsSet = new Set(jobs.map(job => job.hospitalId));
   const uniqueHospitals = uniqueHospitalsSet.size;
 
+  // Count unique locations (sites) based on unique lat/lng combinations
+  const uniqueSitesSet = new Set(jobs.map(job => 
+    `${job.hospital?.location.lat},${job.hospital?.location.lng}`
+  ));
+  const uniqueSites = uniqueSitesSet.size;
+
   // Calculate hourly rate from weekly salary (assuming 40-hour work week)
   const avgHourlyRate = jobs.length > 0 
     ? (jobs.reduce((acc, job) => acc + (Number(job.salary) || 0), 0) / jobs.length / 40)
@@ -80,19 +86,19 @@ export default function JobStats() {
       bgColor: "bg-green-100"
     },
     {
+      title: "Active Sites",
+      value: uniqueSites,
+      Icon: MapPin,
+      iconColor: "text-purple-600",
+      bgColor: "bg-purple-100"
+    },
+    {
       title: "Avg Hourly Rate",
       value: avgHourlyRate,
       subtext: "per hour",
       Icon: DollarSign,
       iconColor: "text-yellow-600",
       bgColor: "bg-yellow-100"
-    },
-    {
-      title: "Top Specialties",
-      value: topSpecialties,
-      Icon: MapPin,
-      iconColor: "text-purple-600",
-      bgColor: "bg-purple-100"
     }
   ];
 
@@ -105,20 +111,12 @@ export default function JobStats() {
           </div>
           <div>
             <p className="text-sm font-medium text-muted-foreground">{stat.title}</p>
-            {Array.isArray(stat.value) ? (
-              <div className="space-y-1">
-                {stat.value.map((item, i) => (
-                  <p key={i} className="text-sm">{item}</p>
-                ))}
-              </div>
-            ) : (
-              <>
-                <p className="text-xl font-bold">{stat.value}</p>
-                {stat.subtext && (
-                  <p className="text-xs text-muted-foreground">{stat.subtext}</p>
-                )}
-              </>
-            )}
+            <>
+              <p className="text-xl font-bold">{stat.value}</p>
+              {stat.subtext && (
+                <p className="text-xs text-muted-foreground">{stat.subtext}</p>
+              )}
+            </>
           </div>
         </Card>
       ))}
