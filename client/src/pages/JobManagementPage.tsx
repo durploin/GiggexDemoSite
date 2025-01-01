@@ -467,7 +467,7 @@ export default function JobManagementPage() {
                 <TableCell className="py-1.5">
                   {job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1)}
                 </TableCell>
-                <TableCell className="py-1.5">${job.salary}</TableCell>
+                <TableCell className="py-1.5">${job.salary.toLocaleString()}</TableCell>
                 <TableCell className="py-1.5">{job.duration}</TableCell>
                 <TableCell className="py-1.5">{job.status}</TableCell>
                 <TableCell className="py-1.5">{activeApplications.length}</TableCell>
@@ -510,7 +510,6 @@ export default function JobManagementPage() {
             className="h-9"
             onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/jobs"] })}
           >
-            <History className="mr-2 h-4 w-4" />
             Refresh
           </Button>
         </CardHeader>
