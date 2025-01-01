@@ -630,10 +630,12 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ error: "Not authorized" });
       }
 
-      const jobIds = req.body.jobIds;
-      if (!jobIds || !Array.isArray(jobIds)) {
-        return res.status(400).json({ error: "Job IDs array is required" });
-      }
+      // Get all jobs to create applicants for
+      const jobs = await db.query.jobs.findMany({
+        where: eq(jobs.status, 'open')
+      });
+
+      const jobIds = jobs.map(job => job.id);
 
       // Create sample nurse users if they don't exist
       const nurseData = [
@@ -666,26 +668,6 @@ export function registerRoutes(app: Express): Server {
           specialties: ["Emergency", "Pediatrics"],
           yearsOfExperience: 7,
           certifications: ["RN", "CPEN"],
-        },
-        {
-          username: "nurse4",
-          password: await bcrypt.hash("password123", 10),
-          email: "nurse4@example.com",
-          fullName: "David Kim",
-          role: "nurse",
-          specialties: ["Surgery", "Critical Care"],
-          yearsOfExperience: 4,
-          certifications: ["RN", "CNOR"],
-        },
-        {
-          username: "nurse5",
-          password: await bcrypt.hash("password123", 10),
-          email: "nurse5@example.com",
-          fullName: "Lisa Martinez",
-          role: "nurse",
-          specialties: ["Pediatrics", "Emergency"],
-          yearsOfExperience: 6,
-          certifications: ["RN", "CPN"],
         }
       ];
 
@@ -714,8 +696,8 @@ export function registerRoutes(app: Express): Server {
       // Create applications for each job
       const applications = [];
       for (const jobId of jobIds) {
-        // Randomly select 2-4 nurses for each job
-        const numApplicants = Math.floor(Math.random() * 3) + 2; // 2 to 4 applicants
+        // Randomly select 2-3 nurses for each job
+        const numApplicants = Math.floor(Math.random() * 2) + 2; // 2 to 3 applicants
         const selectedNurses = [...allNurses]
           .sort(() => 0.5 - Math.random())
           .slice(0, numApplicants);
