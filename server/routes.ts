@@ -1,10 +1,10 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { setupAuth } from "./auth";
 import { db } from "@db";
-import { jobs, users, hospitals, jobApplications, applicationStatusEnum } from "@db/schema";
+import { jobs, users, hospitals, jobApplications, applicationStatusEnum, shiftTypeEnum } from "@db/schema";
 import { eq, sql, ne, and } from "drizzle-orm";
 import bcrypt from 'bcrypt';
+import { setupAuth } from "./auth";
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
@@ -314,24 +314,7 @@ export function registerRoutes(app: Express): Server {
           }
         });
 
-        // Keep the complete job and application data, just add the count
-        const jobsWithCount = jobsResult.map(job => {
-          const activeApps = job.applications?.filter(app => app.status !== 'withdrawn') || [];
-          return {
-            ...job,
-            applications: job.applications, // Keep full applications array
-            applicantCount: activeApps.length
-          };
-        });
-
-        console.log('Jobs with counts:', jobsWithCount.map(j => ({
-          id: j.id,
-          title: j.title,
-          applicantCount: j.applicantCount,
-          applicationCount: j.applications?.length
-        })));
-
-        return res.json(jobsWithCount);
+        return res.json(jobsResult);
       }
       // Nurses see filtered jobs based on location
       else if (req.user?.role === 'nurse') {
@@ -373,6 +356,43 @@ export function registerRoutes(app: Express): Server {
       console.error('Error in GET /api/jobs:', error);
       res.status(500).json({
         error: "Failed to fetch jobs",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get job applicant counts (separate endpoint)
+  app.get("/api/jobs/counts", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user?.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized to view applicant counts" });
+      }
+
+      const counts = await db.execute(sql`
+        SELECT 
+          j.id AS job_id,
+          j.title AS job_title,
+          COUNT(CASE WHEN ja.status != 'withdrawn' THEN ja.id END) AS applicant_count
+        FROM 
+          jobs j
+          LEFT JOIN job_applications ja ON ja.job_id = j.id
+        WHERE 
+          j.hospital_id = ${req.user.hospitalId}
+        GROUP BY 
+          j.id, j.title
+        ORDER BY 
+          applicant_count DESC
+      `);
+
+      res.json(counts.rows);
+    } catch (error) {
+      console.error('Error fetching job counts:', error);
+      res.status(500).json({
+        error: "Failed to fetch job counts",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -430,6 +450,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+
 
 
   // Create a new job
@@ -971,423 +992,38 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get all jobs with their hospital information
-  app.get("/api/jobs/all", async (req, res) => {
+  // Get job applicant counts (separate endpoint)
+  app.get("/api/jobs/counts", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const allJobs = await db.query.jobs.findMany({
-        with: {
-          hospital: true
-        }
-      });
+      if (req.user?.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized to view applicant counts" });
+      }
 
-      res.json(allJobs);
+      const counts = await db.execute(sql`
+        SELECT 
+          j.id AS job_id,
+          j.title AS job_title,
+          COUNT(CASE WHEN ja.status != 'withdrawn' THEN ja.id END) AS applicant_count
+        FROM 
+          jobs j
+          LEFT JOIN job_applications ja ON ja.job_id = j.id
+        WHERE 
+          j.hospital_id = ${req.user.hospitalId}
+        GROUP BY 
+          j.id, j.title
+        ORDER BY 
+          applicant_count DESC
+      `);
+
+      res.json(counts.rows);
     } catch (error) {
-      console.error('Error in /api/jobs/all:', error);
+      console.error('Error fetching job counts:', error);
       res.status(500).json({
-        error: "Failed to fetch jobs",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Get available jobs with hospital information
-  app.get("/api/jobs-geo", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      const lat = parseFloat(req.query.lat as string);
-      const lng = parseFloat(req.query.lng as string);
-      const radius = parseFloat(req.query.radius as string);
-      const userSpecialties = (req.user?.specialties || []) as string[];
-
-      if (isNaN(lat) || isNaN(lng) || isNaN(radius)) {
-        return res.status(400).json({
-          error: "Invalid parameters",
-          details: { lat, lng, radius },
-        });
-      }
-
-      // Get all jobs with their hospital information
-      const allJobs = await db.query.jobs.findMany({
-        with: {
-          hospital: true
-        }
-      });
-
-      // Filter jobs based on hospital location and specialties
-      const filteredJobs = allJobs.filter((job) => {
-        if (!job.hospital) return false;
-
-        const distance = calculateDistance(
-          lat,
-          lng,
-          job.hospital.location.lat,
-          job.hospital.location.lng
-        );
-
-        const matchesSpecialty = userSpecialties.length === 0 ||
-          userSpecialties.some(specialty => job.specialty.includes(specialty));
-
-        return distance <= radius && matchesSpecialty;
-      });
-
-      res.json(filteredJobs);
-    } catch (error) {
-      console.error('Error in /api/jobs-geo:', error);
-      res.status(500).json({
-        error: "Failed to fetch jobs",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Create sample applicants (temporary route for testing)
-  app.post("/api/seed-applicants", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
-        return res.status(403).json({ error: "Not authorized" });
-      }
-
-      // Get all jobs to create applicants for
-      const allJobs = await db.query.jobs.findMany({
-        where: eq(jobs.status, 'open')
-      });
-
-      const jobIds = allJobs.map(job => job.id);
-      console.log(`Found ${jobIds.length} open jobs to seed applicants for`);
-
-      // Create sample nurse users if they don't exist
-      const nurseData = [
-        {
-          username: "nurse1",
-          password: await bcrypt.hash("password123", 10),
-          email: "nurse1@example.com",
-          fullName: "Sarah Johnson",
-          role: "nurse",
-          specialties: ["Critical Care", "Emergency"],
-          yearsOfExperience: 5,
-          certifications: ["RN", "CCRN"],
-        },
-        {
-          username: "nurse2",
-          password: await bcrypt.hash("password123", 10),
-          email: "nurse2@example.com",
-          fullName: "Michael Chen",
-          role: "nurse",
-          specialties: ["ICU", "Emergency"],
-          yearsOfExperience: 3,
-          certifications: ["RN", "CEN"],
-        },
-        {
-          username: "nurse3",
-          password: await bcrypt.hash("password123", 10),
-          email: "nurse3@example.com",
-          fullName: "Emily Rodriguez",
-          role: "nurse",
-          specialties: ["Emergency", "Pediatrics"],
-          yearsOfExperience: 7,
-          certifications: ["RN", "CPEN"],
-        }
-      ];
-
-      console.log('Creating sample nurses...');
-
-      // Create or update nurses
-      const existingNurses = await db.query.users.findMany({
-        where: eq(users.role, 'nurse')
-      });
-
-      const existingUsernames = new Set(existingNurses.map(n => n.username));
-      const nursesToCreate = nurseData.filter(n => !existingUsernames.has(n.username));
-
-      const createdNurses = await Promise.all(
-        nursesToCreate.map(nurse =>
-          db.insert(users)
-            .values({
-              ...nurse,
-              updatedAt: new Date()
-            })
-            .returning()
-            .then(([user]) => user)
-        )
-      );
-
-      const allNurses = [...existingNurses, ...createdNurses];
-      console.log(`Created/Updated ${allNurses.length} nurses`);
-
-      // Create applications for each job
-      const applications = [];
-      for (const jobId of jobIds) {
-        // Randomly select 2-3 nurses for each job
-        const numApplicants = Math.floor(Math.random() * 2) + 2; // 2 to 3 applicants
-        const selectedNurses = [...allNurses]
-          .sort(() => 0.5 - Math.random())
-          .slice(0, numApplicants);
-
-        console.log(`Creating ${numApplicants} applications for job ${jobId}`);
-
-        const jobApplications = await Promise.all(
-          selectedNurses.map(async (nurse) => {
-            const [application] = await db.insert(jobApplications)
-              .values({
-                userId: nurse.id,
-                jobId: jobId,
-                status: applicationStatusEnum.enumValues[Math.floor(Math.random() * 3)], // Random status
-                notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
-                appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
-                updatedAt: new Date(),
-              })
-              .returning();
-            return application;
-          })
-        );
-
-        console.log(`Created ${jobApplications.length} applications for job ${jobId}`);
-        applications.push(...jobApplications);
-      }
-
-      console.log(`Total applications created: ${applications.length}`);
-
-      res.status(201).json({
-        message: "Sample applicants created successfully",
-        applications
-      });
-    } catch (error) {
-      console.error('Error in POST /api/seed-applicants:', error);
-      res.status(500).json({
-        error: "Failed to create sample applicants",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Get current user's applications with job details
-  app.get("/api/applications/current", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      console.log('Fetching applications for user:', {
-        userId: req.user.id,
-        role: req.user.role
-      });
-
-      const applications = await db.query.jobApplications.findMany({
-        where: eq(jobApplications.userId, req.user.id),
-        with: {
-          job: {
-            with: {
-              hospital: true
-            }
-          }
-        },
-        orderBy: [sql`${jobApplications.updatedAt} DESC`]
-      });
-
-      console.log('Found applications:', {
-        count: applications.length,
-        applications: applications.map(a => ({
-          id: a.id,
-          jobId: a.jobId,
-          status: a.status
-        }))
-      });
-
-      res.json(applications);
-    } catch (error) {
-      console.error('Error fetching current applications:', error);
-      res.status(500).json({
-        error: "Failed to fetch applications",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Get all applications for the current user
-  app.get("/api/applications", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      const applications = await db.query.jobApplications.findMany({
-        where: eq(jobApplications.userId, req.user.id),
-        with: {
-          job: {
-            with: {
-              hospital: true
-            }
-          }
-        },
-        orderBy: [jobApplications.updatedAt, jobApplications.appliedAt]
-      });
-
-      res.json(applications);
-    } catch (error) {
-      console.error('Error fetching applications:', error);
-      res.status(500).json({
-        error: "Failed to fetch applications",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Update application status
-  app.patch("/api/applications/:id", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      const applicationId = parseInt(req.params.id);
-      if (isNaN(applicationId)) {
-        return res.status(400).json({ error: "Invalid application ID" });
-      }
-
-      const { status, notes } = req.body;
-
-      // Verify the application belongs to the user
-      const [application] = await db
-        .select()
-        .from(jobApplications)
-        .where(eq(jobApplications.id, applicationId))
-        .where(eq(jobApplications.userId, req.user.id))
-        .limit(1);
-
-      if (!application) {
-        return res.status(404).json({ error: "Application not found" });
-      }
-
-      const [updatedApplication] = await db
-        .update(jobApplications)
-        .set({
-          status,
-          notes,
-          updatedAt: new Date()
-        })
-        .where(eq(jobApplications.id, applicationId))
-        .returning();
-
-      res.json(updatedApplication);
-    } catch (error) {
-      console.error('Error updating application:', error);
-      res.status(500).json({
-        error: "Failed to update application",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Withdraw application
-  app.post("/api/applications/:id/withdraw", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      const applicationId = parseInt(req.params.id);
-      if (isNaN(applicationId)) {
-        return res.status(400).json({ error: "Invalid application ID" });
-      }
-
-      // Verify the application belongs to the user
-      const [application] = await db
-        .select()
-        .from(jobApplications)
-        .where(eq(jobApplications.id, applicationId))
-        .where(eq(jobApplications.userId, req.user.id))
-        .limit(1);
-
-      if (!application) {
-        return res.status(404).json({ error: "Application not found" });
-      }
-
-      const [updatedApplication] = await db
-        .update(jobApplications)
-        .set({
-          status: 'withdrawn',
-          updatedAt: new Date()
-        })
-        .where(eq(jobApplications.id, applicationId))
-        .returning();
-
-      res.json(updatedApplication);
-    } catch (error) {
-      console.error('Error withdrawing application:', error);
-      res.status(500).json({
-        error: "Failed to withdraw application",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Add job application endpoint
-  app.post("/api/jobs/:jobId/apply", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      if (req.user?.role !== 'nurse') {
-        return res.status(403).json({ error: "Only nurses can apply for jobs" });
-      }
-      const jobId = parseInt(req.params.jobId);
-      if (isNaN(jobId)) {
-        return res.status(400).json({ error: "Invalid job ID" });
-      }
-
-      // Check if job exists
-      const [job] = await db
-        .select()
-        .from(jobs)
-        .where(eq(jobs.id, jobId))
-        .limit(1);
-
-      if (!job) {
-        return res.status(404).json({ error: "Job not found" });
-      }
-
-      // Check if already applied and application is still active
-      const existingApplication = await db.query.jobApplications.findFirst({
-        where: (applications, { and, eq, ne }) => and(
-          eq(applications.jobId, jobId),
-          eq(applications.userId, req.user!.id),
-          ne(applications.status, 'withdrawn')
-        )
-      });
-
-      if (existingApplication) {
-        return res.status(400).json({ error: "Already applied to this job" });
-      }
-
-      // Create application
-      const [application] = await db
-        .insert(jobApplications)
-        .values({
-          jobId,
-          userId: req.user.id,
-          status: 'applied',
-          appliedAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .returning();
-
-      res.status(201).json(application);
-    } catch (error) {
-      console.error('Error in POST /api/jobs/:jobId/apply:', error);
-      res.status(500).json({
-        error: "Failed to submit application",
+        error: "Failed to fetch job counts",
         details: error instanceof Error ? error.message : String(error)
       });
     }
