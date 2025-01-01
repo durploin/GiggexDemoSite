@@ -297,22 +297,18 @@ export function registerRoutes(app: Express): Server {
           where: req.user.hospitalId ? eq(jobs.hospitalId, req.user.hospitalId) : undefined,
           with: {
             hospital: true,
-            applications: {
-              with: {
-                user: true
-              }
-            }
+            applications: true
           }
         });
 
-        // Map jobs to include application count while preserving full application data
+        // Keep the original job data structure but add the count
         const jobsWithCount = jobsResult.map(job => {
-          const activeApplications = job.applications?.filter(app => app.status !== 'withdrawn') || [];
+          const activeApps = job.applications?.filter(app => app.status !== 'withdrawn') || [];
           return {
             ...job,
             hospital: job.hospital,
-            applicantCount: activeApplications.length,
-            applications: activeApplications
+            applications: job.applications,
+            applicantCount: activeApps.length
           };
         });
 
@@ -905,13 +901,13 @@ export function registerRoutes(app: Express): Server {
       if (req.user?.role !== 'nurse') {
         return res.status(403).json({ error: "Only nurses can apply for jobs" });
       }
-            const jobId = parseInt(req.params.jobId);
+      const jobId = parseInt(req.params.jobId);
       if (isNaN(jobId)) {
         return res.status(400).json({ error: "Invalid job ID" });
       }
 
       // Check if job exists
-      const [job] = await db
+      const [job] = awaitdb
         .select()
         .from(jobs)
         .where(eq(jobs.id, jobId))
