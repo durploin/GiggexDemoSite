@@ -62,12 +62,12 @@ export default function ApplicationsPage() {
   const jobId = params.jobId ? parseInt(params.jobId) : undefined;
 
   // Fetch job details if we're viewing a specific job's applicants
-  const { data: jobDetails } = useQuery<Job>({
+  const { data: jobDetails, isLoading: isLoadingJobDetails } = useQuery<Job>({
     queryKey: ['/api/jobs', jobId],
     enabled: !!jobId,
   });
 
-  const { data: applicants = [], isLoading } = useQuery<Applicant[]>({
+  const { data: applicants = [], isLoading: isLoadingApplicants } = useQuery<Applicant[]>({
     queryKey: [jobId ? `/api/jobs/${jobId}/applicants` : '/api/applications/all'],
     refetchInterval: 30000, // Refetch every 30 seconds
   });
@@ -124,7 +124,7 @@ export default function ApplicationsPage() {
     }
   };
 
-  if (isLoading) {
+  if (isLoadingApplicants || (jobId && isLoadingJobDetails)) {
     return (
       <div className="container mx-auto py-6">
         <Card>
@@ -148,7 +148,7 @@ export default function ApplicationsPage() {
         <CardHeader className="py-4">
           <CardTitle className="text-xl">{pageTitle}</CardTitle>
         </CardHeader>
-        {jobDetails && (
+        {jobDetails && jobDetails.hospital && (
           <CardContent className="border-b">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
