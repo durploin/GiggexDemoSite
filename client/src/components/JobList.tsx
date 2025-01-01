@@ -37,7 +37,12 @@ export default function JobList({
     queryKey: ['/api/applications/current'],
   });
 
-  const appliedJobIds = new Set(applications.map(app => app.jobId));
+  // Only consider active applications (not withdrawn) when checking if applied
+  const appliedJobIds = new Set(
+    applications
+      .filter(app => app.status !== 'withdrawn')
+      .map(app => app.jobId)
+  );
 
   const applyMutation = useMutation({
     mutationFn: async (jobId: number) => {
