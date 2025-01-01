@@ -65,12 +65,20 @@ export default function ApplicationsPage() {
   // Fetch job details if we're viewing a specific job's applicants
   const { data: jobDetails, isLoading: isLoadingJobDetails } = useQuery<Job>({
     queryKey: ['/api/jobs', jobId],
+    queryFn: async () => {
+      if (!jobId) return null;
+      const response = await fetch(`/api/jobs/${jobId}`);
+      if (!response.ok) {
+        throw new Error(`Failed to fetch job details: ${response.status}`);
+      }
+      return response.json();
+    },
     enabled: !!jobId,
   });
 
   const { data: applicants = [], isLoading: isLoadingApplicants } = useQuery<Applicant[]>({
     queryKey: [jobId ? `/api/jobs/${jobId}/applicants` : '/api/applications/all'],
-    refetchInterval: 30000, // Refetch every 30 seconds
+    enabled: true,
   });
 
   const handleSort = (field: SortField) => {
@@ -139,24 +147,21 @@ export default function ApplicationsPage() {
     );
   }
 
-  // Set the page title based on context
-  const pageTitle = jobId 
-    ? (jobDetails?.title ? `${jobDetails.title} Applicants` : 'Loading Job Details...') 
-    : 'All Applications';
-
   return (
     <div className="container mx-auto py-6">
       <Card>
         <CardHeader className="py-4">
-          <CardTitle className="text-xl">{pageTitle}</CardTitle>
+          <CardTitle className="text-xl">
+            {jobId && jobDetails ? `${jobDetails.title} Applicants` : 'All Applications'}
+          </CardTitle>
         </CardHeader>
-        {jobId && jobDetails && jobDetails.hospital && (
+        {jobId && jobDetails && (
           <CardContent className="border-b pb-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
                   <Building2 className="h-5 w-5 text-primary" />
-                  <span className="text-sm font-medium">{jobDetails.hospital.name}</span>
+                  <span className="text-sm font-medium">{jobDetails.hospital?.name}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Calendar className="h-5 w-5 text-primary" />
@@ -164,7 +169,7 @@ export default function ApplicationsPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Clock className="h-5 w-5 text-primary" />
-                  <span className="text-sm">Work Pattern: {jobDetails.shiftType.replace('_', ' ')}</span>
+                  <span className="text-sm">Work Pattern: {jobDetails.shiftType?.replace('_', ' ')}</span>
                 </div>
               </div>
               <div className="space-y-4">
