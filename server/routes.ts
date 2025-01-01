@@ -298,23 +298,16 @@ export function registerRoutes(app: Express): Server {
         const jobsResult = await db.query.jobs.findMany({
           where: eq(jobs.hospitalId, req.user.hospitalId),
           with: {
-            hospital: true
+            hospital: true,
+            applications: true // Include applications relation
           }
         });
 
-        // Get application counts in a separate query
-        const applicationCounts = await db
-          .select({
-            jobId: jobApplications.jobId,
-            count: sql`count(*)::int`
-          })
-          .from(jobApplications)
-          .groupBy(jobApplications.jobId);
-
-        // Combine the jobs with their application counts
+        // Map jobs to include application count
         const jobsWithCount = jobsResult.map(job => ({
           ...job,
-          applicantCount: applicationCounts.find(ac => ac.jobId === job.id)?.count || 0
+          applicantCount: job.applications?.length || 0,
+          applications: undefined // Remove the applications array from the response
         }));
 
         return res.json(jobsWithCount);
@@ -324,8 +317,6 @@ export function registerRoutes(app: Express): Server {
         const userLat = parseFloat(lat as string);
         const userLng = parseFloat(lng as string);
         const searchRadius = parseFloat(radius as string) || 50; // Default 50 mile radius
-
-        console.log('Searching jobs with params:', { userLat, userLng, searchRadius });
 
         if (isNaN(userLat) || isNaN(userLng)) {
           return res.status(400).json({
@@ -342,12 +333,9 @@ export function registerRoutes(app: Express): Server {
           where: eq(jobs.status, 'open')
         });
 
-        console.log(`Found ${allJobs.length} total jobs`);
-
-        // Filter jobs based on hospital location and log the process
+        // Filter jobs based on hospital location
         const filteredJobs = allJobs.filter(job => {
           if (!job.hospital?.location) {
-            console.log(`Job ${job.id} skipped - no hospital location`);
             return false;
           }
 
@@ -358,13 +346,9 @@ export function registerRoutes(app: Express): Server {
             job.hospital.location.lng
           );
 
-          const isWithinRadius = distance <= searchRadius;
-          console.log(`Job ${job.id} at ${job.hospital.name}: distance=${distance.toFixed(2)}mi, within radius=${isWithinRadius}`);
-
-          return isWithinRadius;
+          return distance <= searchRadius;
         });
 
-        console.log(`Filtered to ${filteredJobs.length} jobs within ${searchRadius} miles`);
         return res.json(filteredJobs);
       }
 
@@ -914,7 +898,7 @@ export function registerRoutes(app: Express): Server {
       const existingApplication = await db.query.jobApplications.findFirst({
         where: (applications, { and, eq, ne }) => and(
           eq(applications.jobId, jobId),
-          eq(applications.userId, req.user!.id),
+          eqeq(applications.userId, req.user!.id),
           ne(applications.status, 'withdrawn')
         )
       });

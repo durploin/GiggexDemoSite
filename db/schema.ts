@@ -2,10 +2,8 @@ import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgE
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 
-// Define shift types enum - maintaining compatibility with existing data
 export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'on_call', 'rotating']);
 
-// Define application status enum
 export const applicationStatusEnum = pgEnum('application_status', [
   'applied',
   'reviewing',
@@ -28,7 +26,6 @@ export const users = pgTable("users", {
   hospitalId: integer("hospital_id").references(() => hospitals.id),
   department: text("department").default(''),
   position: text("position").default(''),
-  // User preferences as separate columns
   defaultLocation: jsonb("default_location").$type<{lat: number, lng: number}>(),
   defaultLocationName: text("default_location_name"),
   defaultRadius: integer("default_radius").default(50),
@@ -81,20 +78,7 @@ export const jobsRelations = relations(jobs, ({ one, many }) => ({
     fields: [jobs.postedBy],
     references: [users.id],
   }),
-  applications: many(jobApplications)
-}));
-
-export const hospitalRelations = relations(hospitals, ({ many }) => ({
-  jobs: many(jobs),
-  staff: many(users),
-}));
-
-export const userRelations = relations(users, ({ one, many }) => ({
-  hospital: one(hospitals, {
-    fields: [users.hospitalId],
-    references: [hospitals.id],
-  }),
-  jobApplications: many(jobApplications),
+  applications: many(jobApplications),
 }));
 
 export const jobApplicationsRelations = relations(jobApplications, ({ one }) => ({
@@ -106,6 +90,19 @@ export const jobApplicationsRelations = relations(jobApplications, ({ one }) => 
     fields: [jobApplications.jobId],
     references: [jobs.id],
   }),
+}));
+
+export const userRelations = relations(users, ({ one, many }) => ({
+  hospital: one(hospitals, {
+    fields: [users.hospitalId],
+    references: [hospitals.id],
+  }),
+  jobApplications: many(jobApplications),
+}));
+
+export const hospitalRelations = relations(hospitals, ({ many }) => ({
+  jobs: many(jobs),
+  staff: many(users),
 }));
 
 export const insertUserSchema = createInsertSchema(users);
