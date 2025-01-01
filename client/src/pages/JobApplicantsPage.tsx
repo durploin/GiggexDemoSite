@@ -139,11 +139,10 @@ export default function ApplicationsPage() {
     );
   }
 
-  // Only construct the title after we've confirmed loading is complete
-  let pageTitle = 'All Applications';
-  if (jobId && jobDetails?.title) {
-    pageTitle = `${jobDetails.title} Applicants`;
-  }
+  // Set the page title based on context
+  const pageTitle = jobId 
+    ? (jobDetails?.title ? `${jobDetails.title} Applicants` : 'Loading Job Details...') 
+    : 'All Applications';
 
   return (
     <div className="container mx-auto py-6">
@@ -151,7 +150,7 @@ export default function ApplicationsPage() {
         <CardHeader className="py-4">
           <CardTitle className="text-xl">{pageTitle}</CardTitle>
         </CardHeader>
-        {jobDetails && jobDetails.hospital && (
+        {jobId && jobDetails && jobDetails.hospital && (
           <CardContent className="border-b pb-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
