@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "wouter";
+import { useParams, Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useLocation } from "wouter";
+import { Badge } from "@/components/ui/badge";
 
 type SortField = 'fullName' | 'email' | 'experience' | 'appliedAt' | 'status';
 type SortDirection = 'asc' | 'desc';
@@ -36,12 +36,12 @@ type Applicant = {
 
 export default function JobApplicantsPage() {
   const params = useParams<{ jobId: string }>();
-  const [, setLocation] = useLocation();
   const [sortField, setSortField] = useState<SortField>('appliedAt');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
-  const { data: applicants, isLoading } = useQuery<Applicant[]>({
+  const { data: applicants = [], isLoading } = useQuery<Applicant[]>({
     queryKey: [`/api/jobs/${params.jobId}/applicants`],
+    refetchInterval: 30000, // Refetch every 30 seconds
   });
 
   const handleSort = (field: SortField) => {
@@ -53,9 +53,9 @@ export default function JobApplicantsPage() {
     }
   };
 
-  const sortedApplicants = applicants ? [...applicants].sort((a, b) => {
+  const sortedApplicants = [...applicants].sort((a, b) => {
     const direction = sortDirection === 'asc' ? 1 : -1;
-    
+
     switch (sortField) {
       case 'fullName':
         return a.user.fullName.localeCompare(b.user.fullName) * direction;
@@ -64,13 +64,13 @@ export default function JobApplicantsPage() {
       case 'experience':
         return (a.user.yearsOfExperience - b.user.yearsOfExperience) * direction;
       case 'appliedAt':
-        return new Date(a.appliedAt).getTime() - new Date(b.appliedAt).getTime() * direction;
+        return (new Date(a.appliedAt).getTime() - new Date(b.appliedAt).getTime()) * direction;
       case 'status':
         return a.status.localeCompare(b.status) * direction;
       default:
         return 0;
     }
-  }) : [];
+  });
 
   const SortIcon = ({ field }: { field: SortField }) => {
     if (sortField !== field) return <ChevronUp className="h-4 w-4 text-muted-foreground/50" />;
@@ -79,8 +79,35 @@ export default function JobApplicantsPage() {
       <ChevronDown className="h-4 w-4" />;
   };
 
+  const getStatusColor = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'applied':
+        return 'bg-blue-100 text-blue-800';
+      case 'reviewing':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'interviewed':
+        return 'bg-green-100 text-green-800';
+      case 'rejected':
+        return 'bg-red-100 text-red-800';
+      case 'withdrawn':
+        return 'bg-gray-100 text-gray-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
   if (isLoading) {
-    return <div>Loading...</div>;
+    return (
+      <div className="container mx-auto py-6">
+        <Card>
+          <CardContent className="py-6">
+            <div className="flex items-center justify-center">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (
@@ -88,82 +115,96 @@ export default function JobApplicantsPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between py-4">
           <div className="flex items-center gap-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => setLocation('/hospital/jobs/manage')}
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <CardTitle className="text-lg font-medium">Job Applicants</CardTitle>
+            <Link href="/hospital/jobs/manage">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+            </Link>
+            <CardTitle className="text-lg font-medium">
+              Job Applicants ({applicants.length})
+            </CardTitle>
           </div>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow className="h-10">
-                <TableHead 
-                  className="cursor-pointer"
-                  onClick={() => handleSort('fullName')}
-                >
-                  <div className="flex items-center gap-2">
-                    Full Name
-                    <SortIcon field="fullName" />
-                  </div>
-                </TableHead>
-                <TableHead 
-                  className="cursor-pointer"
-                  onClick={() => handleSort('email')}
-                >
-                  <div className="flex items-center gap-2">
-                    Email
-                    <SortIcon field="email" />
-                  </div>
-                </TableHead>
-                <TableHead 
-                  className="cursor-pointer"
-                  onClick={() => handleSort('experience')}
-                >
-                  <div className="flex items-center gap-2">
-                    Years of Experience
-                    <SortIcon field="experience" />
-                  </div>
-                </TableHead>
-                <TableHead 
-                  className="cursor-pointer"
-                  onClick={() => handleSort('appliedAt')}
-                >
-                  <div className="flex items-center gap-2">
-                    Applied Date
-                    <SortIcon field="appliedAt" />
-                  </div>
-                </TableHead>
-                <TableHead 
-                  className="cursor-pointer"
-                  onClick={() => handleSort('status')}
-                >
-                  <div className="flex items-center gap-2">
-                    Status
-                    <SortIcon field="status" />
-                  </div>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {sortedApplicants.map((applicant) => (
-                <TableRow key={applicant.id} className="h-12">
-                  <TableCell className="py-2">{applicant.user.fullName}</TableCell>
-                  <TableCell className="py-2">{applicant.user.email}</TableCell>
-                  <TableCell className="py-2">{applicant.user.yearsOfExperience} years</TableCell>
-                  <TableCell className="py-2">
-                    {new Date(applicant.appliedAt).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell className="py-2">{applicant.status}</TableCell>
+          {applicants.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              No applicants yet for this position.
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead 
+                    className="cursor-pointer"
+                    onClick={() => handleSort('fullName')}
+                  >
+                    <div className="flex items-center gap-2">
+                      Full Name
+                      <SortIcon field="fullName" />
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer"
+                    onClick={() => handleSort('email')}
+                  >
+                    <div className="flex items-center gap-2">
+                      Email
+                      <SortIcon field="email" />
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer"
+                    onClick={() => handleSort('experience')}
+                  >
+                    <div className="flex items-center gap-2">
+                      Experience
+                      <SortIcon field="experience" />
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer"
+                    onClick={() => handleSort('appliedAt')}
+                  >
+                    <div className="flex items-center gap-2">
+                      Applied Date
+                      <SortIcon field="appliedAt" />
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer"
+                    onClick={() => handleSort('status')}
+                  >
+                    <div className="flex items-center gap-2">
+                      Status
+                      <SortIcon field="status" />
+                    </div>
+                  </TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {sortedApplicants.map((applicant) => (
+                  <TableRow key={applicant.id}>
+                    <TableCell className="font-medium">{applicant.user.fullName}</TableCell>
+                    <TableCell>{applicant.user.email}</TableCell>
+                    <TableCell>{applicant.user.yearsOfExperience} years</TableCell>
+                    <TableCell>{new Date(applicant.appliedAt).toLocaleDateString()}</TableCell>
+                    <TableCell>
+                      <Badge 
+                        variant="secondary"
+                        className={`${getStatusColor(applicant.status)} capitalize`}
+                      >
+                        {applicant.status}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>

@@ -13,6 +13,7 @@ interface JobListProps {
   onJobsUpdate?: (count: number) => void;
   shiftType: string;
   expandAll: boolean;
+  type?: 'nurse' | 'hospital';
 }
 
 export default function JobList({
@@ -21,20 +22,25 @@ export default function JobList({
   specialties,
   onJobsUpdate,
   shiftType,
-  expandAll
+  expandAll,
+  type = 'nurse'
 }: JobListProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Fetch jobs based on location and radius
+  // Fetch jobs based on location and radius for nurses, or all jobs for hospital staff
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
-    queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
-    enabled: !!center,
+    queryKey: [type === 'nurse' ? 
+      center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null :
+      '/api/jobs'
+    ],
+    enabled: type === 'nurse' ? !!center : true,
   });
 
   // Fetch user's current applications to check which jobs they've already applied to
   const { data: applications = [] } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
+    enabled: type === 'nurse', // Only fetch applications for nurses
   });
 
   // Only consider active applications (not withdrawn) when checking if applied
@@ -109,12 +115,12 @@ export default function JobList({
     },
   });
 
-  // Filter jobs by shift type and specialty
+  // Filter jobs by shift type and specialty for nurses only
   const filteredJobs = jobs
     .filter((job: Job) => {
+      if (type === 'hospital') return true; // No filtering for hospital view
+
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
-      // If no specialties are selected, show all jobs
-      // Otherwise, check if the job's specialty matches any of the user's selected specialties
       const matchesSpecialty = !specialties?.length ||
         specialties.some(specialty =>
           job.specialty.toLowerCase() === specialty.toLowerCase()
@@ -199,8 +205,9 @@ export default function JobList({
                 onApply={() => handleApply(job.id)}
                 onWithdraw={() => handleWithdraw(job.id)}
                 isApplying={applyMutation.isPending}
-                hasApplied={hasApplied}
+                hasApplied={type === 'nurse' && hasApplied}
                 applicationStatus={applicationStatus}
+                type={type}
               />
             );
           })}
