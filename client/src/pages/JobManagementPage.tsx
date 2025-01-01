@@ -21,7 +21,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Pencil, Users, ChevronUp, ChevronDown, Loader2 } from "lucide-react";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import { Pencil, Users, ChevronUp, ChevronDown, Loader2, History } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -171,32 +177,24 @@ export default function JobManagementPage() {
   const [editingJob, setEditingJob] = useState<Job | null>(null);
   const [sortField, setSortField] = useState<SortField>('title');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  const [activeTab, setActiveTab] = useState('all');
 
   const { data: jobs, isLoading } = useQuery<Job[]>({
     queryKey: ["/api/jobs"],
   });
 
-  const handleSort = (field: SortField) => {
-    if (sortField === field) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortField(field);
-      setSortDirection('asc');
-    }
-  };
+  // Split jobs into with and without applicants
+  const jobsWithApplicants = jobs?.filter(job =>
+    (job.applications?.filter(app => app.status !== 'withdrawn').length || 0) > 0
+  ).sort((a, b) => {
+    const aCount = a.applications?.filter(app => app.status !== 'withdrawn').length || 0;
+    const bCount = b.applications?.filter(app => app.status !== 'withdrawn').length || 0;
+    return bCount - aCount;
+  }) || [];
 
-  const sortedJobs = jobs ? [...jobs].sort((a, b) => {
-    const direction = sortDirection === 'asc' ? 1 : -1;
-    if (sortField === 'salary') {
-      return (Number(a[sortField]) - Number(b[sortField])) * direction;
-    }
-    if (sortField === 'applicantCount') {
-      const aCount = a.applications?.filter(app => app.status !== 'withdrawn').length || 0;
-      const bCount = b.applications?.filter(app => app.status !== 'withdrawn').length || 0;
-      return (aCount - bCount) * direction;
-    }
-    return String(a[sortField]).localeCompare(String(b[sortField])) * direction;
-  }) : [];
+  const jobsWithoutApplicants = jobs?.filter(job =>
+    !job.applications?.filter(app => app.status !== 'withdrawn').length
+  ) || [];
 
   const createJob = useMutation({
     mutationFn: async (values: JobFormValues) => {
@@ -337,10 +335,142 @@ export default function JobManagementPage() {
       <ChevronDown className="h-4 w-4" />;
   };
 
+  const JobTable = ({ data }: { data: Job[] }) => (
+    <div className="relative h-[calc(100vh-16rem)] overflow-auto border rounded-md">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="sticky top-0 bg-background z-10 whitespace-nowrap">
+              Actions
+            </TableHead>
+            <TableHead
+              className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
+              onClick={() => handleSort('title')}
+            >
+              <div className="flex items-center gap-2">
+                Title
+                <SortIcon field="title" />
+              </div>
+            </TableHead>
+            <TableHead
+              className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
+              onClick={() => handleSort('specialty')}
+            >
+              <div className="flex items-center gap-2">
+                Specialty
+                <SortIcon field="specialty" />
+              </div>
+            </TableHead>
+            <TableHead
+              className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
+              onClick={() => handleSort('shiftType')}
+            >
+              <div className="flex items-center gap-2">
+                Shift Type
+                <SortIcon field="shiftType" />
+              </div>
+            </TableHead>
+            <TableHead
+              className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
+              onClick={() => handleSort('salary')}
+            >
+              <div className="flex items-center gap-2">
+                Salary
+                <SortIcon field="salary" />
+              </div>
+            </TableHead>
+            <TableHead
+              className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
+              onClick={() => handleSort('duration')}
+            >
+              <div className="flex items-center gap-2">
+                Duration
+                <SortIcon field="duration" />
+              </div>
+            </TableHead>
+            <TableHead
+              className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
+              onClick={() => handleSort('status')}
+            >
+              <div className="flex items-center gap-2">
+                Status
+                <SortIcon field="status" />
+              </div>
+            </TableHead>
+            <TableHead
+              className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
+              onClick={() => handleSort('applicantCount')}
+            >
+              <div className="flex items-center gap-2">
+                Applicants
+                <SortIcon field="applicantCount" />
+              </div>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {data.map((job) => {
+            const activeApplications = job.applications?.filter(
+              app => app.status !== 'withdrawn'
+            ) || [];
+            const hasActiveApplicants = activeApplications.length > 0;
+
+            return (
+              <TableRow key={job.id} className={hasActiveApplicants ? "bg-blue-50" : ""}>
+                <TableCell className="py-1.5">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => handleEdit(job)}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      className={`h-8 w-8 relative ${hasActiveApplicants ? 'bg-blue-100' : ''}`}
+                      onClick={() => handleViewApplicants(job.id)}
+                    >
+                      <Users className={`h-4 w-4 ${hasActiveApplicants ? 'text-blue-600' : ''}`} />
+                      {hasActiveApplicants && (
+                        <span className="absolute -top-1 -right-1 bg-blue-500 text-white rounded-full w-4 h-4 text-xs flex items-center justify-center">
+                          {activeApplications.length}
+                        </span>
+                      )}
+                    </Button>
+                  </div>
+                </TableCell>
+                <TableCell className="py-1.5">{job.title}</TableCell>
+                <TableCell className="py-1.5">{job.specialty}</TableCell>
+                <TableCell className="py-1.5">
+                  {job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1)}
+                </TableCell>
+                <TableCell className="py-1.5">${job.salary}</TableCell>
+                <TableCell className="py-1.5">{job.duration}</TableCell>
+                <TableCell className="py-1.5">{job.status}</TableCell>
+                <TableCell className="py-1.5">{activeApplications.length}</TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </div>
+  );
+
   return (
     <div className="container mx-auto py-4">
       <Card>
-        <CardHeader className="flex flex-row items-center justify-end py-2">
+        <CardHeader className="flex flex-row items-center justify-between py-2">
+          <Button
+            variant="outline"
+            className="h-9"
+            onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/jobs"] })}
+          >
+            <History className="mr-2 h-4 w-4" />
+            Refresh
+          </Button>
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="secondary" className="h-9">
@@ -364,127 +494,28 @@ export default function JobManagementPage() {
           </Dialog>
         </CardHeader>
         <CardContent>
-          <div className="relative h-[calc(100vh-12rem)] overflow-auto border rounded-md">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="sticky top-0 bg-background z-10 whitespace-nowrap">
-                    Actions
-                  </TableHead>
-                  <TableHead
-                    className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
-                    onClick={() => handleSort('title')}
-                  >
-                    <div className="flex items-center gap-2">
-                      Title
-                      <SortIcon field="title" />
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
-                    onClick={() => handleSort('specialty')}
-                  >
-                    <div className="flex items-center gap-2">
-                      Specialty
-                      <SortIcon field="specialty" />
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
-                    onClick={() => handleSort('shiftType')}
-                  >
-                    <div className="flex items-center gap-2">
-                      Shift Type
-                      <SortIcon field="shiftType" />
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
-                    onClick={() => handleSort('salary')}
-                  >
-                    <div className="flex items-center gap-2">
-                      Salary
-                      <SortIcon field="salary" />
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
-                    onClick={() => handleSort('duration')}
-                  >
-                    <div className="flex items-center gap-2">
-                      Duration
-                      <SortIcon field="duration" />
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
-                    onClick={() => handleSort('status')}
-                  >
-                    <div className="flex items-center gap-2">
-                      Status
-                      <SortIcon field="status" />
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
-                    onClick={() => handleSort('applicantCount')}
-                  >
-                    <div className="flex items-center gap-2">
-                      Applicants
-                      <SortIcon field="applicantCount" />
-                    </div>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sortedJobs.map((job) => {
-                  const activeApplications = job.applications?.filter(
-                    app => app.status !== 'withdrawn'
-                  ) || [];
-                  const hasActiveApplicants = activeApplications.length > 0;
-
-                  return (
-                    <TableRow key={job.id} className={hasActiveApplicants ? "bg-blue-50" : ""}>
-                      <TableCell className="py-1.5">
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="secondary"
-                            size="icon"
-                            className="h-8 w-8"
-                            onClick={() => handleEdit(job)}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="secondary"
-                            size="icon"
-                            className={`h-8 w-8 relative ${hasActiveApplicants ? 'bg-blue-100' : ''}`}
-                            onClick={() => handleViewApplicants(job.id)}
-                          >
-                            <Users className={`h-4 w-4 ${hasActiveApplicants ? 'text-blue-600' : ''}`} />
-                            {hasActiveApplicants && (
-                              <span className="absolute -top-1 -right-1 bg-blue-500 text-white rounded-full w-4 h-4 text-xs flex items-center justify-center">
-                                {activeApplications.length}
-                              </span>
-                            )}
-                          </Button>
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-1.5">{job.title}</TableCell>
-                      <TableCell className="py-1.5">{job.specialty}</TableCell>
-                      <TableCell className="py-1.5">
-                        {job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1)}
-                      </TableCell>
-                      <TableCell className="py-1.5">${job.salary}</TableCell>
-                      <TableCell className="py-1.5">{job.duration}</TableCell>
-                      <TableCell className="py-1.5">{job.status}</TableCell>
-                      <TableCell className="py-1.5">{activeApplications.length}</TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+          <Tabs defaultValue="all" className="w-full" onValueChange={setActiveTab}>
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="all">
+                All Jobs ({jobs?.length || 0})
+              </TabsTrigger>
+              <TabsTrigger value="with-applicants">
+                With Applicants ({jobsWithApplicants.length})
+              </TabsTrigger>
+              <TabsTrigger value="without-applicants">
+                Without Applicants ({jobsWithoutApplicants.length})
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="all">
+              <JobTable data={jobs || []} />
+            </TabsContent>
+            <TabsContent value="with-applicants">
+              <JobTable data={jobsWithApplicants} />
+            </TabsContent>
+            <TabsContent value="without-applicants">
+              <JobTable data={jobsWithoutApplicants} />
+            </TabsContent>
+          </Tabs>
         </CardContent>
       </Card>
 
