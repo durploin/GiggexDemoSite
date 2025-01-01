@@ -299,30 +299,17 @@ export function registerRoutes(app: Express): Server {
             hospital: true,
             applications: {
               with: {
-                user: {
-                  columns: {
-                    id: true,
-                    fullName: true,
-                    email: true,
-                    specialties: true,
-                    yearsOfExperience: true,
-                    certifications: true
-                  }
-                }
+                user: true
               }
             }
           }
         });
 
-        // Transform the data without modifying the original structure
-        const jobsWithCount = jobsResult.map(job => {
-          const nonWithdrawnApps = job.applications?.filter(app => app.status !== 'withdrawn') || [];
-          return {
-            ...job,
-            applications: job.applications, // Keep original applications
-            applicantCount: nonWithdrawnApps.length
-          };
-        });
+        // Add count while preserving the full applications data
+        const jobsWithCount = jobsResult.map(job => ({
+          ...job,
+          applicantCount: job.applications?.filter(app => app.status !== 'withdrawn').length || 0
+        }));
 
         return res.json(jobsWithCount);
       }
