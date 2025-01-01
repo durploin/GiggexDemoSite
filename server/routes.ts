@@ -298,15 +298,17 @@ export function registerRoutes(app: Express): Server {
           with: {
             hospital: true,
             applications: {
-              where: ne(jobApplications.status, 'withdrawn')
+              with: {
+                user: true
+              }
             }
           }
         });
 
-        // Calculate counts while preserving original structure
+        // Add count while preserving the full applications data
         const jobsWithCount = jobsResult.map(job => ({
           ...job,
-          applicantCount: job.applications?.length || 0,
+          applicantCount: job.applications?.filter(app => app.status !== 'withdrawn').length || 0
         }));
 
         return res.json(jobsWithCount);
