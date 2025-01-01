@@ -61,7 +61,7 @@ export function JobListings() {
       cell: (row) => (
         <div className="flex items-center gap-2">
           <Briefcase className="h-4 w-4 text-muted-foreground" />
-          <span>{row.title}</span>
+          <span>{row.getValue("title")}</span>
         </div>
       ),
     },
@@ -71,7 +71,7 @@ export function JobListings() {
       cell: (row) => (
         <div className="flex items-center gap-2">
           <Stethoscope className="h-4 w-4 text-muted-foreground" />
-          <Badge variant="outline">{row.specialty}</Badge>
+          <Badge variant="outline">{row.getValue("specialty")}</Badge>
         </div>
       ),
     },
@@ -81,7 +81,9 @@ export function JobListings() {
       cell: (row) => (
         <div className="flex items-center gap-2">
           <Clock className="h-4 w-4 text-muted-foreground" />
-          <Badge variant="secondary">{row.shiftType.replace("_", " ")}</Badge>
+          <Badge variant="secondary">
+            {row.getValue("shiftType").replace("_", " ")}
+          </Badge>
         </div>
       ),
     },
@@ -91,7 +93,7 @@ export function JobListings() {
       cell: (row) => (
         <div className="flex items-center gap-2">
           <DollarSign className="h-4 w-4 text-muted-foreground" />
-          <span>${Number(row.salary).toLocaleString()}</span>
+          <span>${Number(row.getValue("salary")).toLocaleString()}</span>
         </div>
       ),
     },
@@ -101,7 +103,7 @@ export function JobListings() {
       cell: (row) => (
         <div className="flex items-center gap-2">
           <Calendar className="h-4 w-4 text-muted-foreground" />
-          <span>{row.duration}</span>
+          <span>{row.getValue("duration")}</span>
         </div>
       ),
     },
@@ -109,8 +111,8 @@ export function JobListings() {
       header: "Status",
       accessorKey: "status",
       cell: (row) => (
-        <Badge variant={row.status === "open" ? "default" : "secondary"}>
-          {row.status}
+        <Badge variant={row.getValue("status") === "open" ? "default" : "secondary"}>
+          {row.getValue("status")}
         </Badge>
       ),
     },
@@ -119,16 +121,15 @@ export function JobListings() {
       accessorKey: "applicantCount",
       cell: (row) => (
         <span className="text-muted-foreground">
-          {row.applicantCount || 0}
+          {row.getValue("applicantCount") || 0}
         </span>
       ),
     }
   ];
 
   return (
-    <div className="container mx-auto py-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-semibold">Job Listings</h1>
+    <div className="container mx-auto py-2">
+      <div className="flex justify-end mb-2">
         <Link href="/jobs/new">
           <Button>Create New Job</Button>
         </Link>

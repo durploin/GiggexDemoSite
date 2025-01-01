@@ -17,19 +17,27 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 
-const menuItems = [
-  { name: "Job Selection", href: "/" },
-  { name: "My Schedule", href: "/applications" },
-  { name: "My Profile", href: "/profile" },
-];
+const menuItems = {
+  nurse: [
+    { name: "Job Selection", href: "/" },
+    { name: "My Schedule", href: "/applications" },
+    { name: "My Profile", href: "/profile" },
+  ],
+  hospital_recruiter: [
+    { name: "Job Listings", href: "/" },
+    { name: "My Profile", href: "/profile" },
+  ]
+};
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useUser();
   const [location, navigate] = useLocation();
   const [isOpen, setIsOpen] = useState(false);
 
+  const currentItems = user?.role ? menuItems[user.role as keyof typeof menuItems] : [];
+
   const currentPage = location === "/" 
-    ? "Job Selection" 
+    ? (user?.role === 'hospital_recruiter' ? "Job Listings" : "Job Selection")
     : location === "/applications"
     ? "My Schedule"
     : location === "/account"
@@ -66,7 +74,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   />
                 </div>
                 <nav className="flex flex-col p-2">
-                  {menuItems.map((item) => (
+                  {currentItems.map((item) => (
                     <Link 
                       key={item.href} 
                       href={item.href}
@@ -115,7 +123,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="flex flex-1 items-center justify-end gap-3">
             {user?.fullName && (
               <span className="text-sm text-muted-foreground hidden md:inline-block">
-                Logged in as {user.fullName}
+                {user.hospitalName ? `${user.hospitalName}` : `Logged in as ${user.fullName}`}
               </span>
             )}
             <DropdownMenu>
