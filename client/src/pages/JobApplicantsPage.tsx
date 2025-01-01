@@ -150,36 +150,39 @@ export default function ApplicationsPage() {
           <CardTitle className="text-xl">{pageTitle}</CardTitle>
         </CardHeader>
         {jobDetails && jobDetails.hospital && (
-          <CardContent className="border-b">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                  <Building2 className="h-4 w-4" />
-                  <span>{jobDetails.hospital.name}</span>
+          <CardContent className="border-b pb-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <Building2 className="h-5 w-5 text-primary" />
+                  <span className="text-sm font-medium">{jobDetails.hospital.name}</span>
                 </div>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                  <Calendar className="h-4 w-4" />
-                  <span>Duration: {jobDetails.duration}</span>
+                <div className="flex items-center gap-2">
+                  <Calendar className="h-5 w-5 text-primary" />
+                  <span className="text-sm">Contract Duration: {jobDetails.duration}</span>
                 </div>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Clock className="h-4 w-4" />
-                  <span>Shift Type: {jobDetails.shiftType.replace('_', ' ')}</span>
+                <div className="flex items-center gap-2">
+                  <Clock className="h-5 w-5 text-primary" />
+                  <span className="text-sm">Work Pattern: {jobDetails.shiftType.replace('_', ' ')}</span>
                 </div>
               </div>
-              <div>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                  <Briefcase className="h-4 w-4" />
-                  <span>Specialty: {jobDetails.specialty}</span>
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <Briefcase className="h-5 w-5 text-primary" />
+                  <span className="text-sm">Specialty Area: {jobDetails.specialty}</span>
                 </div>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                  <GraduationCap className="h-4 w-4" />
-                  <span>Requirements: {jobDetails.requirements}</span>
+                <div className="flex items-center gap-2">
+                  <GraduationCap className="h-5 w-5 text-primary" />
+                  <span className="text-sm">Required Qualifications: {jobDetails.requirements}</span>
                 </div>
               </div>
             </div>
-            <p className="mt-4 text-sm text-muted-foreground">
-              {jobDetails.description}
-            </p>
+            <div className="mt-6 pt-4 border-t">
+              <h3 className="text-sm font-medium mb-2">Job Description</h3>
+              <p className="text-sm text-muted-foreground">
+                {jobDetails.description}
+              </p>
+            </div>
           </CardContent>
         )}
         <CardContent>
