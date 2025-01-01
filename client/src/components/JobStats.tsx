@@ -5,7 +5,15 @@ import { ChartPie, Building2, DollarSign, MapPin, Loader2 } from "lucide-react";
 interface Job {
   id: number;
   title: string;
-  hospital: string;
+  hospitalId: number;
+  hospital: {
+    id: number;
+    name: string;
+    location: {
+      lat: number;
+      lng: number;
+    };
+  };
   salary: number;
   duration: string;
   specialty: string;
@@ -26,8 +34,9 @@ export default function JobStats() {
 
   // Calculate statistics
   const totalJobs = jobs.length;
-  // Count unique hospitals more accurately
-  const uniqueHospitalsSet = new Set(jobs.map(job => job.hospital));
+
+  // Count unique hospitals more accurately using hospitalId
+  const uniqueHospitalsSet = new Set(jobs.map(job => job.hospitalId));
   const uniqueHospitals = uniqueHospitalsSet.size;
 
   // Calculate hourly rate from weekly salary (assuming 40-hour work week)
