@@ -342,11 +342,11 @@ export default function JobManagementPage() {
   };
 
   const handleViewApplicants = (jobId: number) => {
-    setLocation(`/applications`);
+    setLocation(`/job-applicants/${jobId}`);
   };
 
   const handleBackToJobs = () => {
-    setLocation(`/hospital/jobs`);
+    setLocation(`/jobs`);
   };
 
   if (isLoading) {
@@ -583,7 +583,7 @@ export default function JobManagementPage() {
           </Tabs>
         </CardContent>
       </Card>
-      <Button onClick={handleBackToJobs}>Back to Job Listings</Button> {/* Added Back Button */}
+      <Button onClick={handleBackToJobs}>Back to Job Listings</Button>
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent>
           <DialogHeader>
