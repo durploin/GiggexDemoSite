@@ -64,7 +64,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     className="h-8 w-auto"
                   />
                 </div>
-                <nav className="flex flex-col p-2">
+                <nav className="flex flex-col p-0">
                   {menuItems.map((item) => (
                     <Link 
                       key={item.href} 
@@ -151,7 +151,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="p-2"
+            className="p-1"
           >
             {children}
           </motion.div>

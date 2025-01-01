@@ -9,7 +9,7 @@ import {
   Briefcase,
   Stethoscope
 } from "lucide-react";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import {
   Tooltip,
@@ -19,20 +19,19 @@ import {
 } from "@/components/ui/tooltip";
 
 export function JobListings() {
-  const [, navigate] = useLocation();
-
   const columns = [
     {
       header: "Actions",
       cell: (row: any) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={() => navigate(`/jobs/${row.original.id}/edit`)}
+                  className="h-8 w-8"
+                  onClick={() => window.location.href = `/jobs/${row.original.id}/edit`}
                 >
                   <FileEdit className="h-4 w-4" />
                 </Button>
@@ -46,7 +45,8 @@ export function JobListings() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={() => navigate(`/jobs/${row.original.id}/applicants`)}
+                  className="h-8 w-8"
+                  onClick={() => window.location.href = `/jobs/${row.original.id}/applicants`}
                 >
                   <UserPlus className="h-4 w-4" />
                 </Button>
@@ -61,7 +61,7 @@ export function JobListings() {
       header: "Title",
       accessorKey: "title",
       cell: (row: any) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <Briefcase className="h-4 w-4 text-muted-foreground" />
           <span>{row.getValue("title")}</span>
         </div>
@@ -71,7 +71,7 @@ export function JobListings() {
       header: "Specialty",
       accessorKey: "specialty",
       cell: (row: any) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <Stethoscope className="h-4 w-4 text-muted-foreground" />
           <Badge variant="outline">{row.getValue("specialty")}</Badge>
         </div>
@@ -81,10 +81,10 @@ export function JobListings() {
       header: "Shift Type",
       accessorKey: "shiftType",
       cell: (row: any) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <Clock className="h-4 w-4 text-muted-foreground" />
           <Badge variant="secondary">
-            {row.getValue("shiftType").replace("_", " ")}
+            {row.getValue("shiftType")}
           </Badge>
         </div>
       ),
@@ -93,7 +93,7 @@ export function JobListings() {
       header: "Salary",
       accessorKey: "salary",
       cell: (row: any) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <DollarSign className="h-4 w-4 text-muted-foreground" />
           <span>${Number(row.getValue("salary")).toLocaleString()}</span>
         </div>
@@ -103,7 +103,7 @@ export function JobListings() {
       header: "Duration",
       accessorKey: "duration",
       cell: (row: any) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <Calendar className="h-4 w-4 text-muted-foreground" />
           <span>{row.getValue("duration")}</span>
         </div>
@@ -130,7 +130,7 @@ export function JobListings() {
   ];
 
   return (
-    <div className="container mx-auto py-1">
+    <div className="container mx-auto">
       <div className="flex justify-end mb-1">
         <Link href="/jobs/new">
           <Button>Create New Job</Button>
