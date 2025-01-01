@@ -30,7 +30,7 @@ type Applicant = {
     email: string;
     yearsOfExperience: number;
   };
-  job: {
+  job?: {
     title: string;
   };
 };
@@ -40,6 +40,12 @@ export default function ApplicationsPage() {
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const params = useParams();
   const jobId = params.jobId ? parseInt(params.jobId) : undefined;
+
+  // Fetch job details if we're viewing a specific job's applicants
+  const { data: jobDetails } = useQuery({
+    queryKey: ['/api/jobs', jobId],
+    enabled: !!jobId,
+  });
 
   const { data: applicants = [], isLoading } = useQuery<Applicant[]>({
     queryKey: [jobId ? `/api/jobs/${jobId}/applicants` : '/api/applications/all'],
@@ -112,13 +118,15 @@ export default function ApplicationsPage() {
     );
   }
 
+  const pageTitle = jobId 
+    ? `Applicants for ${jobDetails?.title || 'Job'}`
+    : 'All Applications';
+
   return (
     <div className="container mx-auto py-6">
       <Card>
         <CardHeader className="py-4">
-          <CardTitle className="text-xl">
-            {jobId ? `Applicants for ${applicants[0]?.job.title || 'Job'}` : 'All Applications'}
-          </CardTitle>
+          <CardTitle className="text-xl">{pageTitle}</CardTitle>
         </CardHeader>
         <CardContent>
           {applicants.length === 0 ? (
@@ -181,7 +189,7 @@ export default function ApplicationsPage() {
                 {sortedApplicants.map((applicant) => (
                   <TableRow key={applicant.id}>
                     <TableCell className="font-medium">{applicant.user.fullName}</TableCell>
-                    {!jobId && <TableCell>{applicant.job.title}</TableCell>}
+                    {!jobId && <TableCell>{applicant.job?.title}</TableCell>}
                     <TableCell>{applicant.user.email}</TableCell>
                     <TableCell>{applicant.user.yearsOfExperience} years</TableCell>
                     <TableCell>{new Date(applicant.appliedAt).toLocaleDateString()}</TableCell>
