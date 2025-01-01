@@ -314,11 +314,22 @@ export function registerRoutes(app: Express): Server {
           }
         });
 
-        // Keep all application data intact and just add the count
-        const jobsWithCount = jobsResult.map(job => ({
-          ...job,
-          applicantCount: job.applications?.filter(app => app.status !== 'withdrawn').length || 0
-        }));
+        // Keep the complete job and application data, just add the count
+        const jobsWithCount = jobsResult.map(job => {
+          const activeApps = job.applications?.filter(app => app.status !== 'withdrawn') || [];
+          return {
+            ...job,
+            applications: job.applications, // Keep full applications array
+            applicantCount: activeApps.length
+          };
+        });
+
+        console.log('Jobs with counts:', jobsWithCount.map(j => ({
+          id: j.id,
+          title: j.title,
+          applicantCount: j.applicantCount,
+          applicationCount: j.applications?.length
+        })));
 
         return res.json(jobsWithCount);
       }
