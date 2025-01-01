@@ -20,20 +20,25 @@ import { useQuery } from "@tanstack/react-query";
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   queryKey?: string;
+  data?: TData[];
+  rowClassName?: (row: any) => string;
 }
 
 export function DataTable<TData, TValue>({
   columns,
   queryKey = "/api/jobs",
+  data: initialData,
+  rowClassName,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([]);
 
-  const { data, isLoading } = useQuery<TData[]>({
+  const { data = initialData || [], isLoading } = useQuery<TData[]>({
     queryKey: [queryKey],
+    enabled: !initialData,
   });
 
   const table = useReactTable({
-    data: data || [],
+    data,
     columns,
     getCoreRowModel: getCoreRowModel(),
     onSortingChange: setSorting,
@@ -74,6 +79,7 @@ export function DataTable<TData, TValue>({
               <TableRow
                 key={row.id}
                 data-state={row.getIsSelected() && "selected"}
+                className={rowClassName ? rowClassName(row) : undefined}
               >
                 {row.getVisibleCells().map((cell) => (
                   <TableCell key={cell.id}>
