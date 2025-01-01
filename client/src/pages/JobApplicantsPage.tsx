@@ -7,11 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  ChevronUp,
-  ChevronDown,
-  Loader2
-} from "lucide-react";
+import { ChevronUp, ChevronDown, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,34 +29,21 @@ type Applicant = {
   };
 };
 
-type Job = {
-  id: number;
-  title: string;
-};
-
 export default function ApplicationsPage() {
   const [sortField, setSortField] = useState<SortField>('appliedAt');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const params = useParams();
   const jobId = params.jobId ? parseInt(params.jobId) : undefined;
 
-  // Fetch job details if jobId is provided
-  const { data: job, isLoading: isLoadingJob } = useQuery<Job>({
-    queryKey: ['/api/jobs', jobId],
-    enabled: !!jobId, // Only run query when jobId exists
-    queryFn: async () => {
-      const response = await fetch(`/api/jobs/${jobId}`);
-      if (!response.ok) {
-        throw new Error(`Failed to fetch job details: ${response.status}`);
-      }
-      return response.json();
-    },
+  // Fetch job title if jobId is provided
+  const { data: job } = useQuery({
+    queryKey: [`/api/jobs/${jobId}`],
+    enabled: !!jobId,
   });
 
   // Fetch applicants
-  const { data: applicants = [], isLoading: isLoadingApplicants } = useQuery<Applicant[]>({
+  const { data: applicants = [], isLoading } = useQuery<Applicant[]>({
     queryKey: [jobId ? `/api/jobs/${jobId}/applicants` : '/api/applications/all'],
-    enabled: true,
   });
 
   const handleSort = (field: SortField) => {
@@ -114,7 +97,7 @@ export default function ApplicationsPage() {
     }
   };
 
-  if (isLoadingApplicants || (jobId && isLoadingJob)) {
+  if (isLoading) {
     return (
       <div className="container mx-auto py-6">
         <Card>
@@ -133,11 +116,11 @@ export default function ApplicationsPage() {
       <Card>
         <CardHeader className="py-4">
           <CardTitle className="text-xl">
-            {jobId && job?.title ? `Applicants for ${job.title}` : 'All Applications'}
+            {jobId ? `Applicants for ${job?.title || ''}` : 'All Applications'}
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {applicants.length === 0 ? (
+          {sortedApplicants.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               No applicants yet.
             </div>
