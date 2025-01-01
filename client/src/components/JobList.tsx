@@ -1,8 +1,9 @@
 import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin } from "lucide-react";
 import JobCard from "@/components/JobCard";
+import { useToast } from "@/hooks/use-toast";
 import type { Job } from "@/lib/types";
 
 interface JobListProps {
@@ -22,9 +23,39 @@ export default function JobList({
   shiftType,
   expandAll
 }: JobListProps) {
+  const { toast } = useToast();
   const { data: jobs = [], isLoading, error } = useQuery<Job[]>({
     queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
     enabled: !!center,
+  });
+
+  const applyMutation = useMutation({
+    mutationFn: async (jobId: number) => {
+      const res = await fetch(`/api/jobs/${jobId}/apply`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        const error = await res.text();
+        throw new Error(error);
+      }
+
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Application Submitted",
+        description: "Your application has been successfully submitted.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Application Failed",
+        description: error.message || "Failed to submit application. Please try again.",
+        variant: "destructive",
+      });
+    },
   });
 
   // Filter jobs by shift type and specialty
@@ -44,6 +75,14 @@ export default function JobList({
   useEffect(() => {
     onJobsUpdate?.(filteredJobs.length);
   }, [filteredJobs.length, onJobsUpdate]);
+
+  const handleApply = async (jobId: number) => {
+    try {
+      await applyMutation.mutateAsync(jobId);
+    } catch (error) {
+      console.error('Failed to apply:', error);
+    }
+  };
 
   if (!center) {
     return (
@@ -91,6 +130,8 @@ export default function JobList({
               key={job.id}
               job={job}
               expandAll={expandAll}
+              onApply={() => handleApply(job.id)}
+              isApplying={applyMutation.isPending}
             />
           ))}
         </div>

@@ -1,52 +1,22 @@
 import { Button } from "@/components/ui/button";
 import { MapPin, DollarSign, Calendar } from "lucide-react";
-import { useMutation } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
 import type { Job } from "@/lib/types";
 import { useState, useEffect } from "react";
 
 interface JobCardProps {
   job: Job;
   expandAll: boolean;
+  onApply: () => void;
+  isApplying: boolean;
 }
 
-export default function JobCard({ job, expandAll }: JobCardProps) {
+export default function JobCard({ job, expandAll, onApply, isApplying }: JobCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const { toast } = useToast();
 
   // Update isExpanded when expandAll changes
   useEffect(() => {
     setIsExpanded(expandAll);
   }, [expandAll]);
-
-  const applyMutation = useMutation({
-    mutationFn: async () => {
-      const res = await fetch(`/api/jobs/${job.id}/apply`, {
-        method: 'POST',
-        credentials: 'include',
-      });
-
-      if (!res.ok) {
-        const text = await res.text();
-        throw new Error(text);
-      }
-
-      return res.json();
-    },
-    onSuccess: () => {
-      toast({
-        title: "Application Submitted",
-        description: "Your application has been submitted successfully.",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error.message || "Failed to submit application",
-      });
-    },
-  });
 
   const weeklyRate = Number(job.salary);
   const formattedWeeklyRate = `$${weeklyRate.toLocaleString()}/week`;
@@ -122,11 +92,11 @@ export default function JobCard({ job, expandAll }: JobCardProps) {
               className="w-full h-8 text-xs bg-primary hover:bg-primary/90 text-primary-foreground" 
               onClick={(e) => {
                 e.stopPropagation();
-                applyMutation.mutate();
+                onApply();
               }}
-              disabled={applyMutation.isPending}
+              disabled={isApplying}
             >
-              {applyMutation.isPending ? "Applying..." : "Apply Now"}
+              {isApplying ? "Applying..." : "Apply Now"}
             </Button>
           </div>
         </div>

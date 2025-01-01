@@ -738,6 +738,67 @@ export function registerRoutes(app: Express): Server {
   });
 
 
+  // Add job application endpoint
+  app.post("/api/jobs/:jobId/apply", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user?.role !== 'nurse') {
+        return res.status(403).json({ error: "Only nurses can apply for jobs" });
+      }
+
+      const jobId = parseInt(req.params.jobId);
+      if (isNaN(jobId)) {
+        return res.status(400).json({ error: "Invalid job ID" });
+      }
+
+      // Check if job exists
+      const [job] = await db
+        .select()
+        .from(jobs)
+        .where(eq(jobs.id, jobId))
+        .limit(1);
+
+      if (!job) {
+        return res.status(404).json({ error: "Job not found" });
+      }
+
+      // Check if already applied
+      const [existingApplication] = await db
+        .select()
+        .from(jobApplications)
+        .where(eq(jobApplications.jobId, jobId))
+        .where(eq(jobApplications.userId, req.user.id))
+        .limit(1);
+
+      if (existingApplication) {
+        return res.status(400).json({ error: "Already applied to this job" });
+      }
+
+      // Create application
+      const [application] = await db
+        .insert(jobApplications)
+        .values({
+          jobId,
+          userId: req.user.id,
+          status: 'applied',
+          appliedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
+      res.status(201).json(application);
+    } catch (error) {
+      console.error('Error in POST /api/jobs/:jobId/apply:', error);
+      res.status(500).json({
+        error: "Failed to submit application",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
