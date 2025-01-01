@@ -306,10 +306,15 @@ export function registerRoutes(app: Express): Server {
         });
 
         // Add count while preserving the full applications data
-        const jobsWithCount = jobsResult.map(job => ({
-          ...job,
-          applicantCount: job.applications?.filter(app => app.status !== 'withdrawn').length || 0
-        }));
+        const jobsWithCount = jobsResult.map(job => {
+          // Get active applications count
+          const activeCount = (job.applications || []).filter(app => app.status !== 'withdrawn').length;
+
+          return {
+            ...job,
+            applicantCount: activeCount
+          };
+        });
 
         return res.json(jobsWithCount);
       }
