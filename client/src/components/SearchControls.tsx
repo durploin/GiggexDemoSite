@@ -9,7 +9,7 @@ interface SearchControlsProps {
   onZoomIn?: () => void;
   onZoomOut?: () => void;
   onNextRegion?: () => void;
-  viewType?: 'map' | 'statistics';
+  viewType: 'map' | 'statistics'; // Make viewType required
 }
 
 export function NavigationControls({ 
@@ -83,8 +83,6 @@ export function RadiusControl({
 }
 
 export default function SearchControls(props: SearchControlsProps) {
-  const isMapView = props.viewType === 'map';
-
   return (
     <div className="space-y-4">
       <NavigationControls 
@@ -93,7 +91,7 @@ export default function SearchControls(props: SearchControlsProps) {
         onZoomOut={props.onZoomOut}
         onNextRegion={props.onNextRegion}
       />
-      {isMapView && (
+      {props.viewType === 'map' && (
         <RadiusControl
           radius={props.radius}
           onRadiusChange={props.onRadiusChange}
