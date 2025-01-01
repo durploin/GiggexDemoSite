@@ -342,11 +342,11 @@ export default function JobManagementPage() {
   };
 
   const handleViewApplicants = (jobId: number) => {
-    setLocation(`/job-applicants/${jobId}`);
+    setLocation(`/hospital/jobs/${jobId}/applicants`);
   };
 
   const handleBackToJobs = () => {
-    setLocation(`/jobs`);
+    setLocation(`/hospital/jobs/manage`);
   };
 
   if (isLoading) {
