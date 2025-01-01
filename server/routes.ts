@@ -303,7 +303,12 @@ export function registerRoutes(app: Express): Server {
           where: req.user.hospitalId ? eq(jobs.hospitalId, req.user.hospitalId) : undefined,
           with: {
             hospital: true,
-            applications: true
+            applications: {
+              columns: {
+                id: true,
+                status: true
+              }
+            }
           }
         });
 
@@ -329,7 +334,7 @@ export function registerRoutes(app: Express): Server {
 
         return res.json(jobsWithCount);
       }
-      // Nurses see all jobs
+      // Nurses see filtered jobs based on location
       else if (req.user?.role === 'nurse') {
         const { lat, lng, radius } = req.query;
         const userLat = parseFloat(lat as string);
