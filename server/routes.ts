@@ -306,6 +306,10 @@ export function registerRoutes(app: Express): Server {
           with: {
             hospital: true,
             applications: {
+              columns: {
+                id: true,
+                status: true
+              },
               where: ne(jobApplications.status, 'withdrawn')
             }
           }
@@ -435,6 +439,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+
 
   // Create a new job
   app.post("/api/jobs", async (req, res) => {
@@ -777,7 +782,7 @@ export function registerRoutes(app: Express): Server {
             }
           }
         },
-        orderBy: [jobApplications.updatedAt, jobApplications.appliedAt]
+        orderBy: [sql`${jobApplications.updatedAt} DESC`]
       });
 
       console.log('Found applications:', {
@@ -978,275 +983,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get applicants for a specific job (hospital recruiter view)
-  app.get("/api/jobs/:jobId/applicants", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
-        return res.status(403).json({ error: "Not authorized to view applicants" });
-      }
-
-      const jobId = parseInt(req.params.jobId);
-      if (isNaN(jobId)) {
-        return res.status(400).json({ error: "Invalid job ID" });
-      }
-
-      // Get the job with its applicants
-      const applicants = await db.query.jobApplications.findMany({
-        where: eq(jobApplications.jobId, jobId),
-        with: {
-          user: {
-            columns: {
-              id: true,
-              fullName: true,
-              email: true,
-              yearsOfExperience: true,
-              specialties: true,
-              certifications: true
-            }
-          }
-        }
-      });
-
-      console.log('Fetched applicants:', {
-        jobId,
-        applicantCount: applicants.length,
-        applicants: applicants.map(a => ({
-          id: a.id,
-          userId: a.userId,
-          status: a.status
-        }))
-      });
-
-      res.json(applicants);
-    } catch (error) {
-      console.error('Error in GET /api/jobs/:jobId/applicants:', error);
-      res.status(500).json({
-        error: "Failed to fetch applicants",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Get jobs (different view based on user role)
-  app.get("/api/jobs", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      const { lat, lng, radius } = req.query;
-
-      // Hospital staff sees jobs from their hospital with applicant count
-      if (req.user?.role === 'hospital_recruiter') {
-        console.log('Fetching jobs for hospital recruiter:', {
-          userId: req.user.id,
-          hospitalId: req.user.hospitalId,
-          role: req.user.role
-        });
-
-        const jobsResult = await db.query.jobs.findMany({
-          where: req.user.hospitalId ? eq(jobs.hospitalId, req.user.hospitalId) : undefined,
-          with: {
-            hospital: true,
-            applications: {
-              where: ne(jobApplications.status, 'withdrawn')
-            }
-          }
-        });
-
-        // Map jobs to include application count
-        const jobsWithCount = jobsResult.map(job => ({
-          ...job,
-          hospital: job.hospital,
-          applicantCount: job.applications?.length || 0,
-          applications: undefined // Remove the applications array from the response
-        }));
-
-        console.log('Hospital recruiter jobs:', {
-          userId: req.user.id,
-          hospitalId: req.user.hospitalId,
-          role: req.user.role,
-          jobCount: jobsWithCount.length,
-          jobsWithApplications: jobsWithCount.map(j => ({
-            jobId: j.id,
-            title: j.title,
-            applicantCount: j.applicantCount
-          }))
-        });
-
-        return res.json(jobsWithCount);
-      }
-      // Nurses see filtered jobs based on location and preferences
-      else if (req.user?.role === 'nurse') {
-        const userLat = parseFloat(lat as string);
-        const userLng = parseFloat(lng as string);
-        const searchRadius = parseFloat(radius as string) || 50; // Default 50 mile radius
-
-        if (isNaN(userLat) || isNaN(userLng)) {
-          return res.status(400).json({
-            error: "Invalid location parameters",
-            details: { lat, lng }
-          });
-        }
-
-        // Get all jobs with their hospital information
-        const allJobs = await db.query.jobs.findMany({
-          with: {
-            hospital: true
-          },
-          where: eq(jobs.status, 'open')
-        });
-
-        // Filter jobs based on hospital location
-        const filteredJobs = allJobs.filter(job => {
-          if (!job.hospital?.location) {
-            return false;
-          }
-
-          const distance = calculateDistance(
-            userLat,
-            userLng,
-            job.hospital.location.lat,
-            job.hospital.location.lng
-          );
-
-          return distance <= searchRadius;
-        });
-
-        return res.json(filteredJobs);
-      }
-
-      return res.status(403).json({ error: "Not authorized to view jobs" });
-    } catch (error) {
-      console.error('Error in GET /api/jobs:', error);
-      res.status(500).json({
-        error: "Failed to fetch jobs",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Create a new job
-  app.post("/api/jobs", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      console.log("POST /api/jobs - User attempting to create job:", {
-        id: req.user?.id,
-        role: req.user?.role,
-        hospitalId: req.user?.hospitalId
-      });
-
-      // Check if the user has permission to manage jobs
-      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
-        console.log("Authorization failed - User role:", req.user?.role);
-        return res.status(403).json({ error: "Not authorized to manage jobs" });
-      }
-
-      if (!req.user.hospitalId) {
-        console.log("No hospital ID found for user:", req.user?.id);
-        return res.status(400).json({ error: "No hospital associated with user" });
-      }
-
-      const { title, description, salary, duration, specialty, requirements } = req.body;
-
-      const [newJob] = await db.insert(jobs).values({
-        title,
-        description,
-        salary,
-        duration,
-        specialty,
-        requirements,
-        hospitalId: req.user.hospitalId,
-        postedBy: req.user.id,
-        status: 'open',
-        postedAt: new Date(),
-        updatedAt: new Date(),
-      }).returning();
-
-      console.log("Job created successfully:", newJob);
-      res.status(201).json(newJob);
-    } catch (error) {
-      console.error('Error in POST /api/jobs:', error);
-      res.status(500).json({
-        error: "Failed to create job",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Update a job
-  app.put("/api/jobs/:id", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-      if (req.user?.role !== 'hospital_recruiter') {
-        return res.status(403).json({ error: "Not authorized to manage jobs" });
-      }
-      const jobId = parseInt(req.params.id);
-      if (isNaN(jobId)) {
-        return res.status(400).json({ error: "Invalid job ID" });
-      }
-      const { title, description, salary, duration, specialty, requirements, status } = req.body;
-      await db.update(jobs).set({ title, description, salary, duration, specialty, requirements, status, updatedAt: new Date() }).where(eq(jobs.id, jobId));
-      const updatedJob = await db.select().from(jobs).where(eq(jobs.id, jobId)).limit(1);
-      res.json(updatedJob);
-    } catch (error) {
-      console.error("Error updating job:", error);
-      res.status(500).json({ error: "Failed to update job", details: error instanceof Error ? error.message : String(error) });
-    }
-  });
-
-  // Delete a job
-  app.delete("/api/jobs/:id", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      // Check if the user has permission to manage jobs
-      if (req.user?.role !== 'hospital_recruiter') {
-        return res.status(403).json({ error: "Not authorized to manage jobs" });
-      }
-
-      const jobId = parseInt(req.params.id);
-      if (isNaN(jobId)) {
-        return res.status(400).json({ error: "Invalid job ID" });
-      }
-
-      // Verify the job belongs to the user's hospital
-      const [job] = await db.select()
-        .from(jobs)
-        .where(eq(jobs.id, jobId))
-        .limit(1);
-
-      if (!job) {
-        return res.status(404).json({ error: "Job not found" });
-      }
-
-      if (job.hospitalId !== req.user.hospitalId) {
-        return res.status(403).json({ error: "Not authorized to delete this job" });
-      }
-
-      await db.delete(jobs).where(eq(jobs.id, jobId));
-
-      res.json({ message: "Job deleted successfully" });
-    } catch (error) {
-      console.error('Error in DELETE /api/jobs:', error);
-      res.status(500).json({
-        error: "Failed to delete job",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
   // Get all jobs with their hospital information
   app.get("/api/jobs/all", async (req, res) => {
     try {
@@ -1471,7 +1207,7 @@ export function registerRoutes(app: Express): Server {
             }
           }
         },
-        orderBy: [jobApplications.updatedAt, jobApplications.appliedAt]
+        orderBy: [sql`${jobApplications.updatedAt} DESC`]
       });
 
       console.log('Found applications:', {
