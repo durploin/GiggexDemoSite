@@ -20,6 +20,23 @@ export interface Hospital {
 
 export type ShiftType = 'day' | 'night' | 'swing' | 'rotating' | 'on_call';
 
+export interface Application {
+  id: number;
+  userId: number;
+  status: 'applied' | 'reviewed' | 'accepted' | 'rejected' | 'withdrawn';
+  notes?: string;
+  appliedAt: string;
+  updatedAt: string;
+  user?: {
+    id: number;
+    fullName: string;
+    email: string;
+    specialties: string[];
+    yearsOfExperience: number;
+    certifications: string[];
+  };
+}
+
 export interface Job {
   id: number;
   title: string;
@@ -33,6 +50,7 @@ export interface Job {
   shiftType: ShiftType;
   status: string;
   postedAt: string;
+  applications?: Application[];
 }
 
 export type JobResponse = Job[];

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -26,7 +26,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import type { SelectJob } from "@db/schema";
+import type { Job, Application } from "@/lib/types";
 import { useLocation } from "wouter";
 
 const jobSchema = z.object({
@@ -168,11 +168,11 @@ export default function JobManagementPage() {
   const [, setLocation] = useLocation();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [editingJob, setEditingJob] = useState<SelectJob | null>(null);
+  const [editingJob, setEditingJob] = useState<Job | null>(null);
   const [sortField, setSortField] = useState<SortField>('title');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
 
-  const { data: jobs, isLoading } = useQuery<(SelectJob & { applicantCount: number })[]>({
+  const { data: jobs, isLoading } = useQuery<Job[]>({
     queryKey: ["/api/jobs"],
   });
 
@@ -189,6 +189,11 @@ export default function JobManagementPage() {
     const direction = sortDirection === 'asc' ? 1 : -1;
     if (sortField === 'salary') {
       return (Number(a[sortField]) - Number(b[sortField])) * direction;
+    }
+    if (sortField === 'applicantCount') {
+      const aCount = a.applications?.filter(app => app.status !== 'withdrawn').length || 0;
+      const bCount = b.applications?.filter(app => app.status !== 'withdrawn').length || 0;
+      return (aCount - bCount) * direction;
     }
     return String(a[sortField]).localeCompare(String(b[sortField])) * direction;
   }) : [];
@@ -303,7 +308,7 @@ export default function JobManagementPage() {
     updateJob.mutate({ id: editingJob.id, values });
   };
 
-  const handleEdit = (job: SelectJob) => {
+  const handleEdit = (job: Job) => {
     setEditingJob(job);
     editForm.reset({
       title: job.title,
@@ -432,39 +437,51 @@ export default function JobManagementPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sortedJobs.map((job) => (
-                  <TableRow key={job.id}>
-                    <TableCell className="py-1.5">
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="secondary"
-                          size="icon"
-                          className="h-8 w-8"
-                          onClick={() => handleEdit(job)}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="icon"
-                          className="h-8 w-8"
-                          onClick={() => handleViewApplicants(job.id)}
-                        >
-                          <Users className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                    <TableCell className="py-1.5">{job.title}</TableCell>
-                    <TableCell className="py-1.5">{job.specialty}</TableCell>
-                    <TableCell className="py-1.5">
-                      {job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1)}
-                    </TableCell>
-                    <TableCell className="py-1.5">${job.salary}</TableCell>
-                    <TableCell className="py-1.5">{job.duration}</TableCell>
-                    <TableCell className="py-1.5">{job.status}</TableCell>
-                    <TableCell className="py-1.5">{job.applicantCount || 0}</TableCell>
-                  </TableRow>
-                ))}
+                {sortedJobs.map((job) => {
+                  const activeApplications = job.applications?.filter(
+                    app => app.status !== 'withdrawn'
+                  ) || [];
+                  const hasActiveApplicants = activeApplications.length > 0;
+
+                  return (
+                    <TableRow key={job.id} className={hasActiveApplicants ? "bg-blue-50" : ""}>
+                      <TableCell className="py-1.5">
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="secondary"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => handleEdit(job)}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            size="icon"
+                            className={`h-8 w-8 relative ${hasActiveApplicants ? 'bg-blue-100' : ''}`}
+                            onClick={() => handleViewApplicants(job.id)}
+                          >
+                            <Users className={`h-4 w-4 ${hasActiveApplicants ? 'text-blue-600' : ''}`} />
+                            {hasActiveApplicants && (
+                              <span className="absolute -top-1 -right-1 bg-blue-500 text-white rounded-full w-4 h-4 text-xs flex items-center justify-center">
+                                {activeApplications.length}
+                              </span>
+                            )}
+                          </Button>
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-1.5">{job.title}</TableCell>
+                      <TableCell className="py-1.5">{job.specialty}</TableCell>
+                      <TableCell className="py-1.5">
+                        {job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1)}
+                      </TableCell>
+                      <TableCell className="py-1.5">${job.salary}</TableCell>
+                      <TableCell className="py-1.5">{job.duration}</TableCell>
+                      <TableCell className="py-1.5">{job.status}</TableCell>
+                      <TableCell className="py-1.5">{activeApplications.length}</TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </div>
