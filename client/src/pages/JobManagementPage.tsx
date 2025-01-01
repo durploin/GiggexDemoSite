@@ -334,8 +334,8 @@ export default function JobManagementPage() {
 
   return (
     <div className="container mx-auto py-4">
-      <Card className="overflow-hidden">
-        <CardHeader className="flex flex-row items-center justify-end py-2 sticky top-0 bg-background z-20">
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-end py-2">
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="secondary" className="h-9">
@@ -358,14 +358,14 @@ export default function JobManagementPage() {
             </DialogContent>
           </Dialog>
         </CardHeader>
-        <CardContent className="p-0">
-          <div className="max-h-[calc(100vh-8rem)] overflow-auto">
+        <CardContent>
+          <div className="relative overflow-auto">
             <Table>
-              <TableHeader className="sticky top-[52px] bg-background z-10">
+              <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[100px]">Actions</TableHead>
+                  <TableHead className="sticky top-0 bg-background z-10 w-[100px]">Actions</TableHead>
                   <TableHead
-                    className="cursor-pointer"
+                    className="sticky top-0 bg-background z-10 cursor-pointer"
                     onClick={() => handleSort('title')}
                   >
                     <div className="flex items-center gap-2">
@@ -374,7 +374,7 @@ export default function JobManagementPage() {
                     </div>
                   </TableHead>
                   <TableHead
-                    className="cursor-pointer"
+                    className="sticky top-0 bg-background z-10 cursor-pointer"
                     onClick={() => handleSort('specialty')}
                   >
                     <div className="flex items-center gap-2">
@@ -383,7 +383,7 @@ export default function JobManagementPage() {
                     </div>
                   </TableHead>
                   <TableHead
-                    className="cursor-pointer"
+                    className="sticky top-0 bg-background z-10 cursor-pointer"
                     onClick={() => handleSort('shiftType')}
                   >
                     <div className="flex items-center gap-2">
@@ -392,7 +392,7 @@ export default function JobManagementPage() {
                     </div>
                   </TableHead>
                   <TableHead
-                    className="cursor-pointer"
+                    className="sticky top-0 bg-background z-10 cursor-pointer"
                     onClick={() => handleSort('salary')}
                   >
                     <div className="flex items-center gap-2">
@@ -401,7 +401,7 @@ export default function JobManagementPage() {
                     </div>
                   </TableHead>
                   <TableHead
-                    className="cursor-pointer"
+                    className="sticky top-0 bg-background z-10 cursor-pointer"
                     onClick={() => handleSort('duration')}
                   >
                     <div className="flex items-center gap-2">
@@ -410,7 +410,7 @@ export default function JobManagementPage() {
                     </div>
                   </TableHead>
                   <TableHead
-                    className="cursor-pointer"
+                    className="sticky top-0 bg-background z-10 cursor-pointer"
                     onClick={() => handleSort('status')}
                   >
                     <div className="flex items-center gap-2">
@@ -419,7 +419,7 @@ export default function JobManagementPage() {
                     </div>
                   </TableHead>
                   <TableHead
-                    className="cursor-pointer"
+                    className="sticky top-0 bg-background z-10 cursor-pointer"
                     onClick={() => handleSort('applicantCount')}
                   >
                     <div className="flex items-center gap-2">
@@ -432,12 +432,12 @@ export default function JobManagementPage() {
               <TableBody>
                 {sortedJobs.map((job) => (
                   <TableRow key={job.id}>
-                    <TableCell className="py-0.5">
+                    <TableCell className="py-2">
                       <div className="flex items-center gap-2">
                         <Button
                           variant="secondary"
                           size="icon"
-                          className="h-7 w-7"
+                          className="h-8 w-8"
                           onClick={() => handleEdit(job)}
                         >
                           <Pencil className="h-4 w-4" />
@@ -445,22 +445,22 @@ export default function JobManagementPage() {
                         <Button
                           variant="secondary"
                           size="icon"
-                          className="h-7 w-7"
+                          className="h-8 w-8"
                           onClick={() => handleViewApplicants(job.id)}
                         >
                           <Users className="h-4 w-4" />
                         </Button>
                       </div>
                     </TableCell>
-                    <TableCell className="py-0.5">{job.title}</TableCell>
-                    <TableCell className="py-0.5">{job.specialty}</TableCell>
-                    <TableCell className="py-0.5">
+                    <TableCell className="py-2">{job.title}</TableCell>
+                    <TableCell className="py-2">{job.specialty}</TableCell>
+                    <TableCell className="py-2">
                       {job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1)}
                     </TableCell>
-                    <TableCell className="py-0.5">${job.salary}</TableCell>
-                    <TableCell className="py-0.5">{job.duration}</TableCell>
-                    <TableCell className="py-0.5">{job.status}</TableCell>
-                    <TableCell className="py-0.5">{job.applicantCount || 0}</TableCell>
+                    <TableCell className="py-2">${job.salary}</TableCell>
+                    <TableCell className="py-2">{job.duration}</TableCell>
+                    <TableCell className="py-2">{job.status}</TableCell>
+                    <TableCell className="py-2">{job.applicantCount || 0}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
