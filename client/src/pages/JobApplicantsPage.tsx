@@ -10,11 +10,17 @@ import {
 import {
   ChevronUp,
   ChevronDown,
+  Building2,
+  Calendar,
+  Clock,
+  Briefcase,
+  GraduationCap,
 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useParams } from "wouter";
+import { Separator } from "@/components/ui/separator";
 
 type SortField = 'fullName' | 'email' | 'experience' | 'appliedAt' | 'status';
 type SortDirection = 'asc' | 'desc';
@@ -35,6 +41,20 @@ type Applicant = {
   };
 };
 
+type Job = {
+  id: number;
+  title: string;
+  description: string;
+  salary: string;
+  duration: string;
+  specialty: string;
+  requirements: string;
+  shiftType: string;
+  hospital: {
+    name: string;
+  };
+};
+
 export default function ApplicationsPage() {
   const [sortField, setSortField] = useState<SortField>('appliedAt');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
@@ -42,7 +62,7 @@ export default function ApplicationsPage() {
   const jobId = params.jobId ? parseInt(params.jobId) : undefined;
 
   // Fetch job details if we're viewing a specific job's applicants
-  const { data: jobDetails } = useQuery({
+  const { data: jobDetails } = useQuery<Job>({
     queryKey: ['/api/jobs', jobId],
     enabled: !!jobId,
   });
@@ -118,8 +138,8 @@ export default function ApplicationsPage() {
     );
   }
 
-  const pageTitle = jobId 
-    ? `Applicants for ${jobDetails?.title || 'Job'}`
+  const pageTitle = jobId && jobDetails
+    ? `${jobDetails.title} Applicants`
     : 'All Applications';
 
   return (
@@ -128,6 +148,39 @@ export default function ApplicationsPage() {
         <CardHeader className="py-4">
           <CardTitle className="text-xl">{pageTitle}</CardTitle>
         </CardHeader>
+        {jobDetails && (
+          <CardContent className="border-b">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                  <Building2 className="h-4 w-4" />
+                  <span>{jobDetails.hospital.name}</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                  <Calendar className="h-4 w-4" />
+                  <span>Duration: {jobDetails.duration}</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Clock className="h-4 w-4" />
+                  <span>Shift Type: {jobDetails.shiftType.replace('_', ' ')}</span>
+                </div>
+              </div>
+              <div>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                  <Briefcase className="h-4 w-4" />
+                  <span>Specialty: {jobDetails.specialty}</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                  <GraduationCap className="h-4 w-4" />
+                  <span>Requirements: {jobDetails.requirements}</span>
+                </div>
+              </div>
+            </div>
+            <p className="mt-4 text-sm text-muted-foreground">
+              {jobDetails.description}
+            </p>
+          </CardContent>
+        )}
         <CardContent>
           {applicants.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
