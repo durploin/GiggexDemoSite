@@ -314,12 +314,11 @@ export function registerRoutes(app: Express): Server {
           }
         });
 
-        // Add count while preserving all application data
+        // Preserve all application data and just add the count
         const jobsWithCount = jobsResult.map(job => ({
           ...job,
-          hospital: job.hospital,
           applications: job.applications,
-          applicantCount: (job.applications || []).filter(app => app.status !== 'withdrawn').length
+          applicantCount: job.applications?.filter(app => app.status !== 'withdrawn').length || 0
         }));
 
         return res.json(jobsWithCount);
@@ -913,7 +912,7 @@ export function registerRoutes(app: Express): Server {
       }
       const jobId = parseInt(req.params.jobId);
       if (isNaN(jobId)) {
-        return res.status400).json({ error: "Invalid job ID" });
+        return res.status(400).json({ error: "Invalid job ID" });
       }
 
       // Check if job exists
