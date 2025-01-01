@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -22,20 +22,25 @@ type Application = {
   updatedAt: string;
   job: {
     title: string;
-    hospital: string;
+    hospital: {
+      name: string;
+    };
     specialty: string;
   };
 };
 
 const STATUS_COLORS = {
   applied: "bg-blue-100 text-blue-800",
-  interviewing: "bg-yellow-100 text-yellow-800",
+  reviewing: "bg-yellow-100 text-yellow-800",
+  interviewed: "bg-purple-100 text-purple-800",
   accepted: "bg-green-100 text-green-800",
   rejected: "bg-red-100 text-red-800",
+  withdrawn: "bg-gray-100 text-gray-800",
 } as const;
 
 export default function ApplicationsPage() {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const { data: applications = [], isLoading, error } = useQuery<Application[]>({
     queryKey: ['/api/applications'],
   });
@@ -43,6 +48,35 @@ export default function ApplicationsPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingStatus, setEditingStatus] = useState("");
   const [editingNotes, setEditingNotes] = useState("");
+
+  const withdrawMutation = useMutation({
+    mutationFn: async (applicationId: number) => {
+      const response = await fetch(`/api/applications/${applicationId}/withdraw`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/applications'] });
+      toast({
+        title: "Application Withdrawn",
+        description: "Your application has been withdrawn successfully.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to withdraw application",
+      });
+    },
+  });
 
   async function updateApplication(id: number, status: string, notes: string) {
     const response = await fetch(`/api/applications/${id}`, {
@@ -65,6 +99,7 @@ export default function ApplicationsPage() {
     try {
       await updateApplication(id, editingStatus, editingNotes);
       setEditingId(null);
+      queryClient.invalidateQueries({ queryKey: ['/api/applications'] });
       toast({
         title: "Application Updated",
         description: "Your application status has been updated successfully.",
@@ -75,6 +110,14 @@ export default function ApplicationsPage() {
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to update application",
       });
+    }
+  }
+
+  async function handleWithdraw(id: number) {
+    try {
+      await withdrawMutation.mutateAsync(id);
+    } catch (error) {
+      console.error('Failed to withdraw:', error);
     }
   }
 
@@ -113,7 +156,7 @@ export default function ApplicationsPage() {
                   {application.job.title}
                 </CardTitle>
                 <p className="text-sm text-muted-foreground">
-                  {application.job.hospital}
+                  {application.job.hospital.name}
                 </p>
               </div>
               <Badge variant="secondary" className="text-xs">
@@ -135,9 +178,11 @@ export default function ApplicationsPage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="applied">Applied</SelectItem>
-                      <SelectItem value="interviewing">Interviewing</SelectItem>
+                      <SelectItem value="reviewing">Under Review</SelectItem>
+                      <SelectItem value="interviewed">Interviewed</SelectItem>
                       <SelectItem value="accepted">Accepted</SelectItem>
                       <SelectItem value="rejected">Rejected</SelectItem>
+                      <SelectItem value="withdrawn">Withdrawn</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -174,17 +219,29 @@ export default function ApplicationsPage() {
                   >
                     {application.status.charAt(0).toUpperCase() + application.status.slice(1)}
                   </Badge>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setEditingId(application.id);
-                      setEditingStatus(application.status);
-                      setEditingNotes(application.notes || "");
-                    }}
-                  >
-                    Update Status
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setEditingId(application.id);
+                        setEditingStatus(application.status);
+                        setEditingNotes(application.notes || "");
+                      }}
+                    >
+                      Update Status
+                    </Button>
+                    {application.status !== 'withdrawn' && (
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => handleWithdraw(application.id)}
+                        disabled={withdrawMutation.isPending}
+                      >
+                        {withdrawMutation.isPending ? "Withdrawing..." : "Withdraw"}
+                      </Button>
+                    )}
+                  </div>
                 </div>
                 {application.notes && (
                   <div className="mt-2">

@@ -24,10 +24,17 @@ export default function JobList({
   expandAll
 }: JobListProps) {
   const { toast } = useToast();
-  const { data: jobs = [], isLoading, error } = useQuery<Job[]>({
+  const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
     queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
     enabled: !!center,
   });
+
+  // Fetch user's current applications to check which jobs they've already applied to
+  const { data: applications = [] } = useQuery<{ jobId: number; status: string }[]>({
+    queryKey: ['/api/applications/current'],
+  });
+
+  const appliedJobIds = new Set(applications.map(app => app.jobId));
 
   const applyMutation = useMutation({
     mutationFn: async (jobId: number) => {
@@ -95,7 +102,7 @@ export default function JobList({
     );
   }
 
-  if (isLoading) {
+  if (jobsLoading) {
     return (
       <div className="space-y-4">
         {Array(3).fill(0).map((_, i) => (
@@ -109,7 +116,7 @@ export default function JobList({
     );
   }
 
-  if (error) {
+  if (jobsError) {
     return (
       <div className="p-4 rounded-lg border border-destructive/50 bg-destructive/10 text-destructive">
         Error loading jobs. Please try again later.
@@ -125,15 +132,22 @@ export default function JobList({
         </div>
       ) : (
         <div className="space-y-4">
-          {filteredJobs.map((job: Job) => (
-            <JobCard
-              key={job.id}
-              job={job}
-              expandAll={expandAll}
-              onApply={() => handleApply(job.id)}
-              isApplying={applyMutation.isPending}
-            />
-          ))}
+          {filteredJobs.map((job: Job) => {
+            const hasApplied = appliedJobIds.has(job.id);
+            const applicationStatus = applications.find(app => app.jobId === job.id)?.status;
+
+            return (
+              <JobCard
+                key={job.id}
+                job={job}
+                expandAll={expandAll}
+                onApply={() => handleApply(job.id)}
+                isApplying={applyMutation.isPending}
+                hasApplied={hasApplied}
+                applicationStatus={applicationStatus}
+              />
+            );
+          })}
         </div>
       )}
     </div>
