@@ -304,9 +304,14 @@ export function registerRoutes(app: Express): Server {
           with: {
             hospital: true,
             applications: {
-              columns: {
-                id: true,
-                status: true
+              with: {
+                user: {
+                  columns: {
+                    id: true,
+                    fullName: true,
+                    email: true
+                  }
+                }
               }
             }
           }
@@ -317,7 +322,7 @@ export function registerRoutes(app: Express): Server {
           ...job,
           hospital: job.hospital,
           applicantCount: job.applications?.filter(app => app.status !== 'withdrawn').length || 0,
-          applications: undefined // Remove the applications array from the response
+          applications: job.applications // Keep the applications data
         }));
 
         console.log('Hospital recruiter jobs:', {
@@ -328,7 +333,8 @@ export function registerRoutes(app: Express): Server {
           jobsWithApplications: jobsWithCount.map(j => ({
             jobId: j.id,
             title: j.title,
-            applicantCount: j.applicantCount
+            applicantCount: j.applicantCount,
+            applicationStatuses: j.applications?.map(a => a.status) || []
           }))
         });
 
