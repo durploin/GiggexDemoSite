@@ -62,6 +62,12 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
   return R * c;
 }
 
+function getShiftTypeLabel(type: string) {
+  if (type === "all") return "All Types";
+  if (type === "on_call") return "Call";
+  return type.charAt(0).toUpperCase() + type.slice(1);
+}
+
 export default function Home() {
   const { user } = useUser();
   const [radius, setRadius] = useState(user?.defaultRadius || DEFAULT_RADIUS);
@@ -184,9 +190,7 @@ export default function Home() {
                   <SelectContent>
                     {SHIFT_TYPES.map(type => (
                       <SelectItem key={type} value={type}>
-                        {type === "all" ? "All Shifts" : 
-                         type === "on_call" ? "On Call Shift" :
-                         `${type.charAt(0).toUpperCase() + type.slice(1)} Shift`}
+                        {getShiftTypeLabel(type)}
                       </SelectItem>
                     ))}
                   </SelectContent>

@@ -66,6 +66,12 @@ const profileSchema = z.object({
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
 
+function getShiftTypeLabel(type: string) {
+  if (type === "all") return "All Types";
+  if (type === "on_call") return "Call";
+  return type.charAt(0).toUpperCase() + type.slice(1);
+}
+
 export default function ProfilePage() {
   const { user } = useUser();
   const { toast } = useToast();
@@ -269,11 +275,9 @@ export default function ProfilePage() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="all">All Shifts</SelectItem>
-                          {SHIFT_TYPES.slice(1).map((shift) => (
-                            <SelectItem key={shift} value={shift}>
-                              {shift === "on_call" ? "On Call" :
-                                shift.charAt(0).toUpperCase() + shift.slice(1)} Shift
+                          {SHIFT_TYPES.map(type => (
+                            <SelectItem key={type} value={type}>
+                              {getShiftTypeLabel(type)}
                             </SelectItem>
                           ))}
                         </SelectContent>

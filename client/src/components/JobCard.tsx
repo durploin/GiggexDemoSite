@@ -51,8 +51,9 @@ export default function JobCard({ job, expandAll }: JobCardProps) {
   const weeklyRate = Number(job.salary);
   const formattedWeeklyRate = `$${weeklyRate.toLocaleString()}/week`;
 
-  // Format shift type to be properly capitalized
-  const formattedShiftType = job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1).toLowerCase();
+  // Format shift type to be properly capitalized and remove underscores
+  const formattedShiftType = job.shiftType === 'on_call' ? 'Call' : 
+    job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1);
 
   const toggleCard = (e: React.MouseEvent) => {
     // Don't toggle if clicking the Apply button
@@ -85,7 +86,7 @@ export default function JobCard({ job, expandAll }: JobCardProps) {
             {job.specialty}
           </span>
           <span className="px-2.5 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
-            {formattedShiftType} Shift
+            {formattedShiftType}
           </span>
         </div>
       </div>
