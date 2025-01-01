@@ -516,15 +516,30 @@ export default function JobManagementPage() {
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="all" className="w-full" onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-8">
               <TabsTrigger value="all">
-                All Jobs ({jobs?.length || 0})
+                All Listings ({jobs?.length || 0})
               </TabsTrigger>
               <TabsTrigger value="with-applicants">
-                With Applicants ({jobsWithApplicants.length})
+                Applications ({jobsWithApplicants.length})
               </TabsTrigger>
               <TabsTrigger value="without-applicants">
-                Without Applicants ({jobsWithoutApplicants.length})
+                Open ({jobsWithoutApplicants.length})
+              </TabsTrigger>
+              <TabsTrigger value="expired" disabled>
+                Expired
+              </TabsTrigger>
+              <TabsTrigger value="archived" disabled>
+                Archived
+              </TabsTrigger>
+              <TabsTrigger value="draft" disabled>
+                Draft
+              </TabsTrigger>
+              <TabsTrigger value="templates" disabled>
+                Templates
+              </TabsTrigger>
+              <TabsTrigger value="filled" disabled>
+                Filled
               </TabsTrigger>
             </TabsList>
             <TabsContent value="all">
@@ -535,6 +550,31 @@ export default function JobManagementPage() {
             </TabsContent>
             <TabsContent value="without-applicants">
               <JobTable data={sortData(jobsWithoutApplicants)} />
+            </TabsContent>
+            <TabsContent value="expired">
+              <div className="p-4 text-center text-muted-foreground">
+                Coming soon
+              </div>
+            </TabsContent>
+            <TabsContent value="archived">
+              <div className="p-4 text-center text-muted-foreground">
+                Coming soon
+              </div>
+            </TabsContent>
+            <TabsContent value="draft">
+              <div className="p-4 text-center text-muted-foreground">
+                Coming soon
+              </div>
+            </TabsContent>
+            <TabsContent value="templates">
+              <div className="p-4 text-center text-muted-foreground">
+                Coming soon
+              </div>
+            </TabsContent>
+            <TabsContent value="filled">
+              <div className="p-4 text-center text-muted-foreground">
+                Coming soon
+              </div>
             </TabsContent>
           </Tabs>
         </CardContent>
