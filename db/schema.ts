@@ -55,6 +55,8 @@ export const jobs = pgTable("jobs", {
   status: text("status").notNull().default('open'),
   shiftType: shiftTypeEnum("shift_type").notNull().default('day'),
   postedBy: integer("posted_by").references(() => users.id),
+  applicantCount: integer("applicant_count").notNull().default(0),
+  activeApplicants: integer("active_applicants").notNull().default(0),
   postedAt: timestamp("posted_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
