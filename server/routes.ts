@@ -892,8 +892,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       if (req.user?.role !== 'nurse') {
-        return res.status(403).json({ error: "Only nurses can apply for jobs" });      
-      }
+        return res.status(403).json({ error: "Only nurses can apply for jobs" });      }
 
       const jobId = parseInt(req.params.jobId);
       if (isNaN(jobId)) {
@@ -901,7 +900,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Check if job exists
-      const [job] = awaitdb
+      const [job] = await db
         .select()
         .from(jobs)
         .where(eq(jobs.id, jobId))
@@ -912,13 +911,13 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Check if already applied and application is still active
-      const [existingApplication] = await db
-        .select()
-        .from(jobApplications)
-        .where(eq(jobApplications.jobId, jobId))
-        .where(eq(jobApplications.userId, req.user.id))
-        .where(sql`${jobApplications.status} != 'withdrawn'`)
-        .limit(1);
+      const existingApplication = await db.query.jobApplications.findFirst({
+        where: (applications, { and, eq, ne }) => and(
+          eq(applications.jobId, jobId),
+          eq(applications.userId, req.user!.id),
+          ne(applications.status, 'withdrawn')
+        )
+      });
 
       if (existingApplication) {
         return res.status(400).json({ error: "Already applied to this job" });
