@@ -253,10 +253,12 @@ export default function Home() {
                   </MapErrorBoundary>
                 )}
               </div>
-              <RadiusControl
-                radius={radius}
-                onRadiusChange={setRadius}
-              />
+              {!showStats && (
+                <RadiusControl
+                  radius={radius}
+                  onRadiusChange={setRadius}
+                />
+              )}
             </CardContent>
           </Card>
         </div>
