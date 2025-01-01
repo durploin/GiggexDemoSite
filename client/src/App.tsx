@@ -10,7 +10,6 @@ import JobManagementPage from "@/pages/JobManagementPage";
 import JobApplicantsPage from "@/pages/JobApplicantsPage";
 import ApplicationsPage from "@/pages/ApplicationsPage";
 import ProfilePage from "@/pages/ProfilePage";
-import TestJobsPage from "@/pages/TestJobsPage";
 import ScrollToTop from "@/components/ScrollToTop";
 
 function App() {
@@ -45,7 +44,7 @@ function App() {
     );
   }
 
-  // For hospital staff, redirect to job management by default
+  // For hospital staff, redirect to job listings by default
   return (
     <HospitalPortalLayout>
       <ScrollToTop />
@@ -53,7 +52,6 @@ function App() {
         <Route path="/hospital/jobs/manage" component={JobManagementPage} />
         <Route path="/hospital/jobs/:jobId/applicants" component={JobApplicantsPage} />
         <Route path="/hospital/applications" component={ApplicationsPage} />
-        <Route path="/hospital/test-jobs" component={TestJobsPage} />
         <Route path="/">
           <Redirect to="/hospital/jobs/manage" />
         </Route>

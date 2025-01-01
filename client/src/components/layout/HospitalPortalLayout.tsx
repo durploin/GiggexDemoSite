@@ -3,14 +3,9 @@ import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Building2,
-  Users,
-  FileCheck,
+  Briefcase,
   ClipboardList,
   LogOut,
-  Settings,
-  UserPlus,
-  Briefcase,
   MenuIcon,
   UserCircle,
   User,
@@ -30,20 +25,9 @@ import { cn } from "@/lib/utils";
 import React from "react";
 
 const menuItems = {
-  hospital_admin: [
-    { label: "Dashboard", icon: Building2, href: "/hospital/dashboard" },
-    { label: "Staff Management", icon: Users, href: "/hospital/staff" },
-    { label: "Department Settings", icon: Settings, href: "/hospital/departments" },
-  ],
   hospital_recruiter: [
     { label: "Job Listings", icon: Briefcase, href: "/hospital/jobs/manage" },
     { label: "Applications", icon: ClipboardList, href: "/hospital/applications" },
-    { label: "Candidate Search", icon: UserPlus, href: "/hospital/candidates" },
-  ],
-  hospital_credentialler: [
-    { label: "Dashboard", icon: Building2, href: "/hospital/dashboard" },
-    { label: "Credentials Review", icon: FileCheck, href: "/hospital/credentials" },
-    { label: "Requirements", icon: ClipboardList, href: "/hospital/requirements" },
   ],
 };
 
@@ -52,7 +36,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
   const [location, setLocation] = useLocation();
   const [isOpen, setIsOpen] = React.useState(false);
 
-  // Fetch hospital information with debug logging
+  // Fetch hospital information
   const { data: hospitalInfo } = useQuery({
     queryKey: ['/api/hospitals', user?.hospitalId],
     queryFn: async () => {
@@ -77,7 +61,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
   const role = 'hospital_recruiter';
   const currentMenuItems = menuItems[role] || [];
   const currentItem = currentMenuItems.find(item => location === item.href);
-  const currentPage = currentItem?.label || "Dashboard";
+  const currentPage = currentItem?.label || "Job Listings";
 
   const handleNavigation = (href: string) => {
     setIsOpen(false);
