@@ -27,7 +27,6 @@ import React from "react";
 const menuItems = {
   hospital_recruiter: [
     { label: "Job Listings", icon: Briefcase, href: "/hospital/jobs/manage" },
-    { label: "Applications", icon: ClipboardList, href: "/hospital/applications" },
   ],
 };
 
