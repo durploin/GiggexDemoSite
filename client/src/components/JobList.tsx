@@ -14,10 +14,10 @@ interface JobListProps {
   expandAll: boolean;
 }
 
-export default function JobList({ 
-  center, 
-  radius, 
-  specialties, 
+export default function JobList({
+  center,
+  radius,
+  specialties,
   onJobsUpdate,
   shiftType,
   expandAll
@@ -31,7 +31,12 @@ export default function JobList({
   const filteredJobs = jobs
     .filter((job: Job) => {
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
-      const matchesSpecialty = specialties.length === 0 || specialties.includes(job.specialty);
+      // If no specialties are selected, show all jobs
+      // Otherwise, check if the job's specialty matches any of the user's selected specialties
+      const matchesSpecialty = !specialties?.length ||
+        specialties.some(specialty =>
+          job.specialty.toLowerCase() === specialty.toLowerCase()
+        );
       return matchesShift && matchesSpecialty;
     })
     .sort((a: Job, b: Job) => Number(b.salary) - Number(a.salary));
@@ -82,8 +87,8 @@ export default function JobList({
       ) : (
         <div className="space-y-4">
           {filteredJobs.map((job: Job) => (
-            <JobCard 
-              key={job.id} 
+            <JobCard
+              key={job.id}
               job={job}
               expandAll={expandAll}
             />

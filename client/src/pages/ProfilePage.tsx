@@ -114,6 +114,7 @@ export default function ProfilePage() {
         body: JSON.stringify({
           ...values,
           defaultLocation,
+          specialties: values.specialties || [], // Ensure specialties is always an array
         }),
         credentials: "include",
       });
@@ -271,8 +272,8 @@ export default function ProfilePage() {
                           <SelectItem value="all">All Shifts</SelectItem>
                           {SHIFT_TYPES.slice(1).map((shift) => (
                             <SelectItem key={shift} value={shift}>
-                              {shift === "on_call" ? "On Call" : 
-                               shift.charAt(0).toUpperCase() + shift.slice(1)} Shift
+                              {shift === "on_call" ? "On Call" :
+                                shift.charAt(0).toUpperCase() + shift.slice(1)} Shift
                             </SelectItem>
                           ))}
                         </SelectContent>
