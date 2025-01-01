@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { db } from "@db";
-import { jobs, users, hospitals, jobApplications, shiftTypeEnum } from "@db/schema";
+import { jobs, users, hospitals, jobApplications, applicationStatusEnum } from "@db/schema";
 import { eq, sql } from "drizzle-orm";
 import bcrypt from 'bcrypt';
 
@@ -738,6 +738,152 @@ export function registerRoutes(app: Express): Server {
   });
 
 
+  // Get current user's applications with job details
+  app.get("/api/applications/current", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const applications = await db.query.jobApplications.findMany({
+        where: eq(jobApplications.userId, req.user.id),
+        with: {
+          job: {
+            with: {
+              hospital: true
+            }
+          }
+        }
+      });
+
+      res.json(applications);
+    } catch (error) {
+      console.error('Error fetching current applications:', error);
+      res.status(500).json({
+        error: "Failed to fetch applications",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get all applications for the current user
+  app.get("/api/applications", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const applications = await db.query.jobApplications.findMany({
+        where: eq(jobApplications.userId, req.user.id),
+        with: {
+          job: {
+            with: {
+              hospital: true
+            }
+          }
+        },
+        orderBy: [jobApplications.updatedAt, jobApplications.appliedAt]
+      });
+
+      res.json(applications);
+    } catch (error) {
+      console.error('Error fetching applications:', error);
+      res.status(500).json({
+        error: "Failed to fetch applications",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Update application status
+  app.patch("/api/applications/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const applicationId = parseInt(req.params.id);
+      if (isNaN(applicationId)) {
+        return res.status(400).json({ error: "Invalid application ID" });
+      }
+
+      const { status, notes } = req.body;
+
+      // Verify the application belongs to the user
+      const [application] = await db
+        .select()
+        .from(jobApplications)
+        .where(eq(jobApplications.id, applicationId))
+        .where(eq(jobApplications.userId, req.user.id))
+        .limit(1);
+
+      if (!application) {
+        return res.status(404).json({ error: "Application not found" });
+      }
+
+      const [updatedApplication] = await db
+        .update(jobApplications)
+        .set({
+          status,
+          notes,
+          updatedAt: new Date()
+        })
+        .where(eq(jobApplications.id, applicationId))
+        .returning();
+
+      res.json(updatedApplication);
+    } catch (error) {
+      console.error('Error updating application:', error);
+      res.status(500).json({
+        error: "Failed to update application",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Withdraw application
+  app.post("/api/applications/:id/withdraw", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const applicationId = parseInt(req.params.id);
+      if (isNaN(applicationId)) {
+        return res.status(400).json({ error: "Invalid application ID" });
+      }
+
+      // Verify the application belongs to the user
+      const [application] = await db
+        .select()
+        .from(jobApplications)
+        .where(eq(jobApplications.id, applicationId))
+        .where(eq(jobApplications.userId, req.user.id))
+        .limit(1);
+
+      if (!application) {
+        return res.status(404).json({ error: "Application not found" });
+      }
+
+      const [updatedApplication] = await db
+        .update(jobApplications)
+        .set({
+          status: 'withdrawn',
+          updatedAt: new Date()
+        })
+        .where(eq(jobApplications.id, applicationId))
+        .returning();
+
+      res.json(updatedApplication);
+    } catch (error) {
+      console.error('Error withdrawing application:', error);
+      res.status(500).json({
+        error: "Failed to withdraw application",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Add job application endpoint
   app.post("/api/jobs/:jobId/apply", async (req, res) => {
     try {
@@ -746,8 +892,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       if (req.user?.role !== 'nurse') {
-        return res.status(403).json({ error: "Only nurses can apply for jobs" });
-      }
+        return res.status(403).json({ error: "Only nurses can apply for jobs" });      }
 
       const jobId = parseInt(req.params.jobId);
       if (isNaN(jobId)) {

@@ -5,6 +5,16 @@ import { relations } from "drizzle-orm";
 // Define shift types enum - maintaining compatibility with existing data
 export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'on_call', 'rotating']);
 
+// Define application status enum
+export const applicationStatusEnum = pgEnum('application_status', [
+  'applied',
+  'reviewing',
+  'interviewed',
+  'accepted',
+  'rejected',
+  'withdrawn'
+]);
+
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").unique().notNull(),
@@ -56,13 +66,13 @@ export const jobApplications = pgTable("job_applications", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
   jobId: integer("job_id").notNull().references(() => jobs.id),
-  status: text("status").notNull().default("applied"),
+  status: applicationStatusEnum("status").notNull().default("applied"),
   notes: text("notes"),
   appliedAt: timestamp("applied_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const jobsRelations = relations(jobs, ({ one }) => ({
+export const jobsRelations = relations(jobs, ({ one, many }) => ({
   hospital: one(hospitals, {
     fields: [jobs.hospitalId],
     references: [hospitals.id],
@@ -71,6 +81,7 @@ export const jobsRelations = relations(jobs, ({ one }) => ({
     fields: [jobs.postedBy],
     references: [users.id],
   }),
+  applications: many(jobApplications)
 }));
 
 export const hospitalRelations = relations(hospitals, ({ many }) => ({
