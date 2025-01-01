@@ -10,11 +10,6 @@ import {
 import {
   ChevronUp,
   ChevronDown,
-  Building2,
-  Calendar,
-  Clock,
-  Briefcase,
-  GraduationCap,
   Loader2
 } from "lucide-react";
 import { useState } from "react";
@@ -36,23 +31,11 @@ type Applicant = {
     email: string;
     yearsOfExperience: number;
   };
-  job?: {
-    title: string;
-  };
 };
 
 type Job = {
   id: number;
   title: string;
-  description: string;
-  salary: string;
-  duration: string;
-  specialty: string;
-  requirements: string;
-  shiftType: string;
-  hospital: {
-    name: string;
-  };
 };
 
 export default function ApplicationsPage() {
@@ -62,7 +45,7 @@ export default function ApplicationsPage() {
   const jobId = params.jobId ? parseInt(params.jobId) : undefined;
 
   // Fetch job details if jobId is provided
-  const { data: jobDetails, isLoading: isLoadingJobDetails } = useQuery<Job>({
+  const { data: job } = useQuery<Job>({
     queryKey: ['/api/jobs', jobId],
     queryFn: async () => {
       const response = await fetch(`/api/jobs/${jobId}`);
@@ -75,7 +58,7 @@ export default function ApplicationsPage() {
   });
 
   // Fetch applicants
-  const { data: applicants = [], isLoading: isLoadingApplicants } = useQuery<Applicant[]>({
+  const { data: applicants = [], isLoading } = useQuery<Applicant[]>({
     queryKey: [jobId ? `/api/jobs/${jobId}/applicants` : '/api/applications/all'],
     enabled: true,
   });
@@ -131,7 +114,7 @@ export default function ApplicationsPage() {
     }
   };
 
-  if (isLoadingApplicants || isLoadingJobDetails) {
+  if (isLoading) {
     return (
       <div className="container mx-auto py-6">
         <Card>
@@ -150,47 +133,9 @@ export default function ApplicationsPage() {
       <Card>
         <CardHeader className="py-4">
           <CardTitle className="text-xl">
-            {jobDetails?.title} Applicants
+            {jobId && job ? `Applicants for ${job.title}` : 'All Applications'}
           </CardTitle>
         </CardHeader>
-
-        {jobDetails && (
-          <CardContent className="border-b pb-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <Building2 className="h-5 w-5 text-primary" />
-                  <span className="text-sm font-medium">{jobDetails.hospital.name}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Calendar className="h-5 w-5 text-primary" />
-                  <span className="text-sm">Contract Duration: {jobDetails.duration}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Clock className="h-5 w-5 text-primary" />
-                  <span className="text-sm">Work Pattern: {jobDetails.shiftType.replace('_', ' ')}</span>
-                </div>
-              </div>
-              <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <Briefcase className="h-5 w-5 text-primary" />
-                  <span className="text-sm">Specialty Area: {jobDetails.specialty}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <GraduationCap className="h-5 w-5 text-primary" />
-                  <span className="text-sm">Required Qualifications: {jobDetails.requirements}</span>
-                </div>
-              </div>
-            </div>
-            <div className="mt-6 pt-4 border-t">
-              <h3 className="text-sm font-medium mb-2">Job Description</h3>
-              <p className="text-sm text-muted-foreground">
-                {jobDetails.description}
-              </p>
-            </div>
-          </CardContent>
-        )}
-
         <CardContent>
           {applicants.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
@@ -209,7 +154,6 @@ export default function ApplicationsPage() {
                       <SortIcon field="fullName" />
                     </div>
                   </TableHead>
-                  {!jobId && <TableHead>Job Title</TableHead>}
                   <TableHead 
                     className="cursor-pointer"
                     onClick={() => handleSort('email')}
@@ -252,7 +196,6 @@ export default function ApplicationsPage() {
                 {sortedApplicants.map((applicant) => (
                   <TableRow key={applicant.id}>
                     <TableCell className="font-medium">{applicant.user.fullName}</TableCell>
-                    {!jobId && <TableCell>{applicant.job?.title}</TableCell>}
                     <TableCell>{applicant.user.email}</TableCell>
                     <TableCell>{applicant.user.yearsOfExperience} years</TableCell>
                     <TableCell>{new Date(applicant.appliedAt).toLocaleDateString()}</TableCell>
