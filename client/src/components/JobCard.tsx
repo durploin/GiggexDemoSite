@@ -8,6 +8,7 @@ interface JobCardProps {
   job: Job;
   expandAll: boolean;
   onApply: () => void;
+  onWithdraw?: () => void;
   isApplying: boolean;
   hasApplied?: boolean;
   applicationStatus?: string;
@@ -25,7 +26,8 @@ const STATUS_COLORS = {
 export default function JobCard({ 
   job, 
   expandAll, 
-  onApply, 
+  onApply,
+  onWithdraw, 
   isApplying,
   hasApplied,
   applicationStatus 
@@ -45,11 +47,14 @@ export default function JobCard({
     job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1);
 
   const toggleCard = (e: React.MouseEvent) => {
-    // Don't toggle if clicking the Apply button
+    // Don't toggle if clicking buttons
     if (!(e.target instanceof HTMLButtonElement)) {
       setIsExpanded(!isExpanded);
     }
   };
+
+  const statusColor = applicationStatus && STATUS_COLORS[applicationStatus as keyof typeof STATUS_COLORS];
+  const formattedStatus = applicationStatus?.charAt(0).toUpperCase() + applicationStatus?.slice(1);
 
   return (
     <div 
@@ -108,12 +113,27 @@ export default function JobCard({
 
             <div className="flex items-center justify-between">
               {hasApplied ? (
-                <Badge 
-                  variant="secondary"
-                  className={STATUS_COLORS[applicationStatus as keyof typeof STATUS_COLORS]}
-                >
-                  {applicationStatus?.charAt(0).toUpperCase() + applicationStatus?.slice(1)}
-                </Badge>
+                <div className="flex items-center gap-2 w-full">
+                  <Badge 
+                    variant="secondary"
+                    className={statusColor}
+                  >
+                    {formattedStatus}
+                  </Badge>
+                  {applicationStatus === 'applied' && onWithdraw && (
+                    <Button 
+                      variant="outline"
+                      size="sm"
+                      className="ml-auto text-xs text-red-600 hover:text-red-700"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onWithdraw();
+                      }}
+                    >
+                      Withdraw
+                    </Button>
+                  )}
+                </div>
               ) : (
                 <Button 
                   type="submit"

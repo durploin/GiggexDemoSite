@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin } from "lucide-react";
 import JobCard from "@/components/JobCard";
@@ -24,13 +24,16 @@ export default function JobList({
   expandAll
 }: JobListProps) {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Fetch jobs based on location and radius
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
     queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
     enabled: !!center,
   });
 
   // Fetch user's current applications to check which jobs they've already applied to
-  const { data: applications = [] } = useQuery<{ jobId: number; status: string }[]>({
+  const { data: applications = [] } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
   });
 
@@ -51,16 +54,52 @@ export default function JobList({
       return res.json();
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/applications/current'] });
       toast({
         title: "Application Submitted",
         description: "Your application has been successfully submitted.",
       });
     },
     onError: (error) => {
+      let errorMessage = error instanceof Error ? error.message : "Failed to submit application";
+      // Handle specific error cases
+      if (errorMessage.includes("Already applied")) {
+        errorMessage = "You have already applied for this job";
+      }
+
       toast({
-        title: "Application Failed",
-        description: error.message || "Failed to submit application. Please try again.",
         variant: "destructive",
+        title: "Application Failed",
+        description: errorMessage,
+      });
+    },
+  });
+
+  const withdrawMutation = useMutation({
+    mutationFn: async (applicationId: number) => {
+      const res = await fetch(`/api/applications/${applicationId}/withdraw`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        throw new Error(await res.text());
+      }
+
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/applications/current'] });
+      toast({
+        title: "Application Withdrawn",
+        description: "Your application has been withdrawn successfully.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: "Withdrawal Failed",
+        description: error instanceof Error ? error.message : "Failed to withdraw application",
       });
     },
   });
@@ -88,6 +127,17 @@ export default function JobList({
       await applyMutation.mutateAsync(jobId);
     } catch (error) {
       console.error('Failed to apply:', error);
+    }
+  };
+
+  const handleWithdraw = async (jobId: number) => {
+    const application = applications.find(app => app.jobId === jobId);
+    if (!application) return;
+
+    try {
+      await withdrawMutation.mutateAsync(application.id);
+    } catch (error) {
+      console.error('Failed to withdraw:', error);
     }
   };
 
@@ -142,6 +192,7 @@ export default function JobList({
                 job={job}
                 expandAll={expandAll}
                 onApply={() => handleApply(job.id)}
+                onWithdraw={() => handleWithdraw(job.id)}
                 isApplying={applyMutation.isPending}
                 hasApplied={hasApplied}
                 applicationStatus={applicationStatus}
