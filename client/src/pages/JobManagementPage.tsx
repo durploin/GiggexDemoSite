@@ -27,12 +27,12 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { Pencil, Users, ChevronUp, ChevronDown, Loader2, History } from "lucide-react";
+import { Pencil, Users, ChevronUp, ChevronDown, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import type { Job, Application } from "@/lib/types";
+import type { Job } from "@/lib/types";
 import { useLocation } from "wouter";
 import { formatCurrency } from "@/lib/utils";
 
@@ -208,7 +208,6 @@ export default function JobManagementPage() {
     });
   };
 
-  // Split jobs into with and without applicants
   const jobsWithApplicants = jobs?.filter(job =>
     (job.applications?.filter(app => app.status !== 'withdrawn').length || 0) > 0
   ) || [];
@@ -345,14 +344,6 @@ export default function JobManagementPage() {
     setLocation(`/hospital/jobs/${jobId}/applicants`);
   };
 
-  const handleBackToJobs = () => {
-    setLocation(`/hospital/jobs/manage`);
-  };
-
-  if (isLoading) {
-    return <div>Loading...</div>;
-  }
-
   const SortIcon = ({ field }: { field: SortField }) => {
     if (sortField !== field) return <ChevronUp className="h-4 w-4 text-muted-foreground/50" />;
     return sortDirection === 'asc' ?
@@ -484,6 +475,10 @@ export default function JobManagementPage() {
     </div>
   );
 
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+
   return (
     <div className="container mx-auto py-4">
       <Card>
@@ -583,7 +578,6 @@ export default function JobManagementPage() {
           </Tabs>
         </CardContent>
       </Card>
-      <Button onClick={handleBackToJobs}>Back to Job Listings</Button>
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent>
           <DialogHeader>
