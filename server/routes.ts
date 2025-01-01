@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
 import { jobs, users, hospitals, jobApplications, applicationStatusEnum, shiftTypeEnum } from "@db/schema";
-import { eq, sql, ne, and } from "drizzle-orm";
+import { eq, sql, ne, and, desc } from "drizzle-orm";
 import bcrypt from 'bcrypt';
 import { setupAuth } from "./auth";
 
@@ -1046,36 +1046,36 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ error: "Not authorized to view applicants" });
       }
 
-      const applications = await db.query.jobApplications.findMany({
-        with: {
-          job: {
-            columns: {
-              id: true,
-              title: true,
-              hospitalId: true
-            }
-          },
-          user: {
-            columns: {
-              id: true,
-              fullName: true,
-              email: true,
-              yearsOfExperience: true,
-              specialties: true,
-              certifications: true
-            }
-          }
+      const applications = await db.select({
+        id: jobApplications.id,
+        status: jobApplications.status,
+        appliedAt: jobApplications.appliedAt,
+        updatedAt: jobApplications.updatedAt,
+        user: {
+          id: users.id,
+          fullName: users.fullName,
+          email: users.email,
+          yearsOfExperience: users.yearsOfExperience,
+          specialties: users.specialties,
+          certifications: users.certifications
         },
-        where: (applications, { eq }) => eq(applications.job.hospitalId, req.user!.hospitalId)
-      });
+        job: {
+          id: jobs.id,
+          title: jobs.title
+        }
+      })
+        .from(jobApplications)
+        .innerJoin(jobs, eq(jobApplications.jobId, jobs.id))
+        .innerJoin(users, eq(jobApplications.userId, users.id))
+        .where(eq(jobs.hospitalId, req.user.hospitalId))
+        .orderBy(desc(jobApplications.updatedAt));
 
       console.log('Fetched all applications:', {
         count: applications.length,
         applications: applications.map(a => ({
           id: a.id,
-          jobId: a.jobId,
           status: a.status,
-          jobTitle: a.job?.title
+          jobTitle: a.job.title
         }))
       });
 
