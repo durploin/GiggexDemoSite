@@ -302,7 +302,8 @@ export function registerRoutes(app: Express): Server {
             applications: {
               columns: {
                 id: true,
-                status: true
+                status: true,
+                userId: true
               },
               where: ne(jobApplications.status, 'withdrawn')
             }
@@ -310,17 +311,25 @@ export function registerRoutes(app: Express): Server {
         });
 
         // Map jobs to include application count
-        const jobsWithCount = jobsResult.map(job => ({
-          ...job,
-          applicantCount: job.applications?.length || 0,
-          applications: undefined // Remove the applications array from the response
-        }));
+        const jobsWithCount = jobsResult.map(job => {
+          const activeApplications = job.applications?.filter(app => app.status !== 'withdrawn') || [];
+          return {
+            ...job,
+            applicantCount: activeApplications.length,
+            applications: undefined // Remove the applications array from the response
+          };
+        });
 
         console.log('Hospital recruiter jobs:', {
           userId: req.user.id,
           hospitalId: req.user.hospitalId,
           role: req.user.role,
-          jobCount: jobsWithCount.length
+          jobCount: jobsWithCount.length,
+          jobsWithApplications: jobsWithCount.map(j => ({
+            jobId: j.id,
+            title: j.title,
+            applicantCount: j.applicantCount
+          }))
         });
 
         return res.json(jobsWithCount);
@@ -671,6 +680,8 @@ export function registerRoutes(app: Express): Server {
         }
       ];
 
+      console.log('Creating sample nurses...');
+
       // Create or update nurses
       const existingNurses = await db.query.users.findMany({
         where: eq(users.role, 'nurse')
@@ -692,6 +703,7 @@ export function registerRoutes(app: Express): Server {
       );
 
       const allNurses = [...existingNurses, ...createdNurses];
+      console.log(`Created/Updated ${allNurses.length} nurses`);
 
       // Create applications for each job
       const applications = [];
@@ -702,13 +714,15 @@ export function registerRoutes(app: Express): Server {
           .sort(() => 0.5 - Math.random())
           .slice(0, numApplicants);
 
+        console.log(`Creating ${numApplicants} applications for job ${jobId}`);
+
         const jobApplications = await Promise.all(
           selectedNurses.map(nurse =>
             db.insert(jobApplications)
               .values({
                 userId: nurse.id,
                 jobId: jobId,
-                status: ["applied", "reviewing", "interviewed"][Math.floor(Math.random() * 3)],
+                status: applicationStatusEnum.enumValues[Math.floor(Math.random() * 3)], // Random status
                 notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
                 appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
                 updatedAt: new Date(),
@@ -717,8 +731,11 @@ export function registerRoutes(app: Express): Server {
           )
         );
 
+        console.log(`Created ${jobApplications.length} applications for job ${jobId}`);
         applications.push(...jobApplications);
       }
+
+      console.log(`Total applications created: ${applications.length}`);
 
       res.json({
         message: "Sample applicants created successfully",
