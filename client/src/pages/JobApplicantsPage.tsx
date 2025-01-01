@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -12,10 +12,8 @@ import {
 import {
   ChevronUp,
   ChevronDown,
-  ArrowLeft,
 } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 type SortField = 'fullName' | 'email' | 'experience' | 'appliedAt' | 'status';
@@ -114,15 +112,8 @@ export default function JobApplicantsPage() {
   return (
     <div className="container mx-auto py-6">
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between py-4">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => setLocation("/hospital/jobs/manage")}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
+        <CardHeader className="py-4">
+          <CardTitle className="text-xl">Applications</CardTitle>
         </CardHeader>
         <CardContent>
           {applicants.length === 0 ? (
