@@ -28,16 +28,18 @@ function App() {
     return <AuthPage />;
   }
 
-  // If user is a nurse, show nurse portal
+  // If user is a nurse, show nurse portal with Job Search as default
   if (user.role === 'nurse') {
     return (
       <NursePortalLayout>
         <ScrollToTop />
         <Switch>
-          <Route path="/" component={Home} />
           <Route path="/applications" component={ApplicationsPage} />
           <Route path="/profile" component={ProfilePage} />
-          <Route component={NotFound} />
+          <Route path="/" component={Home} />
+          <Route>
+            <Redirect to="/" />
+          </Route>
         </Switch>
       </NursePortalLayout>
     );
@@ -55,7 +57,9 @@ function App() {
         <Route path="/">
           <Redirect to="/hospital/jobs/manage" />
         </Route>
-        <Route component={NotFound} />
+        <Route>
+          <Redirect to="/hospital/jobs/manage" />
+        </Route>
       </Switch>
     </HospitalPortalLayout>
   );
