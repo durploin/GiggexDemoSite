@@ -298,6 +298,7 @@ export function registerRoutes(app: Express): Server {
           with: {
             hospital: true,
             applications: {
+              where: ne(jobApplications.status, 'withdrawn'),
               with: {
                 user: {
                   columns: {
@@ -313,6 +314,12 @@ export function registerRoutes(app: Express): Server {
             }
           }
         });
+
+        console.log('Jobs with applications:', jobsResult.map(job => ({
+          id: job.id,
+          title: job.title,
+          applicationCount: job.applications?.length
+        })));
 
         return res.json(jobsResult);
       }
