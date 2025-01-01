@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { db } from "@db";
 import { jobs, users, hospitals, jobApplications, applicationStatusEnum } from "@db/schema";
-import { eq, sql, ne } from "drizzle-orm";
+import { eq, sql, ne, and } from "drizzle-orm";
 import bcrypt from 'bcrypt';
 
 export function registerRoutes(app: Express): Server {
@@ -640,11 +640,12 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Get all jobs to create applicants for
-      const jobs = await db.query.jobs.findMany({
+      const allJobs = await db.query.jobs.findMany({
         where: eq(jobs.status, 'open')
       });
 
-      const jobIds = jobs.map(job => job.id);
+      const jobIds = allJobs.map(job => job.id);
+      console.log(`Found ${jobIds.length} open jobs to seed applicants for`);
 
       // Create sample nurse users if they don't exist
       const nurseData = [
@@ -659,9 +660,9 @@ export function registerRoutes(app: Express): Server {
           certifications: ["RN", "CCRN"],
         },
         {
-          username: "nurse2",
+          username: "nurse2", 
           password: await bcrypt.hash("password123", 10),
-          email: "nurse2@example.com",
+          email: "nurse2@example.com", 
           fullName: "Michael Chen",
           role: "nurse",
           specialties: ["ICU", "Emergency"],
@@ -672,7 +673,7 @@ export function registerRoutes(app: Express): Server {
           username: "nurse3",
           password: await bcrypt.hash("password123", 10),
           email: "nurse3@example.com",
-          fullName: "Emily Rodriguez",
+          fullName: "Emily Rodriguez", 
           role: "nurse",
           specialties: ["Emergency", "Pediatrics"],
           yearsOfExperience: 7,
@@ -717,8 +718,8 @@ export function registerRoutes(app: Express): Server {
         console.log(`Creating ${numApplicants} applications for job ${jobId}`);
 
         const jobApplications = await Promise.all(
-          selectedNurses.map(nurse =>
-            db.insert(jobApplications)
+          selectedNurses.map(async (nurse) => {
+            const [application] = await db.insert(jobApplications)
               .values({
                 userId: nurse.id,
                 jobId: jobId,
@@ -727,8 +728,9 @@ export function registerRoutes(app: Express): Server {
                 appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
                 updatedAt: new Date(),
               })
-              .returning()
-          )
+              .returning();
+            return application;
+          })
         );
 
         console.log(`Created ${jobApplications.length} applications for job ${jobId}`);
@@ -737,7 +739,7 @@ export function registerRoutes(app: Express): Server {
 
       console.log(`Total applications created: ${applications.length}`);
 
-      res.json({
+      res.status(201).json({
         message: "Sample applicants created successfully",
         applications
       });
@@ -749,7 +751,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
 
   // Get current user's applications with job details
   app.get("/api/applications/current", async (req, res) => {
