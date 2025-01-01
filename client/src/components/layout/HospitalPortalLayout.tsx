@@ -36,7 +36,7 @@ const menuItems = {
     { label: "Department Settings", icon: Settings, href: "/hospital/departments" },
   ],
   hospital_recruiter: [
-    { label: "Manage Jobs", icon: Briefcase, href: "/hospital/jobs/manage" },
+    { label: "Job Listings", icon: Briefcase, href: "/hospital/jobs/manage" },
     { label: "Applications", icon: ClipboardList, href: "/hospital/applications" },
     { label: "Candidate Search", icon: UserPlus, href: "/hospital/candidates" },
   ],
