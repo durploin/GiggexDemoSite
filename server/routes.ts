@@ -297,20 +297,17 @@ export function registerRoutes(app: Express): Server {
           where: req.user.hospitalId ? eq(jobs.hospitalId, req.user.hospitalId) : undefined,
           with: {
             hospital: true,
-            applications: true
+            applications: {
+              where: ne(jobApplications.status, 'withdrawn')
+            }
           }
         });
 
-        // Keep the original job data structure but add the count
-        const jobsWithCount = jobsResult.map(job => {
-          const activeApps = job.applications?.filter(app => app.status !== 'withdrawn') || [];
-          return {
-            ...job,
-            hospital: job.hospital,
-            applications: job.applications,
-            applicantCount: activeApps.length
-          };
-        });
+        // Calculate counts while preserving original structure
+        const jobsWithCount = jobsResult.map(job => ({
+          ...job,
+          applicantCount: job.applications?.length || 0,
+        }));
 
         return res.json(jobsWithCount);
       }
@@ -323,8 +320,8 @@ export function registerRoutes(app: Express): Server {
 
         if (isNaN(userLat) || isNaN(userLng)) {
           return res.status(400).json({
-            error: "Invalid location parameters",
-            details: { lat, lng }
+            error: "Invalid parameters",
+            details: { lat, lng, radius },
           });
         }
 
@@ -907,7 +904,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Check if job exists
-      const [job] = awaitdb
+      const [job] = await db
         .select()
         .from(jobs)
         .where(eq(jobs.id, jobId))
