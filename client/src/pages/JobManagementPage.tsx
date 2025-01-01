@@ -482,19 +482,11 @@ export default function JobManagementPage() {
   return (
     <div className="container mx-auto py-4">
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between py-2">
-          <Button
-            variant="outline"
-            className="h-9"
-            onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/jobs"] })}
-          >
-            <History className="mr-2 h-4 w-4" />
-            Refresh
-          </Button>
+        <CardHeader className="flex flex-row items-center justify-end py-2 gap-2">
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="secondary" className="h-9">
-                Create New Job
+                Create New Listing
               </Button>
             </DialogTrigger>
             <DialogContent>
@@ -512,6 +504,14 @@ export default function JobManagementPage() {
               />
             </DialogContent>
           </Dialog>
+          <Button
+            variant="outline"
+            className="h-9"
+            onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/jobs"] })}
+          >
+            <History className="mr-2 h-4 w-4" />
+            Refresh
+          </Button>
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="all" className="w-full" onValueChange={setActiveTab}>
