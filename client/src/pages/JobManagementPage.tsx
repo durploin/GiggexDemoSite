@@ -335,8 +335,7 @@ export default function JobManagementPage() {
   return (
     <div className="container mx-auto py-4">
       <Card className="overflow-hidden">
-        <CardHeader className="flex flex-row items-center justify-between py-4">
-          <CardTitle className="text-lg font-medium">Job Listings</CardTitle>
+        <CardHeader className="flex flex-row items-center justify-end py-2 sticky top-0 bg-background z-20">
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="secondary" className="h-9">
@@ -360,9 +359,9 @@ export default function JobManagementPage() {
           </Dialog>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="max-h-[calc(100vh-12rem)] overflow-auto">
+          <div className="max-h-[calc(100vh-8rem)] overflow-auto">
             <Table>
-              <TableHeader className="sticky top-0 bg-background z-10">
+              <TableHeader className="sticky top-[52px] bg-background z-10">
                 <TableRow>
                   <TableHead className="w-[100px]">Actions</TableHead>
                   <TableHead
@@ -433,7 +432,7 @@ export default function JobManagementPage() {
               <TableBody>
                 {sortedJobs.map((job) => (
                   <TableRow key={job.id}>
-                    <TableCell className="py-1">
+                    <TableCell className="py-0.5">
                       <div className="flex items-center gap-2">
                         <Button
                           variant="secondary"
@@ -453,15 +452,15 @@ export default function JobManagementPage() {
                         </Button>
                       </div>
                     </TableCell>
-                    <TableCell className="py-1">{job.title}</TableCell>
-                    <TableCell className="py-1">{job.specialty}</TableCell>
-                    <TableCell className="py-1">
+                    <TableCell className="py-0.5">{job.title}</TableCell>
+                    <TableCell className="py-0.5">{job.specialty}</TableCell>
+                    <TableCell className="py-0.5">
                       {job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1)}
                     </TableCell>
-                    <TableCell className="py-1">${job.salary}</TableCell>
-                    <TableCell className="py-1">{job.duration}</TableCell>
-                    <TableCell className="py-1">{job.status}</TableCell>
-                    <TableCell className="py-1">{job.applicantCount || 0}</TableCell>
+                    <TableCell className="py-0.5">${job.salary}</TableCell>
+                    <TableCell className="py-0.5">{job.duration}</TableCell>
+                    <TableCell className="py-0.5">{job.status}</TableCell>
+                    <TableCell className="py-0.5">{job.applicantCount || 0}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
