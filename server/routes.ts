@@ -293,49 +293,27 @@ export function registerRoutes(app: Express): Server {
 
       // Hospital staff sees jobs from their hospital with applicant count
       if (req.user?.role === 'hospital_recruiter') {
-        console.log('Fetching jobs for hospital recruiter:', {
-          userId: req.user.id,
-          hospitalId: req.user.hospitalId,
-          role: req.user.role
-        });
-
         const jobsResult = await db.query.jobs.findMany({
           where: req.user.hospitalId ? eq(jobs.hospitalId, req.user.hospitalId) : undefined,
           with: {
             hospital: true,
             applications: {
               with: {
-                user: {
-                  columns: {
-                    id: true,
-                    fullName: true,
-                    email: true
-                  }
-                }
+                user: true
               }
             }
           }
         });
 
-        // Map jobs to include application count
-        const jobsWithCount = jobsResult.map(job => ({
-          ...job,
-          hospital: job.hospital,
-          applicantCount: job.applications?.filter(app => app.status !== 'withdrawn').length || 0,
-          applications: job.applications // Keep the applications data
-        }));
-
-        console.log('Hospital recruiter jobs:', {
-          userId: req.user.id,
-          hospitalId: req.user.hospitalId,
-          role: req.user.role,
-          jobCount: jobsWithCount.length,
-          jobsWithApplications: jobsWithCount.map(j => ({
-            jobId: j.id,
-            title: j.title,
-            applicantCount: j.applicantCount,
-            applicationStatuses: j.applications?.map(a => a.status) || []
-          }))
+        // Map jobs to include application count while preserving full application data
+        const jobsWithCount = jobsResult.map(job => {
+          const activeApplications = job.applications?.filter(app => app.status !== 'withdrawn') || [];
+          return {
+            ...job,
+            hospital: job.hospital,
+            applicantCount: activeApplications.length,
+            applications: activeApplications
+          };
         });
 
         return res.json(jobsWithCount);
@@ -768,7 +746,6 @@ export function registerRoutes(app: Express): Server {
         role: req.user.role
       });
 
-      // Simplified query to get all applications with complete job and hospital data
       const applications = await db.query.jobApplications.findMany({
         where: eq(jobApplications.userId, req.user.id),
         with: {
@@ -928,7 +905,7 @@ export function registerRoutes(app: Express): Server {
       if (req.user?.role !== 'nurse') {
         return res.status(403).json({ error: "Only nurses can apply for jobs" });
       }
-      const jobId = parseInt(req.params.jobId);
+            const jobId = parseInt(req.params.jobId);
       if (isNaN(jobId)) {
         return res.status(400).json({ error: "Invalid job ID" });
       }
@@ -1191,7 +1168,6 @@ export function registerRoutes(app: Express): Server {
         role: req.user.role
       });
 
-      // Simplified query to get all applications with complete job and hospital data
       const applications = await db.query.jobApplications.findMany({
         where: eq(jobApplications.userId, req.user.id),
         with: {
