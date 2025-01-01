@@ -183,14 +183,34 @@ export default function JobManagementPage() {
     queryKey: ["/api/jobs"],
   });
 
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+
+  const sortData = (data: Job[]) => {
+    return [...data].sort((a, b) => {
+      const direction = sortDirection === 'asc' ? 1 : -1;
+      if (sortField === 'salary') {
+        return (Number(a[sortField]) - Number(b[sortField])) * direction;
+      }
+      if (sortField === 'applicantCount') {
+        const aCount = a.applications?.filter(app => app.status !== 'withdrawn').length || 0;
+        const bCount = b.applications?.filter(app => app.status !== 'withdrawn').length || 0;
+        return (aCount - bCount) * direction;
+      }
+      return String(a[sortField]).localeCompare(String(b[sortField])) * direction;
+    });
+  };
+
   // Split jobs into with and without applicants
   const jobsWithApplicants = jobs?.filter(job =>
     (job.applications?.filter(app => app.status !== 'withdrawn').length || 0) > 0
-  ).sort((a, b) => {
-    const aCount = a.applications?.filter(app => app.status !== 'withdrawn').length || 0;
-    const bCount = b.applications?.filter(app => app.status !== 'withdrawn').length || 0;
-    return bCount - aCount;
-  }) || [];
+  ) || [];
 
   const jobsWithoutApplicants = jobs?.filter(job =>
     !job.applications?.filter(app => app.status !== 'withdrawn').length
@@ -409,7 +429,7 @@ export default function JobManagementPage() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {data.map((job) => {
+          {sortData(data).map((job) => {
             const activeApplications = job.applications?.filter(
               app => app.status !== 'withdrawn'
             ) || [];
@@ -507,13 +527,13 @@ export default function JobManagementPage() {
               </TabsTrigger>
             </TabsList>
             <TabsContent value="all">
-              <JobTable data={jobs || []} />
+              <JobTable data={sortData(jobs || [])} />
             </TabsContent>
             <TabsContent value="with-applicants">
-              <JobTable data={jobsWithApplicants} />
+              <JobTable data={sortData(jobsWithApplicants)} />
             </TabsContent>
             <TabsContent value="without-applicants">
-              <JobTable data={jobsWithoutApplicants} />
+              <JobTable data={sortData(jobsWithoutApplicants)} />
             </TabsContent>
           </Tabs>
         </CardContent>
