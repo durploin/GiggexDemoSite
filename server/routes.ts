@@ -291,8 +291,6 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const { lat, lng, radius } = req.query;
-
       // Hospital staff sees jobs from their hospital with applicant count
       if (req.user?.role === 'hospital_recruiter') {
         console.log('Fetching jobs for hospital recruiter:', {
@@ -305,13 +303,7 @@ export function registerRoutes(app: Express): Server {
           where: req.user.hospitalId ? eq(jobs.hospitalId, req.user.hospitalId) : undefined,
           with: {
             hospital: true,
-            applications: {
-              columns: {
-                id: true,
-                status: true
-              },
-              where: ne(jobApplications.status, 'withdrawn')
-            }
+            applications: true
           }
         });
 
@@ -319,7 +311,7 @@ export function registerRoutes(app: Express): Server {
         const jobsWithCount = jobsResult.map(job => ({
           ...job,
           hospital: job.hospital,
-          applicantCount: job.applications?.length || 0,
+          applicantCount: job.applications?.filter(app => app.status !== 'withdrawn').length || 0,
           applications: undefined // Remove the applications array from the response
         }));
 
@@ -337,11 +329,12 @@ export function registerRoutes(app: Express): Server {
 
         return res.json(jobsWithCount);
       }
-      // Nurses see filtered jobs based on location and preferences
+      // Nurses see all jobs
       else if (req.user?.role === 'nurse') {
+        const { lat, lng, radius } = req.query;
         const userLat = parseFloat(lat as string);
         const userLng = parseFloat(lng as string);
-        const searchRadius = parseFloat(radius as string) || 50; // Default 50 mile radius
+        const searchRadius = parseFloat(radius as string) || 50;
 
         if (isNaN(userLat) || isNaN(userLng)) {
           return res.status(400).json({
@@ -350,7 +343,6 @@ export function registerRoutes(app: Express): Server {
           });
         }
 
-        // Get all jobs with their hospital information
         const allJobs = await db.query.jobs.findMany({
           with: {
             hospital: true
@@ -358,19 +350,14 @@ export function registerRoutes(app: Express): Server {
           where: eq(jobs.status, 'open')
         });
 
-        // Filter jobs based on hospital location
         const filteredJobs = allJobs.filter(job => {
-          if (!job.hospital?.location) {
-            return false;
-          }
-
+          if (!job.hospital?.location) return false;
           const distance = calculateDistance(
             userLat,
             userLng,
             job.hospital.location.lat,
             job.hospital.location.lng
           );
-
           return distance <= searchRadius;
         });
 
@@ -770,11 +757,9 @@ export function registerRoutes(app: Express): Server {
         role: req.user.role
       });
 
+      // Simplified query to get all applications with complete job and hospital data
       const applications = await db.query.jobApplications.findMany({
-        where: and(
-          eq(jobApplications.userId, req.user.id),
-          ne(jobApplications.status, 'withdrawn')
-        ),
+        where: eq(jobApplications.userId, req.user.id),
         with: {
           job: {
             with: {
@@ -1195,11 +1180,9 @@ export function registerRoutes(app: Express): Server {
         role: req.user.role
       });
 
+      // Simplified query to get all applications with complete job and hospital data
       const applications = await db.query.jobApplications.findMany({
-        where: and(
-          eq(jobApplications.userId, req.user.id),
-          ne(jobApplications.status, 'withdrawn')
-        ),
+        where: eq(jobApplications.userId, req.user.id),
         with: {
           job: {
             with: {
@@ -1342,6 +1325,67 @@ export function registerRoutes(app: Express): Server {
       console.error('Error withdrawing application:', error);
       res.status(500).json({
         error: "Failed to withdraw application",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add job application endpoint
+  app.post("/api/jobs/:jobId/apply", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user?.role !== 'nurse') {
+        return res.status(403).json({ error: "Only nurses can apply for jobs" });
+      }
+      const jobId = parseInt(req.params.jobId);
+      if (isNaN(jobId)) {
+        return res.status(400).json({ error: "Invalid job ID" });
+      }
+
+      // Check if job exists
+      const [job] = await db
+        .select()
+        .from(jobs)
+        .where(eq(jobs.id, jobId))
+        .limit(1);
+
+      if (!job) {
+        return res.status(404).json({ error: "Job not found" });
+      }
+
+      // Check if already applied and application is still active
+      const existingApplication = await db.query.jobApplications.findFirst({
+        where: (applications, { and, eq, ne }) => and(
+          eq(applications.jobId, jobId),
+          eq(applications.userId, req.user!.id),
+          ne(applications.status, 'withdrawn')
+        )
+      });
+
+      if (existingApplication) {
+        return res.status(400).json({ error: "Already applied to this job" });
+      }
+
+      // Create application
+      const [application] = await db
+        .insert(jobApplications)
+        .values({
+          jobId,
+          userId: req.user.id,
+          status: 'applied',
+          appliedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
+      res.status(201).json(application);
+    } catch (error) {
+      console.error('Error in POST /api/jobs/:jobId/apply:', error);
+      res.status(500).json({
+        error: "Failed to submit application",
         details: error instanceof Error ? error.message : String(error)
       });
     }
