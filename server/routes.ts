@@ -299,13 +299,22 @@ export function registerRoutes(app: Express): Server {
             hospital: true,
             applications: {
               with: {
-                user: true
+                user: {
+                  columns: {
+                    id: true,
+                    fullName: true,
+                    email: true,
+                    specialties: true,
+                    yearsOfExperience: true,
+                    certifications: true
+                  }
+                }
               }
             }
           }
         });
 
-        // Add count while preserving the full applications data
+        // Keep all application data intact and just add the count
         const jobsWithCount = jobsResult.map(job => ({
           ...job,
           applicantCount: job.applications?.filter(app => app.status !== 'withdrawn').length || 0
