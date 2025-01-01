@@ -294,9 +294,9 @@ export function registerRoutes(app: Express): Server {
       const { lat, lng, radius } = req.query;
 
       // Hospital staff sees jobs from their hospital with applicant count
-      if (req.user?.role === 'hospital_recruiter' && req.user?.hospitalId) {
+      if (req.user?.role === 'hospital_recruiter') {
         const jobsResult = await db.query.jobs.findMany({
-          where: eq(jobs.hospitalId, req.user.hospitalId),
+          where: req.user.hospitalId ? eq(jobs.hospitalId, req.user.hospitalId) : undefined,
           with: {
             hospital: true,
             applications: {
@@ -315,6 +315,13 @@ export function registerRoutes(app: Express): Server {
           applicantCount: job.applications?.length || 0,
           applications: undefined // Remove the applications array from the response
         }));
+
+        console.log('Hospital recruiter jobs:', {
+          userId: req.user.id,
+          hospitalId: req.user.hospitalId,
+          role: req.user.role,
+          jobCount: jobsWithCount.length
+        });
 
         return res.json(jobsWithCount);
       }
@@ -388,8 +395,25 @@ export function registerRoutes(app: Express): Server {
       const applicants = await db.query.jobApplications.findMany({
         where: eq(jobApplications.jobId, jobId),
         with: {
-          user: true
+          user: {
+            columns: {
+              id: true,
+              fullName: true,
+              email: true,
+              yearsOfExperience: true
+            }
+          }
         }
+      });
+
+      console.log('Fetched applicants:', {
+        jobId,
+        applicantCount: applicants.length,
+        applicants: applicants.map(a => ({
+          id: a.id,
+          userId: a.userId,
+          status: a.status
+        }))
       });
 
       res.json(applicants);
@@ -907,7 +931,7 @@ export function registerRoutes(app: Express): Server {
           eq(applications.jobId, jobId),
           eq(applications.userId, req.user!.id),
           ne(applications.status, 'withdrawn')
-                )
+        )
       });
 
       if (existingApplication) {
