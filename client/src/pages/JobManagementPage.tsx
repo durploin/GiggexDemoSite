@@ -505,7 +505,8 @@ export default function JobManagementPage() {
             </DialogContent>
           </Dialog>
           <Button
-            variant="outline"
+            key="refresh-button"
+            variant="secondary"
             className="h-9"
             onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/jobs"] })}
           >
