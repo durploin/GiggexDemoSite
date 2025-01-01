@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { db } from "@db";
 import { jobs, users, hospitals, jobApplications, applicationStatusEnum } from "@db/schema";
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, ne } from "drizzle-orm";
 import bcrypt from 'bcrypt';
 
 export function registerRoutes(app: Express): Server {
@@ -299,7 +299,13 @@ export function registerRoutes(app: Express): Server {
           where: eq(jobs.hospitalId, req.user.hospitalId),
           with: {
             hospital: true,
-            applications: true // Include applications relation
+            applications: {
+              columns: {
+                id: true,
+                status: true
+              },
+              where: ne(jobApplications.status, 'withdrawn')
+            }
           }
         });
 
@@ -876,7 +882,8 @@ export function registerRoutes(app: Express): Server {
       }
 
       if (req.user?.role !== 'nurse') {
-        return res.status(403).json({ error: "Only nurses can apply for jobs" });      }
+        return res.status(403).json({ error: "Only nurses can apply for jobs" });
+      }
 
       const jobId = parseInt(req.params.jobId);
       if (isNaN(jobId)) {
@@ -898,9 +905,9 @@ export function registerRoutes(app: Express): Server {
       const existingApplication = await db.query.jobApplications.findFirst({
         where: (applications, { and, eq, ne }) => and(
           eq(applications.jobId, jobId),
-          eqeq(applications.userId, req.user!.id),
+          eq(applications.userId, req.user!.id),
           ne(applications.status, 'withdrawn')
-        )
+                )
       });
 
       if (existingApplication) {
