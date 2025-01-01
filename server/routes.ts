@@ -459,7 +459,6 @@ export function registerRoutes(app: Express): Server {
   });
 
 
-
   // Create a new job
   app.post("/api/jobs", async (req, res) => {
     try {
@@ -1031,6 +1030,55 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching job counts:', error);
       res.status(500).json({
         error: "Failed to fetch job counts",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get all applications across all jobs
+  app.get("/api/applications/all", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user?.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized to view applicants" });
+      }
+
+      // Get all applications for jobs in the user's hospital
+      const applications = await db.query.jobApplications.findMany({
+        where: eq(jobs.hospitalId, req.user.hospitalId),
+        with: {
+          job: true,
+          user: {
+            columns: {
+              id: true,
+              fullName: true,
+              email: true,
+              yearsOfExperience: true,
+              specialties: true,
+              certifications: true
+            }
+          }
+        },
+        orderBy: [sql`${jobApplications.updatedAt} DESC`]
+      });
+
+      console.log('Fetched all applications:', {
+        count: applications.length,
+        applications: applications.map(a => ({
+          id: a.id,
+          jobId: a.jobId,
+          status: a.status
+        }))
+      });
+
+      res.json(applications);
+    } catch (error) {
+      console.error('Error fetching all applications:', error);
+      res.status(500).json({
+        error: "Failed to fetch applications",
         details: error instanceof Error ? error.message : String(error)
       });
     }

@@ -7,7 +7,7 @@ import { useUser } from "@/hooks/use-user";
 import { HospitalPortalLayout } from "@/components/layout/HospitalPortalLayout";
 import { NursePortalLayout } from "@/components/layout/NursePortalLayout";
 import JobManagementPage from "@/pages/JobManagementPage";
-import JobApplicantsPage from "@/pages/JobApplicantsPage";
+import ApplicationsPage from "@/pages/JobApplicantsPage"; 
 import ProfilePage from "@/pages/ProfilePage";
 import ScrollToTop from "@/components/ScrollToTop";
 
@@ -48,7 +48,8 @@ function App() {
       <ScrollToTop />
       <Switch>
         <Route path="/hospital/jobs/manage" component={JobManagementPage} />
-        <Route path="/hospital/jobs/:jobId/applicants" component={JobApplicantsPage} />
+        <Route path="/hospital/jobs/:jobId/applicants" component={ApplicationsPage} />
+        <Route path="/hospital/applications" component={ApplicationsPage} />
         <Route path="/">
           <Redirect to="/hospital/jobs/manage" />
         </Route>

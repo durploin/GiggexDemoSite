@@ -1,6 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams, useLocation } from "wouter";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -15,6 +13,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 type SortField = 'fullName' | 'email' | 'experience' | 'appliedAt' | 'status';
 type SortDirection = 'asc' | 'desc';
@@ -30,16 +29,17 @@ type Applicant = {
     email: string;
     yearsOfExperience: number;
   };
+  job: {
+    title: string;
+  };
 };
 
-export default function JobApplicantsPage() {
-  const params = useParams<{ jobId: string }>();
-  const [, setLocation] = useLocation();
+export default function ApplicationsPage() {
   const [sortField, setSortField] = useState<SortField>('appliedAt');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
   const { data: applicants = [], isLoading } = useQuery<Applicant[]>({
-    queryKey: [`/api/jobs/${params.jobId}/applicants`],
+    queryKey: ['/api/applications/all'],
     refetchInterval: 30000, // Refetch every 30 seconds
   });
 
@@ -118,7 +118,7 @@ export default function JobApplicantsPage() {
         <CardContent>
           {applicants.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              No applicants yet for this position.
+              No applicants yet.
             </div>
           ) : (
             <Table>
@@ -133,6 +133,7 @@ export default function JobApplicantsPage() {
                       <SortIcon field="fullName" />
                     </div>
                   </TableHead>
+                  <TableHead>Job Title</TableHead>
                   <TableHead 
                     className="cursor-pointer"
                     onClick={() => handleSort('email')}
@@ -175,6 +176,7 @@ export default function JobApplicantsPage() {
                 {sortedApplicants.map((applicant) => (
                   <TableRow key={applicant.id}>
                     <TableCell className="font-medium">{applicant.user.fullName}</TableCell>
+                    <TableCell>{applicant.job.title}</TableCell>
                     <TableCell>{applicant.user.email}</TableCell>
                     <TableCell>{applicant.user.yearsOfExperience} years</TableCell>
                     <TableCell>{new Date(applicant.appliedAt).toLocaleDateString()}</TableCell>
