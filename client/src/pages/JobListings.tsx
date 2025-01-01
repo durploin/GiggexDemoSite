@@ -1,5 +1,6 @@
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
+import { useQuery } from "@tanstack/react-query";
 import { 
   Calendar, 
   Clock, 
@@ -9,7 +10,7 @@ import {
   Briefcase,
   Stethoscope
 } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import {
   Tooltip,
@@ -18,7 +19,24 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
+type Job = {
+  id: number;
+  title: string;
+  specialty: string;
+  shiftType: string;
+  salary: string;
+  duration: string;
+  status: string;
+  applications: any[];
+};
+
 export function JobListings() {
+  const [location, setLocation] = useLocation();
+
+  const { data: jobs = [], isLoading } = useQuery<Job[]>({
+    queryKey: ['/api/jobs'],
+  });
+
   const columns = [
     {
       header: "Actions",
@@ -31,7 +49,7 @@ export function JobListings() {
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8"
-                  onClick={() => window.location.href = `/jobs/${row.original.id}/edit`}
+                  onClick={() => setLocation(`/jobs/${row.original.id}/edit`)}
                 >
                   <FileEdit className="h-4 w-4" />
                 </Button>
@@ -46,7 +64,7 @@ export function JobListings() {
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8"
-                  onClick={() => window.location.href = `/jobs/${row.original.id}/applicants`}
+                  onClick={() => setLocation(`/jobs/${row.original.id}/applicants`)}
                 >
                   <UserPlus className="h-4 w-4" />
                 </Button>
@@ -120,14 +138,18 @@ export function JobListings() {
     },
     {
       header: "Applicants",
-      accessorKey: "applicantCount",
+      accessorKey: "applications",
       cell: (row: any) => (
         <span className="text-muted-foreground">
-          {row.getValue("applicantCount") || 0}
+          {row.getValue("applications")?.length || 0}
         </span>
       ),
     }
   ];
+
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
 
   return (
     <div className="container mx-auto">
@@ -136,7 +158,7 @@ export function JobListings() {
           <Button>Create New Job</Button>
         </Link>
       </div>
-      <DataTable columns={columns} />
+      <DataTable columns={columns} data={jobs} />
     </div>
   );
 }
