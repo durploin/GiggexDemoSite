@@ -45,8 +45,9 @@ export default function ApplicationsPage() {
   const jobId = params.jobId ? parseInt(params.jobId) : undefined;
 
   // Fetch job details if jobId is provided
-  const { data: job } = useQuery<Job>({
+  const { data: job, isLoading: isLoadingJob } = useQuery<Job>({
     queryKey: ['/api/jobs', jobId],
+    enabled: !!jobId, // Only run query when jobId exists
     queryFn: async () => {
       const response = await fetch(`/api/jobs/${jobId}`);
       if (!response.ok) {
@@ -54,11 +55,10 @@ export default function ApplicationsPage() {
       }
       return response.json();
     },
-    enabled: !!jobId,
   });
 
   // Fetch applicants
-  const { data: applicants = [], isLoading } = useQuery<Applicant[]>({
+  const { data: applicants = [], isLoading: isLoadingApplicants } = useQuery<Applicant[]>({
     queryKey: [jobId ? `/api/jobs/${jobId}/applicants` : '/api/applications/all'],
     enabled: true,
   });
@@ -114,7 +114,7 @@ export default function ApplicationsPage() {
     }
   };
 
-  if (isLoading) {
+  if (isLoadingApplicants || (jobId && isLoadingJob)) {
     return (
       <div className="container mx-auto py-6">
         <Card>
@@ -133,7 +133,7 @@ export default function ApplicationsPage() {
       <Card>
         <CardHeader className="py-4">
           <CardTitle className="text-xl">
-            {jobId && job ? `Applicants for ${job.title}` : 'All Applications'}
+            {jobId && job?.title ? `Applicants for ${job.title}` : 'All Applications'}
           </CardTitle>
         </CardHeader>
         <CardContent>
