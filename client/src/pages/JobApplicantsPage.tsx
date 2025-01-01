@@ -21,7 +21,6 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useParams } from "wouter";
-import { Separator } from "@/components/ui/separator";
 
 type SortField = 'fullName' | 'email' | 'experience' | 'appliedAt' | 'status';
 type SortDirection = 'asc' | 'desc';
@@ -62,11 +61,10 @@ export default function ApplicationsPage() {
   const params = useParams();
   const jobId = params.jobId ? parseInt(params.jobId) : undefined;
 
-  // Fetch job details if we're viewing a specific job's applicants
+  // Fetch job details if jobId is provided
   const { data: jobDetails, isLoading: isLoadingJobDetails } = useQuery<Job>({
     queryKey: ['/api/jobs', jobId],
     queryFn: async () => {
-      if (!jobId) return null;
       const response = await fetch(`/api/jobs/${jobId}`);
       if (!response.ok) {
         throw new Error(`Failed to fetch job details: ${response.status}`);
@@ -76,6 +74,7 @@ export default function ApplicationsPage() {
     enabled: !!jobId,
   });
 
+  // Fetch applicants
   const { data: applicants = [], isLoading: isLoadingApplicants } = useQuery<Applicant[]>({
     queryKey: [jobId ? `/api/jobs/${jobId}/applicants` : '/api/applications/all'],
     enabled: true,
@@ -92,7 +91,6 @@ export default function ApplicationsPage() {
 
   const sortedApplicants = [...applicants].sort((a, b) => {
     const direction = sortDirection === 'asc' ? 1 : -1;
-
     switch (sortField) {
       case 'fullName':
         return a.user.fullName.localeCompare(b.user.fullName) * direction;
@@ -133,7 +131,7 @@ export default function ApplicationsPage() {
     }
   };
 
-  if (isLoadingApplicants || (jobId && isLoadingJobDetails)) {
+  if (isLoadingApplicants || isLoadingJobDetails) {
     return (
       <div className="container mx-auto py-6">
         <Card>
@@ -152,16 +150,17 @@ export default function ApplicationsPage() {
       <Card>
         <CardHeader className="py-4">
           <CardTitle className="text-xl">
-            {jobId && jobDetails ? `${jobDetails.title} Applicants` : 'All Applications'}
+            {jobDetails?.title} Applicants
           </CardTitle>
         </CardHeader>
-        {jobId && jobDetails && (
+
+        {jobDetails && (
           <CardContent className="border-b pb-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
                   <Building2 className="h-5 w-5 text-primary" />
-                  <span className="text-sm font-medium">{jobDetails.hospital?.name}</span>
+                  <span className="text-sm font-medium">{jobDetails.hospital.name}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Calendar className="h-5 w-5 text-primary" />
@@ -169,7 +168,7 @@ export default function ApplicationsPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Clock className="h-5 w-5 text-primary" />
-                  <span className="text-sm">Work Pattern: {jobDetails.shiftType?.replace('_', ' ')}</span>
+                  <span className="text-sm">Work Pattern: {jobDetails.shiftType.replace('_', ' ')}</span>
                 </div>
               </div>
               <div className="space-y-4">
@@ -191,6 +190,7 @@ export default function ApplicationsPage() {
             </div>
           </CardContent>
         )}
+
         <CardContent>
           {applicants.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
