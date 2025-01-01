@@ -29,7 +29,9 @@ type Job = {
   salary: string;
   duration: string;
   status: string;
-  applications: any[];
+  applications: Array<{
+    status: string;
+  }>;
 };
 
 export function JobListings() {
@@ -43,7 +45,11 @@ export function JobListings() {
     {
       header: "Actions",
       cell: (row: any) => {
-        const hasApplicants = row.original.applications?.length > 0;
+        const activeApplications = row.original.applications?.filter(
+          app => app.status !== 'withdrawn'
+        ) || [];
+        const hasApplicants = activeApplications.length > 0;
+
         return (
           <div className="flex items-center gap-1">
             <TooltipProvider>
@@ -80,13 +86,13 @@ export function JobListings() {
                     )}
                     {hasApplicants && (
                       <span className="absolute -top-1 -right-1 bg-blue-500 text-white rounded-full w-4 h-4 text-xs flex items-center justify-center">
-                        {row.original.applications.length}
+                        {activeApplications.length}
                       </span>
                     )}
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  {hasApplicants ? 'View Applicants' : 'No Applicants Yet'}
+                  {hasApplicants ? `View ${activeApplications.length} Applicants` : 'No Applicants Yet'}
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
@@ -171,9 +177,12 @@ export function JobListings() {
       <DataTable
         columns={columns}
         data={jobs}
-        rowClassName={(row: any) =>
-          row.original.applications?.length > 0 ? "bg-blue-50/50" : ""
-        }
+        rowClassName={(row: any) => {
+          const activeApplications = row.original.applications?.filter(
+            app => app.status !== 'withdrawn'
+          ) || [];
+          return activeApplications.length > 0 ? "bg-blue-50/50" : "";
+        }}
       />
     </div>
   );
