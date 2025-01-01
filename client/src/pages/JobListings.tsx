@@ -1,14 +1,15 @@
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { 
-  Calendar, 
-  Clock, 
-  DollarSign, 
-  FileEdit, 
-  UserPlus, 
+import {
+  Calendar,
+  Clock,
+  DollarSign,
+  FileEdit,
+  UserPlus,
   Briefcase,
-  Stethoscope
+  Stethoscope,
+  Users
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +19,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 type Job = {
   id: number;
@@ -40,40 +42,57 @@ export function JobListings() {
   const columns = [
     {
       header: "Actions",
-      cell: (row: any) => (
-        <div className="flex items-center gap-1">
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => setLocation(`/jobs/${row.original.id}/edit`)}
-                >
-                  <FileEdit className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Edit Job</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => setLocation(`/jobs/${row.original.id}/applicants`)}
-                >
-                  <UserPlus className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>View Applicants</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        </div>
-      ),
+      cell: (row: any) => {
+        const hasApplicants = row.original.applications?.length > 0;
+        return (
+          <div className="flex items-center gap-1">
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => setLocation(`/jobs/${row.original.id}/edit`)}
+                  >
+                    <FileEdit className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Edit Job</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className={cn(
+                      "h-8 w-8 relative",
+                      hasApplicants && "bg-blue-50 hover:bg-blue-100"
+                    )}
+                    onClick={() => setLocation(`/jobs/${row.original.id}/applicants`)}
+                  >
+                    {hasApplicants ? (
+                      <Users className="h-4 w-4 text-blue-600" />
+                    ) : (
+                      <UserPlus className="h-4 w-4" />
+                    )}
+                    {hasApplicants && (
+                      <span className="absolute -top-1 -right-1 bg-blue-500 text-white rounded-full w-4 h-4 text-xs flex items-center justify-center">
+                        {row.original.applications.length}
+                      </span>
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {hasApplicants ? 'View Applicants' : 'No Applicants Yet'}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+        );
+      },
     },
     {
       header: "Title",
@@ -135,15 +154,6 @@ export function JobListings() {
           {row.getValue("status")}
         </Badge>
       ),
-    },
-    {
-      header: "Applicants",
-      accessorKey: "applications",
-      cell: (row: any) => (
-        <span className="text-muted-foreground">
-          {row.getValue("applications")?.length || 0}
-        </span>
-      ),
     }
   ];
 
@@ -158,7 +168,13 @@ export function JobListings() {
           <Button>Create New Job</Button>
         </Link>
       </div>
-      <DataTable columns={columns} data={jobs} />
+      <DataTable
+        columns={columns}
+        data={jobs}
+        rowClassName={(row: any) =>
+          row.original.applications?.length > 0 ? "bg-blue-50/50" : ""
+        }
+      />
     </div>
   );
 }
