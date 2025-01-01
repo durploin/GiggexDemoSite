@@ -1046,11 +1046,15 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ error: "Not authorized to view applicants" });
       }
 
-      // Get all applications for jobs in the user's hospital
       const applications = await db.query.jobApplications.findMany({
-        where: eq(jobs.hospitalId, req.user.hospitalId),
         with: {
-          job: true,
+          job: {
+            columns: {
+              id: true,
+              title: true,
+              hospitalId: true
+            }
+          },
           user: {
             columns: {
               id: true,
@@ -1062,7 +1066,7 @@ export function registerRoutes(app: Express): Server {
             }
           }
         },
-        orderBy: [sql`${jobApplications.updatedAt} DESC`]
+        where: (applications, { eq }) => eq(applications.job.hospitalId, req.user!.hospitalId)
       });
 
       console.log('Fetched all applications:', {
@@ -1070,7 +1074,8 @@ export function registerRoutes(app: Express): Server {
         applications: applications.map(a => ({
           id: a.id,
           jobId: a.jobId,
-          status: a.status
+          status: a.status,
+          jobTitle: a.job?.title
         }))
       });
 
