@@ -295,24 +295,29 @@ export function registerRoutes(app: Express): Server {
 
       // Hospital staff sees jobs from their hospital with applicant count
       if (req.user?.role === 'hospital_recruiter') {
+        console.log('Fetching jobs for hospital recruiter:', {
+          userId: req.user.id,
+          hospitalId: req.user.hospitalId,
+          role: req.user.role
+        });
+
         const jobsResult = await db.query.jobs.findMany({
           where: req.user.hospitalId ? eq(jobs.hospitalId, req.user.hospitalId) : undefined,
           with: {
             hospital: true,
-            applications: true
+            applications: {
+              where: ne(jobApplications.status, 'withdrawn')
+            }
           }
         });
 
         // Map jobs to include application count
-        const jobsWithCount = jobsResult.map(job => {
-          const activeApplications = job.applications?.filter(app => app.status !== 'withdrawn') || [];
-          return {
-            ...job,
-            hospital: job.hospital,
-            applicantCount: activeApplications.length,
-            applications: undefined // Remove the applications array from the response
-          };
-        });
+        const jobsWithCount = jobsResult.map(job => ({
+          ...job,
+          hospital: job.hospital,
+          applicantCount: job.applications?.length || 0,
+          applications: undefined // Remove the applications array from the response
+        }));
 
         console.log('Hospital recruiter jobs:', {
           userId: req.user.id,
@@ -755,15 +760,33 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
+      console.log('Fetching applications for user:', {
+        userId: req.user.id,
+        role: req.user.role
+      });
+
       const applications = await db.query.jobApplications.findMany({
-        where: eq(jobApplications.userId, req.user.id),
+        where: and(
+          eq(jobApplications.userId, req.user.id),
+          ne(jobApplications.status, 'withdrawn')
+        ),
         with: {
           job: {
             with: {
               hospital: true
             }
           }
-        }
+        },
+        orderBy: [jobApplications.updatedAt, jobApplications.appliedAt]
+      });
+
+      console.log('Found applications:', {
+        count: applications.length,
+        applications: applications.map(a => ({
+          id: a.id,
+          jobId: a.jobId,
+          status: a.status
+        }))
       });
 
       res.json(applications);
@@ -1019,24 +1042,29 @@ export function registerRoutes(app: Express): Server {
 
       // Hospital staff sees jobs from their hospital with applicant count
       if (req.user?.role === 'hospital_recruiter') {
+        console.log('Fetching jobs for hospital recruiter:', {
+          userId: req.user.id,
+          hospitalId: req.user.hospitalId,
+          role: req.user.role
+        });
+
         const jobsResult = await db.query.jobs.findMany({
           where: req.user.hospitalId ? eq(jobs.hospitalId, req.user.hospitalId) : undefined,
           with: {
             hospital: true,
-            applications: true
+            applications: {
+              where: ne(jobApplications.status, 'withdrawn')
+            }
           }
         });
 
         // Map jobs to include application count
-        const jobsWithCount = jobsResult.map(job => {
-          const activeApplications = job.applications?.filter(app => app.status !== 'withdrawn') || [];
-          return {
-            ...job,
-            hospital: job.hospital,
-            applicantCount: activeApplications.length,
-            applications: undefined // Remove the applications array from the response
-          };
-        });
+        const jobsWithCount = jobsResult.map(job => ({
+          ...job,
+          hospital: job.hospital,
+          applicantCount: job.applications?.length || 0,
+          applications: undefined // Remove the applications array from the response
+        }));
 
         console.log('Hospital recruiter jobs:', {
           userId: req.user.id,
@@ -1426,15 +1454,33 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
+      console.log('Fetching applications for user:', {
+        userId: req.user.id,
+        role: req.user.role
+      });
+
       const applications = await db.query.jobApplications.findMany({
-        where: eq(jobApplications.userId, req.user.id),
+        where: and(
+          eq(jobApplications.userId, req.user.id),
+          ne(jobApplications.status, 'withdrawn')
+        ),
         with: {
           job: {
             with: {
               hospital: true
             }
           }
-        }
+        },
+        orderBy: [jobApplications.updatedAt, jobApplications.appliedAt]
+      });
+
+      console.log('Found applications:', {
+        count: applications.length,
+        applications: applications.map(a => ({
+          id: a.id,
+          jobId: a.jobId,
+          status: a.status
+        }))
       });
 
       res.json(applications);
