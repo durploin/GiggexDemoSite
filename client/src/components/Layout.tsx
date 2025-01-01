@@ -44,19 +44,19 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex flex-col">
       {/* Header */}
       <header className="border-b sticky top-0 bg-background z-50">
-        <div className="flex h-14 items-center px-2 md:px-4">
+        <div className="flex h-14 items-center px-4">
           <div className="flex flex-1 items-center">
             <Sheet open={isOpen} onOpenChange={setIsOpen}>
               <SheetTrigger asChild>
                 <Button 
-                  variant="secondary" 
-                  size="icon" 
-                  className="h-8 w-8 bg-primary hover:bg-primary/90 text-primary-foreground"
+                  variant="ghost" 
+                  size="icon"
+                  className="h-8 w-8"
                 >
                   <MenuIcon className="h-4 w-4" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-[85vw] max-w-[300px] p-0">
+              <SheetContent side="left" className="w-[300px]">
                 <div className="border-b p-4">
                   <img 
                     src="/giggex-logo.png" 
@@ -64,7 +64,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     className="h-8 w-auto"
                   />
                 </div>
-                <nav className="flex flex-col p-0">
+                <nav className="flex flex-col p-2">
                   {menuItems.map((item) => (
                     <Link 
                       key={item.href} 
@@ -73,11 +73,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     >
                       <span 
                         className={cn(
-                          "flex items-center px-4 py-3 text-sm font-medium rounded-md transition-colors cursor-pointer",
-                          "hover:bg-secondary hover:text-secondary-foreground",
-                          location === item.href 
-                            ? "bg-secondary text-secondary-foreground" 
-                            : "text-muted-foreground"
+                          "flex items-center px-4 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground rounded-md",
+                          location === item.href && "bg-accent text-accent-foreground"
                         )}
                       >
                         {item.name}
@@ -87,31 +84,22 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 </nav>
               </SheetContent>
             </Sheet>
-            <motion.div 
-              key={location}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="ml-2"
-            >
-              <span className="text-[15px] font-medium">{currentPage}</span>
-            </motion.div>
+            <span className="ml-4 text-sm font-medium">{currentPage}</span>
           </div>
 
-          {/* Center: Logo */}
-          <div className="flex-1 flex justify-center items-center">
+          {/* Center Logo */}
+          <div className="flex-1 flex justify-center">
             <Link href="/">
-              <span className="flex items-center cursor-pointer">
-                <img 
-                  src="/giggex-logo.png" 
-                  alt="Giggex" 
-                  className="h-10 md:h-[54px] w-auto" 
-                />
-              </span>
+              <img 
+                src="/giggex-logo.png" 
+                alt="Giggex" 
+                className="h-8 w-auto" 
+              />
             </Link>
           </div>
 
           {/* Right Section */}
-          <div className="flex flex-1 items-center justify-end gap-3">
+          <div className="flex-1 flex items-center justify-end gap-2">
             {user?.fullName && (
               <span className="text-sm text-muted-foreground hidden md:inline-block">
                 {user.fullName}
@@ -120,20 +108,20 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
-                  variant="secondary"
+                  variant="ghost"
                   size="icon"
-                  className="h-8 w-8 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground"
+                  className="h-8 w-8"
                 >
                   <UserCircle className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={() => handleNavigation("/account")}>
-                  <User className="h-4 w-4 mr-1" />
+                  <User className="h-4 w-4 mr-2" />
                   My Account
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => logout()}>
-                  <LogOut className="h-4 w-4 mr-1" />
+                  <LogOut className="h-4 w-4 mr-2" />
                   Log Out
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -142,16 +130,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      {/* Main content */}
-      <main className="flex-1 overflow-y-auto">
+      {/* Main Content */}
+      <main className="flex-1">
         <AnimatePresence mode="wait">
-          <motion.div 
+          <motion.div
             key={location}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="p-1"
+            transition={{ duration: 0.15 }}
           >
             {children}
           </motion.div>
