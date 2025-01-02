@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronDown, ChevronUp, Loader2 } from "lucide-react";
+import { ChevronDown, ChevronUp, MapPin, Calendar, DollarSign } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useParams } from "wouter";
@@ -32,58 +32,57 @@ type Applicant = {
 };
 
 function ApplicantCard({ applicant }: { applicant: Applicant }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
 
   return (
-    <Collapsible
-      open={isOpen}
-      onOpenChange={setIsOpen}
-      className="w-full bg-white rounded-lg mb-2 overflow-hidden transition-all duration-200 hover:shadow-md border border-gray-200"
+    <div 
+      className="border rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
+      onClick={() => setIsExpanded(!isExpanded)}
     >
-      <CollapsibleTrigger className="w-full text-left">
-        <div className="flex items-center justify-between px-4 py-3 bg-white hover:bg-gray-50/80 transition-colors">
-          <div className="flex items-center gap-6">
-            <div className="min-w-[180px]">
-              <span className="font-medium text-gray-900">{applicant.user.fullName}</span>
-            </div>
-            <div className="text-sm text-gray-500 min-w-[200px]">{applicant.user.email}</div>
-            <div className="text-sm text-gray-500 min-w-[100px]">{applicant.user.yearsOfExperience} years exp.</div>
-            <div className="text-sm text-gray-500">{new Date(applicant.startDate).toLocaleDateString()}</div>
+      <div className="px-4 py-3 flex items-center justify-between hover:bg-muted/5">
+        <div>
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-medium">{applicant.user.fullName}</h3>
+            <span className="text-sm font-medium text-primary">
+              {applicant.user.yearsOfExperience} years exp.
+            </span>
           </div>
-          <div className="flex items-center gap-3">
-            <Badge
-              variant="secondary"
-              className="bg-blue-50 text-blue-700 capitalize py-0.5 px-2.5 text-xs font-medium"
-            >
-              {applicant.status}
-            </Badge>
-            {isOpen ? (
-              <ChevronUp className="h-4 w-4 text-gray-400" />
-            ) : (
-              <ChevronDown className="h-4 w-4 text-gray-400" />
-            )}
+          <p className="text-xs text-muted-foreground mt-1">{applicant.user.email}</p>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <Badge
+            variant="secondary"
+            className="bg-blue-50 text-blue-600 px-2.5 py-0.5 text-xs font-medium"
+          >
+            {applicant.status}
+          </Badge>
+          <span className="px-2.5 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
+            {new Date(applicant.startDate).toLocaleDateString()}
+          </span>
+        </div>
+      </div>
+
+      {isExpanded && (
+        <div className="px-4 pb-4">
+          <div className="space-y-3 pt-2">
+            <div className="grid gap-2">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <MapPin className="h-3.5 w-3.5" />
+                <span>{applicant.job.title}</span>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <DollarSign className="h-3.5 w-3.5" />
+                <span>${parseInt(applicant.job.salary).toLocaleString()}/week</span>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Calendar className="h-3.5 w-3.5" />
+                <span>{applicant.job.duration}</span>
+              </div>
+            </div>
           </div>
         </div>
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <div className="px-4 py-3 bg-gray-50/50">
-          <div className="grid grid-cols-3 gap-6">
-            <div>
-              <p className="text-sm font-medium text-gray-500">Job Title</p>
-              <p className="text-gray-900">{applicant.job.title}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">Shift Type</p>
-              <p className="text-gray-900 capitalize">{applicant.job.shiftType.replace('_', ' ')}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">Duration</p>
-              <p className="text-gray-900">{applicant.job.duration}</p>
-            </div>
-          </div>
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
+      )}
+    </div>
   );
 }
 
@@ -101,7 +100,7 @@ export default function ApplicationsPage() {
         <Card>
           <CardContent className="py-4">
             <div className="flex items-center justify-center">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
             </div>
           </CardContent>
         </Card>
@@ -121,12 +120,12 @@ export default function ApplicationsPage() {
   return (
     <div className="container mx-auto py-4">
       <Card>
-        <CardHeader className="pb-1 pt-3 space-y-0.5">
-          <CardTitle className="text-lg font-medium text-gray-900">
+        <CardHeader className="pb-1 pt-3">
+          <CardTitle className="text-lg font-medium text-foreground">
             {jobId ? `Applicants for "${jobTitle}"` : 'All Applications'}
           </CardTitle>
           {jobDetails && jobDetails.shiftType && (
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-muted-foreground -mt-1">
               {formatShiftType(jobDetails.shiftType)} • {' '}
               {jobDetails.duration} • {' '}
               ${parseInt(jobDetails.salary).toLocaleString()}/week • {' '}
@@ -134,9 +133,9 @@ export default function ApplicationsPage() {
             </p>
           )}
         </CardHeader>
-        <CardContent className="p-3">
+        <CardContent className="p-4">
           {applicants.length === 0 ? (
-            <div className="text-center py-4 text-gray-500">
+            <div className="text-center py-4 text-muted-foreground">
               No applicants yet.
             </div>
           ) : (
