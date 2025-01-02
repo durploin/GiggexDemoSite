@@ -43,7 +43,6 @@ export default function ApplicationsPage() {
   const params = useParams();
   const jobId = params.jobId ? parseInt(params.jobId) : undefined;
 
-  // Fetch applicants with job details included
   const { data: applicants = [], isLoading } = useQuery<Applicant[]>({
     queryKey: [jobId ? `/api/jobs/${jobId}/applicants` : '/api/applications/all'],
   });
@@ -84,9 +83,9 @@ export default function ApplicationsPage() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto py-6">
+      <div className="container mx-auto py-4">
         <Card>
-          <CardContent className="py-6">
+          <CardContent className="py-4">
             <div className="flex items-center justify-center">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
@@ -106,14 +105,14 @@ export default function ApplicationsPage() {
   };
 
   return (
-    <div className="container mx-auto py-6">
+    <div className="container mx-auto py-4">
       <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-xl">
+        <CardHeader className="pb-1 pt-3">
+          <CardTitle className="text-lg font-medium">
             {jobId ? `Applicants for "${jobTitle}"` : 'All Applications'}
           </CardTitle>
           {jobDetails && jobDetails.shiftType && (
-            <p className="text-sm text-muted-foreground mt-2">
+            <p className="text-sm text-muted-foreground mt-1">
               {formatShiftType(jobDetails.shiftType)} • {' '}
               {jobDetails.duration} • {' '}
               ${parseInt(jobDetails.salary).toLocaleString()}/week • {' '}
@@ -121,17 +120,17 @@ export default function ApplicationsPage() {
             </p>
           )}
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-3">
           {sortedApplicants.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
+            <div className="text-center py-4 text-muted-foreground">
               No applicants yet.
             </div>
           ) : (
             <Table>
               <TableHeader>
-                <TableRow>
+                <TableRow className="hover:bg-transparent">
                   <TableHead
-                    className="cursor-pointer"
+                    className="h-8 cursor-pointer"
                     onClick={() => handleSort('fullName')}
                   >
                     <div className="flex items-center gap-2">
@@ -140,7 +139,7 @@ export default function ApplicationsPage() {
                     </div>
                   </TableHead>
                   <TableHead
-                    className="cursor-pointer"
+                    className="h-8 cursor-pointer"
                     onClick={() => handleSort('email')}
                   >
                     <div className="flex items-center gap-2">
@@ -149,7 +148,7 @@ export default function ApplicationsPage() {
                     </div>
                   </TableHead>
                   <TableHead
-                    className="cursor-pointer"
+                    className="h-8 cursor-pointer"
                     onClick={() => handleSort('experience')}
                   >
                     <div className="flex items-center gap-2">
@@ -158,7 +157,7 @@ export default function ApplicationsPage() {
                     </div>
                   </TableHead>
                   <TableHead
-                    className="cursor-pointer"
+                    className="h-8 cursor-pointer"
                     onClick={() => handleSort('appliedAt')}
                   >
                     <div className="flex items-center gap-2">
@@ -167,7 +166,7 @@ export default function ApplicationsPage() {
                     </div>
                   </TableHead>
                   <TableHead
-                    className="cursor-pointer"
+                    className="h-8 cursor-pointer"
                     onClick={() => handleSort('status')}
                   >
                     <div className="flex items-center gap-2">
@@ -179,15 +178,15 @@ export default function ApplicationsPage() {
               </TableHeader>
               <TableBody>
                 {sortedApplicants.map((applicant) => (
-                  <TableRow key={applicant.id}>
-                    <TableCell className="font-medium">{applicant.user.fullName}</TableCell>
-                    <TableCell>{applicant.user.email}</TableCell>
-                    <TableCell>{applicant.user.yearsOfExperience} years</TableCell>
-                    <TableCell>{new Date(applicant.appliedAt).toLocaleDateString()}</TableCell>
-                    <TableCell>
+                  <TableRow key={applicant.id} className="h-10">
+                    <TableCell className="py-1">{applicant.user.fullName}</TableCell>
+                    <TableCell className="py-1">{applicant.user.email}</TableCell>
+                    <TableCell className="py-1">{applicant.user.yearsOfExperience} years</TableCell>
+                    <TableCell className="py-1">{new Date(applicant.appliedAt).toLocaleDateString()}</TableCell>
+                    <TableCell className="py-1">
                       <Badge
                         variant="secondary"
-                        className="bg-blue-100 text-blue-800 capitalize"
+                        className="bg-blue-100 text-blue-800 capitalize py-0.5"
                       >
                         {applicant.status}
                       </Badge>
