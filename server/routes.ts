@@ -1358,13 +1358,13 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Upload credential document
-  app.post("/api/credentials/:id/documents", async (req, res) => {
+  app.post("/api/credentials/:credentialId/documents", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const credentialId = parseInt(req.params.id);
+      const credentialId = parseInt(req.params.credentialId);
       if (isNaN(credentialId)) {
         return res.status(400).json({ error: "Invalid credential ID" });
       }
@@ -1389,17 +1389,15 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid document type" });
       }
 
+      // Create user-specific storage directory
+      const userDir = path.join('uploads', 'credentials', req.user!.id.toString());
+      await fs.mkdir(userDir, { recursive: true });
+
       // Generate unique GUID for the document
       const guid = uuidv4();
+      const documentPath = path.join(userDir, `${guid}-${fileName}`);
 
-      // Create user-specific storage path
-      const userStoragePath = path.join('uploads', 'credentials', req.user!.id.toString());
-      const documentPath = path.join(userStoragePath, `${guid}-${fileName}`);
-
-      // Ensure storage directory exists
-      await fs.mkdir(userStoragePath, { recursive: true });
-
-      // Convert base64 file data to buffer and save
+      // Convert base64 file data and save
       const fileBuffer = Buffer.from(fileData, 'base64');
       await fs.writeFile(documentPath, fileBuffer);
 
@@ -1413,7 +1411,7 @@ export function registerRoutes(app: Express): Server {
           credentialId,
           documentType,
           fileName,
-          fileUrl: `/api/documents/${guid}`, // URL for accessing the document
+          fileUrl: `/api/documents/${guid}`,
           storagePath: documentPath,
           mimeType,
           fileSize: fileBuffer.length,
@@ -1422,7 +1420,7 @@ export function registerRoutes(app: Express): Server {
           verificationStatus: verificationStatusEnum.enumValues[0], // "pending"
           metadata: {
             originalFileName: fileName,
-            uploadDate: new Date().toISOString()
+            uploadDate: new Date().toISOString(),
           },
           createdAt: new Date(),
           updatedAt: new Date()
@@ -1461,14 +1459,18 @@ export function registerRoutes(app: Express): Server {
       // Verify user has access to this document
       const [credential] = await db.select()
         .from(credentials)
-        .where(and(
-          eq(credentials.id, document.credentialId),
-          eq(credentials.userId, req.user!.id)
-        ))
+        .where(eq(credentials.id, document.credentialId))
         .limit(1);
 
-      if (!credential) {
+      if (!credential || credential.userId !== req.user!.id) {
         return res.status(403).json({ error: "Not authorized to access this document" });
+      }
+
+      // Verify file exists
+      try {
+        await fs.access(document.storagePath);
+      } catch {
+        return res.status(404).json({ error: "Document file not found" });
       }
 
       // Read and send file

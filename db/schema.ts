@@ -93,7 +93,7 @@ export const jobApplications = pgTable("job_applications", {
 // Add new tables for credentials management
 export const credentialCategories = pgTable("credential_categories", {
   id: serial("id").primaryKey(),
-  name: text("name").notNull().unique(),
+  name: text("name").unique().notNull(),
   description: text("description"),
   required: boolean("required").default(false),
   displayOrder: integer("display_order").default(0),
@@ -122,18 +122,18 @@ export const credentials = pgTable("credentials", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Update credentialDocuments table with GUID and enhanced storage fields
+// Add new fields as nullable to prevent data loss
 export const credentialDocuments = pgTable("credential_documents", {
   id: serial("id").primaryKey(),
-  guid: uuid("guid").notNull().defaultRandom(), // Add GUID for unique document identification
+  guid: uuid("guid"),  
   credentialId: integer("credential_id").notNull().references(() => credentials.id),
   documentType: documentTypeEnum("document_type").notNull(),
   fileName: text("file_name").notNull(),
   fileUrl: text("file_url").notNull(),
-  storagePath: text("storage_path").notNull(), // Add specific storage path
+  storagePath: text("storage_path"),  
   mimeType: text("mime_type").notNull(),
   fileSize: integer("file_size").notNull(),
-  checksumMd5: text("checksum_md5"), // Add checksum for file integrity
+  checksumMd5: text("checksum_md5"),  
   uploadedBy: integer("uploaded_by").notNull().references(() => users.id),
   verificationStatus: verificationStatusEnum("verification_status").default("pending"),
   verifiedBy: integer("verified_by").references(() => users.id),
