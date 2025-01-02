@@ -83,6 +83,13 @@ export default function Home() {
     enabled: !!center,
   });
 
+  //Added to fetch jobs data.  Adjust the query key as needed for your backend API.
+  const { data: jobs = [] } = useQuery({
+    queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
+    enabled: !!center,
+  });
+
+
   const handleResetToDefault = () => {
     if (user?.defaultLocation) {
       setCenter({
@@ -186,11 +193,15 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Hospitals</SelectItem>
-                    {hospitals.map(hospital => (
-                      <SelectItem key={hospital.id} value={hospital.id.toString()}>
-                        {hospital.name}
-                      </SelectItem>
-                    ))}
+                    {hospitals
+                      .filter(hospital =>
+                        jobs?.some(job => job.hospitalId === hospital.id)
+                      )
+                      .map(hospital => (
+                        <SelectItem key={hospital.id} value={hospital.id.toString()}>
+                          {hospital.name}
+                        </SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
                 <Button
