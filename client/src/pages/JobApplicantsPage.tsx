@@ -107,12 +107,12 @@ export default function ApplicationsPage() {
   return (
     <div className="container mx-auto py-4">
       <Card>
-        <CardHeader className="pb-1 pt-3">
+        <CardHeader className="pb-1 pt-3 space-y-0.5">
           <CardTitle className="text-lg font-medium">
             {jobId ? `Applicants for "${jobTitle}"` : 'All Applications'}
           </CardTitle>
           {jobDetails && jobDetails.shiftType && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted-foreground -mt-0.5">
               {formatShiftType(jobDetails.shiftType)} • {' '}
               {jobDetails.duration} • {' '}
               ${parseInt(jobDetails.salary).toLocaleString()}/week • {' '}
