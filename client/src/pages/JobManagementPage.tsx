@@ -48,7 +48,7 @@ const jobSchema = z.object({
 
 type JobFormValues = z.infer<typeof jobSchema>;
 
-type SortField = 'title' | 'specialty' | 'salary' | 'duration' | 'status' | 'applicantCount' | 'shiftType';
+type SortField = 'title' | 'specialty' | 'salary' | 'duration' | 'status' | 'applicantCount' | 'shiftType' | 'postedAt';
 type SortDirection = 'asc' | 'desc';
 
 interface JobFormProps {
@@ -203,6 +203,9 @@ export default function JobManagementPage() {
         const aCount = a.applications?.filter(app => app.status !== 'withdrawn').length || 0;
         const bCount = b.applications?.filter(app => app.status !== 'withdrawn').length || 0;
         return (aCount - bCount) * direction;
+      }
+      if (sortField === 'postedAt') {
+        return (new Date(a.postedAt).getTime() - new Date(b.postedAt).getTime()) * direction;
       }
       return String(a[sortField]).localeCompare(String(b[sortField])) * direction;
     });
@@ -415,11 +418,11 @@ export default function JobManagementPage() {
             </TableHead>
             <TableHead
               className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
-              onClick={() => handleSort('applicantCount')}
+              onClick={() => handleSort('postedAt')}
             >
               <div className="flex items-center gap-2">
-                Applicants
-                <SortIcon field="applicantCount" />
+                Start Date
+                <SortIcon field="postedAt" />
               </div>
             </TableHead>
           </TableRow>
@@ -466,7 +469,7 @@ export default function JobManagementPage() {
                 <TableCell className="py-1.5">{formatCurrency(job.salary)}</TableCell>
                 <TableCell className="py-1.5">{job.duration}</TableCell>
                 <TableCell className="py-1.5">{job.status}</TableCell>
-                <TableCell className="py-1.5">{activeApplications.length}</TableCell>
+                <TableCell className="py-1.5">{new Date(job.postedAt).toLocaleDateString()}</TableCell>
               </TableRow>
             );
           })}
