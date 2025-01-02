@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -35,7 +35,7 @@ import { z } from "zod";
 import type { Job } from "@/lib/types";
 import { useLocation } from "wouter";
 import { formatCurrency } from "@/lib/utils";
-import {Badge} from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 
 const jobSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -59,116 +59,111 @@ interface JobFormProps {
   submitText: string;
 }
 
-const JobForm = ({ form, onSubmit, isSubmitting, submitText }: JobFormProps) => (
-  <Form {...form}>
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-      <FormField
-        control={form.control}
-        name="title"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Title</FormLabel>
-            <FormControl>
-              <Input {...field} placeholder="Enter job title" />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <FormField
-        control={form.control}
-        name="description"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Description</FormLabel>
-            <FormControl>
-              <Textarea {...field} placeholder="Enter job description" />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <FormField
-        control={form.control}
-        name="salary"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Salary</FormLabel>
-            <FormControl>
-              <Input {...field} type="number" placeholder="Enter salary" />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <FormField
-        control={form.control}
-        name="duration"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Duration</FormLabel>
-            <FormControl>
-              <Input {...field} placeholder="e.g., 3 months, 6 months" />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <FormField
-        control={form.control}
-        name="specialty"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Specialty</FormLabel>
-            <FormControl>
-              <Input {...field} placeholder="e.g., Critical Care, Emergency" />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <FormField
-        control={form.control}
-        name="requirements"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Requirements</FormLabel>
-            <FormControl>
-              <Textarea {...field} placeholder="Enter job requirements" />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <FormField
-        control={form.control}
-        name="shiftType"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Shift Type</FormLabel>
-            <FormControl>
-              <Input {...field} placeholder="e.g., Day, Night, Rotating" />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <Button type="submit" className="w-full" disabled={isSubmitting}>
-        {isSubmitting && (
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        )}
-        {submitText}
-      </Button>
-    </form>
-  </Form>
-);
+function JobForm({ form, onSubmit, isSubmitting, submitText }: JobFormProps) {
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <FormField
+          control={form.control}
+          name="title"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Title</FormLabel>
+              <FormControl>
+                <Input {...field} placeholder="Enter job title" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="description"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Description</FormLabel>
+              <FormControl>
+                <Textarea {...field} placeholder="Enter job description" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="salary"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Salary</FormLabel>
+              <FormControl>
+                <Input {...field} type="number" placeholder="Enter salary" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="duration"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Duration</FormLabel>
+              <FormControl>
+                <Input {...field} placeholder="e.g., 3 months, 6 months" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="specialty"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Specialty</FormLabel>
+              <FormControl>
+                <Input {...field} placeholder="e.g., Critical Care, Emergency" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="requirements"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Requirements</FormLabel>
+              <FormControl>
+                <Textarea {...field} placeholder="Enter job requirements" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="shiftType"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Shift Type</FormLabel>
+              <FormControl>
+                <Input {...field} placeholder="e.g., Day, Night, Rotating" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
+          {isSubmitting && (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          )}
+          {submitText}
+        </Button>
+      </form>
+    </Form>
+  );
+}
 
 const formatJobStatus = (status: string) => {
   return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
@@ -359,136 +354,138 @@ export default function JobManagementPage() {
       <ChevronDown className="h-4 w-4" />;
   };
 
-  const JobTable = ({ data }: { data: Job[] }) => (
-    <div className="relative h-[calc(100vh-16rem)] overflow-auto border rounded-md">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="sticky top-0 bg-background z-10 whitespace-nowrap">
-              Actions
-            </TableHead>
-            <TableHead
-              className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
-              onClick={() => handleSort('title')}
-            >
-              <div className="flex items-center gap-2">
-                Title
-                <SortIcon field="title" />
-              </div>
-            </TableHead>
-            <TableHead
-              className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
-              onClick={() => handleSort('specialty')}
-            >
-              <div className="flex items-center gap-2">
-                Specialty
-                <SortIcon field="specialty" />
-              </div>
-            </TableHead>
-            <TableHead
-              className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
-              onClick={() => handleSort('shiftType')}
-            >
-              <div className="flex items-center gap-2">
-                Shift Type
-                <SortIcon field="shiftType" />
-              </div>
-            </TableHead>
-            <TableHead
-              className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
-              onClick={() => handleSort('salary')}
-            >
-              <div className="flex items-center gap-2">
-                Salary
-                <SortIcon field="salary" />
-              </div>
-            </TableHead>
-            <TableHead
-              className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
-              onClick={() => handleSort('duration')}
-            >
-              <div className="flex items-center gap-2">
-                Duration
-                <SortIcon field="duration" />
-              </div>
-            </TableHead>
-            <TableHead
-              className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
-              onClick={() => handleSort('postedAt')}
-            >
-              <div className="flex items-center gap-2">
-                Start Date
-                <SortIcon field="postedAt" />
-              </div>
-            </TableHead>
-            <TableHead
-              className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
-              onClick={() => handleSort('status')}
-            >
-              <div className="flex items-center gap-2">
-                Status
-                <SortIcon field="status" />
-              </div>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {sortData(data).map((job) => {
-            const activeApplications = job.applications?.filter(
-              app => app.status !== 'withdrawn'
-            ) || [];
-            const hasActiveApplicants = activeApplications.length > 0;
+  function JobTable({ data }: { data: Job[] }) {
+    return (
+      <div className="relative h-[calc(100vh-16rem)] overflow-auto border rounded-md">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="sticky top-0 bg-background z-10 whitespace-nowrap">
+                Actions
+              </TableHead>
+              <TableHead
+                className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
+                onClick={() => handleSort('title')}
+              >
+                <div className="flex items-center gap-2">
+                  Title
+                  <SortIcon field="title" />
+                </div>
+              </TableHead>
+              <TableHead
+                className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
+                onClick={() => handleSort('specialty')}
+              >
+                <div className="flex items-center gap-2">
+                  Specialty
+                  <SortIcon field="specialty" />
+                </div>
+              </TableHead>
+              <TableHead
+                className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
+                onClick={() => handleSort('shiftType')}
+              >
+                <div className="flex items-center gap-2">
+                  Shift Type
+                  <SortIcon field="shiftType" />
+                </div>
+              </TableHead>
+              <TableHead
+                className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
+                onClick={() => handleSort('salary')}
+              >
+                <div className="flex items-center gap-2">
+                  Salary
+                  <SortIcon field="salary" />
+                </div>
+              </TableHead>
+              <TableHead
+                className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
+                onClick={() => handleSort('duration')}
+              >
+                <div className="flex items-center gap-2">
+                  Duration
+                  <SortIcon field="duration" />
+                </div>
+              </TableHead>
+              <TableHead
+                className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
+                onClick={() => handleSort('postedAt')}
+              >
+                <div className="flex items-center gap-2">
+                  Start Date
+                  <SortIcon field="postedAt" />
+                </div>
+              </TableHead>
+              <TableHead
+                className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
+                onClick={() => handleSort('status')}
+              >
+                <div className="flex items-center gap-2">
+                  Status
+                  <SortIcon field="status" />
+                </div>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {sortData(data).map((job) => {
+              const activeApplications = job.applications?.filter(
+                app => app.status !== 'withdrawn'
+              ) || [];
+              const hasActiveApplicants = activeApplications.length > 0;
 
-            return (
-              <TableRow key={job.id} className={hasActiveApplicants ? "bg-blue-50" : ""}>
-                <TableCell className="py-1.5">
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={() => handleEdit(job)}
+              return (
+                <TableRow key={job.id} className={hasActiveApplicants ? "bg-blue-50" : ""}>
+                  <TableCell className="py-1.5">
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => handleEdit(job)}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className={`h-8 w-8 relative ${hasActiveApplicants ? 'bg-blue-100' : ''}`}
+                        onClick={() => handleViewApplicants(job.id)}
+                      >
+                        <Users className={`h-4 w-4 ${hasActiveApplicants ? 'text-blue-600' : ''}`} />
+                        {hasActiveApplicants && (
+                          <span className="absolute -top-1 -right-1 bg-blue-500 text-white rounded-full w-4 h-4 text-xs flex items-center justify-center">
+                            {activeApplications.length}
+                          </span>
+                        )}
+                      </Button>
+                    </div>
+                  </TableCell>
+                  <TableCell className="py-1.5">{job.title}</TableCell>
+                  <TableCell className="py-1.5">{job.specialty}</TableCell>
+                  <TableCell className="py-1.5">
+                    {job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1)}
+                  </TableCell>
+                  <TableCell className="py-1.5">{formatCurrency(job.salary)}</TableCell>
+                  <TableCell className="py-1.5">{job.duration}</TableCell>
+                  <TableCell className="py-1.5">{new Date(job.postedAt).toLocaleDateString()}</TableCell>
+                  <TableCell className="py-1.5">
+                    <Badge
+                      variant="secondary"
+                      className="bg-blue-100 text-blue-800 capitalize py-0.5"
                     >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className={`h-8 w-8 relative ${hasActiveApplicants ? 'bg-blue-100' : ''}`}
-                      onClick={() => handleViewApplicants(job.id)}
-                    >
-                      <Users className={`h-4 w-4 ${hasActiveApplicants ? 'text-blue-600' : ''}`} />
-                      {hasActiveApplicants && (
-                        <span className="absolute -top-1 -right-1 bg-blue-500 text-white rounded-full w-4 h-4 text-xs flex items-center justify-center">
-                          {activeApplications.length}
-                        </span>
-                      )}
-                    </Button>
-                  </div>
-                </TableCell>
-                <TableCell className="py-1.5">{job.title}</TableCell>
-                <TableCell className="py-1.5">{job.specialty}</TableCell>
-                <TableCell className="py-1.5">
-                  {job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1)}
-                </TableCell>
-                <TableCell className="py-1.5">{formatCurrency(job.salary)}</TableCell>
-                <TableCell className="py-1.5">{job.duration}</TableCell>
-                <TableCell className="py-1.5">{new Date(job.postedAt).toLocaleDateString()}</TableCell>
-                <TableCell className="py-1.5">
-                  <Badge
-                    variant="secondary"
-                    className="bg-blue-100 text-blue-800 capitalize py-0.5"
-                  >
-                    {formatJobStatus(job.status)}
-                  </Badge>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </div>
-  );
+                      {formatJobStatus(job.status)}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return <div>Loading...</div>;
@@ -498,7 +495,7 @@ export default function JobManagementPage() {
     <div className="container mx-auto py-4">
       <Card>
         <CardHeader className="px-4 py-3">
-          <div className="flex justify-end items-center gap-2">
+          <div className="flex justify-end items-center gap-2 pr-0">
             <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
               <DialogTrigger asChild>
                 <Button variant="secondary">Create New Listing</Button>
@@ -526,7 +523,7 @@ export default function JobManagementPage() {
             </Button>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-4">
           <Tabs defaultValue="all" className="w-full" onValueChange={setActiveTab}>
             <TabsList className="grid w-full grid-cols-8">
               <TabsTrigger value="all">
