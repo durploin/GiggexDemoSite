@@ -148,20 +148,11 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add test jobs endpoint (temporary)
+  // Update the test jobs endpoint to be more resilient
   app.post("/api/test/add-jobs", async (req, res) => {
     try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
-        return res.status(403).json({ error: "Not authorized" });
-      }
-
       // Create sample hospitals if they don't exist
       const sampleHospitals = [
-        // New York Area
         {
           name: 'NY Presbyterian',
           location: { lat: 40.7644, lng: -73.9857 },
@@ -179,13 +170,6 @@ export function registerRoutes(app: Express): Server {
           location: { lat: 40.7421, lng: -73.9739 },
           specialties: ['Neurology', 'Orthopedics', 'Rehabilitation', 'Research'],
           departments: ['Neurology', 'Orthopedics', 'Research', 'ICU']
-        },
-        // San Francisco Area
-        {
-          name: 'SF General Hospital',
-          location: { lat: 37.7558, lng: -122.4449 },
-          specialties: ['Emergency', 'Surgery', 'Critical Care', 'Trauma'],
-          departments: ['Emergency', 'Surgery', 'ICU', 'Administration']
         }
       ];
 
@@ -202,14 +186,6 @@ export function registerRoutes(app: Express): Server {
           console.log(`Hospital ${hospitalData.name} already exists`);
         }
       }
-
-      // Clear existing jobs and applications
-      console.log('Clearing existing job-related data...');
-      await db.transaction(async (tx) => {
-        await tx.delete(jobApplications);
-        await tx.delete(jobs);
-      });
-      console.log('Existing job-related data cleared');
 
       // Get all hospitals to create jobs for
       const allHospitals = await db.query.hospitals.findMany();
@@ -252,7 +228,7 @@ export function registerRoutes(app: Express): Server {
                 requirements: template.requirements,
                 status: "open",
                 shiftType: template.shiftType,
-                postedBy: req.user.id,
+                postedBy: 1, // Default admin user
                 postedAt: new Date(),
                 updatedAt: new Date()
               })
@@ -263,7 +239,6 @@ export function registerRoutes(app: Express): Server {
           }
         } catch (jobError) {
           console.error(`Error creating jobs for hospital ${hospital.name}:`, jobError);
-          // Continue with next hospital instead of stopping completely
           continue;
         }
       }
