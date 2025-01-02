@@ -1,11 +1,24 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
-import { seedCredentialCategories } from "./seed";
+import path from "path";
+import fs from "fs/promises";
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '10mb' })); // Increase limit for base64 encoded files
 app.use(express.urlencoded({ extended: false }));
+
+// Create uploads directory if it doesn't exist
+(async () => {
+  try {
+    await fs.mkdir(path.join(process.cwd(), 'uploads', 'credentials'), { recursive: true });
+  } catch (error) {
+    console.error('Error creating uploads directory:', error);
+  }
+})();
+
+// Serve uploaded files from the uploads directory
+app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
 // Add request logging middleware
 app.use((req, res, next) => {
@@ -40,15 +53,6 @@ app.use((req, res, next) => {
 
 (async () => {
   try {
-    // Seed credential categories first
-    try {
-      await seedCredentialCategories();
-      log('Credential categories seeded successfully');
-    } catch (error) {
-      console.error('Failed to seed credential categories:', error);
-      // Continue app startup even if seeding fails
-    }
-
     const server = registerRoutes(app);
 
     app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {

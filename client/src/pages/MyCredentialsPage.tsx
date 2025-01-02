@@ -46,6 +46,7 @@ import {
   RefreshCw,
   Upload,
 } from "lucide-react";
+import DocumentUploadForm from "@/components/DocumentUploadForm";
 
 type Credential = {
   id: number;
@@ -416,7 +417,21 @@ export default function MyCredentialsPage() {
                                       Upload a document for {credential.title}
                                     </DialogDescription>
                                   </DialogHeader>
-                                  {/* Document upload form will go here */}
+                                  <DocumentUploadForm
+                                    credentialId={credential.id}
+                                    onSuccess={() => {
+                                      queryClient.invalidateQueries({ queryKey: ["/api/credentials"] });
+                                    }}
+                                    onCancel={() => {
+                                      const dialog = document.querySelector('[role="dialog"]');
+                                      if (dialog) {
+                                        const closeButton = dialog.querySelector('button[aria-label="Close"]');
+                                        if (closeButton instanceof HTMLElement) {
+                                          closeButton.click();
+                                        }
+                                      }
+                                    }}
+                                  />
                                 </DialogContent>
                               </Dialog>
                             </div>
