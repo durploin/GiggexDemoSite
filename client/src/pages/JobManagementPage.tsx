@@ -494,7 +494,7 @@ export default function JobManagementPage() {
   return (
     <div className="container mx-auto py-4">
       <Card>
-        <CardHeader className="px-4 py-3">
+        <CardHeader className="px-4 py-2">
           <div className="flex justify-end items-center gap-2 pr-0">
             <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
               <DialogTrigger asChild>
@@ -523,7 +523,7 @@ export default function JobManagementPage() {
             </Button>
           </div>
         </CardHeader>
-        <CardContent className="p-4">
+        <CardContent className="px-4 pt-2">
           <Tabs defaultValue="all" className="w-full" onValueChange={setActiveTab}>
             <TabsList className="grid w-full grid-cols-8">
               <TabsTrigger value="all">
