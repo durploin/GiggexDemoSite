@@ -499,9 +499,25 @@ export default function JobManagementPage() {
       <Card>
         <CardHeader className="p-2">
           <div className="flex justify-end items-center gap-2">
-            <DialogTrigger asChild onClick={() => setIsCreateDialogOpen(true)}>
-              <Button variant="secondary">Create New Listing</Button>
-            </DialogTrigger>
+            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="secondary">Create New Listing</Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Create New Job</DialogTitle>
+                  <DialogDescription>
+                    Fill in the details below to create a new job listing.
+                  </DialogDescription>
+                </DialogHeader>
+                <JobForm
+                  form={createForm}
+                  onSubmit={onCreateSubmit}
+                  isSubmitting={createJob.isPending}
+                  submitText="Create Job"
+                />
+              </DialogContent>
+            </Dialog>
             <Button
               variant="secondary"
               onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/jobs"] })}
