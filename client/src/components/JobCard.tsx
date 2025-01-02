@@ -80,37 +80,44 @@ export default function JobCard({
     clone.style.transformOrigin = '50% 50%';
     document.body.appendChild(clone);
 
-    // Create keyframes with a more pronounced suction effect
+    // Create keyframes with a more dramatic suction effect
     const keyframes = [
       {
         transform: 'scale(1) rotate(0deg)',
-        opacity: 1
+        opacity: 1,
+        offset: 0
       },
       {
-        transform: `translate(${distanceX * 0.25}px, ${distanceY * 0.25}px) scale(0.9) rotate(-2deg)`,
-        opacity: 0.9,
+        transform: `translate(${distanceX * 0.1}px, ${distanceY * 0.1}px) scale(0.95) rotate(-1deg)`,
+        opacity: 1,
         offset: 0.2
       },
       {
-        transform: `translate(${distanceX * 0.5}px, ${distanceY * 0.5}px) scale(0.7) rotate(2deg)`,
-        opacity: 0.8,
+        transform: `translate(${distanceX * 0.3}px, ${distanceY * 0.3}px) scale(0.85) rotate(2deg)`,
+        opacity: 0.9,
         offset: 0.4
       },
       {
-        transform: `translate(${distanceX * 0.75}px, ${distanceY * 0.75}px) scale(0.4) rotate(-1deg)`,
-        opacity: 0.6,
-        offset: 0.7
+        transform: `translate(${distanceX * 0.5}px, ${distanceY * 0.5}px) scale(0.7) rotate(-2deg)`,
+        opacity: 0.8,
+        offset: 0.6
+      },
+      {
+        transform: `translate(${distanceX * 0.8}px, ${distanceY * 0.8}px) scale(0.3) rotate(1deg)`,
+        opacity: 0.5,
+        offset: 0.8
       },
       {
         transform: `translate(${distanceX}px, ${distanceY}px) scale(0.1) rotate(0deg)`,
-        opacity: 0
+        opacity: 0,
+        offset: 1
       }
     ];
 
-    // Animate with slower timing and custom easing
+    // Animate with custom timing and easing
     const animation = clone.animate(keyframes, {
-      duration: 800, // Increased duration
-      easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)', // Custom easing for more "suction" feel
+      duration: 1000, // Increased duration for more visibility
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)', // Custom easing for stronger "pull" effect
     });
 
     // Execute the apply action
