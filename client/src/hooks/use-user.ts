@@ -17,6 +17,7 @@ type ProfileUpdateData = {
   defaultLocationName?: string;
   defaultRadius?: number;
   preferredShiftType?: string;
+  rememberMe?: boolean;
 };
 
 async function handleRequest(
@@ -48,53 +49,59 @@ async function handleRequest(
 }
 
 async function fetchUser(): Promise<SelectUser | null> {
-  const response = await fetch('/api/user', {
-    credentials: 'include'
-  });
+  try {
+    const response = await fetch('/api/user', {
+      credentials: 'include'
+    });
 
-  if (!response.ok) {
-    if (response.status === 401) {
-      return null;
+    if (!response.ok) {
+      if (response.status === 401) {
+        return null;
+      }
+
+      if (response.status >= 500) {
+        throw new Error(`${response.status}: ${response.statusText}`);
+      }
+
+      throw new Error(`${response.status}: ${await response.text()}`);
     }
 
-    if (response.status >= 500) {
-      throw new Error(`${response.status}: ${response.statusText}`);
-    }
-
-    throw new Error(`${response.status}: ${await response.text()}`);
+    return response.json();
+  } catch (error) {
+    console.error('Error fetching user:', error);
+    return null;
   }
-
-  return response.json();
 }
 
 export function useUser() {
   const queryClient = useQueryClient();
 
-  const { data: user, error, isLoading } = useQuery<SelectUser | null, Error>({
+  const { data: user, error, isLoading } = useQuery({
     queryKey: ['user'],
     queryFn: fetchUser,
-    staleTime: Infinity,
-    retry: false
+    retry: false,
+    initialData: null
   });
 
-  const loginMutation = useMutation<RequestResult, Error, InsertUser>({
-    mutationFn: (userData) => handleRequest('/api/login', 'POST', userData),
+  const loginMutation = useMutation({
+    mutationFn: async (userData: InsertUser & { rememberMe?: boolean }) => {
+      return handleRequest('/api/login', 'POST', userData);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
     },
   });
 
-  const logoutMutation = useMutation<RequestResult, Error>({
+  const logoutMutation = useMutation({
     mutationFn: () => handleRequest('/api/logout', 'POST'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
     },
   });
 
-  const updateProfileMutation = useMutation<RequestResult, Error, ProfileUpdateData>({
-    mutationFn: (profileData) => handleRequest('/api/user/profile', 'PUT', profileData),
+  const updateProfileMutation = useMutation({
+    mutationFn: (profileData: ProfileUpdateData) => handleRequest('/api/user/profile', 'PUT', profileData),
     onSuccess: () => {
-      // Invalidate both user data and jobs data since they depend on user preferences
       queryClient.invalidateQueries({ queryKey: ['user'] });
       queryClient.invalidateQueries({ queryKey: ['/api/jobs'] });
     },
