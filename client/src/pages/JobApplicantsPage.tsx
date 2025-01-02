@@ -108,9 +108,9 @@ export default function ApplicationsPage() {
           </CardTitle>
           {jobDetails && (
             <p className="text-sm text-muted-foreground mt-2">
-              {jobDetails.shiftType.replace(/_/g, ' ')} •
-              {jobDetails.duration} •
-              ${parseInt(jobDetails.salary).toLocaleString()}/week •
+              {jobDetails.shiftType.replace(/_/g, ' ')} • {' '}
+              {jobDetails.duration} • {' '}
+              ${parseInt(jobDetails.salary).toLocaleString()}/week • {' '}
               {new Date(jobDetails.postedAt).toLocaleDateString()}
             </p>
           )}
