@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum, uuid, binary } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 
@@ -131,7 +131,9 @@ export const credentialDocuments = pgTable("credential_documents", {
   fileName: text("file_name").notNull(),
   mimeType: text("mime_type").notNull(),
   fileSize: integer("file_size").notNull(),
-  content: binary("content").notNull(),  // Changed: Using binary instead of bytea
+  blobUrl: text("blob_url").notNull(),  // Changed: Store Azure Blob URL instead of content
+  blobContainer: text("blob_container").notNull(), // Added: Store container name for management
+  blobPath: text("blob_path").notNull(), // Added: Store blob path within container
   uploadedBy: integer("uploaded_by").notNull().references(() => users.id),
   verificationStatus: verificationStatusEnum("verification_status").default("pending"),
   verifiedBy: integer("verified_by").references(() => users.id),

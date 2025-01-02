@@ -22,6 +22,8 @@ import { eq, sql, ne, and, desc } from "drizzle-orm";
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
+import multer from "multer";
+import { uploadDocument, generateSasUrl } from "./services/azure-storage";
 
 
 export function registerRoutes(app: Express): Server {
@@ -896,7 +898,7 @@ export function registerRoutes(app: Express): Server {
                 jobId: jobId,
                 status: 'applied', //Random status
                 notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
-                appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
+                appliedAt: new Date(Date.now() - Math.random() * 7 * 24 *60 * 60 * 1000), // Random date within last 7 days
                 updatedAt: new Date(),
               })
               .returning();
@@ -1377,8 +1379,16 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Upload credential document
-  app.post("/api/credentials/:credentialId/documents", async (req, res) => {
+  // Configure multer for memory storage
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: 10 * 1024 * 1024 // Limit file size to 10MB
+    }
+  });
+
+  // Add document upload endpoint
+  app.post("/api/credentials/:credentialId/documents", upload.single('file'), async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
@@ -1389,61 +1399,29 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid credential ID" });
       }
 
-      // Verify credential belongs to user
-      const [credential] = await db.select()
-        .from(credentials)
-        .where(and(
-          eq(credentials.id, credentialId),
-          eq(credentials.userId, req.user!.id)
-        ))
-        .limit(1);
-
-      if (!credential) {
-        return res.status(404).json({ error: "Credential not found" });
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
       }
 
-      const { documentType, fileName, fileData, mimeType } = req.body;
+      // Upload to Azure Blob Storage
+      const uploadResult = await uploadDocument(req.file);
 
-      // Verify document type is valid
-      if (!documentTypeEnum.enumValues.includes(documentType)) {
-        return res.status(400).json({ error: "Invalid document type" });
-      }
-
-      // Create user-specific storage directory
-      const userDir = path.join('uploads', 'credentials', req.user!.id.toString());
-      await fs.mkdir(userDir, { recursive: true });
-
-      // Generate unique GUID for the document
-      const guid = uuidv4();
-      const documentPath = path.join(userDir, `${guid}-${fileName}`);
-
-      // Convert base64 file data and save
-      const fileBuffer = Buffer.from(fileData, 'base64');
-      await fs.writeFile(documentPath, fileBuffer);
-
-      // Calculate MD5 checksum
-      const checksum = crypto.createHash('md5').update(fileBuffer).digest('hex');
-
-      // Save document record
+      // Save document metadata to database
       const [document] = await db.insert(credentialDocuments)
         .values({
-          guid,
           credentialId,
-          documentType,
-          fileName,
-          fileUrl: `/api/documents/${guid}`,
-          storagePath: documentPath,
-          mimeType,
-          fileSize: fileBuffer.length,
-          checksumMd5: checksum,
-          uploadedBy: req.user!.id,
-          verificationStatus: verificationStatusEnum.enumValues[0], // "pending"
+          documentType: req.body.documentType || 'other',
+          fileName: req.file.originalname,
+          mimeType: req.file.mimetype,
+          fileSize: req.file.size,
+          blobUrl: uploadResult.blobUrl,
+          blobContainer: uploadResult.blobContainer,
+          blobPath: uploadResult.blobPath,
+          uploadedBy: req.user.id,
           metadata: {
-            originalFileName: fileName,
-            uploadDate: new Date().toISOString(),
-          },
-          createdAt: new Date(),
-          updatedAt: new Date()
+            originalFileName: req.file.originalname,
+            uploadDate: new Date().toISOString()
+          }
         })
         .returning();
 
@@ -1457,58 +1435,47 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add document download route
-  app.get("/api/documents/:guid", async (req, res) => {
+  // Add document download endpoint
+  app.get("/api/documents/:documentId/download", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const { guid } = req.params;
+      const documentId = parseInt(req.params.documentId);
+      if (isNaN(documentId)) {
+        return res.status(400).json({ error: "Invalid document ID" });
+      }
 
-      // Find document record
-      const [document] = await db.select()
-        .from(credentialDocuments)
-        .where(eq(credentialDocuments.guid, guid))
-        .limit(1);
+      // Get document metadata from database
+      const document = await db.query.credentialDocuments.findFirst({
+        where: eq(credentialDocuments.id, documentId),
+        with: {
+          credential: {
+            with: {
+              user: true
+            }
+          }
+        }
+      });
 
       if (!document) {
         return res.status(404).json({ error: "Document not found" });
       }
 
-      // Verify user has access to this document
-      const [credential] = await db.select()
-        .from(credentials)
-        .where(eq(credentials.id, document.credentialId))
-        .limit(1);
-
-      if (!credential || credential.userId !== req.user!.id) {
+      // Check if user has access to this document
+      if (document.credential.userId !== req.user.id && req.user.role !== 'admin') {
         return res.status(403).json({ error: "Not authorized to access this document" });
       }
 
-      // Verify file exists
-      try {
-        await fs.access(document.storagePath);
-      } catch {
-        return res.status(404).json({ error: "Document file not found" });
-      }
+      // Generate SAS URL for secure download
+      const downloadUrl = await generateSasUrl(document.blobUrl);
 
-      // Read and send file
-      const fileBuffer = await fs.readFile(document.storagePath);
-
-      // Verify file integrity
-      const checksum = crypto.createHash('md5').update(fileBuffer).digest('hex');
-      if (checksum !== document.checksumMd5) {
-        return res.status(500).json({ error: "Document integrity check failed" });
-      }
-
-      res.setHeader('Content-Type', document.mimeType);
-      res.setHeader('Content-Disposition', `attachment; filename="${document.fileName}"`);
-      res.send(fileBuffer);
+      res.json({ downloadUrl });
     } catch (error) {
-      console.error('Error downloading document:', error);
+      console.error('Error generating download URL:', error);
       res.status(500).json({
-        error: "Failed to download document",
+        error: "Failed to generate download URL",
         details: error instanceof Error ? error.message : String(error)
       });
     }
