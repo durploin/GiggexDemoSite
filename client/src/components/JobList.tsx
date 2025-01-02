@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin } from "lucide-react";
@@ -27,6 +27,7 @@ export default function JobList({
 }: JobListProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
   // Fetch jobs based on location and radius for nurses, or all jobs for hospital staff
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
@@ -86,9 +87,18 @@ export default function JobList({
     },
   });
 
+  const handleNotInterested = (jobId: number) => {
+    setHiddenJobs(prev => new Set([...prev, jobId]));
+    toast({
+      title: "Job Hidden",
+      description: "This job has been removed from your search results.",
+    });
+  };
+
   // Filter jobs based on:
   // 1. Shift type and specialty for nurses
   // 2. Remove jobs that already have active applications
+  // 3. Remove hidden jobs
   const filteredJobs = jobs
     .filter((job: Job) => {
       if (type === 'hospital') return true;
@@ -98,10 +108,11 @@ export default function JobList({
         specialties.some(specialty =>
           job.specialty.toLowerCase() === specialty.toLowerCase()
         );
-      // Only show jobs that don't have active applications
+      // Only show jobs that don't have active applications and aren't hidden
       const isAvailable = !activeApplicationJobIds.has(job.id);
+      const isVisible = !hiddenJobs.has(job.id);
 
-      return matchesShift && matchesSpecialty && isAvailable;
+      return matchesShift && matchesSpecialty && isAvailable && isVisible;
     })
     .sort((a: Job, b: Job) => Number(b.salary) - Number(a.salary));
 
@@ -158,19 +169,18 @@ export default function JobList({
         </div>
       ) : (
         <div className="space-y-4">
-          {filteredJobs.map((job: Job) => {
-            return (
-              <JobCard
-                key={job.id}
-                job={job}
-                expandAll={expandAll}
-                onApply={() => handleApply(job.id)}
-                isApplying={applyMutation.isPending}
-                hasApplied={false}
-                type={type}
-              />
-            );
-          })}
+          {filteredJobs.map((job: Job) => (
+            <JobCard
+              key={job.id}
+              job={job}
+              expandAll={expandAll}
+              onApply={() => handleApply(job.id)}
+              onNotInterested={() => handleNotInterested(job.id)}
+              isApplying={applyMutation.isPending}
+              hasApplied={false}
+              type={type}
+            />
+          ))}
         </div>
       )}
     </div>
