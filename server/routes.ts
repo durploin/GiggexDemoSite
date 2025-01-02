@@ -18,7 +18,7 @@ import {
 } from "@db/schema";
 import { eq, sql, ne, and, desc } from "drizzle-orm";
 import multer from "multer";
-import { uploadDocument, generateSasUrl } from "./services/azure-storage";
+import { uploadDocument, generateSasUrl, verifyBlobExists, ensureContainer } from "./services/azure-storage";
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import path from "path";
@@ -46,6 +46,14 @@ const relatedSpecialties: SpecialtyMap = {
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
+
+  // Configure multer for memory storage
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: 5 * 1024 * 1024, // 5MB limit
+    },
+  });
 
   // Basic health check endpoint
   app.get("/api/health", (req, res) => {
@@ -827,7 +835,7 @@ export function registerRoutes(app: Express): Server {
       const lat = parseFloat(req.query.lat as string);
       const lng = parseFloat(req.query.lng as string);
       const radius = parseFloat(req.query.radius as string);
-      const userSpecialties = (req.user?.specialties || []) as string[];
+      const userSpecialties = (req.user?.specialties ||[]) as string[];
 
       if (isNaN(lat) || isNaN(lng) || isNaN(radius)) {
         return res.status(400).json({
@@ -1507,61 +1515,115 @@ export function registerRoutes(app: Express): Server {
   const upload = multer({
     storage: multer.memoryStorage(),
     limits: {
-      fileSize: 10 * 1024 * 1024 // Limit file size to 10MB
-    }
+      fileSize: 5 * 1024 * 1024, // 5MB limit
+    },
   });
 
   // Add document upload endpoint
-  app.post("/api/credentials/:credentialId/documents", upload.single('file'), async (req, res) => {
+  app.post(
+    "/api/credentials/:credentialId/documents",
+    upload.single('file'),
+    async (req, res) => {
+      try {
+        if (!req.isAuthenticated()) {
+          return res.status(401).json({ error: "Not authenticated" });
+        }
+
+        const credentialId = parseInt(req.params.credentialId);
+        if (isNaN(credentialId)) {
+          return res.status(400).json({ error: "Invalid credential ID" });
+        }
+
+        if (!req.file) {
+          return res.status(400).json({ error: "No file uploaded" });
+        }
+
+        const documentType = req.body.documentType as typeof documentTypeEnum.enumValues[number];
+        if (!documentTypeEnum.enumValues.includes(documentType)) {
+          return res.status(400).json({ error: "Invalid document type" });
+        }
+
+        // Upload to Azure Blob Storage
+        const uploadResult = await uploadDocument({
+          buffer: req.file.buffer,
+          originalname: req.file.originalname,
+          mimetype: req.file.mimetype,
+        });
+
+        // Create document record in database
+        const [document] = await db.insert(credentialDocuments)
+          .values({
+            credentialId,
+            documentType,
+            fileName: req.file.originalname,
+            mimeType: req.file.mimetype,
+            fileSize: req.file.size,
+            blobContainer: uploadResult.blobContainer,
+            blobPath: uploadResult.blobPath,
+            uploadedBy: req.user.id,
+            verificationStatus: verificationStatusEnum.enumValues[0], // pending
+            metadata: {
+              originalFileName: req.file.originalname,
+              uploadDate: uploadResult.uploadDate
+            },
+            createdAt: new Date(),
+            updatedAt: new Date()
+          })
+          .returning();
+
+        res.status(201).json(document);
+      } catch (error) {
+        console.error('Error uploading document:', error);
+        res.status(500).json({
+          error: "Failed to upload document",
+          details: error instanceof Error ? error.message : String(error)
+        });
+      }
+    }
+  );
+
+  // Add document download/view endpoint
+  app.get("/api/documents/:documentId/view", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (!req.file) {
-        return res.status(400).json({ error: "No file uploaded" });
+      const documentId = parseInt(req.params.documentId);
+      if (isNaN(documentId)) {
+        return res.status(400).json({ error: "Invalid document ID" });
       }
 
-      const credentialId = parseInt(req.params.credentialId);
-      if (isNaN(credentialId)) {
-        return res.status(400).json({ error: "Invalid credential ID" });
+      // Get document details from database
+      const document = await db.query.credentialDocuments.findFirst({
+        where: eq(credentialDocuments.id, documentId),
+        with: {
+          credential: true
+        }
+      });
+
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
       }
 
-      const documentType = req.body.documentType as (typeof documentTypeEnum.enumValues)[number];
-      if (!documentTypeEnum.enumValues.includes(documentType)) {
-        return res.status(400).json({ error: "Invalid document type" });
+      // Verify document owner
+      if (document.credential.userId !== req.user.id) {
+        return res.status(403).json({ error: "Not authorized to view this document" });
       }
 
-      // Upload file to Azure Blob Storage
-      const { blobUrl, blobContainer, blobPath, fileSize } = await uploadDocument(req.file);
+      // Verify blob still exists
+      const blobExists = await verifyBlobExists(document.blobPath);
+      if (!blobExists) {
+        return res.status(404).json({ error: "Document file not found in storage" });
+      }
 
-      // Save document metadata to database with the proper fileUrl
-      const [document] = await db.insert(credentialDocuments)
-        .values({
-          credentialId,
-          documentType,
-          fileName: req.file.originalname,
-          mimeType: req.file.mimetype,
-          fileSize,
-          fileUrl: blobUrl,  // Set the fileUrl field
-          blobContainer,
-          blobPath,
-          uploadedBy: req.user.id,
-          verificationStatus: 'pending',
-          metadata: {
-            originalFileName: req.file.originalname,
-            uploadDate: new Date().toISOString()
-          },
-          createdAt: new Date(),
-          updatedAt: new Date()
-        })
-        .returning();
-
-      res.status(201).json(document);
+      // Generate temporary SAS URL for viewing
+      const sasUrl = await generateSasUrl(document.blobPath, 60); // 60 minutes expiry
+      res.json({ url: sasUrl });
     } catch (error) {
-      console.error("Error uploading document:", error);
+      console.error('Error generating document view URL:', error);
       res.status(500).json({
-        error: "Failed to upload document",
+        error: "Failed to generate document view URL",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -1713,6 +1775,36 @@ export function registerRoutes(app: Express): Server {
     }
   }));
 
+  // Add test endpoint for Azure storage verification
+  app.get("/api/storage-test", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      // Try to verify the existing blob
+      const existingBlobPath = "2025/1/ad7ff8a9-acec-4804-ad1d-34b0c37a1982-Nelson DL Back.jpg";
+      const exists = await verifyBlobExists(existingBlobPath);
+
+      // Get container status
+      const container = await ensureContainer();
+      const containerExists = await container.exists();
+
+      res.json({
+        azureConnected: true,
+        containerExists,
+        existingBlobAccessible: exists,
+        blobPath: existingBlobPath
+      });
+    } catch (error) {
+      console.error('Storage test error:', error);
+      res.status(500).json({
+        error: "Storage test failed",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
@@ -1722,38 +1814,39 @@ const AVAILABLE_CITIES = [
   { name: "New York", coordinates: { lat: 40.7128, lng: -74.0060 } },
   { name: "Boston", coordinates: { lat: 42.3601, lng: -71.0589 } },
   { name: "Philadelphia", coordinates: { lat: 39.9526, lng: -75.1652 } },
-  { name: "Baltimore", coordinates: { lat: 39.2904, lng: -76.6122 } },
-  { name: "Cleveland", coordinates: { lat: 41.4993, lng: -81.6944 } },
-  { name: "Chicago", coordinates: { lat: 41.8781, lng: -87.6298 } },
-  { name: "Rochester", coordinates: { lat: 44.0121, lng: -92.4802 } },
-  { name: "Nashville", coordinates: { lat: 36.1627, lng: -86.7816 } },
-  { name: "Houston", coordinates: { lat: 29.7604, lng: -95.3698 } },
-  { name: "Miami", coordinates: { lat: 25.7617, lng: -80.1918 } },
-  { name: "Denver", coordinates: { lat: 39.7392, lng: -104.9903 } },
-  { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
-  { name: "San Francisco", coordinates: { lat: 37.7749, lng: -122.4194 } },
-  { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } }
-];
-
-// Base salary ranges and shift multipliers
-const baseSalaryRanges = {
-  'Critical Care': { min: 3200, max: 4000 },
-  'Emergency': { min: 3000, max: 3800 },
-  'Pediatrics': { min: 2800, max: 3600 },
-  'Oncology': { min: 3000, max: 3800 },
-  'Cardiology': { min: 3200, max: 4000 },
-  'Neurology': { min: 3100, max: 3900 },
-  'Surgery': { min: 3300, max: 4100 },
-  'Research': { min: 2900, max: 3700 },
-  'Orthopedics': { min: 3100, max: 3900 },
-  'Transplant': { min: 3400, max: 4200 }
-} as const;
-
-const shiftMultipliers = {
-  'day': 1.0,
-  'night': 1.15,
-  'swing': 1.1,
-  'rotating': 1.12,
-  'on_call': 0.9,
-  'all': 1.05
-} as const;
+1787:  { name: "Baltimore", coordinates: { lat: 39.2904, lng: -76.6122 } },
+1788:  { name: "Cleveland", coordinates: { lat: 41.4993, lng: -81.6944 } },
+1789:  { name: "Chicago", coordinates: { lat: 41.8781, lng: -87.6298 } },
+1790:  { name: "Rochester", coordinates: { lat: 44.0121, lng: -92.4802 } },
+1791:  { name: "Nashville", coordinates: { lat: 36.1627, lng: -86.7816 } },
+1792:  { name: "Houston", coordinates: { lat: 29.7604, lng: -95.3698 } },
+1793:  {name: "Miami", coordinates: { lat: 25.7617, lng: -80.1918 } },
+1794:  { name: "Denver", coordinates: { lat: 39.7392, lng: -104.9903 } },
+1795:  { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
+1796:  { name: "San Francisco", coordinates: { lat: 37.7749, lng: -122.4194 } },
+1797:  { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } }
+1798:];
+1799:
+1800:// Base salary ranges and shift multipliers
+1801:const baseSalaryRanges = {
+1802:  'Critical Care': { min: 3200, max: 4000 },
+1803:  'Emergency': { min: 3000, max: 3800 },
+1804:  'Pediatrics': { min: 2800, max: 3600 },
+1805:  'Oncology': { min: 3000, max: 3800 },
+1806:  'Cardiology': { min: 3200, max: 4000 },
+1807:  'Neurology': { min: 3100, max: 3900 },
+1808:  'Surgery': { min: 3300, max: 4100 },
+1809:  'Research': { min: 2900, max: 3700 },
+1810:  'Orthopedics': { min: 3100, max: 3900 },
+1811:  'Transplant': { min: 3400, max: 4200 }
+1812:} as const;
+1813:
+1814:const shiftMultipliers = {
+1815:  'day': 1.0,
+1816:  'night': 1.15,
+1817:  'swing': 1.1,
+1818:  'rotating': 1.12,
+1819:  'on_call': 0.9,
+1820:  'all': 1.05
+1821:} as const;
+1822:}
