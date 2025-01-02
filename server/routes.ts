@@ -2,6 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
 import express from 'express';
+import path from 'path';
+import fs from 'fs/promises';
 import { setupAuth } from "./auth";
 import {
   jobs,
@@ -9,403 +11,42 @@ import {
   hospitals,
   jobApplications,
   shiftTypeEnum,
+  credentialCategories,
   credentials,
   credentialDocuments,
   credentialStatusEnum,
   verificationStatusEnum,
-  documentTypeEnum,
-  credentialCategories
+  documentTypeEnum
 } from "@db/schema";
 import { eq, sql, ne, and, desc } from "drizzle-orm";
-import multer from "multer";
-import { uploadDocument, generateSasUrl, verifyBlobExists, ensureContainer } from "./services/azure-storage";
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
-import path from "path";
-import fs from "fs";
+import { v4 as uuidv4 } from 'uuid';
+import multer from "multer";
+import { uploadDocument, generateSasUrl } from "./services/azure-storage";
 
-type SpecialtyType = 'Critical Care' | 'Emergency' | 'Surgery' | 'Pediatrics' | 'Oncology' | 
-                     'Cardiology' | 'Neurology' | 'Research' | 'Orthopedics' | 'Transplant';
-
-type SpecialtyMap = {
-  [K in SpecialtyType]: string[];
-};
-
-const relatedSpecialties: SpecialtyMap = {
-  'Critical Care': ['Emergency', 'Surgery', 'ICU', 'Trauma'],
-  'Emergency': ['Critical Care', 'Trauma', 'ICU'],
-  'Surgery': ['Critical Care', 'Orthopedics', 'Transplant', 'ICU'],
-  'Pediatrics': ['Emergency', 'ICU', 'Critical Care'],
-  'Oncology': ['Research', 'Surgery'],
-  'Cardiology': ['Critical Care', 'Surgery', 'Research'],
-  'Neurology': ['Critical Care', 'Surgery', 'Research'],
-  'Research': ['Oncology', 'Cardiology', 'Neurology'],
-  'Orthopedics': ['Surgery', 'Emergency'],
-  'Transplant': ['Surgery', 'Critical Care']
-} as const;
 
 export function registerRoutes(app: Express): Server {
+  // Ensure uploads directory exists
+  const uploadsDir = path.join(process.cwd(), 'uploads', 'credentials');
+  fs.mkdir(uploadsDir, { recursive: true }).catch(console.error);
+
+  // Serve static files with proper MIME types
+  app.use('/uploads/credentials', express.static(uploadsDir, {
+    setHeaders: (res, filePath) => {
+      // Set proper content type for PDFs and images
+      if (filePath.endsWith('.pdf')) {
+        res.setHeader('Content-Type', 'application/pdf');
+      } else if (filePath.match(/\.(jpg|jpeg|png|gif)$/i)) {
+        res.setHeader('Content-Type', 'image/*');
+      } else if (filePath.match(/\.(doc|docx)$/i)) {
+        res.setHeader('Content-Type', 'application/msword');
+      }
+    }
+  }));
+
   setupAuth(app);
 
-  // Configure multer for memory storage
-  const upload = multer({
-    storage: multer.memoryStorage(),
-    limits: {
-      fileSize: 5 * 1024 * 1024, // 5MB limit
-    },
-  });
-
-  // Basic health check endpoint
-  app.get("/api/health", (req, res) => {
-    res.json({ status: "ok", timestamp: new Date().toISOString() });
-  });
-
-  // Test route to add jobs
-  app.post("/api/test/add-jobs", async (req, res) => {
-    try {
-      // Create sample hospitals if they don't exist
-      const sampleHospitals = [
-        {
-          name: 'NY Presbyterian',
-          location: { lat: 40.7644, lng: -73.9857 },
-          specialties: ['Cardiology', 'Neurology', 'Oncology', 'Pediatrics', 'Critical Care', 'Emergency', 'Surgery'],
-          departments: ['Cardiology', 'Neurology', 'Oncology', 'ICU', 'Emergency', 'Surgery']
-        },
-        {
-          name: 'Mount Sinai Hospital',
-          location: { lat: 40.7900, lng: -73.9527 },
-          specialties: ['Surgery', 'Oncology', 'Transplant', 'Research', 'Critical Care', 'Emergency'],
-          departments: ['Surgery', 'Oncology', 'Research', 'ICU', 'Emergency']
-        },
-        {
-          name: 'SF General Hospital',
-          location: { lat: 37.7558, lng: -122.4449 },
-          specialties: ['Emergency', 'Trauma', 'Surgery', 'Critical Care', 'Pediatrics'],
-          departments: ['Emergency', 'Surgery', 'ICU', 'Trauma', 'Pediatrics']
-        },
-        {
-          name: 'Stanford Medical Center',
-          location: { lat: 37.4337, lng: -122.1751 },
-          specialties: ['Research', 'Cardiology', 'Neurology', 'Oncology', 'Critical Care', 'Surgery'],
-          departments: ['Research', 'Cardiology', 'Neurology', 'ICU', 'Surgery']
-        },
-        {
-          name: 'UCLA Medical Center',
-          location: { lat: 34.0661, lng: -118.4452 },
-          specialties: ['Transplant', 'Pediatrics', 'Oncology', 'Critical Care', 'Surgery', 'Emergency'],
-          departments: ['Surgery', 'Pediatrics', 'Oncology', 'ICU', 'Emergency']
-        },
-        {
-          name: 'Massachusetts General',
-          location: { lat: 42.3626, lng: -71.0686 },
-          specialties: ['Research', 'Cardiology', 'Neurology', 'Critical Care', 'Emergency', 'Surgery'],
-          departments: ['Research', 'Cardiology', 'Neurology', 'ICU', 'Emergency']
-        },
-        {
-          name: 'Cleveland Clinic',
-          location: { lat: 41.5024, lng: -81.6210 },
-          specialties: ['Cardiology', 'Orthopedics', 'Research', 'Critical Care', 'Surgery', 'Emergency'],
-          departments: ['Cardiology', 'Surgery', 'Research', 'ICU', 'Emergency']
-        },
-        {
-          name: 'Johns Hopkins Hospital',
-          location: { lat: 39.2964, lng: -76.5926 },
-          specialties: ['Research', 'Oncology', 'Pediatrics', 'Critical Care', 'Surgery', 'Emergency'],
-          departments: ['Research', 'Oncology', 'Pediatrics', 'ICU', 'Emergency']
-        },
-        {
-          name: 'Mayo Clinic',
-          location: { lat: 44.0225, lng: -92.4669 },
-          specialties: ['Research', 'Neurology', 'Cardiology', 'Critical Care', 'Surgery', 'Emergency'],
-          departments: ['Research', 'Neurology', 'Cardiology', 'ICU', 'Emergency']
-        },
-        {
-          name: 'Northwestern Memorial',
-          location: { lat: 41.8946, lng: -87.6205 },
-          specialties: ['Cardiology', 'Oncology', 'Transplant', 'Critical Care', 'Surgery', 'Emergency'],
-          departments: ['Cardiology', 'Oncology', 'Surgery', 'ICU', 'Emergency']
-        },
-        {
-          name: 'Brigham and Women\'s',
-          location: { lat: 42.3359, lng: -71.1070 },
-          specialties: ['Research', 'Oncology', 'Cardiology', 'Critical Care', 'Surgery', 'Emergency'],
-          departments: ['Research', 'Oncology', 'Cardiology', 'ICU', 'Emergency']
-        },
-        {
-          name: 'UCSF Medical Center',
-          location: { lat: 37.7629, lng: -122.4578 },
-          specialties: ['Research', 'Neurology', 'Oncology', 'Critical Care', 'Surgery', 'Emergency'],
-          departments: ['Research', 'Neurology', 'Oncology', 'ICU', 'Emergency']
-        },
-        {
-          name: 'NewYork-Presbyterian Queens',
-          location: { lat: 40.7425, lng: -73.8261 },
-          specialties: ['Emergency', 'Surgery', 'Pediatrics', 'Critical Care', 'Oncology', 'Cardiology'],
-          departments: ['Emergency', 'Surgery', 'Pediatrics', 'ICU', 'Oncology']
-        },
-        {
-          name: 'Lenox Hill Hospital',
-          location: { lat: 40.7738, lng: -73.9600 },
-          specialties: ['Cardiology', 'Orthopedics', 'Neurology', 'Critical Care', 'Surgery', 'Emergency'],
-          departments: ['Cardiology', 'Surgery', 'Neurology', 'ICU', 'Emergency']
-        },
-        {
-          name: 'Jackson Memorial Hospital',
-          location: { lat: 25.7906, lng: -80.2155 },
-          specialties: ['Emergency', 'Trauma', 'Surgery', 'Critical Care', 'Pediatrics', 'Transplant'],
-          departments: ['Emergency', 'Surgery', 'ICU', 'Trauma', 'Pediatrics']
-        },
-        {
-          name: 'Penn Medicine',
-          location: { lat: 39.9496, lng: -75.1927 },
-          specialties: ['Research', 'Oncology', 'Cardiology', 'Critical Care', 'Surgery', 'Emergency'],
-          departments: ['Research', 'Oncology', 'Cardiology', 'ICU', 'Emergency']
-        },
-        {
-          name: 'Vanderbilt University Medical Center',
-          location: { lat: 36.1447, lng: -86.8027 },
-          specialties: ['Research', 'Pediatrics', 'Oncology', 'Critical Care', 'Surgery', 'Emergency'],
-          departments: ['Research', 'Pediatrics', 'Oncology', 'ICU', 'Emergency']
-        },
-        {
-          name: 'Houston Methodist Hospital',
-          location: { lat: 29.7097, lng: -95.4010 },
-          specialties: ['Cardiology', 'Oncology', 'Neurology', 'Critical Care', 'Surgery', 'Emergency'],
-          departments: ['Cardiology', 'Oncology', 'Neurology', 'ICU', 'Emergency']
-        },
-        {
-          name: 'UCHealth University of Colorado',
-          location: { lat: 39.7446, lng: -104.8377 },
-          specialties: ['Research', 'Emergency', 'Surgery', 'Critical Care', 'Oncology', 'Cardiology'],
-          departments: ['Research', 'Emergency', 'Surgery', 'ICU', 'Oncology']
-        },
-        {
-          name: 'UW Medical Center',
-          location: { lat: 47.6498, lng: -122.3079 },
-          specialties: ['Research', 'Transplant', 'Surgery', 'Critical Care', 'Emergency', 'Neurology'],
-          departments: ['Research', 'Surgery', 'ICU', 'Emergency', 'Neurology']
-        },
-      ];
-
-      console.log('Creating sample hospitals...');
-      for (const hospital of sampleHospitals) {
-        await db.insert(hospitals).values(hospital).onConflictDoNothing();
-      }
-
-      // Get all hospitals and create jobs
-      const allHospitals = await db.query.hospitals.findMany();
-      console.log(`Creating jobs for ${allHospitals.length} hospitals`);
-
-      for (const hospital of allHospitals) {
-        console.log(`Creating jobs for hospital: ${hospital.name}`);
-
-        // Create jobs for each specialty and shift type combination
-        for (const specialty of Object.keys(relatedSpecialties) as SpecialtyType[]) {
-          for (const shiftType of shiftTypeEnum.enumValues) {
-            // Create job with proper salary calculation
-            const baseRange = baseSalaryRanges[specialty];
-            const multiplier = shiftMultipliers[shiftType];
-            const weeklyRate = Math.round(
-              (baseRange.min + Math.floor(Math.random() * (baseRange.max - baseRange.min))) * multiplier
-            );
-
-            await db.insert(jobs).values({
-              title: `${specialty} Nurse`,
-              hospitalId: hospital.id,
-              description: `Join our team as a ${specialty} Nurse at ${hospital.name}. We offer competitive pay, flexible schedules, and a supportive work environment.`,
-              salary: weeklyRate.toString(),
-              duration: ['13 weeks', '26 weeks', '39 weeks'][Math.floor(Math.random() * 3)],
-              specialty,
-              requirements: `Minimum 2 years ${specialty} experience required. Must have active state license.`,
-              status: 'open',
-              shiftType,
-              postedBy: 1,
-              postedAt: new Date(),
-              updatedAt: new Date()
-            });
-          }
-        }
-      }
-
-      // Create credential categories
-      const categories = [
-        {
-          name: 'Nursing License',
-          description: 'State nursing license',
-          required: true,
-          displayOrder: 1
-        },
-        {
-          name: 'Certifications',
-          description: 'Professional nursing certifications',
-          required: true,
-          displayOrder: 2
-        },
-        {
-          name: 'Education',
-          description: 'Educational background and degrees',
-          required: true,
-          displayOrder: 3
-        },
-        {
-          name: 'References',
-          description: 'Professional references',
-          required: true,
-          displayOrder: 4
-        }
-      ];
-
-      console.log('Creating credential categories...');
-      for (const category of categories) {
-        await db.insert(credentialCategories).values(category).onConflictDoNothing();
-      }
-
-      // Create sample nurses if they don't exist
-      const nurseData = [
-        {
-          username: "nurse1",
-          password: await bcrypt.hash("1234", 10),
-          email: "nurse1@example.com",
-          fullName: "Sarah Johnson",
-          role: "nurse",
-          specialties: ["Critical Care", "Emergency"],
-          yearsOfExperience: 5,
-          certifications: ["RN", "CCRN"],
-          defaultLocationName: "New York",
-          defaultLocation: { lat: 40.7128, lng: -74.0060 },
-          defaultRadius: 50
-        },
-        {
-          username: "nurse2",
-          password: await bcrypt.hash("1234", 10),
-          email: "nurse2@example.com",
-          fullName: "Michael Chen",
-          role: "nurse",
-          specialties: ["ICU", "Emergency"],
-          yearsOfExperience: 3,
-          certifications: ["RN", "CEN"],
-          defaultLocationName: "San Francisco",
-          defaultLocation: { lat: 37.7749, lng: -122.4194 },
-          defaultRadius: 50
-        }
-      ];
-
-      console.log('Creating sample nurses...');
-      // Create or update nurses
-      for (const nurse of nurseData) {
-        await db.insert(users)
-          .values(nurse)
-          .onConflictDoNothing();
-      }
-
-      // Create applications
-      const allNurses = await db.query.users.findMany({
-        where: eq(users.role, 'nurse')
-      });
-
-      const openJobs = await db.query.jobs.findMany({
-        where: eq(jobs.status, 'open')
-      });
-
-      console.log('Creating job applications...');
-      for (const nurse of allNurses) {
-        let applicationCount = 0;
-        const maxApplications = 10; // Limit applications per nurse
-
-        // Randomly select and shuffle jobs
-        const shuffledJobs = [...openJobs].sort(() => Math.random() - 0.5);
-
-        for (const job of shuffledJobs) {
-          if (applicationCount >= maxApplications) break;
-
-          await db.insert(jobApplications)
-            .values({
-              userId: nurse.id,
-              jobId: job.id,
-              status: 'applied',
-              notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
-              appliedAt: new Date(),
-              updatedAt: new Date(),
-            })
-            .onConflictDoNothing();
-
-          applicationCount++;
-        }
-      }
-
-      res.json({ message: "Test data created successfully" });
-    } catch (error) {
-      console.error('Error creating test data:', error);
-      res.status(500).json({
-        error: "Failed to create test data",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Get jobs (different view based on user role)
-  app.get("/api/jobs", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      const lat = parseFloat(req.query.lat as string);
-      const lng = parseFloat(req.query.lng as string);
-      const radius = parseFloat(req.query.radius as string) || 50;
-
-      if (isNaN(lat) || isNaN(lng)) {
-        return res.status(400).json({
-          error: "Invalid parameters",
-          details: { lat, lng, radius },
-        });
-      }
-
-      const allJobs = await db.query.jobs.findMany({
-        with: {
-          hospital: true,
-          applications: {
-            where: ne(jobApplications.status, 'withdrawn')
-          }
-        }
-      });
-
-      // Calculate distance and filter jobs
-      const filteredJobs = allJobs.filter(job => {
-        if (!job.hospital?.location) return false;
-
-        const distance = calculateDistance(
-          lat,
-          lng,
-          job.hospital.location.lat,
-          job.hospital.location.lng
-        );
-
-        return distance <= radius;
-      });
-
-      res.json(filteredJobs);
-    } catch (error) {
-      console.error('Error in GET /api/jobs:', error);
-      res.status(500).json({
-        error: "Failed to fetch jobs",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Helper function for distance calculation
-  function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
-    const R = 3959; // Radius of the earth in miles
-    const dLat = (lat2 - lat1) * Math.PI / 180;
-    const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-      Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c; // Distance in miles
-  }
   // Add change password endpoint
   app.post("/api/change-password", async (req, res) => {
     try {
@@ -508,6 +149,192 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add test jobs endpoint
+  app.post("/api/test/add-jobs", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user?.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized to add jobs" });
+      }
+
+      // First clear existing test data
+      console.log('Clearing existing test data...');
+      await db.delete(jobs);
+      await db.delete(hospitals);
+      console.log('Existing test data cleared');
+
+      // Sample hospitals data with major medical centers across regions
+      const sampleHospitals = [
+        // West Coast
+        {
+          name: 'SF General Hospital',
+          location: { lat: 37.7558, lng: -122.4449 },
+          specialties: ['Emergency', 'Surgery', 'Critical Care', 'Trauma'],
+          departments: ['Emergency', 'Surgery', 'ICU', 'Administration']
+        },
+        {
+          name: 'UCLA Medical Center',
+          location: { lat: 34.0663, lng: -118.4438 },
+          specialties: ['Oncology', 'Neurology', 'Cardiology', 'Pediatrics'],
+          departments: ['Oncology', 'Neurology', 'Cardiology', 'Pediatrics']
+        },
+        {
+          name: 'Stanford Hospital',
+          location: { lat: 37.4348, lng: -122.1750 },
+          specialties: ['Research', 'Oncology', 'Neurology', 'Transplant'],
+          departments: ['Research', 'Oncology', 'Neurology', 'Surgery']
+        },
+        // East Coast - New York Area
+        {
+          name: 'NY Presbyterian',
+          location: { lat: 40.7644, lng: -73.9857 },
+          specialties: ['Cardiology', 'Neurology', 'Oncology', 'Pediatrics'],
+          departments: ['Cardiology', 'Neurology', 'Oncology', 'ICU']
+        },
+        {
+          name: 'Mount Sinai Hospital',
+          location: { lat: 40.7900, lng: -73.9527 },
+          specialties: ['Surgery', 'Oncology', 'Transplant', 'Research'],
+          departments: ['Surgery', 'Oncology', 'Research', 'ICU']
+        },
+        {
+          name: 'NYU Langone Medical Center',
+          location: { lat: 40.7421, lng: -73.9739 },
+          specialties: ['Neurology', 'Orthopedics', 'Rehabilitation', 'Research'],
+          departments: ['Neurology', 'Orthopedics', 'Research', 'ICU']
+        },
+        // South
+        {
+          name: 'Mayo Clinic Jacksonville',
+          location: { lat: 30.2646, lng: -81.6512 },
+          specialties: ['Research', 'Oncology', 'Cardiology', 'Neurology'],
+          departments: ['Research', 'Oncology', 'Cardiology', 'ICU']
+        },
+        {
+          name: 'Houston Methodist',
+          location: { lat: 29.7107, lng: -95.3975 },
+          specialties: ['Cardiology', 'Oncology', 'Transplant', 'Research'],
+          departments: ['Cardiology', 'Oncology', 'Surgery', 'ICU']
+        },
+        // Midwest
+        {
+          name: 'Cleveland Clinic',
+          location: { lat: 41.5024, lng: -81.6210 },
+          specialties: ['Cardiology', 'Research', 'Surgery', 'Oncology'],
+          departments: ['Cardiology', 'Research', 'Surgery', 'ICU']
+        },
+        {
+          name: 'Mayo Clinic Rochester',
+          location: { lat: 44.0225, lng: -92.4667 },
+          specialties: ['Research', 'Surgery', 'Oncology', 'Transplant'],
+          departments: ['Research', 'Surgery', 'Oncology', 'ICU']
+        }
+      ];
+
+      const jobTemplates = [
+        {
+          title: "ICU Nurse",
+          specialty: "Critical Care",
+          requirements: "Minimum 2 years ICU experience, BLS and ACLS certification required",
+          shiftType: shiftTypeEnum.enumValues[0] // day
+        },
+        {
+          title: "ER Nurse",
+          specialty: "Emergency",
+          requirements: "Current ER experience, trauma certification preferred",
+          shiftType: shiftTypeEnum.enumValues[1] // night
+        },
+        {
+          title: "OR Nurse",
+          specialty: "Surgery",
+          requirements: "Surgical nursing experience, CNOR preferred",
+          shiftType: shiftTypeEnum.enumValues[2] // swing
+        },
+        {
+          title: "Pediatric Nurse",
+          specialty: "Pediatrics",
+          requirements: "Pediatric nursing experience, PALS certification required",
+          shiftType: shiftTypeEnum.enumValues[3] // rotating
+        },
+        {
+          title: "Cardiology Nurse",
+          specialty: "Cardiology",
+          requirements: "Cardiology experience, ACLS certification required",
+          shiftType: shiftTypeEnum.enumValues[4] // on_call
+        },
+        {
+          title: "Neurology Nurse",
+          specialty: "Neurology",
+          requirements: "Neurology experience, stroke care certification preferred",
+          shiftType: shiftTypeEnum.enumValues[0] // day
+        },
+        {
+          title: "Oncology Nurse",
+          specialty: "Oncology",
+          requirements: "Oncology experience, OCN certification preferred",
+          shiftType: shiftTypeEnum.enumValues[1] // night
+        }
+      ];
+
+      const createdJobs = [];
+
+      for (const hospitalData of sampleHospitals) {
+        try {
+          console.log(`Creating hospital: ${hospitalData.name}`);
+          const [hospital] = await db.insert(hospitals).values(hospitalData).returning();
+          console.log(`Created hospital: ${hospital.name}`);
+
+          // Create 8-12 jobs for this hospital
+          const numJobs = Math.floor(Math.random() * 5) + 8; // 8 to 12 jobs
+          console.log(`Creating ${numJobs} jobs for ${hospital.name}`);
+
+          for (let i = 0; i < numJobs; i++) {
+            const template = jobTemplates[i % jobTemplates.length];
+            const salary = 85000 + Math.floor(Math.random() * 40000); // $85k to $125k
+            const duration = ["8 weeks", "13 weeks", "26 weeks"][Math.floor(Math.random() * 3)];
+
+            const jobData = {
+              title: template.title,
+              hospitalId: hospital.id,
+              description: `Join our team as a ${template.title} at ${hospital.name}. We are seeking experienced nurses to provide excellent patient care.`,
+              salary: salary.toString(),
+              duration: duration,
+              specialty: template.specialty,
+              requirements: template.requirements,
+              status: "open",
+              shiftType: template.shiftType,
+              postedBy: req.user.id,
+              postedAt: new Date(),
+              updatedAt: new Date()
+            };
+
+            const [createdJob] = await db.insert(jobs).values(jobData).returning();
+            console.log(`Created job: ${createdJob.title} at ${hospital.name}`);
+            createdJobs.push(createdJob);
+          }
+        } catch (hospitalError) {
+          console.error(`Error processing hospital ${hospitalData.name}:`, hospitalError);
+          throw hospitalError;
+        }
+      }
+
+      res.status(201).json({
+        message: "Sample jobs created successfully",
+        jobsCreated: createdJobs.length,
+        jobs: createdJobs
+      });
+
+    } catch (error) {
+      console.error('Error in test jobs endpoint:', error);
+      res.status(500).json({
+        error: "Failed to add test jobs",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
 
   // Get hospital information
   app.get("/api/hospitals/:id", async (req, res) => {
@@ -597,6 +424,90 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Get jobs (different view based on user role)
+  app.get("/api/jobs", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      // Hospital staff sees jobs from their hospital with applicant count
+      if (req.user?.role === 'hospital_recruiter') {
+        const jobsResult = await db.query.jobs.findMany({
+          where: req.user.hospitalId ? eq(jobs.hospitalId, req.user.hospitalId) : undefined,
+          with: {
+            hospital: true,
+            applications: {
+              where: ne(jobApplications.status, 'withdrawn'),
+              with: {
+                user: {
+                  columns: {
+                    id: true,
+                    fullName: true,
+                    email: true,
+                    specialties: true,
+                    yearsOfExperience: true,
+                    certifications: true
+                  }
+                }
+              }
+            }
+          }
+        });
+
+        console.log('Jobs with applications:', jobsResult.map(job => ({
+          id: job.id,
+          title: job.title,
+          applicationCount: job.applications?.length
+        })));
+
+        return res.json(jobsResult);
+      }
+      // Nurses see filtered jobs based on location
+      else if (req.user?.role === 'nurse') {
+        const { lat, lng, radius } = req.query;
+        const userLat = parseFloat(lat as string);
+        const userLng = parseFloat(lng as string);
+        const searchRadius = parseFloat(radius as string) || 50;
+
+        if (isNaN(userLat) || isNaN(userLng)) {
+          return res.status(400).json({
+            error: "Invalid parameters",
+            details: { lat, lng, radius },
+          });
+        }
+
+        const allJobs = await db.query.jobs.findMany({
+          with: {
+            hospital: true
+          },
+          where: eq(jobs.status, 'open')
+        });
+
+        const filteredJobs = allJobs.filter(job => {
+          if (!job.hospital?.location) return false;
+          const distance = calculateDistance(
+            userLat,
+            userLng,
+            job.hospital.location.lat,
+            job.hospital.location.lng
+          );
+          return distance <= searchRadius;
+        });
+
+        return res.json(filteredJobs);
+      }
+
+      return res.status(403).json({ error: "Not authorized to view jobs" });
+    } catch (error) {
+      console.error('Error in GET /api/jobs:', error);
+      res.status(500).json({
+        error: "Failed to fetch jobs",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Get job applicant counts (separate endpoint)
   app.get("/api/jobs/counts", async (req, res) => {
     try {
@@ -675,6 +586,17 @@ export function registerRoutes(app: Express): Server {
         }
       });
 
+      console.log('Fetched applicants:', {
+        jobId,
+        applicantCount: applicants.length,
+        jobTitle: applicants[0]?.job?.title,
+        applicants: applicants.map(a => ({
+          id: a.id,
+          userId: a.userId,
+          status: a.status
+        }))
+      });
+
       res.json(applicants);
     } catch (error) {
       console.error('Error in GET /api/jobs/:jobId/applicants:', error);
@@ -684,6 +606,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+
 
   // Create a new job
   app.post("/api/jobs", async (req, res) => {
@@ -835,7 +758,7 @@ export function registerRoutes(app: Express): Server {
       const lat = parseFloat(req.query.lat as string);
       const lng = parseFloat(req.query.lng as string);
       const radius = parseFloat(req.query.radius as string);
-      const userSpecialties = (req.user?.specialties ||[]) as string[];
+      const userSpecialties = (req.user?.specialties || []) as string[];
 
       if (isNaN(lat) || isNaN(lng) || isNaN(radius)) {
         return res.status(400).json({
@@ -974,16 +897,15 @@ export function registerRoutes(app: Express): Server {
                 userId: nurse.id,
                 jobId: jobId,
                 status: 'applied', //Random status
-                notes: `Application from ${nurse.fullName}with ${nurse.yearsOfExperience} years of experience`,
+                notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
                 appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
                 updatedAt: new Date(),
-              })
-              .returning();
+              })              .returning();
             return application;
           })
         );
 
-        console.log(`Created ${jobApplications.length} applications for job ${jobId}`);
+        console.log(`Created${jobApplications.length} applications for job ${jobId}`);
         applications.push(...jobApplications);
       }
 
@@ -1072,70 +994,6 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching applications:', error);
       res.status(500).json({
         error: "Failed to fetch applications",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Adding document viewing endpoint with proper error handling
-  app.get("/api/credentials/:credentialId/documents/:documentId", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      const credentialId = parseInt(req.params.credentialId);
-      const documentId = parseInt(req.params.documentId);
-
-      if (isNaN(credentialId) || isNaN(documentId)) {
-        return res.status(400).json({ error: "Invalid credential or document ID" });
-      }
-
-      // Get document with credential info to verify ownership
-      const [document] = await db
-        .select()
-        .from(credentialDocuments)
-        .where(
-          and(
-            eq(credentialDocuments.id, documentId),
-            eq(credentialDocuments.credentialId, credentialId)
-          )
-        )
-        .limit(1);
-
-      if (!document) {
-        return res.status(404).json({ error: "Document not found" });
-      }
-
-      // Get credential to verify ownership
-      const [credential] = await db
-        .select()
-        .from(credentials)
-        .where(eq(credentials.id, credentialId))
-        .limit(1);
-
-      if (!credential) {
-        return res.status(404).json({ error: "Credential not found" });
-      }
-
-      // Verify user owns the credential or is an admin
-      if (credential.userId !== req.user!.id && req.user!.role !== 'admin') {
-        return res.status(403).json({ error: "Not authorized to view this document" });
-      }
-
-      // Generate SAS URL that expires in 15 minutes
-      const viewUrl = await generateSasUrl(document.fileUrl, 15);
-
-      res.json({
-        documentId: document.id,
-        fileName: document.fileName,
-        mimeType: document.mimeType,
-        viewUrl
-      });
-    } catch (error) {
-      console.error('Error in GET /api/credentials/:credentialId/documents/:documentId:', error);
-      res.status(500).json({
-        error: "Failed to generate document view URL",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -1284,7 +1142,7 @@ export function registerRoutes(app: Express): Server {
         })
         .returning();
 
-      res.json(application);
+      res.status(201).json(application);
     } catch (error) {
       console.error('Error in POST /api/jobs/:jobId/apply:', error);
       res.status(500).json({
@@ -1365,6 +1223,15 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(users, eq(jobApplications.userId, users.id))
         .where(eq(jobs.hospitalId, req.user.hospitalId))
         .orderBy(desc(jobApplications.updatedAt));
+
+      console.log('Fetched all applications:', {
+        count: applications.length,
+        applications: applications.map(a => ({
+          id: a.id,
+          status: a.status,
+          jobTitle: a.job.title
+        }))
+      });
 
       res.json(applications);
     } catch (error) {
@@ -1515,115 +1382,61 @@ export function registerRoutes(app: Express): Server {
   const upload = multer({
     storage: multer.memoryStorage(),
     limits: {
-      fileSize: 5 * 1024 * 1024, // 5MB limit
-    },
+      fileSize: 10 * 1024 * 1024 // Limit file size to 10MB
+    }
   });
 
   // Add document upload endpoint
-  app.post(
-    "/api/credentials/:credentialId/documents",
-    upload.single('file'),
-    async (req, res) => {
-      try {
-        if (!req.isAuthenticated()) {
-          return res.status(401).json({ error: "Not authenticated" });
-        }
-
-        const credentialId = parseInt(req.params.credentialId);
-        if (isNaN(credentialId)) {
-          return res.status(400).json({ error: "Invalid credential ID" });
-        }
-
-        if (!req.file) {
-          return res.status(400).json({ error: "No file uploaded" });
-        }
-
-        const documentType = req.body.documentType as typeof documentTypeEnum.enumValues[number];
-        if (!documentTypeEnum.enumValues.includes(documentType)) {
-          return res.status(400).json({ error: "Invalid document type" });
-        }
-
-        // Upload to Azure Blob Storage
-        const uploadResult = await uploadDocument({
-          buffer: req.file.buffer,
-          originalname: req.file.originalname,
-          mimetype: req.file.mimetype,
-        });
-
-        // Create document record in database
-        const [document] = await db.insert(credentialDocuments)
-          .values({
-            credentialId,
-            documentType,
-            fileName: req.file.originalname,
-            mimeType: req.file.mimetype,
-            fileSize: req.file.size,
-            blobContainer: uploadResult.blobContainer,
-            blobPath: uploadResult.blobPath,
-            uploadedBy: req.user.id,
-            verificationStatus: verificationStatusEnum.enumValues[0], // pending
-            metadata: {
-              originalFileName: req.file.originalname,
-              uploadDate: uploadResult.uploadDate
-            },
-            createdAt: new Date(),
-            updatedAt: new Date()
-          })
-          .returning();
-
-        res.status(201).json(document);
-      } catch (error) {
-        console.error('Error uploading document:', error);
-        res.status(500).json({
-          error: "Failed to upload document",
-          details: error instanceof Error ? error.message : String(error)
-        });
-      }
-    }
-  );
-
-  // Add document download/view endpoint
-  app.get("/api/documents/:documentId/view", async (req, res) => {
+  app.post("/api/credentials/:credentialId/documents", upload.single('file'), async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const documentId = parseInt(req.params.documentId);
-      if (isNaN(documentId)) {
-        return res.status(400).json({ error: "Invalid document ID" });
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
       }
 
-      // Get document details from database
-      const document = await db.query.credentialDocuments.findFirst({
-        where: eq(credentialDocuments.id, documentId),
-        with: {
-          credential: true
-        }
-      });
-
-      if (!document) {
-        return res.status(404).json({ error: "Document not found" });
+      const credentialId = parseInt(req.params.credentialId);
+      if (isNaN(credentialId)) {
+        return res.status(400).json({ error: "Invalid credential ID" });
       }
 
-      // Verify document owner
-      if (document.credential.userId !== req.user.id) {
-        return res.status(403).json({ error: "Not authorized to view this document" });
+      const documentType = req.body.documentType as (typeof documentTypeEnum.enumValues)[number];
+      if (!documentTypeEnum.enumValues.includes(documentType)) {
+        return res.status(400).json({ error: "Invalid document type" });
       }
 
-      // Verify blob still exists
-      const blobExists = await verifyBlobExists(document.blobPath);
-      if (!blobExists) {
-        return res.status(404).json({ error: "Document file not found in storage" });
-      }
+      // Upload file to Azure Blob Storage
+      const { blobUrl, blobContainer, blobPath, fileSize } = await uploadDocument(req.file);
 
-      // Generate temporary SAS URL for viewing
-      const sasUrl = await generateSasUrl(document.blobPath, 60); // 60 minutes expiry
-      res.json({ url: sasUrl });
+      // Save document metadata to database with the proper fileUrl
+      const [document] = await db.insert(credentialDocuments)
+        .values({
+          credentialId,
+          documentType,
+          fileName: req.file.originalname,
+          mimeType: req.file.mimetype,
+          fileSize,
+          fileUrl: blobUrl,  // Set the fileUrl field
+          blobContainer,
+          blobPath,
+          uploadedBy: req.user.id,
+          verificationStatus: 'pending',
+          metadata: {
+            originalFileName: req.file.originalname,
+            uploadDate: new Date().toISOString()
+          },
+          createdAt: new Date(),
+          updatedAt: new Date()
+        })
+        .returning();
+
+      res.status(201).json(document);
     } catch (error) {
-      console.error('Error generating document view URL:', error);
+      console.error("Error uploading document:", error);
       res.status(500).json({
-        error: "Failed to generate document view URL",
+        error: "Failed to upload document",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -1715,8 +1528,8 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add document view endpoint that returns a SAS URL
-  app.get("/api/credentials/:credentialId/documents/:documentId/view", async (req, res) => {
+  // Add document viewing endpoint that generates SAS URLs
+  app.get("/api/credentials/:credentialId/documents/:documentId", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
@@ -1729,124 +1542,79 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid credential or document ID" });
       }
 
-      // Get the document record
-      const [document] = await db.query.credentialDocuments.findMany({
-        where: and(
+      // Get document from database
+      const [document] = await db.select()
+        .from(credentialDocuments)
+        .where(and(
           eq(credentialDocuments.id, documentId),
           eq(credentialDocuments.credentialId, credentialId)
-        ),
-        with: {
-          credential: {
-            where: eq(credentials.userId, req.user!.id)
-          }
-        }
-      });
+        ))
+        .limit(1);
 
-      if (!document || !document.credential) {
-        return res.status(404).json({ error: "Document not found or unauthorized" });
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
       }
 
-      // Generate a SAS URL that expires in 15 minutes
-      const sasUrl = await generateSasUrl(document.blobUrl, 15);
+      // Check if user has access to this document
+      const [credential] = await db.select()
+        .from(credentials)
+        .where(eq(credentials.id, credentialId))
+        .limit(1);
 
-      res.json({ sasUrl });
+      if (!credential || credential.userId !== req.user.id) {
+        return res.status(403).json({ error: "Not authorized to view this document" });
+      }
+
+      // Generate SAS URL that expires in 15 minutes
+      const sasUrl = await generateSasUrl(document.fileUrl, 15);
+
+      res.json({ 
+        documentId: document.id,
+        fileName: document.fileName,
+        mimeType: document.mimeType,
+        viewUrl: sasUrl
+      });
     } catch (error) {
-      console.error('Error generating document view URL:', error);
+      console.error("Error getting document:", error);
       res.status(500).json({
-        error: "Failed to generate document view URL",
+        error: "Failed to get document",
         details: error instanceof Error ? error.message : String(error)
       });
     }
   });
 
-  // Serve static files with proper MIME types
-  const uploadsDir = path.join(process.cwd(), 'uploads', 'credentials');
-  fs.mkdirSync(uploadsDir, { recursive: true });
-
-  app.use('/uploads/credentials', express.static(uploadsDir, {
-    setHeaders: (res, filePath) => {
-      if (filePath.endsWith('.pdf')) {
-        res.setHeader('Content-Type', 'application/pdf');
-      } else if (filePath.match(/\.(jpg|jpeg|png|gif)$/i)) {
-        res.setHeader('Content-Type', 'image/*');
-      } else if (filePath.match(/\.(doc|docx)$/i)) {
-        res.setHeader('Content-Type', 'application/msword');
-      }
-    }
-  }));
-
-  // Add test endpoint for Azure storage verification
-  app.get("/api/storage-test", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      // Try to verify the existing blob
-      const existingBlobPath = "2025/1/ad7ff8a9-acec-4804-ad1d-34b0c37a1982-Nelson DL Back.jpg";
-      const exists = await verifyBlobExists(existingBlobPath);
-
-      // Get container status
-      const container = await ensureContainer();
-      const containerExists = await container.exists();
-
-      res.json({
-        azureConnected: true,
-        containerExists,
-        existingBlobAccessible: exists,
-        blobPath: existingBlobPath
-      });
-    } catch (error) {
-      console.error('Storage test error:', error);
-      res.status(500).json({
-        error: "Storage test failed",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
+  // Keep existing routes
   const httpServer = createServer(app);
   return httpServer;
 }
 
-// Available cities with correct coordinates
+// Available cities with their coordinates
 const AVAILABLE_CITIES = [
   { name: "New York", coordinates: { lat: 40.7128, lng: -74.0060 } },
   { name: "Boston", coordinates: { lat: 42.3601, lng: -71.0589 } },
   { name: "Philadelphia", coordinates: { lat: 39.9526, lng: -75.1652 } },
-1787:  { name: "Baltimore", coordinates: { lat: 39.2904, lng: -76.6122 } },
-1788:  { name: "Cleveland", coordinates: { lat: 41.4993, lng: -81.6944 } },
-1789:  { name: "Chicago", coordinates: { lat: 41.8781, lng: -87.6298 } },
-1790:  { name: "Rochester", coordinates: { lat: 44.0121, lng: -92.4802 } },
-1791:  { name: "Nashville", coordinates: { lat: 36.1627, lng: -86.7816 } },
-1792:  { name: "Houston", coordinates: { lat: 29.7604, lng: -95.3698 } },
-1793:  {name: "Miami", coordinates: { lat: 25.7617, lng: -80.1918 } },
-1794:  { name: "Denver", coordinates: { lat: 39.7392, lng: -104.9903 } },
-1795:  { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
-1796:  { name: "San Francisco", coordinates: { lat: 37.7749, lng: -122.4194 } },
-1797:  { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } }
-1798:];
-1799:
-1800:// Base salary ranges and shift multipliers
-1801:const baseSalaryRanges = {
-1802:  'Critical Care': { min: 3200, max: 4000 },
-1803:  'Emergency': { min: 3000, max: 3800 },
-1804:  'Pediatrics': { min: 2800, max: 3600 },
-1805:  'Oncology': { min: 3000, max: 3800 },
-1806:  'Cardiology': { min: 3200, max: 4000 },
-1807:  'Neurology': { min: 3100, max: 3900 },
-1808:  'Surgery': { min: 3300, max: 4100 },
-1809:  'Research': { min: 2900, max: 3700 },
-1810:  'Orthopedics': { min: 3100, max: 3900 },
-1811:  'Transplant': { min: 3400, max: 4200 }
-1812:} as const;
-1813:
-1814:const shiftMultipliers = {
-1815:  'day': 1.0,
-1816:  'night': 1.15,
-1817:  'swing': 1.1,
-1818:  'rotating': 1.12,
-1819:  'on_call': 0.9,
-1820:  'all': 1.05
-1821:} as const;
-1822:}
+  { name: "Baltimore", coordinates: { lat: 39.2904, lng: -76.6122 } },
+  { name: "Cleveland", coordinates: { lat: 41.4993, lng: -81.6944 } },
+  { name: "Chicago", coordinates: { lat: 41.8781, lng: -87.6298 } },
+  { name: "Rochester", coordinates: { lat: 44.0121, lng: -92.4802 } },
+  { name: "Nashville", coordinates: { lat: 36.1627, lng: -86.7816 } },
+  { name: "Houston", coordinates: { lat: 29.7604, lng: -95.3698 } },
+  { name: "Miami", coordinates: { lat: 25.7617, lng: -80.1918 } },
+  { name: "Denver", coordinates: { lat: 39.7392, lng: -104.9903 } },
+  { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
+  { name: "San Francisco", coordinates: { lat: 37.7749, lng: -122.4194 } },
+  { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } },
+];
+
+// Calculate distance between two points using Haversine formula
+function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 3959; // Earth's radius in miles
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}

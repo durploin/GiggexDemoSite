@@ -2,8 +2,10 @@ import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgE
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 
-// Define all enums first
+// Keep existing enum unchanged
 export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call', 'all']);
+
+// Add new enums for credentials
 export const credentialStatusEnum = pgEnum('credential_status', [
   'pending',
   'active',
@@ -11,12 +13,14 @@ export const credentialStatusEnum = pgEnum('credential_status', [
   'revoked',
   'requires_renewal'
 ]);
+
 export const verificationStatusEnum = pgEnum('verification_status', [
   'pending',
   'verified',
   'rejected',
   'requires_additional_info'
 ]);
+
 export const documentTypeEnum = pgEnum('document_type', [
   'license',
   'certification',
@@ -27,7 +31,7 @@ export const documentTypeEnum = pgEnum('document_type', [
   'other'
 ]);
 
-// Define all tables first
+// Keep existing tables unchanged
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").unique().notNull(),
@@ -86,15 +90,16 @@ export const jobApplications = pgTable("job_applications", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const credentialCategories = pgTable('credential_categories', {
-  id: serial('id').primaryKey(),
-  name: text('name').unique().notNull(),
-  description: text('description'),
-  required: boolean('required').default(false),
-  displayOrder: integer('display_order').default(0),
-  metadata: jsonb('metadata').$type<Record<string,any>>(),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+// Add new tables for credentials management
+export const credentialCategories = pgTable("credential_categories", {
+  id: serial("id").primaryKey(),
+  name: text("name").unique().notNull(),
+  description: text("description"),
+  required: boolean("required").default(false),
+  displayOrder: integer("display_order").default(0),
+  metadata: jsonb("metadata").$type<Record<string, any>>(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 export const credentials = pgTable("credentials", {
@@ -117,16 +122,17 @@ export const credentials = pgTable("credentials", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Update credentialDocuments table definition to use a single URL field
 export const credentialDocuments = pgTable("credential_documents", {
   id: serial("id").primaryKey(),
-  guid: uuid("guid").defaultRandom().notNull(),
+  guid: uuid("guid").defaultRandom().notNull(),  
   credentialId: integer("credential_id").notNull().references(() => credentials.id),
   documentType: documentTypeEnum("document_type").notNull(),
   fileName: text("file_name").notNull(),
   mimeType: text("mime_type").notNull(),
   fileSize: integer("file_size").notNull(),
-  fileUrl: text("file_url").notNull(),
-  blobContainer: text("blob_container").notNull(),
+  fileUrl: text("file_url").notNull(),  // Single source of truth for file URL
+  blobContainer: text("blob_container").notNull(), 
   blobPath: text("blob_path").notNull(),
   uploadedBy: integer("uploaded_by").notNull().references(() => users.id),
   verificationStatus: verificationStatusEnum("verification_status").default("pending"),
@@ -144,21 +150,7 @@ export const credentialDocuments = pgTable("credential_documents", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Define all relations after tables
-export const userRelations = relations(users, ({ one, many }) => ({
-  hospital: one(hospitals, {
-    fields: [users.hospitalId],
-    references: [hospitals.id],
-  }),
-  jobApplications: many(jobApplications),
-  credentials: many(credentials),
-}));
-
-export const hospitalRelations = relations(hospitals, ({ many }) => ({
-  jobs: many(jobs),
-  staff: many(users),
-}));
-
+// Define relations
 export const jobsRelations = relations(jobs, ({ one, many }) => ({
   hospital: one(hospitals, {
     fields: [jobs.hospitalId],
@@ -213,7 +205,21 @@ export const credentialDocumentRelations = relations(credentialDocuments, ({ one
   }),
 }));
 
-// Export all schemas and types at the end
+export const userRelations = relations(users, ({ one, many }) => ({
+  hospital: one(hospitals, {
+    fields: [users.hospitalId],
+    references: [hospitals.id],
+  }),
+  jobApplications: many(jobApplications),
+  credentials: many(credentials),
+}));
+
+export const hospitalRelations = relations(hospitals, ({ many }) => ({
+  jobs: many(jobs),
+  staff: many(users),
+}));
+
+// Update schema exports
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
 export type InsertUser = typeof users.$inferInsert;
