@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Card,
   CardContent,
@@ -7,6 +7,22 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import {
   Tabs,
   TabsContent,
@@ -17,6 +33,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import {
   Clock,
   FileCheck,
@@ -48,8 +69,33 @@ type Category = {
   required: boolean;
 };
 
+const credentialSchema = z.object({
+  categoryId: z.number(),
+  title: z.string().min(1, "Title is required"),
+  description: z.string().optional(),
+  issuingAuthority: z.string().optional(),
+  issueDate: z.string().optional(),
+  expirationDate: z.string().optional(),
+  identifier: z.string().optional(),
+});
+
 export default function MyCredentialsPage() {
   const [selectedTab, setSelectedTab] = useState("overview");
+  const [isAddCredentialOpen, setIsAddCredentialOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const form = useForm<z.infer<typeof credentialSchema>>({
+    resolver: zodResolver(credentialSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      issuingAuthority: "",
+      issueDate: "",
+      expirationDate: "",
+      identifier: "",
+    },
+  });
 
   const { data: categories = [] } = useQuery<Category[]>({
     queryKey: ["/api/credential-categories"],
@@ -59,13 +105,50 @@ export default function MyCredentialsPage() {
     queryKey: ["/api/credentials"],
   });
 
+  const addCredentialMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof credentialSchema>) => {
+      const response = await fetch("/api/credentials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/credentials"] });
+      setIsAddCredentialOpen(false);
+      form.reset();
+      toast({
+        title: "Success",
+        description: "Credential added successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: z.infer<typeof credentialSchema>) => {
+    addCredentialMutation.mutate(data);
+  };
+
   const totalRequired = categories.filter(cat => cat.required).length;
-  const completedRequired = credentials.filter(cred => 
-    cred.status === "active" && 
+  const completedRequired = credentials.filter(cred =>
+    cred.status === "active" &&
     categories.find(cat => cat.id === cred.categoryId)?.required
   ).length;
 
-  const completionPercentage = totalRequired > 0 
+  const completionPercentage = totalRequired > 0
     ? Math.round((completedRequired / totalRequired) * 100)
     : 0;
 
@@ -78,10 +161,125 @@ export default function MyCredentialsPage() {
             Manage and track your professional credentials
           </p>
         </div>
-        <Button>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Credential
-        </Button>
+        <Dialog open={isAddCredentialOpen} onOpenChange={setIsAddCredentialOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <Plus className="mr-2 h-4 w-4" />
+              Add Credential
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add New Credential</DialogTitle>
+              <DialogDescription>
+                Enter the details of your credential below
+              </DialogDescription>
+            </DialogHeader>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="categoryId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Category</FormLabel>
+                      <FormControl>
+                        <select
+                          className="w-full p-2 border rounded"
+                          {...field}
+                          onChange={(e) => field.onChange(Number(e.target.value))}
+                        >
+                          <option value="">Select a category</option>
+                          {categories.map((category) => (
+                            <option key={category.id} value={category.id}>
+                              {category.name}
+                            </option>
+                          ))}
+                        </select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="title"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Title</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="issuingAuthority"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Issuing Authority</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="issueDate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Issue Date</FormLabel>
+                      <FormControl>
+                        <Input type="date" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="expirationDate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Expiration Date</FormLabel>
+                      <FormControl>
+                        <Input type="date" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="identifier"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Identifier/License Number</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsAddCredentialOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit">Add Credential</Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <Tabs defaultValue="overview" value={selectedTab} onValueChange={setSelectedTab}>
@@ -205,16 +403,36 @@ export default function MyCredentialsPage() {
                               >
                                 {credential.status}
                               </Badge>
-                              <Button variant="ghost" size="icon">
-                                <Upload className="h-4 w-4" />
-                              </Button>
+                              <Dialog>
+                                <DialogTrigger asChild>
+                                  <Button variant="ghost" size="icon">
+                                    <Upload className="h-4 w-4" />
+                                  </Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                  <DialogHeader>
+                                    <DialogTitle>Upload Document</DialogTitle>
+                                    <DialogDescription>
+                                      Upload a document for {credential.title}
+                                    </DialogDescription>
+                                  </DialogHeader>
+                                  {/* Document upload form will go here */}
+                                </DialogContent>
+                              </Dialog>
                             </div>
                           </div>
                         ))}
                       </div>
                     )}
                     <div className="mt-4">
-                      <Button variant="outline" className="w-full">
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => {
+                          form.setValue("categoryId", category.id);
+                          setIsAddCredentialOpen(true);
+                        }}
+                      >
                         <Plus className="mr-2 h-4 w-4" />
                         Add {category.name}
                       </Button>
