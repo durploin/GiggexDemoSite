@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useParams } from "wouter";
 
-type SortField = 'fullName' | 'email' | 'experience' | 'appliedAt' | 'status';
+type SortField = 'fullName' | 'email' | 'experience' | 'startDate' | 'status';
 type SortDirection = 'asc' | 'desc';
 
 type Applicant = {
@@ -21,7 +21,7 @@ type Applicant = {
   userId: number;
   jobId: number;
   status: string;
-  appliedAt: string;
+  startDate: string;
   job: {
     id: number;
     title: string;
@@ -38,7 +38,7 @@ type Applicant = {
 };
 
 export default function ApplicationsPage() {
-  const [sortField, setSortField] = useState<SortField>('appliedAt');
+  const [sortField, setSortField] = useState<SortField>('startDate');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const params = useParams();
   const jobId = params.jobId ? parseInt(params.jobId) : undefined;
@@ -65,8 +65,8 @@ export default function ApplicationsPage() {
         return a.user.email.localeCompare(b.user.email) * direction;
       case 'experience':
         return (a.user.yearsOfExperience - b.user.yearsOfExperience) * direction;
-      case 'appliedAt':
-        return (new Date(a.appliedAt).getTime() - new Date(b.appliedAt).getTime()) * direction;
+      case 'startDate':
+        return (new Date(a.startDate).getTime() - new Date(b.startDate).getTime()) * direction;
       case 'status':
         return a.status.localeCompare(b.status) * direction;
       default:
@@ -158,11 +158,11 @@ export default function ApplicationsPage() {
                   </TableHead>
                   <TableHead
                     className="h-8 cursor-pointer"
-                    onClick={() => handleSort('appliedAt')}
+                    onClick={() => handleSort('startDate')}
                   >
                     <div className="flex items-center gap-2">
-                      Applied Date
-                      <SortIcon field="appliedAt" />
+                      Start Date
+                      <SortIcon field="startDate" />
                     </div>
                   </TableHead>
                   <TableHead
@@ -182,7 +182,7 @@ export default function ApplicationsPage() {
                     <TableCell className="py-1">{applicant.user.fullName}</TableCell>
                     <TableCell className="py-1">{applicant.user.email}</TableCell>
                     <TableCell className="py-1">{applicant.user.yearsOfExperience} years</TableCell>
-                    <TableCell className="py-1">{new Date(applicant.appliedAt).toLocaleDateString()}</TableCell>
+                    <TableCell className="py-1">{new Date(applicant.startDate).toLocaleDateString()}</TableCell>
                     <TableCell className="py-1">
                       <Badge
                         variant="secondary"
