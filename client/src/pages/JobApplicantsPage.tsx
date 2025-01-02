@@ -38,57 +38,57 @@ function ApplicantCard({ applicant }: { applicant: Applicant }) {
     <Collapsible
       open={isOpen}
       onOpenChange={setIsOpen}
-      className="w-full bg-white border rounded-lg mb-2 overflow-hidden hover:border-blue-200 transition-colors"
+      className="w-full bg-white rounded-lg mb-3 overflow-hidden transition-all duration-200 hover:shadow-md border border-blue-100 hover:border-blue-200"
     >
-      <CollapsibleTrigger className="w-full">
-        <div className="flex items-center justify-between p-4">
+      <CollapsibleTrigger className="w-full text-left">
+        <div className="flex items-center justify-between p-4 bg-white hover:bg-blue-50/50 transition-colors">
           <div className="flex items-center gap-4">
-            <div className="flex flex-col items-start">
-              <span className="font-medium">{applicant.user.fullName}</span>
-              <span className="text-sm text-muted-foreground">{applicant.user.email}</span>
+            <div className="flex flex-col">
+              <span className="font-medium text-gray-900">{applicant.user.fullName}</span>
+              <span className="text-sm text-gray-500">{applicant.user.email}</span>
             </div>
           </div>
           <div className="flex items-center gap-4">
             <Badge
               variant="secondary"
-              className="bg-blue-100 text-blue-800 capitalize py-0.5"
+              className="bg-blue-50 text-blue-700 capitalize py-0.5 px-2.5 text-xs font-medium"
             >
               {applicant.status}
             </Badge>
             {isOpen ? (
-              <ChevronUp className="h-4 w-4 text-muted-foreground" />
+              <ChevronUp className="h-4 w-4 text-blue-500" />
             ) : (
-              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+              <ChevronDown className="h-4 w-4 text-blue-500" />
             )}
           </div>
         </div>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className="px-4 pb-4 border-t pt-2">
+        <div className="px-4 pb-4 pt-2 border-t border-blue-100 bg-blue-50/30">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Experience</p>
-              <p>{applicant.user.yearsOfExperience} years</p>
+              <p className="text-sm font-medium text-gray-500">Experience</p>
+              <p className="text-gray-900">{applicant.user.yearsOfExperience} years</p>
             </div>
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Start Date</p>
-              <p>{new Date(applicant.startDate).toLocaleDateString()}</p>
+              <p className="text-sm font-medium text-gray-500">Start Date</p>
+              <p className="text-gray-900">{new Date(applicant.startDate).toLocaleDateString()}</p>
             </div>
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Job Title</p>
-              <p>{applicant.job.title}</p>
+              <p className="text-sm font-medium text-gray-500">Job Title</p>
+              <p className="text-gray-900">{applicant.job.title}</p>
             </div>
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Shift Type</p>
-              <p className="capitalize">{applicant.job.shiftType.replace('_', ' ')}</p>
+              <p className="text-sm font-medium text-gray-500">Shift Type</p>
+              <p className="text-gray-900 capitalize">{applicant.job.shiftType.replace('_', ' ')}</p>
             </div>
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Duration</p>
-              <p>{applicant.job.duration}</p>
+              <p className="text-sm font-medium text-gray-500">Duration</p>
+              <p className="text-gray-900">{applicant.job.duration}</p>
             </div>
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Posted</p>
-              <p>{new Date(applicant.job.postedAt).toLocaleDateString()}</p>
+              <p className="text-sm font-medium text-gray-500">Posted</p>
+              <p className="text-gray-900">{new Date(applicant.job.postedAt).toLocaleDateString()}</p>
             </div>
           </div>
         </div>
