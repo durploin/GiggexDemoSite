@@ -898,10 +898,9 @@ export function registerRoutes(app: Express): Server {
                 jobId: jobId,
                 status: 'applied', //Random status
                 notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
-                appliedAt: new Date(Date.now() - Math.random() * 7 * 24 *60 * 60 * 1000), // Random date within last 7 days
+                appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
                 updatedAt: new Date(),
-              })
-              .returning();
+              })              .returning();
             return application;
           })
         );
@@ -1394,40 +1393,49 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+
       const credentialId = parseInt(req.params.credentialId);
       if (isNaN(credentialId)) {
         return res.status(400).json({ error: "Invalid credential ID" });
       }
 
-      if (!req.file) {
-        return res.status(400).json({ error: "No file uploaded" });
+      const documentType = req.body.documentType as (typeof documentTypeEnum.enumValues)[number];
+      if (!documentTypeEnum.enumValues.includes(documentType)) {
+        return res.status(400).json({ error: "Invalid document type" });
       }
 
-      // Upload to Azure Blob Storage
-      const uploadResult = await uploadDocument(req.file);
+      // Upload file to Azure Blob Storage
+      const { blobUrl, blobContainer, blobPath, fileSize } = await uploadDocument(req.file);
 
       // Save document metadata to database
       const [document] = await db.insert(credentialDocuments)
         .values({
           credentialId,
-          documentType: req.body.documentType || 'other',
+          documentType,
           fileName: req.file.originalname,
           mimeType: req.file.mimetype,
-          fileSize: req.file.size,
-          blobUrl: uploadResult.blobUrl,
-          blobContainer: uploadResult.blobContainer,
-          blobPath: uploadResult.blobPath,
+          fileSize,
+          fileUrl: blobUrl, // Map blobUrl to fileUrl
+          blobUrl: blobUrl,
+          blobContainer,
+          blobPath,
           uploadedBy: req.user.id,
+          verificationStatus: 'pending',
           metadata: {
             originalFileName: req.file.originalname,
             uploadDate: new Date().toISOString()
-          }
+          },
+          createdAt: new Date(),
+          updatedAt: new Date()
         })
         .returning();
 
       res.status(201).json(document);
     } catch (error) {
-      console.error('Error uploading document:', error);
+      console.error("Error uploading document:", error);
       res.status(500).json({
         error: "Failed to upload document",
         details: error instanceof Error ? error.message : String(error)
