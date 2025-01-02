@@ -194,8 +194,11 @@ export default function JobList({
       ) : (
         <div className="space-y-4">
           {filteredJobs.map((job: Job) => {
+            // Job is only considered "applied to" if there's an active (non-withdrawn) application
             const hasApplied = appliedJobIds.has(job.id);
-            const applicationStatus = applications.find(app => app.jobId === job.id)?.status;
+            // Get application status if it exists and is not withdrawn
+            const applicationStatus = applications
+              .find(app => app.jobId === job.id && app.status !== 'withdrawn')?.status;
 
             return (
               <JobCard
