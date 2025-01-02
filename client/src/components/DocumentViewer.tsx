@@ -16,7 +16,7 @@ export default function DocumentViewer({ credentialId, documentId, documentName 
   const handleView = async () => {
     try {
       setIsLoading(true);
-      const response = await fetch(`/api/credentials/${credentialId}/documents/${documentId}`, {
+      const response = await fetch(`/api/credentials/${credentialId}/documents/${documentId}/view`, {
         credentials: "include",
       });
 
@@ -25,9 +25,13 @@ export default function DocumentViewer({ credentialId, documentId, documentName 
       }
 
       const data = await response.json();
-      
-      // Open the document in a new window using the SAS URL
-      window.open(data.viewUrl, '_blank');
+
+      // Open the SAS URL directly in a new tab
+      if (data.sasUrl) {
+        window.open(data.sasUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        throw new Error("No valid document URL received");
+      }
     } catch (error) {
       toast({
         title: "Error",

@@ -165,26 +165,28 @@ export default function Home() {
           <Card className="shadow-none border-0 md:border order-2 md:order-1">
             <CardHeader className="px-4 py-3">
               <div className="flex items-center justify-between">
-                <div>
+                <div className="min-w-0">
                   <CardTitle className="text-base font-medium mb-0">
                     {getLocationName()}
                   </CardTitle>
-                  <p className="text-xs text-muted-foreground -mt-1">
+                  <p className="text-xs text-muted-foreground -mt-1 truncate">
                     {`${jobCount} Jobs in ${getSpecialtiesText()}`}
                   </p>
                 </div>
-                <Select value={shiftType} onValueChange={setShiftType}>
-                  <SelectTrigger className="w-[110px]">
-                    <SelectValue placeholder="Select shift type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SHIFT_TYPES.map(type => (
-                      <SelectItem key={type} value={type}>
-                        {getShiftTypeLabel(type)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="flex-shrink-0 ml-4">
+                  <Select value={shiftType} onValueChange={setShiftType}>
+                    <SelectTrigger className="w-[110px]">
+                      <SelectValue placeholder="Select shift type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SHIFT_TYPES.map(type => (
+                        <SelectItem key={type} value={type}>
+                          {getShiftTypeLabel(type)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </CardHeader>
             <CardContent className="p-4 pt-0">

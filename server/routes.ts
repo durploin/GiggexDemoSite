@@ -343,23 +343,31 @@ export function registerRoutes(app: Express): Server {
       });
 
       console.log('Creating job applications...');
-      for (const job of openJobs) {
-        // Each nurse applies to some jobs
-        for (const nurse of allNurses) {
-          if (Math.random() > 0.7) { // 30% chance to apply
-            await db.insert(jobApplications)
-              .values({
-                userId: nurse.id,
-                jobId: job.id,
-                status: 'applied',
-                notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
-                appliedAt: new Date(),
-                updatedAt: new Date(),
-              })
-              .onConflictDoNothing();
-          }
+      for (const nurse of allNurses) {
+        let applicationCount = 0;
+        const maxApplications = 10; // Limit applications per nurse
+
+        // Randomly select and shuffle jobs
+        const shuffledJobs = [...openJobs].sort(() => Math.random() - 0.5);
+
+        for (const job of shuffledJobs) {
+          if (applicationCount >= maxApplications) break;
+
+          await db.insert(jobApplications)
+            .values({
+              userId: nurse.id,
+              jobId: job.id,
+              status: 'applied',
+              notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
+              appliedAt: new Date(),
+              updatedAt: new Date(),
+            })
+            .onConflictDoNothing();
+
+          applicationCount++;
         }
       }
+
 
       res.json({ message: "Test data created successfully" });
     } catch (error) {
@@ -825,7 +833,7 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error('Error in DELETE /api/jobs:', error);
       res.status(500).json({
-        error: "Failed to delete job",
+                error: "Failed to delete job",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -1690,8 +1698,8 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Adding generation of SAS URL endpoint for document viewing
-  app.get("/api/credentials/:credentialId/documents/:documentId", async (req, res) => {
+  // Add document view endpoint that returns a SAS URL
+  app.get("/api/credentials/:credentialId/documents/:documentId/view", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
@@ -1704,26 +1712,29 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid credential or document ID" });
       }
 
-      // Fetch the document from database
-      const [document] = await db
-        .select()
-        .from(credentialDocuments)
-        .where(and(
+      // Get the document record
+      const [document] = await db.query.credentialDocuments.findMany({
+        where: and(
           eq(credentialDocuments.id, documentId),
           eq(credentialDocuments.credentialId, credentialId)
-        ))
-        .limit(1);
+        ),
+        with: {
+          credential: {
+            where: eq(credentials.userId, req.user!.id)
+          }
+        }
+      });
 
-      if (!document) {
-        return res.status(404).json({ error: "Document not found" });
+      if (!document || !document.credential) {
+        return res.status(404).json({ error: "Document not found or unauthorized" });
       }
 
-      // Generate SAS URL with 15 minutes expiry
-      const viewUrl = await generateSasUrl(document.fileUrl, 15);
+      // Generate a SAS URL that expires in 15 minutes
+      const sasUrl = await generateSasUrl(document.blobUrl, 15);
 
-      res.json({ viewUrl });
+      res.json({ sasUrl });
     } catch (error) {
-      console.error('Error fetching document view URL:', error);
+      console.error('Error generating document view URL:', error);
       res.status(500).json({
         error: "Failed to generate document view URL",
         details: error instanceof Error ? error.message : String(error)
@@ -1765,6 +1776,7 @@ const AVAILABLE_CITIES = [
   { name: "Miami", coordinates: { lat: 25.7617, lng: -80.1918 } },
   { name: "Denver", coordinates: { lat: 39.7392, lng: -104.9903 } },
   { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
-  { name: "San Francisco", coordinates: { lat: 37.7749, lng: -122.4194 } },
+  { name: "San Francisco", coordinates: { lat: 377749, lng: -122.4194 } },
   { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } },
 ];
+}
