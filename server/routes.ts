@@ -40,86 +40,86 @@ export function registerRoutes(app: Express): Server {
         {
           name: 'NY Presbyterian',
           location: { lat: 40.7644, lng: -73.9857 },
-          specialties: ['Cardiology', 'Neurology', 'Oncology', 'Pediatrics'],
-          departments: ['Cardiology', 'Neurology', 'Oncology', 'ICU']
+          specialties: ['Cardiology', 'Neurology', 'Oncology', 'Pediatrics', 'Critical Care', 'Emergency', 'Surgery'],
+          departments: ['Cardiology', 'Neurology', 'Oncology', 'ICU', 'Emergency', 'Surgery']
         },
         {
           name: 'Mount Sinai Hospital',
           location: { lat: 40.7900, lng: -73.9527 },
-          specialties: ['Surgery', 'Oncology', 'Transplant', 'Research'],
-          departments: ['Surgery', 'Oncology', 'Research', 'ICU']
+          specialties: ['Surgery', 'Oncology', 'Transplant', 'Research', 'Critical Care', 'Emergency'],
+          departments: ['Surgery', 'Oncology', 'Research', 'ICU', 'Emergency']
         },
         {
           name: 'SF General Hospital',
           location: { lat: 37.7558, lng: -122.4449 },
-          specialties: ['Emergency', 'Trauma', 'Surgery'],
-          departments: ['Emergency', 'Surgery', 'ICU']
+          specialties: ['Emergency', 'Trauma', 'Surgery', 'Critical Care', 'Pediatrics'],
+          departments: ['Emergency', 'Surgery', 'ICU', 'Trauma', 'Pediatrics']
         },
         {
           name: 'Stanford Medical Center',
           location: { lat: 37.4337, lng: -122.1751 },
-          specialties: ['Research', 'Cardiology', 'Neurology', 'Oncology'],
-          departments: ['Research', 'Cardiology', 'Neurology', 'ICU']
+          specialties: ['Research', 'Cardiology', 'Neurology', 'Oncology', 'Critical Care', 'Surgery'],
+          departments: ['Research', 'Cardiology', 'Neurology', 'ICU', 'Surgery']
         },
         {
           name: 'UCLA Medical Center',
           location: { lat: 34.0661, lng: -118.4452 },
-          specialties: ['Transplant', 'Pediatrics', 'Oncology'],
-          departments: ['Surgery', 'Pediatrics', 'Oncology', 'ICU']
+          specialties: ['Transplant', 'Pediatrics', 'Oncology', 'Critical Care', 'Surgery', 'Emergency'],
+          departments: ['Surgery', 'Pediatrics', 'Oncology', 'ICU', 'Emergency']
         },
         {
           name: 'Massachusetts General',
           location: { lat: 42.3626, lng: -71.0686 },
-          specialties: ['Research', 'Cardiology', 'Neurology'],
-          departments: ['Research', 'Cardiology', 'Neurology', 'ICU']
+          specialties: ['Research', 'Cardiology', 'Neurology', 'Critical Care', 'Emergency', 'Surgery'],
+          departments: ['Research', 'Cardiology', 'Neurology', 'ICU', 'Emergency']
         },
         {
           name: 'Cleveland Clinic',
           location: { lat: 41.5024, lng: -81.6210 },
-          specialties: ['Cardiology', 'Orthopedics', 'Research'],
-          departments: ['Cardiology', 'Surgery', 'Research', 'ICU']
+          specialties: ['Cardiology', 'Orthopedics', 'Research', 'Critical Care', 'Surgery', 'Emergency'],
+          departments: ['Cardiology', 'Surgery', 'Research', 'ICU', 'Emergency']
         },
         {
           name: 'Johns Hopkins Hospital',
           location: { lat: 39.2964, lng: -76.5926 },
-          specialties: ['Research', 'Oncology', 'Pediatrics'],
-          departments: ['Research', 'Oncology', 'Pediatrics', 'ICU']
+          specialties: ['Research', 'Oncology', 'Pediatrics', 'Critical Care', 'Surgery', 'Emergency'],
+          departments: ['Research', 'Oncology', 'Pediatrics', 'ICU', 'Emergency']
         },
         {
           name: 'Mayo Clinic',
           location: { lat: 44.0225, lng: -92.4669 },
-          specialties: ['Research', 'Neurology', 'Cardiology'],
-          departments: ['Research', 'Neurology', 'Cardiology', 'ICU']
+          specialties: ['Research', 'Neurology', 'Cardiology', 'Critical Care', 'Surgery', 'Emergency'],
+          departments: ['Research', 'Neurology', 'Cardiology', 'ICU', 'Emergency']
         },
         {
           name: 'Northwestern Memorial',
           location: { lat: 41.8946, lng: -87.6205 },
-          specialties: ['Cardiology', 'Oncology', 'Transplant'],
-          departments: ['Cardiology', 'Oncology', 'Surgery', 'ICU']
+          specialties: ['Cardiology', 'Oncology', 'Transplant', 'Critical Care', 'Surgery', 'Emergency'],
+          departments: ['Cardiology', 'Oncology', 'Surgery', 'ICU', 'Emergency']
         },
         {
           name: 'Brigham and Women\'s',
           location: { lat: 42.3359, lng: -71.1070 },
-          specialties: ['Research', 'Oncology', 'Cardiology'],
-          departments: ['Research', 'Oncology', 'Cardiology', 'ICU']
+          specialties: ['Research', 'Oncology', 'Cardiology', 'Critical Care', 'Surgery', 'Emergency'],
+          departments: ['Research', 'Oncology', 'Cardiology', 'ICU', 'Emergency']
         },
         {
           name: 'UCSF Medical Center',
           location: { lat: 37.7629, lng: -122.4578 },
-          specialties: ['Research', 'Neurology', 'Oncology'],
-          departments: ['Research', 'Neurology', 'Oncology', 'ICU']
+          specialties: ['Research', 'Neurology', 'Oncology', 'Critical Care', 'Surgery', 'Emergency'],
+          departments: ['Research', 'Neurology', 'Oncology', 'ICU', 'Emergency']
         },
         {
           name: 'NewYork-Presbyterian Queens',
           location: { lat: 40.7425, lng: -73.8261 },
-          specialties: ['Emergency', 'Surgery', 'Pediatrics'],
-          departments: ['Emergency', 'Surgery', 'Pediatrics', 'ICU']
+          specialties: ['Emergency', 'Surgery', 'Pediatrics', 'Critical Care', 'Oncology', 'Cardiology'],
+          departments: ['Emergency', 'Surgery', 'Pediatrics', 'ICU', 'Oncology']
         },
         {
           name: 'Lenox Hill Hospital',
           location: { lat: 40.7738, lng: -73.9600 },
-          specialties: ['Cardiology', 'Orthopedics', 'Neurology'],
-          departments: ['Cardiology', 'Surgery', 'Neurology', 'ICU']
+          specialties: ['Cardiology', 'Orthopedics', 'Neurology', 'Critical Care', 'Surgery', 'Emergency'],
+          departments: ['Cardiology', 'Surgery', 'Neurology', 'ICU', 'Emergency']
         }
       ];
 
@@ -160,9 +160,20 @@ export function registerRoutes(app: Express): Server {
       }
 
       for (const hospital of allHospitals) {
-        // Each hospital gets 60 jobs (10 specialties × 6 shift types)
+        // Each hospital gets jobs for each specialty and shift type
         for (const template of jobTemplates) {
-          if (hospital.specialties.includes(template.specialty)) {
+          // Create jobs if hospital has the specialty or related specialties
+          const shouldCreateJob = hospital.specialties.some(hospitalSpecialty => {
+            // Direct match
+            if (hospitalSpecialty === template.specialty) return true;
+            // Related specialties
+            if (template.specialty === 'Critical Care' && ['Emergency', 'Surgery'].includes(hospitalSpecialty)) return true;
+            if (template.specialty === 'Emergency' && ['Critical Care', 'Trauma'].includes(hospitalSpecialty)) return true;
+            if (template.specialty === 'Surgery' && ['Critical Care', 'Orthopedics', 'Transplant'].includes(hospitalSpecialty)) return true;
+            return false;
+          });
+
+          if (shouldCreateJob) {
             await db.insert(jobs).values({
               title: template.title,
               hospitalId: hospital.id,
@@ -868,8 +879,7 @@ export function registerRoutes(app: Express): Server {
           certifications: ["RN", "CEN"],
         },
         {
-          username: "nurse3",
-          password: await bcrypt.hash("password123", 10),
+          username: "nurse3",          password: await bcrypt.hash("password123", 10),
           email: "nurse3@example.com",
           fullName: "Emily Rodriguez",
           role: "nurse",
