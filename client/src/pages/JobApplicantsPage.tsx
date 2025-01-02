@@ -38,17 +38,19 @@ function ApplicantCard({ applicant }: { applicant: Applicant }) {
     <Collapsible
       open={isOpen}
       onOpenChange={setIsOpen}
-      className="w-full bg-white rounded-lg mb-3 overflow-hidden transition-all duration-200 hover:shadow-md border border-blue-100 hover:border-blue-200"
+      className="w-full bg-white rounded-lg mb-2 overflow-hidden transition-all duration-200 hover:shadow-md border border-gray-200 hover:border-gray-300"
     >
       <CollapsibleTrigger className="w-full text-left">
-        <div className="flex items-center justify-between p-4 bg-white hover:bg-blue-50/50 transition-colors">
-          <div className="flex items-center gap-4">
-            <div className="flex flex-col">
+        <div className="flex items-center justify-between p-3 bg-white hover:bg-gray-50/80 transition-colors">
+          <div className="flex items-center gap-8">
+            <div>
               <span className="font-medium text-gray-900">{applicant.user.fullName}</span>
-              <span className="text-sm text-gray-500">{applicant.user.email}</span>
             </div>
+            <div className="text-sm text-gray-500">{applicant.user.email}</div>
+            <div className="text-sm text-gray-500">{applicant.user.yearsOfExperience} years exp.</div>
+            <div className="text-sm text-gray-500">{new Date(applicant.startDate).toLocaleDateString()}</div>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <Badge
               variant="secondary"
               className="bg-blue-50 text-blue-700 capitalize py-0.5 px-2.5 text-xs font-medium"
@@ -56,24 +58,16 @@ function ApplicantCard({ applicant }: { applicant: Applicant }) {
               {applicant.status}
             </Badge>
             {isOpen ? (
-              <ChevronUp className="h-4 w-4 text-blue-500" />
+              <ChevronUp className="h-4 w-4 text-gray-400" />
             ) : (
-              <ChevronDown className="h-4 w-4 text-blue-500" />
+              <ChevronDown className="h-4 w-4 text-gray-400" />
             )}
           </div>
         </div>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className="px-4 pb-4 pt-2 border-t border-blue-100 bg-blue-50/30">
+        <div className="px-4 pb-4 pt-2 border-t border-gray-100 bg-gray-50/50">
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-sm font-medium text-gray-500">Experience</p>
-              <p className="text-gray-900">{applicant.user.yearsOfExperience} years</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">Start Date</p>
-              <p className="text-gray-900">{new Date(applicant.startDate).toLocaleDateString()}</p>
-            </div>
             <div>
               <p className="text-sm font-medium text-gray-500">Job Title</p>
               <p className="text-gray-900">{applicant.job.title}</p>
