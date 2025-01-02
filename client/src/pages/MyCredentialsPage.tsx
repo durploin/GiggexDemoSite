@@ -437,8 +437,8 @@ export default function MyCredentialsPage() {
                                           size="icon"
                                           className="h-8 w-8"
                                           onClick={() => {
-                                            const fileUrl = new URL(`/uploads/credentials/${doc.fileName}`, window.location.origin).href;
-                                            window.open(fileUrl, '_blank', 'noopener=yes,noreferrer=yes');
+                                            const fileUrl = `/uploads/credentials/${doc.fileName}`;
+                                            window.open(fileUrl, '_blank');
                                           }}
                                         >
                                           <Eye className="h-4 w-4" />
@@ -446,25 +446,17 @@ export default function MyCredentialsPage() {
                                         <Button
                                           variant="ghost"
                                           size="icon"
-                                          asChild
                                           className="h-8 w-8"
+                                          onClick={() => {
+                                            const link = document.createElement('a');
+                                            link.href = `/uploads/credentials/${doc.fileName}`;
+                                            link.download = doc.fileName;
+                                            document.body.appendChild(link);
+                                            link.click();
+                                            document.body.removeChild(link);
+                                          }}
                                         >
-                                          <a
-                                            href={new URL(`/uploads/credentials/${doc.fileName}`, window.location.origin).href}
-                                            download={doc.fileName}
-                                            onClick={(e) => {
-                                              e.preventDefault();
-                                              const fileUrl = new URL(`/uploads/credentials/${doc.fileName}`, window.location.origin).href;
-                                              const link = document.createElement('a');
-                                              link.href = fileUrl;
-                                              link.download = doc.fileName;
-                                              document.body.appendChild(link);
-                                              link.click();
-                                              document.body.removeChild(link);
-                                            }}
-                                          >
-                                            <Download className="h-4 w-4" />
-                                          </a>
+                                          <Download className="h-4 w-4" />
                                         </Button>
                                       </div>
                                     </div>
