@@ -159,7 +159,51 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ error: "Not authorized" });
       }
 
-      // Only delete existing jobs and applications
+      // Create sample hospitals if they don't exist
+      const sampleHospitals = [
+        // New York Area
+        {
+          name: 'NY Presbyterian',
+          location: { lat: 40.7644, lng: -73.9857 },
+          specialties: ['Cardiology', 'Neurology', 'Oncology', 'Pediatrics'],
+          departments: ['Cardiology', 'Neurology', 'Oncology', 'ICU']
+        },
+        {
+          name: 'Mount Sinai Hospital',
+          location: { lat: 40.7900, lng: -73.9527 },
+          specialties: ['Surgery', 'Oncology', 'Transplant', 'Research'],
+          departments: ['Surgery', 'Oncology', 'Research', 'ICU']
+        },
+        {
+          name: 'NYU Langone Medical Center',
+          location: { lat: 40.7421, lng: -73.9739 },
+          specialties: ['Neurology', 'Orthopedics', 'Rehabilitation', 'Research'],
+          departments: ['Neurology', 'Orthopedics', 'Research', 'ICU']
+        },
+        // San Francisco Area
+        {
+          name: 'SF General Hospital',
+          location: { lat: 37.7558, lng: -122.4449 },
+          specialties: ['Emergency', 'Surgery', 'Critical Care', 'Trauma'],
+          departments: ['Emergency', 'Surgery', 'ICU', 'Administration']
+        }
+      ];
+
+      console.log('Creating or updating sample hospitals...');
+      const existingHospitals = await db.query.hospitals.findMany();
+      const existingHospitalNames = new Set(existingHospitals.map(h => h.name));
+
+      // Only create hospitals that don't exist
+      for (const hospitalData of sampleHospitals) {
+        if (!existingHospitalNames.has(hospitalData.name)) {
+          await db.insert(hospitals).values(hospitalData);
+          console.log(`Created hospital: ${hospitalData.name}`);
+        } else {
+          console.log(`Hospital ${hospitalData.name} already exists`);
+        }
+      }
+
+      // Clear existing jobs and applications
       console.log('Clearing existing job-related data...');
       await db.transaction(async (tx) => {
         await tx.delete(jobApplications);
@@ -167,16 +211,16 @@ export function registerRoutes(app: Express): Server {
       });
       console.log('Existing job-related data cleared');
 
-      // Get all existing hospitals
-      const existingHospitals = await db.query.hospitals.findMany();
-      console.log(`Found ${existingHospitals.length} existing hospitals`);
+      // Get all hospitals to create jobs for
+      const allHospitals = await db.query.hospitals.findMany();
+      console.log(`Found ${allHospitals.length} hospitals to create jobs for`);
 
       const createdJobs = [];
 
-      // Create jobs for all existing hospitals
-      for (const hospital of existingHospitals) {
+      // Create jobs for all hospitals
+      for (const hospital of allHospitals) {
         try {
-          // Create 5-8 jobs for this hospital
+          // Create 5-8 jobs for each hospital
           const numJobs = Math.floor(Math.random() * 4) + 5;
           console.log(`Creating ${numJobs} jobs for ${hospital.name}`);
 
@@ -223,6 +267,8 @@ export function registerRoutes(app: Express): Server {
           continue;
         }
       }
+
+      console.log(`Total jobs created: ${createdJobs.length}`);
 
       res.status(201).json({
         message: "Sample jobs created successfully",
@@ -903,6 +949,70 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Adding document viewing endpoint with proper error handling
+  app.get("/api/credentials/:credentialId/documents/:documentId", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const credentialId = parseInt(req.params.credentialId);
+      const documentId = parseInt(req.params.documentId);
+
+      if (isNaN(credentialId) || isNaN(documentId)) {
+        return res.status(400).json({ error: "Invalid credential or document ID" });
+      }
+
+      // Get document with credential info to verify ownership
+      const [document] = await db
+        .select()
+        .from(credentialDocuments)
+        .where(
+          and(
+            eq(credentialDocuments.id, documentId),
+            eq(credentialDocuments.credentialId, credentialId)
+          )
+        )
+        .limit(1);
+
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      // Get credential to verify ownership
+      const [credential] = await db
+        .select()
+        .from(credentials)
+        .where(eq(credentials.id, credentialId))
+        .limit(1);
+
+      if (!credential) {
+        return res.status(404).json({ error: "Credential not found" });
+      }
+
+      // Verify user owns the credential or is an admin
+      if (credential.userId !== req.user!.id && req.user!.role !== 'admin') {
+        return res.status(403).json({ error: "Not authorized to view this document" });
+      }
+
+      // Generate SAS URL that expires in 15 minutes
+      const viewUrl = await generateSasUrl(document.fileUrl, 15);
+
+      res.json({
+        documentId: document.id,
+        fileName: document.fileName,
+        mimeType: document.mimeType,
+        viewUrl
+      });
+    } catch (error) {
+      console.error('Error in GET /api/credentials/:credentialId/documents/:documentId:', error);
+      res.status(500).json({
+        error: "Failed to generate document view URL",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Update application status
   app.patch("/api/applications/:id", async (req, res) => {
     try {
@@ -937,7 +1047,7 @@ export function registerRoutes(app: Express): Server {
           updatedAt: new Date()
         })
         .where(eq(jobApplications.id, applicationId))
-                .returning();
+        .returning();
 
       res.json(updatedApplication);
     } catch (error) {
@@ -1431,7 +1541,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add document viewing endpoint that generates SAS URLs
+  // Adding generation of SAS URL endpoint for document viewing
   app.get("/api/credentials/:credentialId/documents/:documentId", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -1445,49 +1555,26 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid credential or document ID" });
       }
 
-      // Get document with credential info to verify ownership
+      // Fetch the document from database
       const [document] = await db
         .select()
         .from(credentialDocuments)
-        .where(
-          and(
-            eq(credentialDocuments.id, documentId),
-            eq(credentialDocuments.credentialId, credentialId)
-          )
-        )
+        .where(and(
+          eq(credentialDocuments.id, documentId),
+          eq(credentialDocuments.credentialId, credentialId)
+        ))
         .limit(1);
 
       if (!document) {
         return res.status(404).json({ error: "Document not found" });
       }
 
-      // Get credential to verify ownership
-      const [credential] = await db
-        .select()
-        .from(credentials)
-        .where(eq(credentials.id, credentialId))
-        .limit(1);
+      // Generate SAS URL with 15 minutes expiry
+      const viewUrl = await generateSasUrl(document.fileUrl, 15);
 
-      if (!credential) {
-        return res.status(404).json({ error: "Credential not found" });
-      }
-
-      // Verify user owns the credential or is an admin
-      if (credential.userId !== req.user!.id && req.user!.role !== 'admin') {
-        return res.status(403).json({ error: "Not authorized to view this document" });
-      }
-
-      // Generate SAS URL that expires in 15 minutes
-      const sasUrl = await generateSasUrl(document.fileUrl, 15);
-
-      res.json({
-        documentId: document.id,
-        fileName: document.fileName,
-        mimeType: document.mimeType,
-        viewUrl: sasUrl
-      });
+      res.json({ viewUrl });
     } catch (error) {
-      console.error('Error in GET /api/credentials/:credentialId/documents/:documentId:', error);
+      console.error('Error fetching document view URL:', error);
       res.status(500).json({
         error: "Failed to generate document view URL",
         details: error instanceof Error ? error.message : String(error)
