@@ -29,19 +29,24 @@ type Applicant = {
   };
 };
 
+type Job = {
+  id: number;
+  title: string;
+};
+
 export default function ApplicationsPage() {
   const [sortField, setSortField] = useState<SortField>('appliedAt');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const params = useParams();
   const jobId = params.jobId ? parseInt(params.jobId) : undefined;
 
-  // Fetch job title if jobId is provided
-  const { data: job } = useQuery({
+  // Fetch job details for the title
+  const { data: job } = useQuery<Job>({
     queryKey: [`/api/jobs/${jobId}`],
     enabled: !!jobId,
   });
 
-  // Fetch applicants
+  // Fetch applicants for this job
   const { data: applicants = [], isLoading } = useQuery<Applicant[]>({
     queryKey: [jobId ? `/api/jobs/${jobId}/applicants` : '/api/applications/all'],
   });
@@ -80,23 +85,6 @@ export default function ApplicationsPage() {
       <ChevronDown className="h-4 w-4" />;
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
-      case 'applied':
-        return 'bg-blue-100 text-blue-800';
-      case 'reviewing':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'interviewed':
-        return 'bg-green-100 text-green-800';
-      case 'rejected':
-        return 'bg-red-100 text-red-800';
-      case 'withdrawn':
-        return 'bg-gray-100 text-gray-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
-
   if (isLoading) {
     return (
       <div className="container mx-auto py-6">
@@ -116,7 +104,7 @@ export default function ApplicationsPage() {
       <Card>
         <CardHeader className="py-4">
           <CardTitle className="text-xl">
-            {jobId ? `Applicants for ${job?.title || ''}` : 'All Applications'}
+            {jobId ? `Applicants for "${job?.title}"` : 'All Applications'}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -185,7 +173,7 @@ export default function ApplicationsPage() {
                     <TableCell>
                       <Badge 
                         variant="secondary"
-                        className={`${getStatusColor(applicant.status)} capitalize`}
+                        className="bg-blue-100 text-blue-800 capitalize"
                       >
                         {applicant.status}
                       </Badge>
