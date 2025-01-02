@@ -98,17 +98,19 @@ export default function ApplicationsPage() {
 
   // Get job details from the first applicant's job info
   const jobDetails = applicants[0]?.job;
+  const jobTitle = jobDetails?.title || 'Unknown Job';
+  const formatShiftType = (type: string) => type.charAt(0).toUpperCase() + type.slice(1);
 
   return (
     <div className="container mx-auto py-6">
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-xl">
-            {jobId ? `Applicants for "${jobDetails?.title}"` : 'All Applications'}
+            {jobId ? `Applicants for "${jobTitle}"` : 'All Applications'}
           </CardTitle>
           {jobDetails && (
             <p className="text-sm text-muted-foreground mt-2">
-              {jobDetails.shiftType.charAt(0).toUpperCase() + jobDetails.shiftType.slice(1).replace(/_/g, ' ')} • {' '}
+              {formatShiftType(jobDetails.shiftType)} • {' '}
               {jobDetails.duration} • {' '}
               ${parseInt(jobDetails.salary).toLocaleString()}/week • {' '}
               {new Date(jobDetails.postedAt).toLocaleDateString()}
