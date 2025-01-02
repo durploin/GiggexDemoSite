@@ -38,16 +38,16 @@ function ApplicantCard({ applicant }: { applicant: Applicant }) {
     <Collapsible
       open={isOpen}
       onOpenChange={setIsOpen}
-      className="w-full bg-white rounded-lg mb-2 overflow-hidden transition-all duration-200 hover:shadow-md border border-gray-200 hover:border-gray-300"
+      className="w-full bg-white rounded-lg mb-2 overflow-hidden transition-all duration-200 hover:shadow-md border border-gray-200"
     >
       <CollapsibleTrigger className="w-full text-left">
-        <div className="flex items-center justify-between p-3 bg-white hover:bg-gray-50/80 transition-colors">
-          <div className="flex items-center gap-8">
-            <div>
+        <div className="flex items-center justify-between px-4 py-3 bg-white hover:bg-gray-50/80 transition-colors">
+          <div className="flex items-center gap-6">
+            <div className="min-w-[180px]">
               <span className="font-medium text-gray-900">{applicant.user.fullName}</span>
             </div>
-            <div className="text-sm text-gray-500">{applicant.user.email}</div>
-            <div className="text-sm text-gray-500">{applicant.user.yearsOfExperience} years exp.</div>
+            <div className="text-sm text-gray-500 min-w-[200px]">{applicant.user.email}</div>
+            <div className="text-sm text-gray-500 min-w-[100px]">{applicant.user.yearsOfExperience} years exp.</div>
             <div className="text-sm text-gray-500">{new Date(applicant.startDate).toLocaleDateString()}</div>
           </div>
           <div className="flex items-center gap-3">
@@ -66,8 +66,8 @@ function ApplicantCard({ applicant }: { applicant: Applicant }) {
         </div>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className="px-4 pb-4 pt-2 border-t border-gray-100 bg-gray-50/50">
-          <div className="grid grid-cols-2 gap-4">
+        <div className="px-4 py-3 bg-gray-50/50">
+          <div className="grid grid-cols-3 gap-6">
             <div>
               <p className="text-sm font-medium text-gray-500">Job Title</p>
               <p className="text-gray-900">{applicant.job.title}</p>
@@ -79,10 +79,6 @@ function ApplicantCard({ applicant }: { applicant: Applicant }) {
             <div>
               <p className="text-sm font-medium text-gray-500">Duration</p>
               <p className="text-gray-900">{applicant.job.duration}</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-500">Posted</p>
-              <p className="text-gray-900">{new Date(applicant.job.postedAt).toLocaleDateString()}</p>
             </div>
           </div>
         </div>
