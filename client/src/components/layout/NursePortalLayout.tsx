@@ -63,6 +63,7 @@ export function NursePortalLayout({ children }: { children: React.ReactNode }) {
                   variant="secondary"
                   size="icon"
                   className="h-8 w-8 bg-primary hover:bg-primary/90 text-primary-foreground"
+                  data-menu-trigger
                 >
                   <MenuIcon className="h-4 w-4" />
                 </Button>

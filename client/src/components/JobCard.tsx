@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { MapPin, DollarSign, Calendar } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Job } from "@/lib/types";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCardAnimation } from "@/hooks/use-card-animation";
 
@@ -36,8 +36,8 @@ export default function JobCard({
 }: JobCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const { isAnimating, animateToApplications } = useCardAnimation();
+  const cardRef = useRef<HTMLDivElement>(null);
 
-  // Update isExpanded when expandAll changes
   useEffect(() => {
     setIsExpanded(expandAll);
   }, [expandAll]);
@@ -49,7 +49,6 @@ export default function JobCard({
     job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1);
 
   const toggleCard = (e: React.MouseEvent) => {
-    // Don't toggle if clicking buttons
     if (!(e.target instanceof HTMLButtonElement)) {
       setIsExpanded(!isExpanded);
     }
@@ -57,7 +56,51 @@ export default function JobCard({
 
   const handleApply = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    await animateToApplications(() => onApply());
+
+    // Find the hamburger menu button
+    const menuButton = document.querySelector('[data-menu-trigger]');
+    if (!menuButton || !cardRef.current) return;
+
+    const menuRect = menuButton.getBoundingClientRect();
+    const cardRect = cardRef.current.getBoundingClientRect();
+
+    // Calculate the distance to animate
+    const distanceX = menuRect.left - cardRect.left;
+    const distanceY = menuRect.top - cardRect.top;
+
+    // Create a clone for the animation
+    const clone = cardRef.current.cloneNode(true) as HTMLElement;
+    clone.style.position = 'fixed';
+    clone.style.top = `${cardRect.top}px`;
+    clone.style.left = `${cardRect.left}px`;
+    clone.style.width = `${cardRect.width}px`;
+    clone.style.height = `${cardRect.height}px`;
+    clone.style.zIndex = '50';
+    clone.style.pointerEvents = 'none';
+    document.body.appendChild(clone);
+
+    // Animate the clone
+    const animation = clone.animate([
+      {
+        transform: 'scale(1)',
+        opacity: 1
+      },
+      {
+        transform: `translate(${distanceX}px, ${distanceY}px) scale(0.1)`,
+        opacity: 0
+      }
+    ], {
+      duration: 400,
+      easing: 'cubic-bezier(0.4, 0, 0.2, 1)'
+    });
+
+    // Trigger the apply action immediately
+    onApply();
+
+    // Clean up after animation
+    animation.onfinish = () => {
+      clone.remove();
+    };
   };
 
   const statusColor = applicationStatus ? STATUS_COLORS[applicationStatus as keyof typeof STATUS_COLORS] : undefined;
@@ -65,6 +108,7 @@ export default function JobCard({
 
   return (
     <motion.div
+      ref={cardRef}
       className="border rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
       onClick={toggleCard}
       layout
