@@ -59,41 +59,27 @@ export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }
     try {
       setIsUploading(true);
       const file = data.file[0];
-      const reader = new FileReader();
 
-      reader.onload = async () => {
-        const base64Data = (reader.result as string).split(",")[1];
+      // Create FormData and append file and metadata
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('documentType', data.documentType);
 
-        const response = await fetch(`/api/credentials/${credentialId}/documents`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            documentType: data.documentType,
-            fileName: file.name,
-            mimeType: file.type,
-            fileData: base64Data,
-          }),
-          credentials: "include",
-        });
+      const response = await fetch(`/api/credentials/${credentialId}/documents`, {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
 
-        if (!response.ok) {
-          throw new Error(await response.text());
-        }
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
 
-        toast({
-          title: "Success",
-          description: "Document uploaded successfully",
-        });
-        onSuccess();
-      };
-
-      reader.onerror = () => {
-        throw new Error("Failed to read file");
-      };
-
-      reader.readAsDataURL(file);
+      toast({
+        title: "Success",
+        description: "Document uploaded successfully",
+      });
+      onSuccess();
     } catch (error) {
       toast({
         title: "Error",
