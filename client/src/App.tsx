@@ -32,6 +32,7 @@ function App() {
       <NursePortalLayout>
         <ScrollToTop />
         <Switch>
+          <Route path="/applications" component={ApplicationsPage} />
           <Route path="/profile" component={ProfilePage} />
           <Route path="/" component={Home} />
           <Route>
