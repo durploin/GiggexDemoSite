@@ -1,6 +1,10 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
+import express from 'express';
+import path from 'path';
+import fs from 'fs/promises';
+import { setupAuth } from "./auth";
 import {
   jobs,
   users,
@@ -17,15 +21,27 @@ import {
 import { eq, sql, ne, and, desc } from "drizzle-orm";
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
-import { setupAuth } from "./auth";
-import path from 'path';
-import fs from 'fs/promises';
 import { v4 as uuidv4 } from 'uuid';
-import express from 'express';
+
 
 export function registerRoutes(app: Express): Server {
-  // Add static file serving for uploaded credentials
-  app.use('/uploads/credentials', express.static(path.join(process.cwd(), 'uploads', 'credentials')));
+  // Ensure uploads directory exists
+  const uploadsDir = path.join(process.cwd(), 'uploads', 'credentials');
+  fs.mkdir(uploadsDir, { recursive: true }).catch(console.error);
+
+  // Serve static files with proper MIME types
+  app.use('/uploads/credentials', express.static(uploadsDir, {
+    setHeaders: (res, filePath) => {
+      // Set proper content type for PDFs and images
+      if (filePath.endsWith('.pdf')) {
+        res.setHeader('Content-Type', 'application/pdf');
+      } else if (filePath.match(/\.(jpg|jpeg|png|gif)$/i)) {
+        res.setHeader('Content-Type', 'image/*');
+      } else if (filePath.match(/\.(doc|docx)$/i)) {
+        res.setHeader('Content-Type', 'application/msword');
+      }
+    }
+  }));
 
   setupAuth(app);
 
