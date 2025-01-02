@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum, uuid } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum, uuid, binary } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 
@@ -122,18 +122,16 @@ export const credentials = pgTable("credentials", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Add new fields as nullable to prevent data loss
+// Update credentialDocuments table definition
 export const credentialDocuments = pgTable("credential_documents", {
   id: serial("id").primaryKey(),
-  guid: uuid("guid"),  
+  guid: uuid("guid").defaultRandom().notNull(),  
   credentialId: integer("credential_id").notNull().references(() => credentials.id),
   documentType: documentTypeEnum("document_type").notNull(),
   fileName: text("file_name").notNull(),
-  fileUrl: text("file_url").notNull(),
-  storagePath: text("storage_path"),  
   mimeType: text("mime_type").notNull(),
   fileSize: integer("file_size").notNull(),
-  checksumMd5: text("checksum_md5"),  
+  content: binary("content").notNull(),  // Changed: Using binary instead of bytea
   uploadedBy: integer("uploaded_by").notNull().references(() => users.id),
   verificationStatus: verificationStatusEnum("verification_status").default("pending"),
   verifiedBy: integer("verified_by").references(() => users.id),
@@ -219,7 +217,7 @@ export const hospitalRelations = relations(hospitals, ({ many }) => ({
   staff: many(users),
 }));
 
-// Export schemas and types
+// Update schema exports
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
 export type InsertUser = typeof users.$inferInsert;
