@@ -30,25 +30,21 @@ export default function JobList({
 
   // Fetch jobs based on location and radius for nurses, or all jobs for hospital staff
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
-    queryKey: [type === 'nurse' ? 
+    queryKey: [type === 'nurse' ?
       center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null :
       '/api/jobs'
     ],
     enabled: type === 'nurse' ? !!center : true,
   });
 
-  // Fetch user's current applications to check which jobs they've already applied to
+  // Fetch user's current applications;  we'll assume the server now filters out withdrawn applications
   const { data: applications = [] } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
     enabled: type === 'nurse', // Only fetch applications for nurses
   });
 
-  // Only consider active applications (not withdrawn) when checking if applied
-  const appliedJobIds = new Set(
-    applications
-      .filter(app => app.status !== 'withdrawn')
-      .map(app => app.jobId)
-  );
+  // appliedJobIds now directly uses application.jobId without filtering
+  const appliedJobIds = new Set(applications.map(app => app.jobId));
 
   const applyMutation = useMutation({
     mutationFn: async (jobId: number) => {
@@ -196,9 +192,8 @@ export default function JobList({
           {filteredJobs.map((job: Job) => {
             // Job is only considered "applied to" if there's an active (non-withdrawn) application
             const hasApplied = appliedJobIds.has(job.id);
-            // Get application status if it exists and is not withdrawn
-            const applicationStatus = applications
-              .find(app => app.jobId === job.id && app.status !== 'withdrawn')?.status;
+            // Get application status if it exists and is not withdrawn.  This is now redundant due to server-side filtering
+            const applicationStatus = applications.find(app => app.jobId === job.id)?.status;
 
             return (
               <JobCard

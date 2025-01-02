@@ -901,10 +901,14 @@ export function registerRoutes(app: Express): Server {
       });
 
       const applications = await db.query.jobApplications.findMany({
-        where: eq(jobApplications.userId, req.user.id),
+        where: and(
+          eq(jobApplications.userId, req.user.id),
+          ne(jobApplications.status, 'withdrawn')
+        ),
         with: {
           job: {
-            with: {              hospital: true
+            with: {
+              hospital: true
             }
           }
         },
