@@ -1,26 +1,75 @@
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Loader2 } from "lucide-react";
+import JobCard from "@/components/JobCard";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 
 type Application = {
   id: number;
   jobId: number;
   status: string;
   job: {
+    id: number;
     title: string;
     hospital: {
       name: string;
     };
     specialty: string;
+    salary: string;
+    duration: string;
+    shiftType: string;
+    description: string;
+    requirements: string;
   };
   appliedAt: string;
 };
 
 export default function ApplicationsPage() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [expandAll, setExpandAll] = useState(false);
+
   const { data: applications = [], isLoading, error } = useQuery<Application[]>({
     queryKey: ['/api/applications/current'],
   });
+
+  const withdrawMutation = useMutation({
+    mutationFn: async (applicationId: number) => {
+      const res = await fetch(`/api/applications/${applicationId}/withdraw`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        throw new Error(await res.text());
+      }
+
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/applications/current'] });
+      toast({
+        title: "Application Withdrawn",
+        description: "Your application has been withdrawn successfully.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: "Withdrawal Failed",
+        description: error instanceof Error ? error.message : "Failed to withdraw application",
+      });
+    },
+  });
+
+  const handleWithdraw = async (applicationId: number) => {
+    try {
+      await withdrawMutation.mutateAsync(applicationId);
+    } catch (error) {
+      console.error('Failed to withdraw:', error);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -49,32 +98,26 @@ export default function ApplicationsPage() {
   return (
     <div className="space-y-4">
       {applications.map((application) => (
-        <Card key={application.id}>
-          <CardContent className="py-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-medium">{application.job.title}</h3>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {application.job.hospital.name}
-                </p>
-              </div>
-              <Badge variant="secondary" className="text-xs">
-                {application.job.specialty}
-              </Badge>
-            </div>
-            <div className="mt-4 flex items-center justify-between">
-              <Badge 
-                variant="secondary" 
-                className="bg-blue-50 text-blue-600 capitalize"
-              >
-                {application.status}
-              </Badge>
-              <span className="text-xs text-muted-foreground">
-                Applied on {new Date(application.appliedAt).toLocaleDateString()}
-              </span>
-            </div>
-          </CardContent>
-        </Card>
+        <JobCard
+          key={application.id}
+          job={{
+            id: application.job.id,
+            title: application.job.title,
+            hospital: application.job.hospital,
+            specialty: application.job.specialty,
+            salary: application.job.salary,
+            duration: application.job.duration,
+            shiftType: application.job.shiftType,
+            description: application.job.description,
+            requirements: application.job.requirements
+          }}
+          expandAll={expandAll}
+          onApply={() => {}} // Not needed for applications view
+          onWithdraw={() => handleWithdraw(application.id)}
+          isApplying={withdrawMutation.isPending}
+          hasApplied={true}
+          applicationStatus={application.status}
+        />
       ))}
     </div>
   );
