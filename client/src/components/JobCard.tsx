@@ -3,6 +3,7 @@ import { MapPin, DollarSign, Calendar } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Job } from "@/lib/types";
 import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface JobCardProps {
   job: Job;
@@ -33,6 +34,7 @@ export default function JobCard({
   applicationStatus 
 }: JobCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
 
   // Update isExpanded when expandAll changes
   useEffect(() => {
@@ -53,13 +55,59 @@ export default function JobCard({
     }
   };
 
+  const handleApply = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+
+    // Get the Applications tab element position
+    const applicationsTab = document.querySelector('[href="/applications"]');
+    if (!applicationsTab) return onApply();
+
+    const tabRect = applicationsTab.getBoundingClientRect();
+    const cardRect = e.currentTarget.getBoundingClientRect();
+
+    // Calculate the animation target position
+    const targetX = tabRect.left - cardRect.left + (tabRect.width / 2);
+    const targetY = tabRect.top - cardRect.top;
+
+    // Start the animation
+    setIsAnimating(true);
+
+    // Create a clone of the card for animation
+    const clone = document.createElement('div');
+    clone.className = 'fixed top-0 left-0 z-50 pointer-events-none';
+    clone.style.width = `${cardRect.width}px`;
+    clone.style.transform = `translate(${cardRect.left}px, ${cardRect.top}px)`;
+    document.body.appendChild(clone);
+
+    // Animate the clone
+    const animation = clone.animate([
+      { transform: `translate(${cardRect.left}px, ${cardRect.top}px) scale(1)` },
+      { transform: `translate(${cardRect.left + targetX}px, ${cardRect.top + targetY}px) scale(0.2)` }
+    ], {
+      duration: 500,
+      easing: 'cubic-bezier(0.4, 0, 0.2, 1)'
+    });
+
+    // Clean up and trigger the actual apply action
+    animation.onfinish = () => {
+      clone.remove();
+      setIsAnimating(false);
+      onApply();
+    };
+  };
+
   const statusColor = applicationStatus && STATUS_COLORS[applicationStatus as keyof typeof STATUS_COLORS];
   const formattedStatus = applicationStatus?.charAt(0).toUpperCase() + applicationStatus?.slice(1);
 
   return (
-    <div 
+    <motion.div 
       className="border rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
       onClick={toggleCard}
+      layout
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+      transition={{ duration: 0.2 }}
     >
       <div className="px-4 py-3 flex items-center justify-between hover:bg-muted/5">
         <div>
@@ -85,72 +133,77 @@ export default function JobCard({
         </div>
       </div>
 
-      {isExpanded && (
-        <div className="px-4 pb-4">
-          <div className="space-y-3 pt-2">
-            <div className="grid gap-2">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <MapPin className="h-3.5 w-3.5" />
-                <span>{job.hospital?.name}</span>
-              </div>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <DollarSign className="h-3.5 w-3.5" />
-                <span>{formattedWeeklyRate}</span>
-              </div>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Calendar className="h-3.5 w-3.5" />
-                <span>{job.duration}</span>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">{job.description}</p>
-              <div>
-                <h4 className="text-sm font-medium mb-1">Requirements:</h4>
-                <p className="text-xs text-muted-foreground">{job.requirements}</p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between">
-              {hasApplied ? (
-                <div className="flex items-center gap-2 w-full">
-                  <Badge 
-                    variant="secondary"
-                    className={statusColor}
-                  >
-                    {formattedStatus}
-                  </Badge>
-                  {applicationStatus === 'applied' && onWithdraw && (
-                    <Button 
-                      variant="outline"
-                      size="sm"
-                      className="ml-auto text-xs text-red-600 hover:text-red-700"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onWithdraw();
-                      }}
-                    >
-                      Withdraw
-                    </Button>
-                  )}
+      <AnimatePresence>
+        {isExpanded && (
+          <motion.div 
+            className="px-4 pb-4"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            <div className="space-y-3 pt-2">
+              <div className="grid gap-2">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <MapPin className="h-3.5 w-3.5" />
+                  <span>{job.hospital?.name}</span>
                 </div>
-              ) : (
-                <Button 
-                  type="submit"
-                  className="w-full h-8 text-xs bg-primary hover:bg-primary/90 text-primary-foreground" 
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onApply();
-                  }}
-                  disabled={isApplying}
-                >
-                  {isApplying ? "Applying..." : "Apply Now"}
-                </Button>
-              )}
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <DollarSign className="h-3.5 w-3.5" />
+                  <span>{formattedWeeklyRate}</span>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Calendar className="h-3.5 w-3.5" />
+                  <span>{job.duration}</span>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground">{job.description}</p>
+                <div>
+                  <h4 className="text-sm font-medium mb-1">Requirements:</h4>
+                  <p className="text-xs text-muted-foreground">{job.requirements}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                {hasApplied ? (
+                  <div className="flex items-center gap-2 w-full">
+                    <Badge 
+                      variant="secondary"
+                      className={statusColor}
+                    >
+                      {formattedStatus}
+                    </Badge>
+                    {applicationStatus === 'applied' && onWithdraw && (
+                      <Button 
+                        variant="outline"
+                        size="sm"
+                        className="ml-auto text-xs text-red-600 hover:text-red-700"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onWithdraw();
+                        }}
+                      >
+                        Withdraw
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <Button 
+                    type="submit"
+                    className="w-full h-8 text-xs bg-primary hover:bg-primary/90 text-primary-foreground" 
+                    onClick={handleApply}
+                    disabled={isApplying || isAnimating}
+                  >
+                    {isApplying ? "Applying..." : "Apply Now"}
+                  </Button>
+                )}
+              </div>
             </div>
-          </div>
-        </div>
-      )}
-    </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
   );
 }
