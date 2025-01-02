@@ -1,19 +1,23 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
-import { jobs, users, hospitals, jobApplications, applicationStatusEnum, shiftTypeEnum } from "@db/schema";
+import { 
+  jobs, 
+  users, 
+  hospitals, 
+  jobApplications, 
+  shiftTypeEnum,
+  credentialCategories,
+  credentials,
+  credentialDocuments,
+  credentialStatusEnum,
+  verificationStatusEnum,
+  documentTypeEnum
+} from "@db/schema";
 import { eq, sql, ne, and, desc } from "drizzle-orm";
 import bcrypt from 'bcrypt';
-import crypto from 'crypto'; // Added crypto import
+import crypto from 'crypto';
 import { setupAuth } from "./auth";
-import { 
-    credentialCategories, 
-    credentials, 
-    credentialDocuments, 
-    credentialStatusEnum,
-    verificationStatusEnum,
-    documentTypeEnum
-  } from "@db/schema";
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
@@ -867,7 +871,7 @@ export function registerRoutes(app: Express): Server {
               .values({
                 userId: nurse.id,
                 jobId: jobId,
-                status: applicationStatusEnum.enumValues[Math.floor(Math.random() * 3)], // Random status
+                status:  'applied', //Random status
                 notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
                 appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
                 updatedAt: new Date(),
@@ -1223,7 +1227,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       const categories = await db.query.credentialCategories.findMany({
-        orderBy: [credentialCategories.displayOrder, credentialCategories.name],
+        orderBy: [credentialCategories.displayOrder],
       });
 
       res.json(categories);
@@ -1236,7 +1240,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get user's credentials
+  // Get user credentials
   app.get("/api/credentials", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -1244,11 +1248,12 @@ export function registerRoutes(app: Express): Server {
       }
 
       const userCredentials = await db.query.credentials.findMany({
-        where: eq(credentials.userId, req.user.id),
+        where: eq(credentials.userId, req.user!.id),
         with: {
           documents: true,
+          category: true
         },
-        orderBy: [desc(credentials.updatedAt)]
+        orderBy: [credentials.updatedAt]
       });
 
       res.json(userCredentials);
@@ -1261,26 +1266,26 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Create new credential
+  // Create or update credential
   app.post("/api/credentials", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const {
-        categoryId,
-        title,
-        description,
-        issuingAuthority,
-        issueDate,
+      const { 
+        categoryId, 
+        title, 
+        description, 
+        issuingAuthority, 
+        issueDate, 
         expirationDate,
-        identifier,
+        identifier
       } = req.body;
 
       const [credential] = await db.insert(credentials)
         .values({
-          userId: req.user.id,
+          userId: req.user!.id,
           categoryId,
           title,
           description,
@@ -1288,10 +1293,10 @@ export function registerRoutes(app: Express): Server {
           issueDate: issueDate ? new Date(issueDate) : null,
           expirationDate: expirationDate ? new Date(expirationDate) : null,
           identifier,
-          status: "pending",
-          verificationStatus: "pending",
+          status: credentialStatusEnum.enumValues[0], // "pending"
+          verificationStatus: verificationStatusEnum.enumValues[0], // "pending"
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         })
         .returning();
 
@@ -1305,8 +1310,8 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update credential
-  app.put("/api/credentials/:id", async (req, res) => {
+  // Update credential status
+  app.patch("/api/credentials/:id", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
@@ -1317,40 +1322,27 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid credential ID" });
       }
 
-      // Verify the credential belongs to the user
-      const [existingCredential] = await db.select()
-        .from(credentials)
-        .where(and(
-          eq(credentials.id, credentialId),
-          eq(credentials.userId, req.user.id)
-        ))
-        .limit(1);
+      const { status } = req.body;
 
-      if (!existingCredential) {
-        return res.status(404).json({ error: "Credential not found" });
+      // Verify status is valid
+      if (!credentialStatusEnum.enumValues.includes(status)) {
+        return res.status(400).json({ error: "Invalid status value" });
       }
-
-      const {
-        title,
-        description,
-        issuingAuthority,
-        issueDate,
-        expirationDate,
-        identifier,
-      } = req.body;
 
       const [updatedCredential] = await db.update(credentials)
         .set({
-          title,
-          description,
-          issuingAuthority,
-          issueDate: issueDate ? new Date(issueDate) : null,
-          expirationDate: expirationDate ? new Date(expirationDate) : null,
-          identifier,
-          updatedAt: new Date(),
+          status,
+          updatedAt: new Date()
         })
-        .where(eq(credentials.id, credentialId))
+        .where(and(
+          eq(credentials.id, credentialId),
+          eq(credentials.userId, req.user!.id)
+        ))
         .returning();
+
+      if (!updatedCredential) {
+        return res.status(404).json({ error: "Credential not found" });
+      }
 
       res.json(updatedCredential);
     } catch (error) {
@@ -1362,7 +1354,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Upload document for a credential
+  // Upload credential document
   app.post("/api/credentials/:id/documents", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -1374,12 +1366,12 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid credential ID" });
       }
 
-      // Verify the credential belongs to the user
+      // Verify credential belongs to user
       const [credential] = await db.select()
         .from(credentials)
         .where(and(
           eq(credentials.id, credentialId),
-          eq(credentials.userId, req.user.id)
+          eq(credentials.userId, req.user!.id)
         ))
         .limit(1);
 
@@ -1389,6 +1381,11 @@ export function registerRoutes(app: Express): Server {
 
       const { documentType, fileName, fileUrl, mimeType, fileSize } = req.body;
 
+      // Verify document type is valid
+      if (!documentTypeEnum.enumValues.includes(documentType)) {
+        return res.status(400).json({ error: "Invalid document type" });
+      }
+
       const [document] = await db.insert(credentialDocuments)
         .values({
           credentialId,
@@ -1397,10 +1394,10 @@ export function registerRoutes(app: Express): Server {
           fileUrl,
           mimeType,
           fileSize,
-          uploadedBy: req.user.id,
-          verificationStatus: "pending",
+          uploadedBy: req.user!.id,
+          verificationStatus: verificationStatusEnum.enumValues[0], // "pending"
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         })
         .returning();
 
@@ -1414,7 +1411,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get documents for a credential
+  // Get credential documents
   app.get("/api/credentials/:id/documents", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -1426,12 +1423,12 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid credential ID" });
       }
 
-      // Verify the credential belongs to the user
+      // Verify credential belongs to user
       const [credential] = await db.select()
         .from(credentials)
         .where(and(
           eq(credentials.id, credentialId),
-          eq(credentials.userId, req.user.id)
+          eq(credentials.userId, req.user!.id)
         ))
         .limit(1);
 
@@ -1441,7 +1438,7 @@ export function registerRoutes(app: Express): Server {
 
       const documents = await db.query.credentialDocuments.findMany({
         where: eq(credentialDocuments.credentialId, credentialId),
-        orderBy: [desc(credentialDocuments.updatedAt)]
+        orderBy: [credentialDocuments.createdAt]
       });
 
       res.json(documents);
@@ -1454,6 +1451,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Keep existing routes
   const httpServer = createServer(app);
   return httpServer;
 }
