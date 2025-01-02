@@ -58,7 +58,7 @@ export default function AuthPage() {
           </div>
         </div>
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Welcome to Giggex</CardTitle>
+          <CardTitle className="text-xl">Job Matching Intelligence</CardTitle>
         </CardHeader>
         <CardContent>
           <Form {...form}>
