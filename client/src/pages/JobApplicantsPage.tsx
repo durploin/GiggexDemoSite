@@ -112,7 +112,7 @@ export default function ApplicationsPage() {
             {jobId ? `Applicants for "${jobTitle}"` : 'All Applications'}
           </CardTitle>
           {jobDetails && jobDetails.shiftType && (
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="text-sm text-muted-foreground">
               {formatShiftType(jobDetails.shiftType)} • {' '}
               {jobDetails.duration} • {' '}
               ${parseInt(jobDetails.salary).toLocaleString()}/week • {' '}
