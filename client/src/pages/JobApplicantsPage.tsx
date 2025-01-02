@@ -22,16 +22,15 @@ type Applicant = {
   jobId: number;
   status: string;
   appliedAt: string;
+  job: {
+    id: number;
+    title: string;
+  };
   user: {
     fullName: string;
     email: string;
     yearsOfExperience: number;
   };
-};
-
-type Job = {
-  id: number;
-  title: string;
 };
 
 export default function ApplicationsPage() {
@@ -40,13 +39,7 @@ export default function ApplicationsPage() {
   const params = useParams();
   const jobId = params.jobId ? parseInt(params.jobId) : undefined;
 
-  // Fetch job details for the title
-  const { data: job } = useQuery<Job>({
-    queryKey: [`/api/jobs/${jobId}`],
-    enabled: !!jobId,
-  });
-
-  // Fetch applicants for this job
+  // Fetch applicants with job details included
   const { data: applicants = [], isLoading } = useQuery<Applicant[]>({
     queryKey: [jobId ? `/api/jobs/${jobId}/applicants` : '/api/applications/all'],
   });
@@ -99,12 +92,15 @@ export default function ApplicationsPage() {
     );
   }
 
+  // Get job title from the first applicant's job details
+  const jobTitle = applicants[0]?.job?.title;
+
   return (
     <div className="container mx-auto py-6">
       <Card>
         <CardHeader className="py-4">
           <CardTitle className="text-xl">
-            {jobId ? `Applicants for "${job?.title}"` : 'All Applications'}
+            {jobId ? `Applicants for "${jobTitle}"` : 'All Applications'}
           </CardTitle>
         </CardHeader>
         <CardContent>

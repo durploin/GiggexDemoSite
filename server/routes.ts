@@ -421,18 +421,22 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid job ID" });
       }
 
-      // Get the job with its applicants
+      // Get the applicants with job details in a single query
       const applicants = await db.query.jobApplications.findMany({
         where: eq(jobApplications.jobId, jobId),
         with: {
+          job: {
+            columns: {
+              id: true,
+              title: true,
+            }
+          },
           user: {
             columns: {
               id: true,
               fullName: true,
               email: true,
-              yearsOfExperience: true,
-              specialties: true,
-              certifications: true
+              yearsOfExperience: true
             }
           }
         }
@@ -441,6 +445,7 @@ export function registerRoutes(app: Express): Server {
       console.log('Fetched applicants:', {
         jobId,
         applicantCount: applicants.length,
+        jobTitle: applicants[0]?.job?.title,
         applicants: applicants.map(a => ({
           id: a.id,
           userId: a.userId,
@@ -907,7 +912,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Verify the application belongs to the user
-      const [application] = await db
+      const [application] =await db
         .select()
         .from(jobApplications)
         .where(eq(jobApplications.id, applicationId))
