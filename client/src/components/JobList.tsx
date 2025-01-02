@@ -37,14 +37,18 @@ export default function JobList({
     enabled: type === 'nurse' ? !!center : true,
   });
 
-  // Fetch user's current applications;  we'll assume the server now filters out withdrawn applications
+  // Fetch user's current active applications
   const { data: applications = [] } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
     enabled: type === 'nurse', // Only fetch applications for nurses
   });
 
-  // appliedJobIds now directly uses application.jobId without filtering
-  const appliedJobIds = new Set(applications.map(app => app.jobId));
+  // Get set of job IDs with active applications
+  const activeApplicationJobIds = new Set(
+    applications
+      .filter(app => app.status !== 'withdrawn')
+      .map(app => app.jobId)
+  );
 
   const applyMutation = useMutation({
     mutationFn: async (jobId: number) => {
@@ -69,7 +73,6 @@ export default function JobList({
     },
     onError: (error) => {
       let errorMessage = error instanceof Error ? error.message : "Failed to submit application";
-      // Handle specific error cases
       if (errorMessage.includes("Already applied")) {
         errorMessage = "You have already applied for this job";
       }
@@ -82,46 +85,22 @@ export default function JobList({
     },
   });
 
-  const withdrawMutation = useMutation({
-    mutationFn: async (applicationId: number) => {
-      const res = await fetch(`/api/applications/${applicationId}/withdraw`, {
-        method: 'POST',
-        credentials: 'include',
-      });
-
-      if (!res.ok) {
-        throw new Error(await res.text());
-      }
-
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/applications/current'] });
-      toast({
-        title: "Application Withdrawn",
-        description: "Your application has been withdrawn successfully.",
-      });
-    },
-    onError: (error) => {
-      toast({
-        variant: "destructive",
-        title: "Withdrawal Failed",
-        description: error instanceof Error ? error.message : "Failed to withdraw application",
-      });
-    },
-  });
-
-  // Filter jobs by shift type and specialty for nurses only
+  // Filter jobs based on:
+  // 1. Shift type and specialty for nurses
+  // 2. Remove jobs that already have active applications
   const filteredJobs = jobs
     .filter((job: Job) => {
-      if (type === 'hospital') return true; // No filtering for hospital view
+      if (type === 'hospital') return true;
 
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
       const matchesSpecialty = !specialties?.length ||
         specialties.some(specialty =>
           job.specialty.toLowerCase() === specialty.toLowerCase()
         );
-      return matchesShift && matchesSpecialty;
+      // Only show jobs that don't have active applications
+      const isAvailable = !activeApplicationJobIds.has(job.id);
+
+      return matchesShift && matchesSpecialty && isAvailable;
     })
     .sort((a: Job, b: Job) => Number(b.salary) - Number(a.salary));
 
@@ -134,17 +113,6 @@ export default function JobList({
       await applyMutation.mutateAsync(jobId);
     } catch (error) {
       console.error('Failed to apply:', error);
-    }
-  };
-
-  const handleWithdraw = async (jobId: number) => {
-    const application = applications.find(app => app.jobId === jobId);
-    if (!application) return;
-
-    try {
-      await withdrawMutation.mutateAsync(application.id);
-    } catch (error) {
-      console.error('Failed to withdraw:', error);
     }
   };
 
@@ -190,21 +158,14 @@ export default function JobList({
       ) : (
         <div className="space-y-4">
           {filteredJobs.map((job: Job) => {
-            // Job is only considered "applied to" if there's an active (non-withdrawn) application
-            const hasApplied = appliedJobIds.has(job.id);
-            // Get application status if it exists and is not withdrawn.  This is now redundant due to server-side filtering
-            const applicationStatus = applications.find(app => app.jobId === job.id)?.status;
-
             return (
               <JobCard
                 key={job.id}
                 job={job}
                 expandAll={expandAll}
                 onApply={() => handleApply(job.id)}
-                onWithdraw={() => handleWithdraw(job.id)}
                 isApplying={applyMutation.isPending}
-                hasApplied={type === 'nurse' && hasApplied}
-                applicationStatus={applicationStatus}
+                hasApplied={false}
                 type={type}
               />
             );
