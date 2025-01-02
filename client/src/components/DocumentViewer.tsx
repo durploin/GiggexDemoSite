@@ -7,31 +7,50 @@ type DocumentViewerProps = {
   credentialId: number;
   documentId: number;
   documentName: string;
+  onError?: (error: string) => void;
 };
 
-export default function DocumentViewer({ credentialId, documentId, documentName }: DocumentViewerProps) {
+export default function DocumentViewer({ 
+  credentialId, 
+  documentId, 
+  documentName,
+  onError 
+}: DocumentViewerProps) {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
   const handleView = async () => {
     try {
       setIsLoading(true);
-      const response = await fetch(`/api/credentials/${credentialId}/documents/${documentId}`, {
-        credentials: "include",
-      });
+      const response = await fetch(
+        `/api/credentials/${credentialId}/documents/${documentId}/view`, 
+        {
+          credentials: "include",
+          headers: {
+            "Accept": "application/json",
+          }
+        }
+      );
 
       if (!response.ok) {
-        throw new Error(await response.text());
+        const errorText = await response.text();
+        throw new Error(errorText || 'Failed to fetch document URL');
       }
 
       const data = await response.json();
-      
-      // Open the document in a new window using the SAS URL
-      window.open(data.viewUrl, '_blank');
+
+      if (!data.viewUrl) {
+        throw new Error('No valid document URL returned');
+      }
+
+      // Open the document in a new window
+      window.open(data.viewUrl, '_blank', 'noopener,noreferrer');
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to view document';
+      onError?.(errorMessage);
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to view document",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -45,6 +64,7 @@ export default function DocumentViewer({ credentialId, documentId, documentName 
       size="sm"
       onClick={handleView}
       disabled={isLoading}
+      className="w-full sm:w-auto"
     >
       {isLoading ? (
         <Loader2 className="h-4 w-4 animate-spin" />

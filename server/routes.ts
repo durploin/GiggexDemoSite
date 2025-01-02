@@ -902,7 +902,7 @@ export function registerRoutes(app: Express): Server {
                 jobId: jobId,
                 status: 'applied', //Random status
                 notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
-                appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 *1000), // Random date within last 7 days
+                appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
                 updatedAt: new Date(),
               })              .returning();
             return application;
@@ -1582,6 +1582,53 @@ export function registerRoutes(app: Express): Server {
       console.error("Error getting document:", error);
       res.status(500).json({
         error: "Failed to get document",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add document viewing endpoint
+  app.get("/api/credentials/:credentialId/documents/:documentId/view", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const credentialId = parseInt(req.params.credentialId);
+      const documentId = parseInt(req.params.documentId);
+
+      if (isNaN(credentialId) || isNaN(documentId)) {
+        return res.status(400).json({ error: "Invalid credential or document ID" });
+      }
+
+      // Fetch the document to verify ownership and get the blob name
+      const document = await db.query.credentialDocuments.findFirst({
+        where: and(
+          eq(credentialDocuments.id, documentId),
+          eq(credentialDocuments.credentialId, credentialId)
+        ),
+        with: {
+          credential: {
+            where: eq(credentials.userId, req.user.id)
+          }
+        }
+      });
+
+      if (!document || !document.credential) {
+        return res.status(404).json({ error: "Document not found or unauthorized" });
+      }
+
+      // Generate a SAS URL for viewing the document
+      const viewUrl = await generateSasUrl(document.blobName, {
+        permissions: 'read',
+        expiresInMinutes: 15 // URL expires in 15 minutes
+      });
+
+      res.json({ viewUrl });
+    } catch (error) {
+      console.error('Error generating document view URL:', error);
+      res.status(500).json({ 
+        error: "Failed to generate document view URL",
         details: error instanceof Error ? error.message : String(error)
       });
     }
