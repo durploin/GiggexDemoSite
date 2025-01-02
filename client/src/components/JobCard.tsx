@@ -77,24 +77,43 @@ export default function JobCard({
     clone.style.height = `${cardRect.height}px`;
     clone.style.zIndex = '50';
     clone.style.pointerEvents = 'none';
+    clone.style.transformOrigin = '50% 50%';
     document.body.appendChild(clone);
 
-    // Animate the clone
-    const animation = clone.animate([
+    // Create keyframes with a more pronounced suction effect
+    const keyframes = [
       {
-        transform: 'scale(1)',
+        transform: 'scale(1) rotate(0deg)',
         opacity: 1
       },
       {
-        transform: `translate(${distanceX}px, ${distanceY}px) scale(0.1)`,
+        transform: `translate(${distanceX * 0.25}px, ${distanceY * 0.25}px) scale(0.9) rotate(-2deg)`,
+        opacity: 0.9,
+        offset: 0.2
+      },
+      {
+        transform: `translate(${distanceX * 0.5}px, ${distanceY * 0.5}px) scale(0.7) rotate(2deg)`,
+        opacity: 0.8,
+        offset: 0.4
+      },
+      {
+        transform: `translate(${distanceX * 0.75}px, ${distanceY * 0.75}px) scale(0.4) rotate(-1deg)`,
+        opacity: 0.6,
+        offset: 0.7
+      },
+      {
+        transform: `translate(${distanceX}px, ${distanceY}px) scale(0.1) rotate(0deg)`,
         opacity: 0
       }
-    ], {
-      duration: 400,
-      easing: 'cubic-bezier(0.4, 0, 0.2, 1)'
+    ];
+
+    // Animate with slower timing and custom easing
+    const animation = clone.animate(keyframes, {
+      duration: 800, // Increased duration
+      easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)', // Custom easing for more "suction" feel
     });
 
-    // Trigger the apply action immediately
+    // Execute the apply action
     onApply();
 
     // Clean up after animation
