@@ -497,7 +497,7 @@ export default function JobManagementPage() {
   return (
     <div className="container mx-auto py-4">
       <Card>
-        <CardHeader className="flex flex-row items-start justify-end space-x-2 px-4 py-2">
+        <CardHeader className="flex flex-row justify-end gap-2 px-4 py-2">
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="secondary" className="h-9">
