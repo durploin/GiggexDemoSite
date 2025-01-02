@@ -13,7 +13,8 @@ import {
   credentialDocuments,
   credentialStatusEnum,
   verificationStatusEnum,
-  documentTypeEnum
+  documentTypeEnum,
+  credentialCategories
 } from "@db/schema";
 import { eq, sql, ne, and, desc } from "drizzle-orm";
 import multer from "multer";
@@ -53,6 +54,72 @@ export function registerRoutes(app: Express): Server {
           location: { lat: 37.7558, lng: -122.4449 },
           specialties: ['Emergency', 'Trauma', 'Surgery'],
           departments: ['Emergency', 'Surgery', 'ICU']
+        },
+        {
+          name: 'Stanford Medical Center',
+          location: { lat: 37.4337, lng: -122.1751 },
+          specialties: ['Research', 'Cardiology', 'Neurology', 'Oncology'],
+          departments: ['Research', 'Cardiology', 'Neurology', 'ICU']
+        },
+        {
+          name: 'UCLA Medical Center',
+          location: { lat: 34.0661, lng: -118.4452 },
+          specialties: ['Transplant', 'Pediatrics', 'Oncology'],
+          departments: ['Surgery', 'Pediatrics', 'Oncology', 'ICU']
+        },
+        {
+          name: 'Massachusetts General',
+          location: { lat: 42.3626, lng: -71.0686 },
+          specialties: ['Research', 'Cardiology', 'Neurology'],
+          departments: ['Research', 'Cardiology', 'Neurology', 'ICU']
+        },
+        {
+          name: 'Cleveland Clinic',
+          location: { lat: 41.5024, lng: -81.6210 },
+          specialties: ['Cardiology', 'Orthopedics', 'Research'],
+          departments: ['Cardiology', 'Surgery', 'Research', 'ICU']
+        },
+        {
+          name: 'Johns Hopkins Hospital',
+          location: { lat: 39.2964, lng: -76.5926 },
+          specialties: ['Research', 'Oncology', 'Pediatrics'],
+          departments: ['Research', 'Oncology', 'Pediatrics', 'ICU']
+        },
+        {
+          name: 'Mayo Clinic',
+          location: { lat: 44.0225, lng: -92.4669 },
+          specialties: ['Research', 'Neurology', 'Cardiology'],
+          departments: ['Research', 'Neurology', 'Cardiology', 'ICU']
+        },
+        {
+          name: 'Northwestern Memorial',
+          location: { lat: 41.8946, lng: -87.6205 },
+          specialties: ['Cardiology', 'Oncology', 'Transplant'],
+          departments: ['Cardiology', 'Oncology', 'Surgery', 'ICU']
+        },
+        {
+          name: 'Brigham and Women\'s',
+          location: { lat: 42.3359, lng: -71.1070 },
+          specialties: ['Research', 'Oncology', 'Cardiology'],
+          departments: ['Research', 'Oncology', 'Cardiology', 'ICU']
+        },
+        {
+          name: 'UCSF Medical Center',
+          location: { lat: 37.7629, lng: -122.4578 },
+          specialties: ['Research', 'Neurology', 'Oncology'],
+          departments: ['Research', 'Neurology', 'Oncology', 'ICU']
+        },
+        {
+          name: 'NewYork-Presbyterian Queens',
+          location: { lat: 40.7425, lng: -73.8261 },
+          specialties: ['Emergency', 'Surgery', 'Pediatrics'],
+          departments: ['Emergency', 'Surgery', 'Pediatrics', 'ICU']
+        },
+        {
+          name: 'Lenox Hill Hospital',
+          location: { lat: 40.7738, lng: -73.9600 },
+          specialties: ['Cardiology', 'Orthopedics', 'Neurology'],
+          departments: ['Cardiology', 'Surgery', 'Neurology', 'ICU']
         }
       ];
 
@@ -65,50 +132,86 @@ export function registerRoutes(app: Express): Server {
       const allHospitals = await db.query.hospitals.findMany();
       console.log(`Creating jobs for ${allHospitals.length} hospitals`);
 
-      for (const hospital of allHospitals) {
-        const jobTemplates = [
-          {
-            title: "ICU Nurse",
-            specialty: "Critical Care",
-            shiftType: shiftTypeEnum.enumValues[0],
-            requirements: "Minimum 2 years ICU experience",
-            salary: "95000",
-            duration: "13 weeks"
-          },
-          {
-            title: "ER Nurse",
-            specialty: "Emergency",
-            shiftType: shiftTypeEnum.enumValues[1],
-            requirements: "Current ER experience",
-            salary: "90000",
-            duration: "26 weeks"
-          },
-          {
-            title: "PICU Nurse",
-            specialty: "Pediatrics",
-            shiftType: shiftTypeEnum.enumValues[2],
-            requirements: "3+ years PICU experience",
-            salary: "100000",
-            duration: "13 weeks"
-          }
-        ];
+      const specialties = [
+        'Critical Care',
+        'Emergency',
+        'Pediatrics',
+        'Oncology',
+        'Cardiology',
+        'Neurology',
+        'Surgery',
+        'Research',
+        'Orthopedics',
+        'Transplant'
+      ];
 
-        for (const template of jobTemplates) {
-          await db.insert(jobs).values({
-            title: template.title,
-            hospitalId: hospital.id,
-            description: `Join our team as a ${template.title} at ${hospital.name}. Competitive pay and flexible schedule.`,
-            salary: template.salary,
-            duration: template.duration,
-            specialty: template.specialty,
-            requirements: template.requirements,
-            status: "open",
-            shiftType: template.shiftType,
-            postedBy: 1,
-            postedAt: new Date(),
-            updatedAt: new Date()
+      const jobTemplates = [];
+      for (const specialty of specialties) {
+        for (const shiftType of shiftTypeEnum.enumValues) {
+          jobTemplates.push({
+            title: `${specialty} Nurse`,
+            specialty,
+            shiftType,
+            requirements: `Minimum 2 years ${specialty} experience`,
+            salary: (85000 + Math.floor(Math.random() * 30000)).toString(),
+            duration: ['13 weeks', '26 weeks', '39 weeks'][Math.floor(Math.random() * 3)]
           });
         }
+      }
+
+      for (const hospital of allHospitals) {
+        // Each hospital gets 60 jobs (10 specialties × 6 shift types)
+        for (const template of jobTemplates) {
+          if (hospital.specialties.includes(template.specialty)) {
+            await db.insert(jobs).values({
+              title: template.title,
+              hospitalId: hospital.id,
+              description: `Join our team as a ${template.title} at ${hospital.name}. We offer competitive pay, flexible schedules, and a supportive work environment. Work with the latest medical technology and be part of our dedicated healthcare team.`,
+              salary: template.salary,
+              duration: template.duration,
+              specialty: template.specialty,
+              requirements: template.requirements,
+              status: 'open',
+              shiftType: template.shiftType,
+              postedBy: 1,
+              postedAt: new Date(),
+              updatedAt: new Date()
+            });
+          }
+        }
+      }
+
+      // Create credential categories
+      const categories = [
+        {
+          name: 'Nursing License',
+          description: 'State nursing license',
+          required: true,
+          displayOrder: 1
+        },
+        {
+          name: 'Certifications',
+          description: 'Professional nursing certifications',
+          required: true,
+          displayOrder: 2
+        },
+        {
+          name: 'Education',
+          description: 'Educational background and degrees',
+          required: true,
+          displayOrder: 3
+        },
+        {
+          name: 'References',
+          description: 'Professional references',
+          required: true,
+          displayOrder: 4
+        }
+      ];
+
+      console.log('Creating credential categories...');
+      for (const category of categories) {
+        await db.insert(credentialCategories).values(category).onConflictDoNothing();
       }
 
       // Create sample nurses if they don't exist
@@ -122,6 +225,9 @@ export function registerRoutes(app: Express): Server {
           specialties: ["Critical Care", "Emergency"],
           yearsOfExperience: 5,
           certifications: ["RN", "CCRN"],
+          defaultLocationName: "New York",
+          defaultLocation: { lat: 40.7128, lng: -74.0060 },
+          defaultRadius: 50
         },
         {
           username: "nurse2",
@@ -132,9 +238,13 @@ export function registerRoutes(app: Express): Server {
           specialties: ["ICU", "Emergency"],
           yearsOfExperience: 3,
           certifications: ["RN", "CEN"],
+          defaultLocationName: "San Francisco",
+          defaultLocation: { lat: 37.7749, lng: -122.4194 },
+          defaultRadius: 50
         }
       ];
 
+      console.log('Creating sample nurses...');
       // Create or update nurses
       for (const nurse of nurseData) {
         await db.insert(users)
@@ -151,10 +261,11 @@ export function registerRoutes(app: Express): Server {
         where: eq(jobs.status, 'open')
       });
 
+      console.log('Creating job applications...');
       for (const job of openJobs) {
         // Each nurse applies to some jobs
         for (const nurse of allNurses) {
-          if (Math.random() > 0.5) { // 50% chance to apply
+          if (Math.random() > 0.7) { // 30% chance to apply
             await db.insert(jobApplications)
               .values({
                 userId: nurse.id,
