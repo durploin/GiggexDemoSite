@@ -429,6 +429,10 @@ export function registerRoutes(app: Express): Server {
             columns: {
               id: true,
               title: true,
+              salary: true,
+              duration: true,
+              shiftType: true,
+              postedAt: true
             }
           },
           user: {
@@ -912,11 +916,14 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Verify the application belongs to the user
-      const [application] =await db
-        .select()
+      const [application] = await db.select()
         .from(jobApplications)
-        .where(eq(jobApplications.id, applicationId))
-        .where(eq(jobApplications.userId, req.user.id))
+        .where(
+          and(
+            eq(jobApplications.id, applicationId),
+            eq(jobApplications.userId, req.user.id)
+          )
+        )
         .limit(1);
 
       if (!application) {

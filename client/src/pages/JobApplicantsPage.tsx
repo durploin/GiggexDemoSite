@@ -25,6 +25,10 @@ type Applicant = {
   job: {
     id: number;
     title: string;
+    salary: string;
+    duration: string;
+    shiftType: string;
+    postedAt: string;
   };
   user: {
     fullName: string;
@@ -92,16 +96,24 @@ export default function ApplicationsPage() {
     );
   }
 
-  // Get job title from the first applicant's job details
-  const jobTitle = applicants[0]?.job?.title;
+  // Get job details from the first applicant's job info
+  const jobDetails = applicants[0]?.job;
 
   return (
     <div className="container mx-auto py-6">
       <Card>
-        <CardHeader className="py-4">
+        <CardHeader className="pb-2">
           <CardTitle className="text-xl">
-            {jobId ? `Applicants for "${jobTitle}"` : 'All Applications'}
+            {jobId ? `Applicants for "${jobDetails?.title}"` : 'All Applications'}
           </CardTitle>
+          {jobDetails && (
+            <p className="text-sm text-muted-foreground mt-2">
+              Shift Type: {jobDetails.shiftType.replace(/_/g, ' ')} • 
+              Salary: ${parseInt(jobDetails.salary).toLocaleString()} • 
+              Duration: {jobDetails.duration} • 
+              Start Date: {new Date(jobDetails.postedAt).toLocaleDateString()}
+            </p>
+          )}
         </CardHeader>
         <CardContent>
           {sortedApplicants.length === 0 ? (
