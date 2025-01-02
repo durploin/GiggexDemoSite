@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 
@@ -122,19 +122,30 @@ export const credentials = pgTable("credentials", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Update credentialDocuments table with GUID and enhanced storage fields
 export const credentialDocuments = pgTable("credential_documents", {
   id: serial("id").primaryKey(),
+  guid: uuid("guid").notNull().defaultRandom(), // Add GUID for unique document identification
   credentialId: integer("credential_id").notNull().references(() => credentials.id),
   documentType: documentTypeEnum("document_type").notNull(),
   fileName: text("file_name").notNull(),
   fileUrl: text("file_url").notNull(),
+  storagePath: text("storage_path").notNull(), // Add specific storage path
   mimeType: text("mime_type").notNull(),
   fileSize: integer("file_size").notNull(),
+  checksumMd5: text("checksum_md5"), // Add checksum for file integrity
   uploadedBy: integer("uploaded_by").notNull().references(() => users.id),
   verificationStatus: verificationStatusEnum("verification_status").default("pending"),
   verifiedBy: integer("verified_by").references(() => users.id),
   verifiedAt: timestamp("verified_at"),
-  metadata: jsonb("metadata").$type<Record<string, any>>(),
+  metadata: jsonb("metadata").$type<{
+    originalFileName: string;
+    uploadDate: string;
+    lastVerificationDate?: string;
+    verificationNotes?: string;
+    documentExpiry?: string;
+    issuingAuthority?: string;
+  }>(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

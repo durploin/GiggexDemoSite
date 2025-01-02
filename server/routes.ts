@@ -1,11 +1,11 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
-import { 
-  jobs, 
-  users, 
-  hospitals, 
-  jobApplications, 
+import {
+  jobs,
+  users,
+  hospitals,
+  jobApplications,
   shiftTypeEnum,
   credentialCategories,
   credentials,
@@ -18,6 +18,9 @@ import { eq, sql, ne, and, desc } from "drizzle-orm";
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import { setupAuth } from "./auth";
+import path from 'path';
+import fs from 'fs/promises';
+import { v4 as uuidv4 } from 'uuid';
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
@@ -58,7 +61,7 @@ export function registerRoutes(app: Express): Server {
       res.json({ message: "Password changed successfully" });
     } catch (error) {
       console.error("Error changing password:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         error: "Failed to change password",
         details: error instanceof Error ? error.message : String(error)
       });
@@ -106,7 +109,7 @@ export function registerRoutes(app: Express): Server {
         if (err) {
           return res.status(500).json({ error: "Login failed", details: err.message });
         }
-        res.json({ 
+        res.json({
           message: "Login successful",
           user: {
             id: user.id,
@@ -871,7 +874,7 @@ export function registerRoutes(app: Express): Server {
               .values({
                 userId: nurse.id,
                 jobId: jobId,
-                status:  'applied', //Random status
+                status: 'applied', //Random status
                 notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
                 appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
                 updatedAt: new Date(),
@@ -1273,12 +1276,12 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const { 
-        categoryId, 
-        title, 
-        description, 
-        issuingAuthority, 
-        issueDate, 
+      const {
+        categoryId,
+        title,
+        description,
+        issuingAuthority,
+        issueDate,
         expirationDate,
         identifier
       } = req.body;
@@ -1379,23 +1382,48 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Credential not found" });
       }
 
-      const { documentType, fileName, fileUrl, mimeType, fileSize } = req.body;
+      const { documentType, fileName, fileData, mimeType } = req.body;
 
       // Verify document type is valid
       if (!documentTypeEnum.enumValues.includes(documentType)) {
         return res.status(400).json({ error: "Invalid document type" });
       }
 
+      // Generate unique GUID for the document
+      const guid = uuidv4();
+
+      // Create user-specific storage path
+      const userStoragePath = path.join('uploads', 'credentials', req.user!.id.toString());
+      const documentPath = path.join(userStoragePath, `${guid}-${fileName}`);
+
+      // Ensure storage directory exists
+      await fs.mkdir(userStoragePath, { recursive: true });
+
+      // Convert base64 file data to buffer and save
+      const fileBuffer = Buffer.from(fileData, 'base64');
+      await fs.writeFile(documentPath, fileBuffer);
+
+      // Calculate MD5 checksum
+      const checksum = crypto.createHash('md5').update(fileBuffer).digest('hex');
+
+      // Save document record
       const [document] = await db.insert(credentialDocuments)
         .values({
+          guid,
           credentialId,
           documentType,
           fileName,
-          fileUrl,
+          fileUrl: `/api/documents/${guid}`, // URL for accessing the document
+          storagePath: documentPath,
           mimeType,
-          fileSize,
+          fileSize: fileBuffer.length,
+          checksumMd5: checksum,
           uploadedBy: req.user!.id,
           verificationStatus: verificationStatusEnum.enumValues[0], // "pending"
+          metadata: {
+            originalFileName: fileName,
+            uploadDate: new Date().toISOString()
+          },
           createdAt: new Date(),
           updatedAt: new Date()
         })
@@ -1406,6 +1434,59 @@ export function registerRoutes(app: Express): Server {
       console.error('Error uploading document:', error);
       res.status(500).json({
         error: "Failed to upload document",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add document download route
+  app.get("/api/documents/:guid", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { guid } = req.params;
+
+      // Find document record
+      const [document] = await db.select()
+        .from(credentialDocuments)
+        .where(eq(credentialDocuments.guid, guid))
+        .limit(1);
+
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      // Verify user has access to this document
+      const [credential] = await db.select()
+        .from(credentials)
+        .where(and(
+          eq(credentials.id, document.credentialId),
+          eq(credentials.userId, req.user!.id)
+        ))
+        .limit(1);
+
+      if (!credential) {
+        return res.status(403).json({ error: "Not authorized to access this document" });
+      }
+
+      // Read and send file
+      const fileBuffer = await fs.readFile(document.storagePath);
+
+      // Verify file integrity
+      const checksum = crypto.createHash('md5').update(fileBuffer).digest('hex');
+      if (checksum !== document.checksumMd5) {
+        return res.status(500).json({ error: "Document integrity check failed" });
+      }
+
+      res.setHeader('Content-Type', document.mimeType);
+      res.setHeader('Content-Disposition', `attachment; filename="${document.fileName}"`);
+      res.send(fileBuffer);
+    } catch (error) {
+      console.error('Error downloading document:', error);
+      res.status(500).json({
+        error: "Failed to download document",
         details: error instanceof Error ? error.message : String(error)
       });
     }
