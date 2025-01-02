@@ -1,24 +1,12 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
-import path from "path";
-import fs from "fs/promises";
 
 const app = express();
-app.use(express.json({ limit: '10mb' })); // Increase limit for base64 encoded files
+
+// Basic middleware setup
+app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
-
-// Create uploads directory if it doesn't exist
-(async () => {
-  try {
-    await fs.mkdir(path.join(process.cwd(), 'uploads', 'credentials'), { recursive: true });
-  } catch (error) {
-    console.error('Error creating uploads directory:', error);
-  }
-})();
-
-// Serve uploaded files from the uploads directory
-app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
 // Add request logging middleware
 app.use((req, res, next) => {
@@ -51,11 +39,14 @@ app.use((req, res, next) => {
   next();
 });
 
+// Start the server
 (async () => {
   try {
     const server = registerRoutes(app);
 
+    // Global error handler
     app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+      console.error('Server Error:', err);
       const status = err.status || err.statusCode || 500;
       const message = err.message || "Internal Server Error";
       log(`Error: ${message}`);
@@ -70,11 +61,10 @@ app.use((req, res, next) => {
 
     const PORT = 5000;
     server.listen(PORT, "0.0.0.0", () => {
-      log(`Server started on port ${PORT}`);
+      log(`Server started successfully on port ${PORT}`);
     });
-
   } catch (err) {
-    console.error('Failed to start application:', err);
+    console.error('Failed to start server:', err);
     process.exit(1);
   }
 })();

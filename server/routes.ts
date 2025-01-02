@@ -31,10 +31,9 @@ export function registerRoutes(app: Express): Server {
   const uploadsDir = path.join(process.cwd(), 'uploads', 'credentials');
   fs.mkdir(uploadsDir, { recursive: true }).catch(console.error);
 
-  // Serve static files with proper MIME types
+  // Serve static files from uploads directory
   app.use('/uploads/credentials', express.static(uploadsDir, {
     setHeaders: (res, filePath) => {
-      // Set proper content type for PDFs and images
       if (filePath.endsWith('.pdf')) {
         res.setHeader('Content-Type', 'application/pdf');
       } else if (filePath.match(/\.(jpg|jpeg|png|gif)$/i)) {
@@ -46,6 +45,11 @@ export function registerRoutes(app: Express): Server {
   }));
 
   setupAuth(app);
+
+  // Basic health check endpoint
+  app.get("/api/health", (_req, res) => {
+    res.json({ status: "ok" });
+  });
 
   // Add change password endpoint
   app.post("/api/change-password", async (req, res) => {
@@ -898,7 +902,7 @@ export function registerRoutes(app: Express): Server {
                 jobId: jobId,
                 status: 'applied', //Random status
                 notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
-                appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
+                appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 *1000), // Random date within last 7 days
                 updatedAt: new Date(),
               })              .returning();
             return application;
