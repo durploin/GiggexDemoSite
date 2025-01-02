@@ -14,9 +14,7 @@ const DEFAULT_CONTAINER = "credential-documents";
 
 export async function ensureContainer() {
   const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
-  await containerClient.createIfNotExists({
-    access: 'private' // Private access, we'll use SAS tokens for access
-  });
+  await containerClient.createIfNotExists();  // No access type specified = private
   return containerClient;
 }
 
