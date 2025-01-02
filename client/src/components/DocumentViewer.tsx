@@ -22,8 +22,8 @@ export default function DocumentViewer({
   const handleView = async () => {
     try {
       setIsLoading(true);
+      console.log('Requesting document view URL:', { credentialId, documentId });
 
-      // Make API request to get document URL
       const response = await fetch(
         `/api/credentials/${credentialId}/documents/${documentId}/view`,
         {
@@ -41,7 +41,10 @@ export default function DocumentViewer({
       }
 
       const data = await response.json();
-      console.log('Received document data:', { documentId, sasUrl: data.viewUrl });
+      console.log('Received document URL:', {
+        documentId,
+        urlReceived: !!data.viewUrl
+      });
 
       if (!data.viewUrl) {
         throw new Error('No valid document URL returned');

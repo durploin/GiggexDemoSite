@@ -13,9 +13,15 @@ const blobServiceClient = BlobServiceClient.fromConnectionString(
 const DEFAULT_CONTAINER = "credential-documents";
 
 export async function ensureContainer() {
-  const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
-  await containerClient.createIfNotExists();  // No access type specified = private
-  return containerClient;
+  try {
+    const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
+    await containerClient.createIfNotExists();
+    console.log('Container ready:', DEFAULT_CONTAINER);
+    return containerClient;
+  } catch (error) {
+    console.error('Error ensuring container exists:', error);
+    throw new Error(`Failed to ensure container exists: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
 export async function uploadDocument(file: {
@@ -23,25 +29,41 @@ export async function uploadDocument(file: {
   originalname: string;
   mimetype: string;
 }) {
-  const container = await ensureContainer();
+  try {
+    const container = await ensureContainer();
 
-  // Generate a unique path for the blob
-  const blobPath = `${new Date().getFullYear()}/${new Date().getMonth() + 1}/${randomUUID()}-${file.originalname}`;
-  const blockBlobClient = container.getBlockBlobClient(blobPath);
+    // Generate a unique path for the blob
+    const blobPath = `${new Date().getFullYear()}/${new Date().getMonth() + 1}/${randomUUID()}-${file.originalname}`;
+    const blockBlobClient = container.getBlockBlobClient(blobPath);
 
-  // Upload the file
-  await blockBlobClient.upload(file.buffer, file.buffer.length, {
-    blobHTTPHeaders: {
-      blobContentType: file.mimetype
-    }
-  });
+    console.log('Uploading document:', {
+      originalName: file.originalname,
+      blobPath,
+      size: file.buffer.length
+    });
 
-  return {
-    blobUrl: blockBlobClient.url,
-    blobContainer: DEFAULT_CONTAINER,
-    blobPath: blobPath,
-    fileSize: file.buffer.length
-  };
+    // Upload the file
+    await blockBlobClient.upload(file.buffer, file.buffer.length, {
+      blobHTTPHeaders: {
+        blobContentType: file.mimetype
+      }
+    });
+
+    console.log('Document uploaded successfully:', {
+      blobPath,
+      url: blockBlobClient.url
+    });
+
+    return {
+      blobUrl: blockBlobClient.url,
+      blobContainer: DEFAULT_CONTAINER,
+      blobPath: blobPath,
+      fileSize: file.buffer.length
+    };
+  } catch (error) {
+    console.error('Error uploading document:', error);
+    throw new Error(`Failed to upload document: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
 interface GenerateSasUrlOptions {
@@ -50,36 +72,65 @@ interface GenerateSasUrlOptions {
 }
 
 export async function generateSasUrl(blobPath: string, options: GenerateSasUrlOptions) {
-  const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
-  const blobClient = containerClient.getBlobClient(blobPath);
+  try {
+    console.log('Generating SAS URL for blob:', {
+      blobPath,
+      permissions: options.permissions,
+      expiresInMinutes: options.expiresInMinutes
+    });
 
-  // Set up permissions based on the options
-  const permissions = new BlobSASPermissions();
-  if (options.permissions === 'read' || options.permissions === 'all') {
-    permissions.read = true;
+    const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
+    const blobClient = containerClient.getBlobClient(blobPath);
+
+    // Verify blob exists
+    const exists = await blobClient.exists();
+    if (!exists) {
+      throw new Error(`Blob does not exist: ${blobPath}`);
+    }
+
+    // Set up permissions
+    const permissions = new BlobSASPermissions();
+    if (options.permissions === 'read' || options.permissions === 'all') {
+      permissions.read = true;
+    }
+    if (options.permissions === 'write' || options.permissions === 'all') {
+      permissions.write = true;
+    }
+    if (options.permissions === 'delete' || options.permissions === 'all') {
+      permissions.delete = true;
+    }
+
+    const startsOn = new Date();
+    const expiresOn = new Date(startsOn);
+    expiresOn.setMinutes(startsOn.getMinutes() + (options.expiresInMinutes || 60));
+
+    // Generate SAS URL
+    const sasUrl = await blobClient.generateSasUrl({
+      permissions: permissions,
+      expiresOn: expiresOn,
+    });
+
+    console.log('Generated SAS URL successfully:', {
+      blobPath,
+      urlGenerated: true,
+      expiresAt: expiresOn
+    });
+
+    return sasUrl;
+  } catch (error) {
+    console.error('Error generating SAS URL:', error);
+    throw new Error(`Failed to generate SAS URL: ${error instanceof Error ? error.message : String(error)}`);
   }
-  if (options.permissions === 'write' || options.permissions === 'all') {
-    permissions.write = true;
-  }
-  if (options.permissions === 'delete' || options.permissions === 'all') {
-    permissions.delete = true;
-  }
-
-  const startsOn = new Date();
-  const expiresOn = new Date(startsOn);
-  expiresOn.setMinutes(startsOn.getMinutes() + (options.expiresInMinutes || 60));
-
-  // Generate SAS token
-  const sasToken = await blobClient.generateSasUrl({
-    permissions: permissions,
-    expiresOn: expiresOn,
-  });
-
-  return sasToken;
 }
 
 export async function deleteDocument(blobPath: string) {
-  const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
-  const blockBlobClient = containerClient.getBlockBlobClient(blobPath);
-  await blockBlobClient.delete();
+  try {
+    const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
+    const blockBlobClient = containerClient.getBlockBlobClient(blobPath);
+    await blockBlobClient.delete();
+    console.log('Document deleted successfully:', { blobPath });
+  } catch (error) {
+    console.error('Error deleting document:', error);
+    throw new Error(`Failed to delete document: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
