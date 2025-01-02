@@ -22,9 +22,12 @@ export default function DocumentViewer({
   const handleView = async () => {
     try {
       setIsLoading(true);
+
+      // Make API request to get document URL
       const response = await fetch(
-        `/api/credentials/${credentialId}/documents/${documentId}/view`, 
+        `/api/credentials/${credentialId}/documents/${documentId}/view`,
         {
+          method: 'GET',
           credentials: "include",
           headers: {
             "Accept": "application/json",
@@ -38,14 +41,16 @@ export default function DocumentViewer({
       }
 
       const data = await response.json();
+      console.log('Received document data:', { documentId, sasUrl: data.viewUrl });
 
       if (!data.viewUrl) {
         throw new Error('No valid document URL returned');
       }
 
-      // Open the document in a new window
+      // Open the document URL in a new window
       window.open(data.viewUrl, '_blank', 'noopener,noreferrer');
     } catch (error) {
+      console.error('Document view error:', error);
       const errorMessage = error instanceof Error ? error.message : 'Failed to view document';
       onError?.(errorMessage);
       toast({

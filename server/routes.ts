@@ -902,7 +902,7 @@ export function registerRoutes(app: Express): Server {
                 jobId: jobId,
                 status: 'applied', //Random status
                 notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
-                appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
+                appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60* 60 * 1000), // Random date within last 7 days
                 updatedAt: new Date(),
               })              .returning();
             return application;
@@ -1601,6 +1601,8 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid credential or document ID" });
       }
 
+      console.log('Document view request:', { credentialId, documentId, userId: req.user.id });
+
       // Fetch the document to verify ownership and get the blob path
       const document = await db.query.credentialDocuments.findFirst({
         where: and(
@@ -1617,10 +1619,17 @@ export function registerRoutes(app: Express): Server {
       });
 
       if (!document) {
+        console.log('Document not found:', { documentId, credentialId });
         return res.status(404).json({ error: "Document not found" });
       }
 
-      if (document.credential.userId !== req.user.id) {
+      if (!document.credential || document.credential.userId !== req.user.id) {
+        console.log('Unauthorized document access:', { 
+          documentId, 
+          credentialId,
+          documentUserId: document.credential?.userId,
+          requestUserId: req.user.id 
+        });
         return res.status(403).json({ error: "Not authorized to view this document" });
       }
 
@@ -1630,12 +1639,12 @@ export function registerRoutes(app: Express): Server {
         expiresInMinutes: 15 // URL expires in 15 minutes
       });
 
-      // Log successful generation of URL
-      console.log('Generated document view URL for document:', {
+      console.log('Generated SAS URL:', {
         documentId,
         credentialId,
         userId: req.user.id,
-        blobPath: document.blobPath
+        blobPath: document.blobPath,
+        urlGenerated: !!viewUrl
       });
 
       res.json({ viewUrl });
