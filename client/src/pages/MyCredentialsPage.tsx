@@ -442,6 +442,10 @@ export default function MyCredentialsPage() {
                                             href={`/uploads/credentials/${doc.fileName}`}
                                             target="_blank"
                                             rel="noopener noreferrer"
+                                            onClick={(e) => {
+                                              e.preventDefault();
+                                              window.open(`/uploads/credentials/${doc.fileName}`, '_blank', 'noopener,noreferrer');
+                                            }}
                                           >
                                             <Eye className="h-4 w-4" />
                                           </a>
@@ -454,7 +458,7 @@ export default function MyCredentialsPage() {
                                         >
                                           <a
                                             href={`/uploads/credentials/${doc.fileName}`}
-                                            download
+                                            download={doc.fileName}
                                           >
                                             <Download className="h-4 w-4" />
                                           </a>

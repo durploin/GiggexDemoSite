@@ -21,8 +21,12 @@ import { setupAuth } from "./auth";
 import path from 'path';
 import fs from 'fs/promises';
 import { v4 as uuidv4 } from 'uuid';
+import express from 'express';
 
 export function registerRoutes(app: Express): Server {
+  // Add static file serving for uploaded credentials
+  app.use('/uploads/credentials', express.static(path.join(process.cwd(), 'uploads', 'credentials')));
+
   setupAuth(app);
 
   // Add change password endpoint
