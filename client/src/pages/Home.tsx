@@ -62,7 +62,7 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
 }
 
 function getShiftTypeLabel(type: string) {
-  if (type === "all") return "All Types";
+  if (type === "all") return "All Shifts";
   return type.charAt(0).toUpperCase() + type.slice(1);
 }
 
@@ -147,19 +147,17 @@ export default function Home() {
           {/* Jobs List Section */}
           <Card className="shadow-none border-0 md:border order-2 md:order-1">
             <CardHeader className="px-4 py-3">
-              <div>
-                <CardTitle className="text-base font-medium mb-0">
-                  {getLocationName()}
-                </CardTitle>
-                <p className="text-xs text-muted-foreground -mt-1">
-                  {`${jobCount} Jobs in ${getSpecialtiesText()}`}
-                </p>
-              </div>
-            </CardHeader>
-            <CardContent className="p-4 pt-0">
-              <div className="flex items-center justify-between mt-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="text-base font-medium mb-0">
+                    {getLocationName()}
+                  </CardTitle>
+                  <p className="text-xs text-muted-foreground -mt-1">
+                    {`${jobCount} Jobs in ${getSpecialtiesText()}`}
+                  </p>
+                </div>
                 <Select value={shiftType} onValueChange={setShiftType}>
-                  <SelectTrigger className="w-[180px]">
+                  <SelectTrigger className="w-[110px]">
                     <SelectValue placeholder="Select shift type" />
                   </SelectTrigger>
                   <SelectContent>
@@ -170,11 +168,15 @@ export default function Home() {
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+            </CardHeader>
+            <CardContent className="p-4 pt-0">
+              <div className="flex justify-end mt-2">
                 <Button
                   variant="secondary"
                   size="sm"
                   onClick={() => setExpandAll(!expandAll)}
-                  className="h-8"
+                  className="h-8 w-[110px]"
                 >
                   {expandAll ? "Collapse All" : "Expand All"}
                 </Button>
