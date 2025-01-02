@@ -67,6 +67,7 @@ export default function JobList({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/applications/current'] });
       toast({
+        variant: "success",
         title: "Application Submitted",
         description: "Your application has been successfully submitted.",
       });
