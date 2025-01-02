@@ -36,6 +36,7 @@ import type { Job } from "@/lib/types";
 import { useLocation } from "wouter";
 import { formatCurrency } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { useUser } from "@/hooks/use-user";
 
 const jobSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -179,6 +180,13 @@ export default function JobManagementPage() {
   const [sortField, setSortField] = useState<SortField>('title');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const [activeTab, setActiveTab] = useState('all');
+
+  // Get the current user and their hospital data
+  const { user } = useUser();
+  const { data: hospital } = useQuery({
+    queryKey: [`/api/hospitals/${user?.hospitalId}`],
+    enabled: !!user?.hospitalId,
+  });
 
   const { data: jobs, isLoading } = useQuery<Job[]>({
     queryKey: ["/api/jobs"],
@@ -495,32 +503,38 @@ export default function JobManagementPage() {
     <div className="container mx-auto py-4">
       <Card>
         <CardHeader className="px-4 py-2">
-          <div className="flex justify-end items-center gap-2 pr-0">
-            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-              <DialogTrigger asChild>
-                <Button variant="secondary">Create New Listing</Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Create New Job</DialogTitle>
-                  <DialogDescription>
-                    Fill in the details below to create a new job listing.
-                  </DialogDescription>
-                </DialogHeader>
-                <JobForm
-                  form={createForm}
-                  onSubmit={onCreateSubmit}
-                  isSubmitting={createJob.isPending}
-                  submitText="Create Job"
-                />
-              </DialogContent>
-            </Dialog>
-            <Button
-              variant="secondary"
-              onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/jobs"] })}
-            >
-              Refresh
-            </Button>
+          {/* Add the hospital name title */}
+          <div className="flex flex-col gap-2">
+            <h1 className="text-2xl font-semibold text-foreground">
+              Job Listings for {hospital?.name || 'Loading...'}
+            </h1>
+            <div className="flex justify-end items-center gap-2 pr-0">
+              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="secondary">Create New Listing</Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Create New Job</DialogTitle>
+                    <DialogDescription>
+                      Fill in the details below to create a new job listing.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <JobForm
+                    form={createForm}
+                    onSubmit={onCreateSubmit}
+                    isSubmitting={createJob.isPending}
+                    submitText="Create Job"
+                  />
+                </DialogContent>
+              </Dialog>
+              <Button
+                variant="secondary"
+                onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/jobs"] })}
+              >
+                Refresh
+              </Button>
+            </div>
           </div>
         </CardHeader>
         <CardContent className="px-4 pt-2">
