@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import type { Job } from "@/lib/types";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useCardAnimation } from "@/hooks/use-card-animation";
 
 interface JobCardProps {
   job: Job;
@@ -24,17 +25,17 @@ const STATUS_COLORS = {
   withdrawn: "bg-gray-100 text-gray-800",
 } as const;
 
-export default function JobCard({ 
-  job, 
-  expandAll, 
+export default function JobCard({
+  job,
+  expandAll,
   onApply,
-  onWithdraw, 
+  onWithdraw,
   isApplying,
   hasApplied,
-  applicationStatus 
+  applicationStatus
 }: JobCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [isAnimating, setIsAnimating] = useState(false);
+  const { isAnimating, animateToApplications } = useCardAnimation();
 
   // Update isExpanded when expandAll changes
   useEffect(() => {
@@ -44,8 +45,7 @@ export default function JobCard({
   const weeklyRate = Number(job.salary);
   const formattedWeeklyRate = `$${weeklyRate.toLocaleString()}/week`;
 
-  // Format shift type to be properly capitalized and remove underscores
-  const formattedShiftType = job.shiftType === 'on_call' ? 'Call' : 
+  const formattedShiftType = job.shiftType === 'on_call' ? 'Call' :
     job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1);
 
   const toggleCard = (e: React.MouseEvent) => {
@@ -57,50 +57,14 @@ export default function JobCard({
 
   const handleApply = async (e: React.MouseEvent) => {
     e.stopPropagation();
-
-    // Get the Applications tab element position
-    const applicationsTab = document.querySelector('[href="/applications"]');
-    if (!applicationsTab) return onApply();
-
-    const tabRect = applicationsTab.getBoundingClientRect();
-    const cardRect = e.currentTarget.getBoundingClientRect();
-
-    // Calculate the animation target position
-    const targetX = tabRect.left - cardRect.left + (tabRect.width / 2);
-    const targetY = tabRect.top - cardRect.top;
-
-    // Start the animation
-    setIsAnimating(true);
-
-    // Create a clone of the card for animation
-    const clone = document.createElement('div');
-    clone.className = 'fixed top-0 left-0 z-50 pointer-events-none';
-    clone.style.width = `${cardRect.width}px`;
-    clone.style.transform = `translate(${cardRect.left}px, ${cardRect.top}px)`;
-    document.body.appendChild(clone);
-
-    // Animate the clone
-    const animation = clone.animate([
-      { transform: `translate(${cardRect.left}px, ${cardRect.top}px) scale(1)` },
-      { transform: `translate(${cardRect.left + targetX}px, ${cardRect.top + targetY}px) scale(0.2)` }
-    ], {
-      duration: 500,
-      easing: 'cubic-bezier(0.4, 0, 0.2, 1)'
-    });
-
-    // Clean up and trigger the actual apply action
-    animation.onfinish = () => {
-      clone.remove();
-      setIsAnimating(false);
-      onApply();
-    };
+    await animateToApplications(() => onApply());
   };
 
-  const statusColor = applicationStatus && STATUS_COLORS[applicationStatus as keyof typeof STATUS_COLORS];
+  const statusColor = applicationStatus ? STATUS_COLORS[applicationStatus as keyof typeof STATUS_COLORS] : undefined;
   const formattedStatus = applicationStatus?.charAt(0).toUpperCase() + applicationStatus?.slice(1);
 
   return (
-    <motion.div 
+    <motion.div
       className="border rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
       onClick={toggleCard}
       layout
@@ -121,8 +85,8 @@ export default function JobCard({
         </div>
         <div className="flex flex-col items-end gap-1">
           <span className={`px-2.5 py-0.5 text-xs rounded-full ${
-            job.specialty === 'Critical Care' 
-              ? 'bg-blue-50 text-blue-600' 
+            job.specialty === 'Critical Care'
+              ? 'bg-blue-50 text-blue-600'
               : 'bg-green-50 text-green-600'
           }`}>
             {job.specialty}
@@ -135,7 +99,7 @@ export default function JobCard({
 
       <AnimatePresence>
         {isExpanded && (
-          <motion.div 
+          <motion.div
             className="px-4 pb-4"
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
@@ -169,14 +133,14 @@ export default function JobCard({
               <div className="flex items-center justify-between">
                 {hasApplied ? (
                   <div className="flex items-center gap-2 w-full">
-                    <Badge 
+                    <Badge
                       variant="secondary"
                       className={statusColor}
                     >
                       {formattedStatus}
                     </Badge>
                     {applicationStatus === 'applied' && onWithdraw && (
-                      <Button 
+                      <Button
                         variant="outline"
                         size="sm"
                         className="ml-auto text-xs text-red-600 hover:text-red-700"
@@ -190,9 +154,9 @@ export default function JobCard({
                     )}
                   </div>
                 ) : (
-                  <Button 
+                  <Button
                     type="submit"
-                    className="w-full h-8 text-xs bg-primary hover:bg-primary/90 text-primary-foreground" 
+                    className="w-full h-8 text-xs bg-primary hover:bg-primary/90 text-primary-foreground"
                     onClick={handleApply}
                     disabled={isApplying || isAnimating}
                   >
