@@ -497,10 +497,10 @@ export default function JobManagementPage() {
   return (
     <div className="container mx-auto py-4">
       <Card>
-        <CardHeader className="flex flex-row justify-end gap-2 px-4 py-2">
+        <CardHeader className="flex flex-row justify-end gap-2 p-2">
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
-              <Button variant="secondary" className="h-9">
+              <Button variant="secondary">
                 Create New Listing
               </Button>
             </DialogTrigger>
@@ -521,7 +521,6 @@ export default function JobManagementPage() {
           </Dialog>
           <Button
             variant="secondary"
-            className="h-9"
             onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/jobs"] })}
           >
             Refresh
