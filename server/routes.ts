@@ -6,6 +6,14 @@ import { eq, sql, ne, and, desc } from "drizzle-orm";
 import bcrypt from 'bcrypt';
 import crypto from 'crypto'; // Added crypto import
 import { setupAuth } from "./auth";
+import { 
+    credentialCategories, 
+    credentials, 
+    credentialDocuments, 
+    credentialStatusEnum,
+    verificationStatusEnum,
+    documentTypeEnum
+  } from "@db/schema";
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
@@ -1202,6 +1210,245 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching all applications:', error);
       res.status(500).json({
         error: "Failed to fetch applications",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get credential categories
+  app.get("/api/credential-categories", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const categories = await db.query.credentialCategories.findMany({
+        orderBy: [credentialCategories.displayOrder, credentialCategories.name],
+      });
+
+      res.json(categories);
+    } catch (error) {
+      console.error('Error fetching credential categories:', error);
+      res.status(500).json({
+        error: "Failed to fetch credential categories",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get user's credentials
+  app.get("/api/credentials", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const userCredentials = await db.query.credentials.findMany({
+        where: eq(credentials.userId, req.user.id),
+        with: {
+          documents: true,
+        },
+        orderBy: [desc(credentials.updatedAt)]
+      });
+
+      res.json(userCredentials);
+    } catch (error) {
+      console.error('Error fetching credentials:', error);
+      res.status(500).json({
+        error: "Failed to fetch credentials",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Create new credential
+  app.post("/api/credentials", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const {
+        categoryId,
+        title,
+        description,
+        issuingAuthority,
+        issueDate,
+        expirationDate,
+        identifier,
+      } = req.body;
+
+      const [credential] = await db.insert(credentials)
+        .values({
+          userId: req.user.id,
+          categoryId,
+          title,
+          description,
+          issuingAuthority,
+          issueDate: issueDate ? new Date(issueDate) : null,
+          expirationDate: expirationDate ? new Date(expirationDate) : null,
+          identifier,
+          status: "pending",
+          verificationStatus: "pending",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
+      res.status(201).json(credential);
+    } catch (error) {
+      console.error('Error creating credential:', error);
+      res.status(500).json({
+        error: "Failed to create credential",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Update credential
+  app.put("/api/credentials/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const credentialId = parseInt(req.params.id);
+      if (isNaN(credentialId)) {
+        return res.status(400).json({ error: "Invalid credential ID" });
+      }
+
+      // Verify the credential belongs to the user
+      const [existingCredential] = await db.select()
+        .from(credentials)
+        .where(and(
+          eq(credentials.id, credentialId),
+          eq(credentials.userId, req.user.id)
+        ))
+        .limit(1);
+
+      if (!existingCredential) {
+        return res.status(404).json({ error: "Credential not found" });
+      }
+
+      const {
+        title,
+        description,
+        issuingAuthority,
+        issueDate,
+        expirationDate,
+        identifier,
+      } = req.body;
+
+      const [updatedCredential] = await db.update(credentials)
+        .set({
+          title,
+          description,
+          issuingAuthority,
+          issueDate: issueDate ? new Date(issueDate) : null,
+          expirationDate: expirationDate ? new Date(expirationDate) : null,
+          identifier,
+          updatedAt: new Date(),
+        })
+        .where(eq(credentials.id, credentialId))
+        .returning();
+
+      res.json(updatedCredential);
+    } catch (error) {
+      console.error('Error updating credential:', error);
+      res.status(500).json({
+        error: "Failed to update credential",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Upload document for a credential
+  app.post("/api/credentials/:id/documents", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const credentialId = parseInt(req.params.id);
+      if (isNaN(credentialId)) {
+        return res.status(400).json({ error: "Invalid credential ID" });
+      }
+
+      // Verify the credential belongs to the user
+      const [credential] = await db.select()
+        .from(credentials)
+        .where(and(
+          eq(credentials.id, credentialId),
+          eq(credentials.userId, req.user.id)
+        ))
+        .limit(1);
+
+      if (!credential) {
+        return res.status(404).json({ error: "Credential not found" });
+      }
+
+      const { documentType, fileName, fileUrl, mimeType, fileSize } = req.body;
+
+      const [document] = await db.insert(credentialDocuments)
+        .values({
+          credentialId,
+          documentType,
+          fileName,
+          fileUrl,
+          mimeType,
+          fileSize,
+          uploadedBy: req.user.id,
+          verificationStatus: "pending",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
+      res.status(201).json(document);
+    } catch (error) {
+      console.error('Error uploading document:', error);
+      res.status(500).json({
+        error: "Failed to upload document",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get documents for a credential
+  app.get("/api/credentials/:id/documents", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const credentialId = parseInt(req.params.id);
+      if (isNaN(credentialId)) {
+        return res.status(400).json({ error: "Invalid credential ID" });
+      }
+
+      // Verify the credential belongs to the user
+      const [credential] = await db.select()
+        .from(credentials)
+        .where(and(
+          eq(credentials.id, credentialId),
+          eq(credentials.userId, req.user.id)
+        ))
+        .limit(1);
+
+      if (!credential) {
+        return res.status(404).json({ error: "Credential not found" });
+      }
+
+      const documents = await db.query.credentialDocuments.findMany({
+        where: eq(credentialDocuments.credentialId, credentialId),
+        orderBy: [desc(credentialDocuments.updatedAt)]
+      });
+
+      res.json(documents);
+    } catch (error) {
+      console.error('Error fetching documents:', error);
+      res.status(500).json({
+        error: "Failed to fetch documents",
         details: error instanceof Error ? error.message : String(error)
       });
     }

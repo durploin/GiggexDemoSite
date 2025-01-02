@@ -1,6 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { seedCredentialCategories } from "./seed";
 
 const app = express();
 app.use(express.json());
@@ -39,6 +40,15 @@ app.use((req, res, next) => {
 
 (async () => {
   try {
+    // Seed credential categories first
+    try {
+      await seedCredentialCategories();
+      log('Credential categories seeded successfully');
+    } catch (error) {
+      console.error('Failed to seed credential categories:', error);
+      // Continue app startup even if seeding fails
+    }
+
     const server = registerRoutes(app);
 
     app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {

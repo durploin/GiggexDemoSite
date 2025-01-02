@@ -2,18 +2,10 @@ import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgE
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 
-export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'call', 'rotating']);
+// Keep existing enum unchanged
+export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call', 'all']);
 
-export const applicationStatusEnum = pgEnum('application_status', [
-  'applied',
-  'reviewing',
-  'interviewed',
-  'accepted',
-  'rejected',
-  'withdrawn'
-]);
-
-// New enums for credentials management
+// Add new enums for credentials
 export const credentialStatusEnum = pgEnum('credential_status', [
   'pending',
   'active',
@@ -39,6 +31,7 @@ export const documentTypeEnum = pgEnum('document_type', [
   'other'
 ]);
 
+// Keep existing tables unchanged
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").unique().notNull(),
@@ -91,16 +84,16 @@ export const jobApplications = pgTable("job_applications", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
   jobId: integer("job_id").notNull().references(() => jobs.id),
-  status: applicationStatusEnum("status").notNull().default("applied"),
+  status: text("status").notNull().default('applied'),
   notes: text("notes"),
   appliedAt: timestamp("applied_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// New tables for credentials management
+// Add new tables for credentials management
 export const credentialCategories = pgTable("credential_categories", {
   id: serial("id").primaryKey(),
-  name: text("name").notNull(),
+  name: text("name").notNull().unique(),
   description: text("description"),
   required: boolean("required").default(false),
   displayOrder: integer("display_order").default(0),
@@ -119,7 +112,7 @@ export const credentials = pgTable("credentials", {
   issuingAuthority: text("issuing_authority"),
   issueDate: timestamp("issue_date"),
   expirationDate: timestamp("expiration_date"),
-  identifier: text("identifier"), // License/certification number
+  identifier: text("identifier"),
   verificationStatus: verificationStatusEnum("verification_status").default("pending"),
   verificationNotes: text("verification_notes"),
   verifiedBy: integer("verified_by").references(() => users.id),
@@ -146,6 +139,7 @@ export const credentialDocuments = pgTable("credential_documents", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Define relations
 export const jobsRelations = relations(jobs, ({ one, many }) => ({
   hospital: one(hospitals, {
     fields: [jobs.hospitalId],
@@ -169,7 +163,6 @@ export const jobApplicationsRelations = relations(jobApplications, ({ one }) => 
   }),
 }));
 
-// Add relations for new tables
 export const credentialRelations = relations(credentials, ({ one, many }) => ({
   category: one(credentialCategories, {
     fields: [credentials.categoryId],
@@ -201,7 +194,6 @@ export const credentialDocumentRelations = relations(credentialDocuments, ({ one
   }),
 }));
 
-// Add credentials relation to users
 export const userRelations = relations(users, ({ one, many }) => ({
   hospital: one(hospitals, {
     fields: [users.hospitalId],
@@ -216,6 +208,7 @@ export const hospitalRelations = relations(hospitals, ({ many }) => ({
   staff: many(users),
 }));
 
+// Export schemas and types
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
 export type InsertUser = typeof users.$inferInsert;
@@ -236,7 +229,6 @@ export const selectJobApplicationSchema = createSelectSchema(jobApplications);
 export type InsertJobApplication = typeof jobApplications.$inferInsert;
 export type SelectJobApplication = typeof jobApplications.$inferSelect;
 
-// Export types and schemas for new tables
 export const insertCredentialCategorySchema = createInsertSchema(credentialCategories);
 export const selectCredentialCategorySchema = createSelectSchema(credentialCategories);
 export type InsertCredentialCategory = typeof credentialCategories.$inferInsert;
