@@ -151,7 +151,30 @@ export default function JobCard({
               {formattedWeeklyRate}
             </span>
           </div>
-          <p className="text-xs text-muted-foreground mt-1">{job.hospital?.name}</p>
+          <div className="flex items-center gap-2 mt-1">
+            <p className="text-xs text-muted-foreground">{job.hospital?.name}</p>
+            {hasApplied && (
+              <Badge
+                variant="secondary"
+                className={statusColor}
+              >
+                {formattedStatus}
+              </Badge>
+            )}
+            {hasApplied && applicationStatus === 'applied' && onWithdraw && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-6 text-xs text-red-600 hover:text-red-700"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onWithdraw();
+                }}
+              >
+                Withdraw
+              </Button>
+            )}
+          </div>
         </div>
         <div className="flex flex-col items-end gap-1">
           <span className={`px-2.5 py-0.5 text-xs rounded-full ${
@@ -201,29 +224,7 @@ export default function JobCard({
               </div>
 
               <div className="flex items-center justify-between">
-                {hasApplied ? (
-                  <div className="flex items-center gap-2 w-full">
-                    <Badge
-                      variant="secondary"
-                      className={statusColor}
-                    >
-                      {formattedStatus}
-                    </Badge>
-                    {applicationStatus === 'applied' && onWithdraw && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="ml-auto text-xs text-red-600 hover:text-red-700"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onWithdraw();
-                        }}
-                      >
-                        Withdraw
-                      </Button>
-                    )}
-                  </div>
-                ) : (
+                {!hasApplied && (
                   <Button
                     type="submit"
                     className="w-full h-8 text-xs bg-primary hover:bg-primary/90 text-primary-foreground"
