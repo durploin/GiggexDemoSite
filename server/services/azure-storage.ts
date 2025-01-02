@@ -1,4 +1,4 @@
-import { BlobServiceClient, BlobSASPermissions } from "@azure/storage-blob";
+import { BlobServiceClient, BlobSASPermissions, StorageSharedKeyCredential, generateBlobSASQueryParameters } from "@azure/storage-blob";
 import { randomUUID } from "crypto";
 
 if (!process.env.AZURE_STORAGE_CONNECTION_STRING) {
@@ -44,21 +44,42 @@ export async function uploadDocument(file: {
   };
 }
 
-export async function generateSasUrl(blobUrl: string, expiryMinutes: number = 60) {
-  // Extract container and blob path from URL
-  const url = new URL(blobUrl);
-  const pathParts = url.pathname.split('/');
-  const containerName = pathParts[1];
-  const blobPath = pathParts.slice(2).join('/');
+interface GenerateSasUrlOptions {
+  permissions: 'read' | 'write' | 'delete' | 'all';
+  expiresInMinutes?: number;
+}
 
-  const containerClient = blobServiceClient.getContainerClient(containerName);
+export async function generateSasUrl(blobPath: string, options: GenerateSasUrlOptions) {
+  const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
   const blobClient = containerClient.getBlobClient(blobPath);
 
-  // Generate SAS token that expires in specified minutes
+  // Set up permissions based on the options
+  const permissions = new BlobSASPermissions();
+  if (options.permissions === 'read' || options.permissions === 'all') {
+    permissions.read = true;
+  }
+  if (options.permissions === 'write' || options.permissions === 'all') {
+    permissions.write = true;
+  }
+  if (options.permissions === 'delete' || options.permissions === 'all') {
+    permissions.delete = true;
+  }
+
+  const startsOn = new Date();
+  const expiresOn = new Date(startsOn);
+  expiresOn.setMinutes(startsOn.getMinutes() + (options.expiresInMinutes || 60));
+
+  // Generate SAS token
   const sasToken = await blobClient.generateSasUrl({
-    permissions: BlobSASPermissions.parse("r"), // Read-only permission
-    expiresOn: new Date(Date.now() + expiryMinutes * 60 * 1000),
+    permissions: permissions,
+    expiresOn: expiresOn,
   });
 
   return sasToken;
+}
+
+export async function deleteDocument(blobPath: string) {
+  const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
+  const blockBlobClient = containerClient.getBlockBlobClient(blobPath);
+  await blockBlobClient.delete();
 }

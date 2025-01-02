@@ -1146,7 +1146,7 @@ export function registerRoutes(app: Express): Server {
         })
         .returning();
 
-      res.status(201).json(application);
+      res.json(application);
     } catch (error) {
       console.error('Error in POST /api/jobs/:jobId/apply:', error);
       res.status(500).json({
@@ -1601,7 +1601,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid credential or document ID" });
       }
 
-      // Fetch the document to verify ownership and get the blob name
+      // Fetch the document to verify ownership and get the blob path
       const document = await db.query.credentialDocuments.findFirst({
         where: and(
           eq(credentialDocuments.id, documentId),
@@ -1609,19 +1609,33 @@ export function registerRoutes(app: Express): Server {
         ),
         with: {
           credential: {
-            where: eq(credentials.userId, req.user.id)
+            columns: {
+              userId: true
+            }
           }
         }
       });
 
-      if (!document || !document.credential) {
-        return res.status(404).json({ error: "Document not found or unauthorized" });
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      if (document.credential.userId !== req.user.id) {
+        return res.status(403).json({ error: "Not authorized to view this document" });
       }
 
       // Generate a SAS URL for viewing the document
-      const viewUrl = await generateSasUrl(document.blobName, {
+      const viewUrl = await generateSasUrl(document.blobPath, {
         permissions: 'read',
         expiresInMinutes: 15 // URL expires in 15 minutes
+      });
+
+      // Log successful generation of URL
+      console.log('Generated document view URL for document:', {
+        documentId,
+        credentialId,
+        userId: req.user.id,
+        blobPath: document.blobPath
       });
 
       res.json({ viewUrl });
