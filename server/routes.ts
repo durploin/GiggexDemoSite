@@ -24,6 +24,26 @@ import crypto from 'crypto';
 import path from "path";
 import fs from "fs";
 
+type SpecialtyType = 'Critical Care' | 'Emergency' | 'Surgery' | 'Pediatrics' | 'Oncology' | 
+                     'Cardiology' | 'Neurology' | 'Research' | 'Orthopedics' | 'Transplant';
+
+type SpecialtyMap = {
+  [K in SpecialtyType]: string[];
+};
+
+const relatedSpecialties: SpecialtyMap = {
+  'Critical Care': ['Emergency', 'Surgery', 'ICU', 'Trauma'],
+  'Emergency': ['Critical Care', 'Trauma', 'ICU'],
+  'Surgery': ['Critical Care', 'Orthopedics', 'Transplant', 'ICU'],
+  'Pediatrics': ['Emergency', 'ICU', 'Critical Care'],
+  'Oncology': ['Research', 'Surgery'],
+  'Cardiology': ['Critical Care', 'Surgery', 'Research'],
+  'Neurology': ['Critical Care', 'Surgery', 'Research'],
+  'Research': ['Oncology', 'Cardiology', 'Neurology'],
+  'Orthopedics': ['Surgery', 'Emergency'],
+  'Transplant': ['Surgery', 'Critical Care']
+} as const;
+
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
 
@@ -32,7 +52,7 @@ export function registerRoutes(app: Express): Server {
     res.json({ status: "ok", timestamp: new Date().toISOString() });
   });
 
-  // Add jobs endpoint (for seeding test data)
+  // Test route to add jobs
   app.post("/api/test/add-jobs", async (req, res) => {
     try {
       // Create sample hospitals if they don't exist
@@ -157,7 +177,6 @@ export function registerRoutes(app: Express): Server {
           specialties: ['Research', 'Transplant', 'Surgery', 'Critical Care', 'Emergency', 'Neurology'],
           departments: ['Research', 'Surgery', 'ICU', 'Emergency', 'Neurology']
         },
-
       ];
 
       console.log('Creating sample hospitals...');
@@ -165,95 +184,33 @@ export function registerRoutes(app: Express): Server {
         await db.insert(hospitals).values(hospital).onConflictDoNothing();
       }
 
-      // Create jobs for each hospital
+      // Get all hospitals and create jobs
       const allHospitals = await db.query.hospitals.findMany();
       console.log(`Creating jobs for ${allHospitals.length} hospitals`);
 
-      const specialties = [
-        'Critical Care',
-        'Emergency',
-        'Pediatrics',
-        'Oncology',
-        'Cardiology',
-        'Neurology',
-        'Surgery',
-        'Research',
-        'Orthopedics',
-        'Transplant'
-      ];
-
-      // Base salaries for each specialty (weekly rates for 13-week contracts)
-      const baseSalaryRanges = {
-        'Critical Care': { min: 3200, max: 4000 },
-        'Emergency': { min: 3000, max: 3800 },
-        'Pediatrics': { min: 2800, max: 3600 },
-        'Oncology': { min: 3000, max: 3800 },
-        'Cardiology': { min: 3200, max: 4000 },
-        'Neurology': { min: 3100, max: 3900 },
-        'Surgery': { min: 3300, max: 4100 },
-        'Research': { min: 2900, max: 3700 },
-        'Orthopedics': { min: 3100, max: 3900 },
-        'Transplant': { min: 3400, max: 4200 }
-      };
-
-      // Shift differentials
-      const shiftMultipliers = {
-        'day': 1.0,
-        'night': 1.15,
-        'swing': 1.1,
-        'rotating': 1.12,
-        'on_call': 0.9,
-        'all': 1.05
-      };
-
-      const jobTemplates = [];
-      for (const specialty of specialties) {
-        for (const shiftType of shiftTypeEnum.enumValues) {
-          const baseRange = baseSalaryRanges[specialty];
-          const multiplier = shiftMultipliers[shiftType];
-          const minWeekly = Math.round(baseRange.min * multiplier);
-          const maxWeekly = Math.round(baseRange.max * multiplier);
-          const weeklyRate = minWeekly + Math.floor(Math.random() * (maxWeekly - minWeekly));
-
-          // Convert to annual salary for display (52 weeks)
-          const annualSalary = (weeklyRate * 52).toString();
-
-          jobTemplates.push({
-            title: `${specialty} Nurse`,
-            specialty,
-            shiftType,
-            requirements: `Minimum 2 years ${specialty} experience required. Must have active state license.`,
-            salary: annualSalary,
-            duration: ['13 weeks', '26 weeks', '39 weeks'][Math.floor(Math.random() * 3)]
-          });
-        }
-      }
-
       for (const hospital of allHospitals) {
-        // Create jobs for each specialty and shift type combination
-        for (const template of jobTemplates) {
-          // Create jobs if hospital has the specialty or related specialties
-          const shouldCreateJob = hospital.specialties.some(hospitalSpecialty => {
-            // Direct match
-            if (hospitalSpecialty === template.specialty) return true;
-            // Related specialties
-            if (template.specialty === 'Critical Care' && ['Emergency', 'Surgery'].includes(hospitalSpecialty)) return true;
-            if (template.specialty === 'Emergency' && ['Critical Care', 'Trauma'].includes(hospitalSpecialty)) return true;
-            if (template.specialty === 'Surgery' && ['Critical Care', 'Orthopedics', 'Transplant'].includes(hospitalSpecialty)) return true;
-            return false;
-          });
+        console.log(`Creating jobs for hospital: ${hospital.name}`);
 
-          if (shouldCreateJob) {
+        // Create jobs for each specialty and shift type combination
+        for (const specialty of Object.keys(relatedSpecialties) as SpecialtyType[]) {
+          for (const shiftType of shiftTypeEnum.enumValues) {
+            // Create job with proper salary calculation
+            const baseRange = baseSalaryRanges[specialty];
+            const multiplier = shiftMultipliers[shiftType];
+            const weeklyRate = Math.round(
+              (baseRange.min + Math.floor(Math.random() * (baseRange.max - baseRange.min))) * multiplier
+            );
+
             await db.insert(jobs).values({
-              title: template.title,
+              title: `${specialty} Nurse`,
               hospitalId: hospital.id,
-              description: `Join our team as a ${template.title} at ${hospital.name}. We offer competitive pay, flexible schedules, and a supportive work environment. Work with the latest medical technology and be part of our dedicated healthcare team.`,
-              salary: template.salary,
-              duration: template.duration,
-              specialty: template.specialty,
-              requirements: template.requirements,
+              description: `Join our team as a ${specialty} Nurse at ${hospital.name}. We offer competitive pay, flexible schedules, and a supportive work environment.`,
+              salary: weeklyRate.toString(),
+              duration: ['13 weeks', '26 weeks', '39 weeks'][Math.floor(Math.random() * 3)],
+              specialty,
+              requirements: `Minimum 2 years ${specialty} experience required. Must have active state license.`,
               status: 'open',
-              shiftType: template.shiftType,
+              shiftType,
               postedBy: 1,
               postedAt: new Date(),
               updatedAt: new Date()
@@ -367,7 +324,6 @@ export function registerRoutes(app: Express): Server {
           applicationCount++;
         }
       }
-
 
       res.json({ message: "Test data created successfully" });
     } catch (error) {
@@ -721,7 +677,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-
   // Create a new job
   app.post("/api/jobs", async (req, res) => {
     try {
@@ -833,7 +788,7 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error('Error in DELETE /api/jobs:', error);
       res.status(500).json({
-                error: "Failed to delete job",
+        error: "Failed to delete job",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -1762,7 +1717,7 @@ export function registerRoutes(app: Express): Server {
   return httpServer;
 }
 
-// Available cities with their coordinates
+// Available cities with correct coordinates
 const AVAILABLE_CITIES = [
   { name: "New York", coordinates: { lat: 40.7128, lng: -74.0060 } },
   { name: "Boston", coordinates: { lat: 42.3601, lng: -71.0589 } },
@@ -1776,7 +1731,29 @@ const AVAILABLE_CITIES = [
   { name: "Miami", coordinates: { lat: 25.7617, lng: -80.1918 } },
   { name: "Denver", coordinates: { lat: 39.7392, lng: -104.9903 } },
   { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
-  { name: "San Francisco", coordinates: { lat: 377749, lng: -122.4194 } },
-  { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } },
+  { name: "San Francisco", coordinates: { lat: 37.7749, lng: -122.4194 } },
+  { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } }
 ];
-}
+
+// Base salary ranges and shift multipliers
+const baseSalaryRanges = {
+  'Critical Care': { min: 3200, max: 4000 },
+  'Emergency': { min: 3000, max: 3800 },
+  'Pediatrics': { min: 2800, max: 3600 },
+  'Oncology': { min: 3000, max: 3800 },
+  'Cardiology': { min: 3200, max: 4000 },
+  'Neurology': { min: 3100, max: 3900 },
+  'Surgery': { min: 3300, max: 4100 },
+  'Research': { min: 2900, max: 3700 },
+  'Orthopedics': { min: 3100, max: 3900 },
+  'Transplant': { min: 3400, max: 4200 }
+} as const;
+
+const shiftMultipliers = {
+  'day': 1.0,
+  'night': 1.15,
+  'swing': 1.1,
+  'rotating': 1.12,
+  'on_call': 0.9,
+  'all': 1.05
+} as const;
