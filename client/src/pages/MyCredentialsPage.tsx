@@ -45,6 +45,9 @@ import {
   Plus,
   RefreshCw,
   Upload,
+  File,
+  Eye,
+  Download,
 } from "lucide-react";
 import DocumentUploadForm from "@/components/DocumentUploadForm";
 
@@ -79,6 +82,24 @@ const credentialSchema = z.object({
   expirationDate: z.string().optional(),
   identifier: z.string().optional(),
 });
+
+function getFileIcon(fileName: string) {
+  const ext = fileName.split('.').pop()?.toLowerCase();
+  switch (ext) {
+    case 'pdf':
+      return <File className="h-4 w-4" aria-label="PDF file" />;
+    case 'doc':
+    case 'docx':
+      return <File className="h-4 w-4" aria-label="Word document" />;
+    case 'jpg':
+    case 'jpeg':
+    case 'png':
+    case 'gif':
+      return <File className="h-4 w-4" aria-label="Image file" />;
+    default:
+      return <File className="h-4 w-4" aria-label="Document file" />;
+  }
+}
 
 export default function MyCredentialsPage() {
   const [selectedTab, setSelectedTab] = useState("overview");
@@ -382,15 +403,67 @@ export default function MyCredentialsPage() {
                     ) : (
                       <div className="space-y-4">
                         {categoryCredentials.map(credential => (
-                          <div
-                            key={credential.id}
-                            className="flex items-center justify-between p-4 border rounded-lg"
-                          >
-                            <div>
-                              <h3 className="font-medium">{credential.title}</h3>
-                              <p className="text-sm text-muted-foreground">
-                                {credential.documents.length} document(s) attached
-                              </p>
+                          <div key={credential.id} className="flex items-center justify-between p-4 border rounded-lg">
+                            <div className="flex-grow">
+                              <div>
+                                <h3 className="font-medium">{credential.title}</h3>
+                                <p className="text-sm text-muted-foreground">
+                                  {credential.documents.length} document(s) attached
+                                </p>
+                              </div>
+                              {credential.documents.length > 0 && (
+                                <div className="mt-4 space-y-2">
+                                  {credential.documents.map((doc) => (
+                                    <div key={doc.id} className="flex items-center justify-between p-2 bg-muted/50 rounded">
+                                      <div className="flex items-center gap-2">
+                                        {getFileIcon(doc.fileName)}
+                                        <span className="text-sm">{doc.fileName}</span>
+                                        <Badge
+                                          variant={
+                                            doc.verificationStatus === "verified"
+                                              ? "default"
+                                              : doc.verificationStatus === "rejected"
+                                              ? "destructive"
+                                              : "secondary"
+                                          }
+                                          className="ml-2"
+                                        >
+                                          {doc.verificationStatus}
+                                        </Badge>
+                                      </div>
+                                      <div className="flex gap-2">
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          asChild
+                                          className="h-8 w-8"
+                                        >
+                                          <a
+                                            href={`/uploads/credentials/${doc.fileName}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                          >
+                                            <Eye className="h-4 w-4" />
+                                          </a>
+                                        </Button>
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          asChild
+                                          className="h-8 w-8"
+                                        >
+                                          <a
+                                            href={`/uploads/credentials/${doc.fileName}`}
+                                            download
+                                          >
+                                            <Download className="h-4 w-4" />
+                                          </a>
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
                             </div>
                             <div className="flex items-center gap-2">
                               <Badge
