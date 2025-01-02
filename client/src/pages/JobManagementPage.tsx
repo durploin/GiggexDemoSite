@@ -500,15 +500,15 @@ export default function JobManagementPage() {
   }
 
   return (
-    <div className="container mx-auto py-4">
+    <div className="container mx-auto py-2">
       <Card>
-        <CardHeader className="px-4 py-2">
+        <CardHeader className="px-4 py-1">
           {/* Add the hospital name title */}
-          <div className="flex flex-col gap-2">
-            <h1 className="text-2xl font-semibold text-foreground">
+          <div className="flex justify-between items-center gap-2">
+            <h1 className="text-lg font-semibold text-foreground">
               Job Listings for {hospital?.name || 'Loading...'}
             </h1>
-            <div className="flex justify-end items-center gap-2 pr-0">
+            <div className="flex items-center gap-2">
               <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
                 <DialogTrigger asChild>
                   <Button variant="secondary">Create New Listing</Button>
@@ -537,7 +537,7 @@ export default function JobManagementPage() {
             </div>
           </div>
         </CardHeader>
-        <CardContent className="px-4 pt-2">
+        <CardContent className="px-4 pt-1">
           <Tabs defaultValue="all" className="w-full" onValueChange={setActiveTab}>
             <TabsList className="grid w-full grid-cols-8">
               <TabsTrigger value="all">
