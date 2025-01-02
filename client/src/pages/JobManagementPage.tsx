@@ -35,6 +35,7 @@ import { z } from "zod";
 import type { Job } from "@/lib/types";
 import { useLocation } from "wouter";
 import { formatCurrency } from "@/lib/utils";
+import {Badge} from "@/components/ui/badge";
 
 const jobSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -168,6 +169,10 @@ const JobForm = ({ form, onSubmit, isSubmitting, submitText }: JobFormProps) => 
     </form>
   </Form>
 );
+
+const formatJobStatus = (status: string) => {
+  return status.toUpperCase();
+};
 
 export default function JobManagementPage() {
   const { toast } = useToast();
@@ -468,7 +473,11 @@ export default function JobManagementPage() {
                 </TableCell>
                 <TableCell className="py-1.5">{formatCurrency(job.salary)}</TableCell>
                 <TableCell className="py-1.5">{job.duration}</TableCell>
-                <TableCell className="py-1.5">{job.status}</TableCell>
+                <TableCell className="py-1.5">
+                  <Badge variant={job.status === "open" ? "default" : "secondary"}>
+                    {formatJobStatus(job.status)}
+                  </Badge>
+                </TableCell>
                 <TableCell className="py-1.5">{new Date(job.postedAt).toLocaleDateString()}</TableCell>
               </TableRow>
             );
