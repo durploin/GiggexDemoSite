@@ -14,6 +14,7 @@ interface JobListProps {
   shiftType: string;
   expandAll: boolean;
   type?: 'nurse' | 'hospital';
+  hospitalId?: number;
 }
 
 export default function JobList({
@@ -23,13 +24,13 @@ export default function JobList({
   onJobsUpdate,
   shiftType,
   expandAll,
-  type = 'nurse'
+  type = 'nurse',
+  hospitalId
 }: JobListProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
-  // Fetch jobs based on location and radius for nurses, or all jobs for hospital staff
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
     queryKey: [type === 'nurse' ?
       center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null :
@@ -38,13 +39,11 @@ export default function JobList({
     enabled: type === 'nurse' ? !!center : true,
   });
 
-  // Fetch user's current active applications
   const { data: applications = [] } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
-    enabled: type === 'nurse', // Only fetch applications for nurses
+    enabled: type === 'nurse',
   });
 
-  // Get set of job IDs with active applications
   const activeApplicationJobIds = new Set(
     applications
       .filter(app => app.status !== 'withdrawn')
@@ -95,10 +94,6 @@ export default function JobList({
     });
   };
 
-  // Filter jobs based on:
-  // 1. Shift type and specialty for nurses
-  // 2. Remove jobs that already have active applications
-  // 3. Remove hidden jobs
   const filteredJobs = jobs
     .filter((job: Job) => {
       if (type === 'hospital') return true;
@@ -108,11 +103,11 @@ export default function JobList({
         specialties.some(specialty =>
           job.specialty.toLowerCase() === specialty.toLowerCase()
         );
-      // Only show jobs that don't have active applications and aren't hidden
       const isAvailable = !activeApplicationJobIds.has(job.id);
       const isVisible = !hiddenJobs.has(job.id);
+      const matchesHospital = !hospitalId || job.hospitalId === hospitalId;
 
-      return matchesShift && matchesSpecialty && isAvailable && isVisible;
+      return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
     })
     .sort((a: Job, b: Job) => Number(b.salary) - Number(a.salary));
 

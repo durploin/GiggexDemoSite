@@ -15,6 +15,7 @@ import JobStats from "@/components/JobStats";
 import { NavigationControls, RadiusControl } from "@/components/SearchControls";
 import { useLocation } from "@/contexts/LocationContext";
 import { useUser } from "@/hooks/use-user";
+import { useQuery } from "@tanstack/react-query";
 
 // NYC coordinates
 const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
@@ -73,7 +74,14 @@ export default function Home() {
   const [jobCount, setJobCount] = useState(0);
   const [shiftType, setShiftType] = useState<string>(user?.preferredShiftType || "all");
   const [expandAll, setExpandAll] = useState(false);
+  const [selectedHospital, setSelectedHospital] = useState<string>("all");
   const mapRef = useRef<MapViewHandle>(null);
+
+  // Fetch hospitals in the region
+  const { data: hospitals = [] } = useQuery<{ id: number; name: string }[]>({
+    queryKey: [center ? `/api/hospitals?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
+    enabled: !!center,
+  });
 
   const handleResetToDefault = () => {
     if (user?.defaultLocation) {
@@ -171,7 +179,20 @@ export default function Home() {
               </div>
             </CardHeader>
             <CardContent className="p-4 pt-0">
-              <div className="flex justify-end mt-2">
+              <div className="flex justify-end items-center gap-2 mt-2">
+                <Select value={selectedHospital} onValueChange={setSelectedHospital}>
+                  <SelectTrigger className="w-[180px]">
+                    <SelectValue placeholder="Select hospital" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Hospitals</SelectItem>
+                    {hospitals.map(hospital => (
+                      <SelectItem key={hospital.id} value={hospital.id.toString()}>
+                        {hospital.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <Button
                   variant="secondary"
                   size="sm"
@@ -189,6 +210,7 @@ export default function Home() {
                   onJobsUpdate={setJobCount}
                   shiftType={shiftType}
                   expandAll={expandAll}
+                  hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
                 />
               </div>
             </CardContent>
