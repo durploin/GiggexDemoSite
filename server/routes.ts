@@ -47,6 +47,12 @@ export function registerRoutes(app: Express): Server {
           location: { lat: 40.7900, lng: -73.9527 },
           specialties: ['Surgery', 'Oncology', 'Transplant', 'Research'],
           departments: ['Surgery', 'Oncology', 'Research', 'ICU']
+        },
+        {
+          name: 'SF General Hospital',
+          location: { lat: 37.7558, lng: -122.4449 },
+          specialties: ['Emergency', 'Trauma', 'Surgery'],
+          departments: ['Emergency', 'Surgery', 'ICU']
         }
       ];
 
@@ -65,13 +71,25 @@ export function registerRoutes(app: Express): Server {
             title: "ICU Nurse",
             specialty: "Critical Care",
             shiftType: shiftTypeEnum.enumValues[0],
-            requirements: "Minimum 2 years ICU experience"
+            requirements: "Minimum 2 years ICU experience",
+            salary: "95000",
+            duration: "13 weeks"
           },
           {
             title: "ER Nurse",
             specialty: "Emergency",
             shiftType: shiftTypeEnum.enumValues[1],
-            requirements: "Current ER experience"
+            requirements: "Current ER experience",
+            salary: "90000",
+            duration: "26 weeks"
+          },
+          {
+            title: "PICU Nurse",
+            specialty: "Pediatrics",
+            shiftType: shiftTypeEnum.enumValues[2],
+            requirements: "3+ years PICU experience",
+            salary: "100000",
+            duration: "13 weeks"
           }
         ];
 
@@ -79,9 +97,9 @@ export function registerRoutes(app: Express): Server {
           await db.insert(jobs).values({
             title: template.title,
             hospitalId: hospital.id,
-            description: `Join our team as a ${template.title} at ${hospital.name}`,
-            salary: "85000",
-            duration: "13 weeks",
+            description: `Join our team as a ${template.title} at ${hospital.name}. Competitive pay and flexible schedule.`,
+            salary: template.salary,
+            duration: template.duration,
             specialty: template.specialty,
             requirements: template.requirements,
             status: "open",
@@ -90,6 +108,64 @@ export function registerRoutes(app: Express): Server {
             postedAt: new Date(),
             updatedAt: new Date()
           });
+        }
+      }
+
+      // Create sample nurses if they don't exist
+      const nurseData = [
+        {
+          username: "nurse1",
+          password: await bcrypt.hash("1234", 10),
+          email: "nurse1@example.com",
+          fullName: "Sarah Johnson",
+          role: "nurse",
+          specialties: ["Critical Care", "Emergency"],
+          yearsOfExperience: 5,
+          certifications: ["RN", "CCRN"],
+        },
+        {
+          username: "nurse2",
+          password: await bcrypt.hash("1234", 10),
+          email: "nurse2@example.com",
+          fullName: "Michael Chen",
+          role: "nurse",
+          specialties: ["ICU", "Emergency"],
+          yearsOfExperience: 3,
+          certifications: ["RN", "CEN"],
+        }
+      ];
+
+      // Create or update nurses
+      for (const nurse of nurseData) {
+        await db.insert(users)
+          .values(nurse)
+          .onConflictDoNothing();
+      }
+
+      // Create applications
+      const allNurses = await db.query.users.findMany({
+        where: eq(users.role, 'nurse')
+      });
+
+      const openJobs = await db.query.jobs.findMany({
+        where: eq(jobs.status, 'open')
+      });
+
+      for (const job of openJobs) {
+        // Each nurse applies to some jobs
+        for (const nurse of allNurses) {
+          if (Math.random() > 0.5) { // 50% chance to apply
+            await db.insert(jobApplications)
+              .values({
+                userId: nurse.id,
+                jobId: job.id,
+                status: 'applied',
+                notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
+                appliedAt: new Date(),
+                updatedAt: new Date(),
+              })
+              .onConflictDoNothing();
+          }
         }
       }
 
