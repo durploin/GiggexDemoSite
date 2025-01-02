@@ -88,23 +88,23 @@ export default function JobCard({
         offset: 0
       },
       {
-        transform: `translate(${distanceX * 0.1}px, ${distanceY * 0.1 - 20}px) scale(0.95) rotate(-1deg)`,
-        opacity: 1,
+        transform: `translate(${distanceX * 0.2}px, ${distanceY * 0.2 - 80}px) scale(0.9) rotate(-3deg)`,
+        opacity: 0.95,
         offset: 0.2
       },
       {
-        transform: `translate(${distanceX * 0.3}px, ${distanceY * 0.3 - 50}px) scale(0.85) rotate(2deg)`,
+        transform: `translate(${distanceX * 0.4}px, ${distanceY * 0.4 - 120}px) scale(0.8) rotate(3deg)`,
         opacity: 0.9,
         offset: 0.4
       },
       {
-        transform: `translate(${distanceX * 0.5}px, ${distanceY * 0.5 - 30}px) scale(0.7) rotate(-2deg)`,
+        transform: `translate(${distanceX * 0.6}px, ${distanceY * 0.6 - 100}px) scale(0.6) rotate(-2deg)`,
         opacity: 0.8,
         offset: 0.6
       },
       {
-        transform: `translate(${distanceX * 0.8}px, ${distanceY * 0.8}px) scale(0.3) rotate(1deg)`,
-        opacity: 0.5,
+        transform: `translate(${distanceX * 0.8}px, ${distanceY * 0.8 - 40}px) scale(0.4) rotate(2deg)`,
+        opacity: 0.6,
         offset: 0.8
       },
       {
@@ -116,8 +116,8 @@ export default function JobCard({
 
     // Animate with custom timing and easing
     const animation = clone.animate(keyframes, {
-      duration: 1500, // Increased duration for more visibility
-      easing: 'cubic-bezier(0.22, 1, 0.36, 1)', // Custom easing for stronger "pull" effect
+      duration: 2000, // Increased to 2 seconds for better visibility
+      easing: 'cubic-bezier(0.2, 1.5, 0.1, 1)', // More pronounced easing for dramatic effect
     });
 
     // Execute the apply action
