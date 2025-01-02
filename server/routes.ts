@@ -21,8 +21,8 @@ import multer from "multer";
 import { uploadDocument, generateSasUrl } from "./services/azure-storage";
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
-import path from 'path';
-import fs from 'fs';
+import path from "path";
+import fs from "fs";
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
@@ -120,7 +120,44 @@ export function registerRoutes(app: Express): Server {
           location: { lat: 40.7738, lng: -73.9600 },
           specialties: ['Cardiology', 'Orthopedics', 'Neurology', 'Critical Care', 'Surgery', 'Emergency'],
           departments: ['Cardiology', 'Surgery', 'Neurology', 'ICU', 'Emergency']
-        }
+        },
+        {
+          name: 'Jackson Memorial Hospital',
+          location: { lat: 25.7906, lng: -80.2155 },
+          specialties: ['Emergency', 'Trauma', 'Surgery', 'Critical Care', 'Pediatrics', 'Transplant'],
+          departments: ['Emergency', 'Surgery', 'ICU', 'Trauma', 'Pediatrics']
+        },
+        {
+          name: 'Penn Medicine',
+          location: { lat: 39.9496, lng: -75.1927 },
+          specialties: ['Research', 'Oncology', 'Cardiology', 'Critical Care', 'Surgery', 'Emergency'],
+          departments: ['Research', 'Oncology', 'Cardiology', 'ICU', 'Emergency']
+        },
+        {
+          name: 'Vanderbilt University Medical Center',
+          location: { lat: 36.1447, lng: -86.8027 },
+          specialties: ['Research', 'Pediatrics', 'Oncology', 'Critical Care', 'Surgery', 'Emergency'],
+          departments: ['Research', 'Pediatrics', 'Oncology', 'ICU', 'Emergency']
+        },
+        {
+          name: 'Houston Methodist Hospital',
+          location: { lat: 29.7097, lng: -95.4010 },
+          specialties: ['Cardiology', 'Oncology', 'Neurology', 'Critical Care', 'Surgery', 'Emergency'],
+          departments: ['Cardiology', 'Oncology', 'Neurology', 'ICU', 'Emergency']
+        },
+        {
+          name: 'UCHealth University of Colorado',
+          location: { lat: 39.7446, lng: -104.8377 },
+          specialties: ['Research', 'Emergency', 'Surgery', 'Critical Care', 'Oncology', 'Cardiology'],
+          departments: ['Research', 'Emergency', 'Surgery', 'ICU', 'Oncology']
+        },
+        {
+          name: 'UW Medical Center',
+          location: { lat: 47.6498, lng: -122.3079 },
+          specialties: ['Research', 'Transplant', 'Surgery', 'Critical Care', 'Emergency', 'Neurology'],
+          departments: ['Research', 'Surgery', 'ICU', 'Emergency', 'Neurology']
+        },
+
       ];
 
       console.log('Creating sample hospitals...');
@@ -145,22 +182,55 @@ export function registerRoutes(app: Express): Server {
         'Transplant'
       ];
 
+      // Base salaries for each specialty (weekly rates for 13-week contracts)
+      const baseSalaryRanges = {
+        'Critical Care': { min: 3200, max: 4000 },
+        'Emergency': { min: 3000, max: 3800 },
+        'Pediatrics': { min: 2800, max: 3600 },
+        'Oncology': { min: 3000, max: 3800 },
+        'Cardiology': { min: 3200, max: 4000 },
+        'Neurology': { min: 3100, max: 3900 },
+        'Surgery': { min: 3300, max: 4100 },
+        'Research': { min: 2900, max: 3700 },
+        'Orthopedics': { min: 3100, max: 3900 },
+        'Transplant': { min: 3400, max: 4200 }
+      };
+
+      // Shift differentials
+      const shiftMultipliers = {
+        'day': 1.0,
+        'night': 1.15,
+        'swing': 1.1,
+        'rotating': 1.12,
+        'on_call': 0.9,
+        'all': 1.05
+      };
+
       const jobTemplates = [];
       for (const specialty of specialties) {
         for (const shiftType of shiftTypeEnum.enumValues) {
+          const baseRange = baseSalaryRanges[specialty];
+          const multiplier = shiftMultipliers[shiftType];
+          const minWeekly = Math.round(baseRange.min * multiplier);
+          const maxWeekly = Math.round(baseRange.max * multiplier);
+          const weeklyRate = minWeekly + Math.floor(Math.random() * (maxWeekly - minWeekly));
+
+          // Convert to annual salary for display (52 weeks)
+          const annualSalary = (weeklyRate * 52).toString();
+
           jobTemplates.push({
             title: `${specialty} Nurse`,
             specialty,
             shiftType,
-            requirements: `Minimum 2 years ${specialty} experience`,
-            salary: (85000 + Math.floor(Math.random() * 30000)).toString(),
+            requirements: `Minimum 2 years ${specialty} experience required. Must have active state license.`,
+            salary: annualSalary,
             duration: ['13 weeks', '26 weeks', '39 weeks'][Math.floor(Math.random() * 3)]
           });
         }
       }
 
       for (const hospital of allHospitals) {
-        // Each hospital gets jobs for each specialty and shift type
+        // Create jobs for each specialty and shift type combination
         for (const template of jobTemplates) {
           // Create jobs if hospital has the specialty or related specialties
           const shouldCreateJob = hospital.specialties.some(hospitalSpecialty => {
@@ -358,10 +428,10 @@ export function registerRoutes(app: Express): Server {
     const dLat = (lat2 - lat1) * Math.PI / 180;
     const dLon = (lon2 - lon1) * Math.PI / 180;
     const a =
-      Math.sin(dLat/2) * Math.sin(dLat/2) +
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-      Math.sin(dLon/2) * Math.sin(dLon/2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c; // Distance in miles
   }
   // Add change password endpoint
@@ -879,7 +949,8 @@ export function registerRoutes(app: Express): Server {
           certifications: ["RN", "CEN"],
         },
         {
-          username: "nurse3",          password: await bcrypt.hash("password123", 10),
+          username: "nurse3",
+          password: await bcrypt.hash("password123", 10),
           email: "nurse3@example.com",
           fullName: "Emily Rodriguez",
           role: "nurse",
