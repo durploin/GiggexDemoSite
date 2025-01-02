@@ -13,6 +13,32 @@ export const applicationStatusEnum = pgEnum('application_status', [
   'withdrawn'
 ]);
 
+// New enums for credentials management
+export const credentialStatusEnum = pgEnum('credential_status', [
+  'pending',
+  'active',
+  'expired',
+  'revoked',
+  'requires_renewal'
+]);
+
+export const verificationStatusEnum = pgEnum('verification_status', [
+  'pending',
+  'verified',
+  'rejected',
+  'requires_additional_info'
+]);
+
+export const documentTypeEnum = pgEnum('document_type', [
+  'license',
+  'certification',
+  'education',
+  'employment',
+  'health_record',
+  'reference',
+  'other'
+]);
+
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").unique().notNull(),
@@ -71,6 +97,55 @@ export const jobApplications = pgTable("job_applications", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// New tables for credentials management
+export const credentialCategories = pgTable("credential_categories", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  required: boolean("required").default(false),
+  displayOrder: integer("display_order").default(0),
+  metadata: jsonb("metadata").$type<Record<string, any>>(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const credentials = pgTable("credentials", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  categoryId: integer("category_id").notNull().references(() => credentialCategories.id),
+  title: text("title").notNull(),
+  description: text("description"),
+  status: credentialStatusEnum("status").notNull().default("pending"),
+  issuingAuthority: text("issuing_authority"),
+  issueDate: timestamp("issue_date"),
+  expirationDate: timestamp("expiration_date"),
+  identifier: text("identifier"), // License/certification number
+  verificationStatus: verificationStatusEnum("verification_status").default("pending"),
+  verificationNotes: text("verification_notes"),
+  verifiedBy: integer("verified_by").references(() => users.id),
+  verifiedAt: timestamp("verified_at"),
+  metadata: jsonb("metadata").$type<Record<string, any>>(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const credentialDocuments = pgTable("credential_documents", {
+  id: serial("id").primaryKey(),
+  credentialId: integer("credential_id").notNull().references(() => credentials.id),
+  documentType: documentTypeEnum("document_type").notNull(),
+  fileName: text("file_name").notNull(),
+  fileUrl: text("file_url").notNull(),
+  mimeType: text("mime_type").notNull(),
+  fileSize: integer("file_size").notNull(),
+  uploadedBy: integer("uploaded_by").notNull().references(() => users.id),
+  verificationStatus: verificationStatusEnum("verification_status").default("pending"),
+  verifiedBy: integer("verified_by").references(() => users.id),
+  verifiedAt: timestamp("verified_at"),
+  metadata: jsonb("metadata").$type<Record<string, any>>(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 export const jobsRelations = relations(jobs, ({ one, many }) => ({
   hospital: one(hospitals, {
     fields: [jobs.hospitalId],
@@ -94,12 +169,46 @@ export const jobApplicationsRelations = relations(jobApplications, ({ one }) => 
   }),
 }));
 
+// Add relations for new tables
+export const credentialRelations = relations(credentials, ({ one, many }) => ({
+  category: one(credentialCategories, {
+    fields: [credentials.categoryId],
+    references: [credentialCategories.id],
+  }),
+  documents: many(credentialDocuments),
+  user: one(users, {
+    fields: [credentials.userId],
+    references: [users.id],
+  }),
+  verifier: one(users, {
+    fields: [credentials.verifiedBy],
+    references: [users.id],
+  }),
+}));
+
+export const credentialDocumentRelations = relations(credentialDocuments, ({ one }) => ({
+  credential: one(credentials, {
+    fields: [credentialDocuments.credentialId],
+    references: [credentials.id],
+  }),
+  uploader: one(users, {
+    fields: [credentialDocuments.uploadedBy],
+    references: [users.id],
+  }),
+  verifier: one(users, {
+    fields: [credentialDocuments.verifiedBy],
+    references: [users.id],
+  }),
+}));
+
+// Add credentials relation to users
 export const userRelations = relations(users, ({ one, many }) => ({
   hospital: one(hospitals, {
     fields: [users.hospitalId],
     references: [hospitals.id],
   }),
   jobApplications: many(jobApplications),
+  credentials: many(credentials),
 }));
 
 export const hospitalRelations = relations(hospitals, ({ many }) => ({
@@ -126,3 +235,19 @@ export const insertJobApplicationSchema = createInsertSchema(jobApplications);
 export const selectJobApplicationSchema = createSelectSchema(jobApplications);
 export type InsertJobApplication = typeof jobApplications.$inferInsert;
 export type SelectJobApplication = typeof jobApplications.$inferSelect;
+
+// Export types and schemas for new tables
+export const insertCredentialCategorySchema = createInsertSchema(credentialCategories);
+export const selectCredentialCategorySchema = createSelectSchema(credentialCategories);
+export type InsertCredentialCategory = typeof credentialCategories.$inferInsert;
+export type SelectCredentialCategory = typeof credentialCategories.$inferSelect;
+
+export const insertCredentialSchema = createInsertSchema(credentials);
+export const selectCredentialSchema = createSelectSchema(credentials);
+export type InsertCredential = typeof credentials.$inferInsert;
+export type SelectCredential = typeof credentials.$inferSelect;
+
+export const insertCredentialDocumentSchema = createInsertSchema(credentialDocuments);
+export const selectCredentialDocumentSchema = createSelectSchema(credentialDocuments);
+export type InsertCredentialDocument = typeof credentialDocuments.$inferInsert;
+export type SelectCredentialDocument = typeof credentialDocuments.$inferSelect;

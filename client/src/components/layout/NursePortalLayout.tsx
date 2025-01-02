@@ -10,7 +10,8 @@ import {
   User,
   Briefcase,
   ClipboardList,
-  Settings
+  Settings,
+  Award
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -29,6 +30,7 @@ import React, { useEffect } from "react";
 const menuItems = [
   { label: "Job Search", icon: Briefcase, href: "/" },
   { label: "My Applications", icon: ClipboardList, href: "/applications" },
+  { label: "My Credentials", icon: Award, href: "/credentials" },
   { label: "My Profile", icon: Settings, href: "/profile" }
 ];
 

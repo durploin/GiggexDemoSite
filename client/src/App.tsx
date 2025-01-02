@@ -10,6 +10,7 @@ import JobManagementPage from "@/pages/JobManagementPage";
 import ApplicationsPage from "@/pages/ApplicationsPage";
 import JobApplicantsPage from "@/pages/JobApplicantsPage";
 import ProfilePage from "@/pages/ProfilePage";
+import MyCredentialsPage from "@/pages/MyCredentialsPage";
 import ScrollToTop from "@/components/ScrollToTop";
 import { LocationProvider } from "@/contexts/LocationContext";
 
@@ -47,6 +48,7 @@ function App() {
           <Switch>
             <Route path="/applications" component={ApplicationsPage} />
             <Route path="/profile" component={ProfilePage} />
+            <Route path="/credentials" component={MyCredentialsPage} />
             <Route path="/" component={Home} />
             <Route>
               <Redirect to="/" />
