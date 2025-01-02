@@ -30,6 +30,8 @@ export const users = pgTable("users", {
   defaultLocationName: text("default_location_name"),
   defaultRadius: integer("default_radius").default(50),
   preferredShiftType: text("preferred_shift_type").default('all'),
+  rememberToken: text("remember_token"),
+  lastPasswordChange: timestamp("last_password_change").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 

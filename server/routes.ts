@@ -4,10 +4,113 @@ import { db } from "@db";
 import { jobs, users, hospitals, jobApplications, applicationStatusEnum, shiftTypeEnum } from "@db/schema";
 import { eq, sql, ne, and, desc } from "drizzle-orm";
 import bcrypt from 'bcrypt';
+import crypto from 'crypto'; // Added crypto import
 import { setupAuth } from "./auth";
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
+
+  // Add change password endpoint
+  app.post("/api/change-password", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { currentPassword, newPassword } = req.body;
+
+      // Verify current password
+      const user = await db.query.users.findFirst({
+        where: eq(users.id, req.user!.id)
+      });
+
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const isMatch = await bcrypt.compare(currentPassword, user.password);
+      if (!isMatch) {
+        return res.status(400).json({ error: "Current password is incorrect" });
+      }
+
+      // Hash new password and update
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+      await db.update(users)
+        .set({
+          password: hashedPassword,
+          lastPasswordChange: new Date(),
+          updatedAt: new Date()
+        })
+        .where(eq(users.id, req.user!.id));
+
+      res.json({ message: "Password changed successfully" });
+    } catch (error) {
+      console.error("Error changing password:", error);
+      res.status(500).json({ 
+        error: "Failed to change password",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add login endpoint with remember me functionality
+  app.post("/api/login", async (req, res) => {
+    try {
+      const { username, password, rememberMe } = req.body;
+
+      const user = await db.query.users.findFirst({
+        where: eq(users.username, username)
+      });
+
+      if (!user) {
+        return res.status(400).json({ error: "Invalid username or password" });
+      }
+
+      const isMatch = await bcrypt.compare(password, user.password);
+      if (!isMatch) {
+        return res.status(400).json({ error: "Invalid username or password" });
+      }
+
+      // Generate remember me token if requested
+      if (rememberMe) {
+        const token = crypto.randomBytes(32).toString('hex');
+        await db.update(users)
+          .set({
+            rememberToken: token,
+            updatedAt: new Date()
+          })
+          .where(eq(users.id, user.id));
+
+        // Set remember me cookie - 30 days expiry
+        res.cookie('remember_token', token, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          maxAge: 30 * 24 * 60 * 60 * 1000 // 30 days
+        });
+      }
+
+      // Set session
+      req.login(user, (err) => {
+        if (err) {
+          return res.status(500).json({ error: "Login failed", details: err.message });
+        }
+        res.json({ 
+          message: "Login successful",
+          user: {
+            id: user.id,
+            username: user.username,
+            role: user.role
+          }
+        });
+      });
+    } catch (error) {
+      console.error("Error in login:", error);
+      res.status(500).json({
+        error: "Login failed",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
 
   // Add test jobs endpoint
   app.post("/api/test/add-jobs", async (req, res) => {
