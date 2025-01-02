@@ -14,7 +14,7 @@ interface JobListProps {
   shiftType: string;
   expandAll: boolean;
   type?: 'nurse' | 'hospital';
-  hospitalId?: number;
+  hospitalId?: string;  // Changed from number to string to match hospital name
 }
 
 export default function JobList({
@@ -105,7 +105,7 @@ export default function JobList({
         );
       const isAvailable = !activeApplicationJobIds.has(job.id);
       const isVisible = !hiddenJobs.has(job.id);
-      const matchesHospital = !hospitalId || job.hospitalId === hospitalId;
+      const matchesHospital = !hospitalId || hospitalId === "all" || job.hospital?.name === hospitalId;
 
       return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
     })

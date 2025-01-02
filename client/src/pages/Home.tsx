@@ -83,16 +83,14 @@ export default function Home() {
     enabled: !!center,
   });
 
-  // Fetch hospitals in the region
-  const { data: hospitals = [] } = useQuery<{ id: number; name: string }[]>({
-    queryKey: [center ? `/api/hospitals?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
-    enabled: !!center,
-  });
-
   // Get unique hospitals that have jobs
-  const hospitalsWithJobs = hospitals.filter(hospital =>
-    jobs.some((job: any) => job.hospitalId === hospital.id)
-  );
+  const hospitalsWithJobs = Array.from(new Set(
+    jobs.map((job: any) => job.hospital?.name)
+      .filter(Boolean)
+  )).map((name, index) => ({
+    id: index + 1,
+    name: name
+  }));
 
   const handleResetToDefault = () => {
     if (user?.defaultLocation) {
@@ -198,7 +196,7 @@ export default function Home() {
                   <SelectContent>
                     <SelectItem value="all">All Hospitals</SelectItem>
                     {hospitalsWithJobs.map(hospital => (
-                      <SelectItem key={hospital.id} value={hospital.id.toString()}>
+                      <SelectItem key={hospital.id} value={hospital.name}>
                         {hospital.name}
                       </SelectItem>
                     ))}
@@ -221,7 +219,7 @@ export default function Home() {
                   onJobsUpdate={setJobCount}
                   shiftType={shiftType}
                   expandAll={expandAll}
-                  hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
+                  hospitalId={selectedHospital === "all" ? undefined : selectedHospital}
                 />
               </div>
             </CardContent>
