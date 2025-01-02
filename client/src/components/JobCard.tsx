@@ -88,17 +88,17 @@ export default function JobCard({
         offset: 0
       },
       {
-        transform: `translate(${distanceX * 0.1}px, ${distanceY * 0.1}px) scale(0.95) rotate(-1deg)`,
+        transform: `translate(${distanceX * 0.1}px, ${distanceY * 0.1 - 20}px) scale(0.95) rotate(-1deg)`,
         opacity: 1,
         offset: 0.2
       },
       {
-        transform: `translate(${distanceX * 0.3}px, ${distanceY * 0.3}px) scale(0.85) rotate(2deg)`,
+        transform: `translate(${distanceX * 0.3}px, ${distanceY * 0.3 - 50}px) scale(0.85) rotate(2deg)`,
         opacity: 0.9,
         offset: 0.4
       },
       {
-        transform: `translate(${distanceX * 0.5}px, ${distanceY * 0.5}px) scale(0.7) rotate(-2deg)`,
+        transform: `translate(${distanceX * 0.5}px, ${distanceY * 0.5 - 30}px) scale(0.7) rotate(-2deg)`,
         opacity: 0.8,
         offset: 0.6
       },
@@ -116,7 +116,7 @@ export default function JobCard({
 
     // Animate with custom timing and easing
     const animation = clone.animate(keyframes, {
-      duration: 1000, // Increased duration for more visibility
+      duration: 1500, // Increased duration for more visibility
       easing: 'cubic-bezier(0.22, 1, 0.36, 1)', // Custom easing for stronger "pull" effect
     });
 
