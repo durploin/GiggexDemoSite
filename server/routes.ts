@@ -25,7 +25,6 @@ import { v4 as uuidv4 } from 'uuid';
 import multer from "multer";
 import { uploadDocument, generateSasUrl } from "./services/azure-storage";
 
-
 export function registerRoutes(app: Express): Server {
   // Ensure uploads directory exists
   const uploadsDir = path.join(process.cwd(), 'uploads', 'credentials');
@@ -149,175 +148,79 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add test jobs endpoint
+  // Add test jobs endpoint (temporary)
   app.post("/api/test/add-jobs", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (req.user?.role !== 'hospital_recruiter') {
-        return res.status(403).json({ error: "Not authorized to add jobs" });
+      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized" });
       }
 
-      // First clear existing test data
-      console.log('Clearing existing test data...');
-      await db.delete(jobs);
-      await db.delete(hospitals);
-      console.log('Existing test data cleared');
+      // Only delete existing jobs and applications
+      console.log('Clearing existing job-related data...');
+      await db.transaction(async (tx) => {
+        await tx.delete(jobApplications);
+        await tx.delete(jobs);
+      });
+      console.log('Existing job-related data cleared');
 
-      // Sample hospitals data with major medical centers across regions
-      const sampleHospitals = [
-        // West Coast
-        {
-          name: 'SF General Hospital',
-          location: { lat: 37.7558, lng: -122.4449 },
-          specialties: ['Emergency', 'Surgery', 'Critical Care', 'Trauma'],
-          departments: ['Emergency', 'Surgery', 'ICU', 'Administration']
-        },
-        {
-          name: 'UCLA Medical Center',
-          location: { lat: 34.0663, lng: -118.4438 },
-          specialties: ['Oncology', 'Neurology', 'Cardiology', 'Pediatrics'],
-          departments: ['Oncology', 'Neurology', 'Cardiology', 'Pediatrics']
-        },
-        {
-          name: 'Stanford Hospital',
-          location: { lat: 37.4348, lng: -122.1750 },
-          specialties: ['Research', 'Oncology', 'Neurology', 'Transplant'],
-          departments: ['Research', 'Oncology', 'Neurology', 'Surgery']
-        },
-        // East Coast - New York Area
-        {
-          name: 'NY Presbyterian',
-          location: { lat: 40.7644, lng: -73.9857 },
-          specialties: ['Cardiology', 'Neurology', 'Oncology', 'Pediatrics'],
-          departments: ['Cardiology', 'Neurology', 'Oncology', 'ICU']
-        },
-        {
-          name: 'Mount Sinai Hospital',
-          location: { lat: 40.7900, lng: -73.9527 },
-          specialties: ['Surgery', 'Oncology', 'Transplant', 'Research'],
-          departments: ['Surgery', 'Oncology', 'Research', 'ICU']
-        },
-        {
-          name: 'NYU Langone Medical Center',
-          location: { lat: 40.7421, lng: -73.9739 },
-          specialties: ['Neurology', 'Orthopedics', 'Rehabilitation', 'Research'],
-          departments: ['Neurology', 'Orthopedics', 'Research', 'ICU']
-        },
-        // South
-        {
-          name: 'Mayo Clinic Jacksonville',
-          location: { lat: 30.2646, lng: -81.6512 },
-          specialties: ['Research', 'Oncology', 'Cardiology', 'Neurology'],
-          departments: ['Research', 'Oncology', 'Cardiology', 'ICU']
-        },
-        {
-          name: 'Houston Methodist',
-          location: { lat: 29.7107, lng: -95.3975 },
-          specialties: ['Cardiology', 'Oncology', 'Transplant', 'Research'],
-          departments: ['Cardiology', 'Oncology', 'Surgery', 'ICU']
-        },
-        // Midwest
-        {
-          name: 'Cleveland Clinic',
-          location: { lat: 41.5024, lng: -81.6210 },
-          specialties: ['Cardiology', 'Research', 'Surgery', 'Oncology'],
-          departments: ['Cardiology', 'Research', 'Surgery', 'ICU']
-        },
-        {
-          name: 'Mayo Clinic Rochester',
-          location: { lat: 44.0225, lng: -92.4667 },
-          specialties: ['Research', 'Surgery', 'Oncology', 'Transplant'],
-          departments: ['Research', 'Surgery', 'Oncology', 'ICU']
-        }
-      ];
-
-      const jobTemplates = [
-        {
-          title: "ICU Nurse",
-          specialty: "Critical Care",
-          requirements: "Minimum 2 years ICU experience, BLS and ACLS certification required",
-          shiftType: shiftTypeEnum.enumValues[0] // day
-        },
-        {
-          title: "ER Nurse",
-          specialty: "Emergency",
-          requirements: "Current ER experience, trauma certification preferred",
-          shiftType: shiftTypeEnum.enumValues[1] // night
-        },
-        {
-          title: "OR Nurse",
-          specialty: "Surgery",
-          requirements: "Surgical nursing experience, CNOR preferred",
-          shiftType: shiftTypeEnum.enumValues[2] // swing
-        },
-        {
-          title: "Pediatric Nurse",
-          specialty: "Pediatrics",
-          requirements: "Pediatric nursing experience, PALS certification required",
-          shiftType: shiftTypeEnum.enumValues[3] // rotating
-        },
-        {
-          title: "Cardiology Nurse",
-          specialty: "Cardiology",
-          requirements: "Cardiology experience, ACLS certification required",
-          shiftType: shiftTypeEnum.enumValues[4] // on_call
-        },
-        {
-          title: "Neurology Nurse",
-          specialty: "Neurology",
-          requirements: "Neurology experience, stroke care certification preferred",
-          shiftType: shiftTypeEnum.enumValues[0] // day
-        },
-        {
-          title: "Oncology Nurse",
-          specialty: "Oncology",
-          requirements: "Oncology experience, OCN certification preferred",
-          shiftType: shiftTypeEnum.enumValues[1] // night
-        }
-      ];
+      // Get all existing hospitals
+      const existingHospitals = await db.query.hospitals.findMany();
+      console.log(`Found ${existingHospitals.length} existing hospitals`);
 
       const createdJobs = [];
 
-      for (const hospitalData of sampleHospitals) {
+      // Create jobs for all existing hospitals
+      for (const hospital of existingHospitals) {
         try {
-          console.log(`Creating hospital: ${hospitalData.name}`);
-          const [hospital] = await db.insert(hospitals).values(hospitalData).returning();
-          console.log(`Created hospital: ${hospital.name}`);
-
-          // Create 8-12 jobs for this hospital
-          const numJobs = Math.floor(Math.random() * 5) + 8; // 8 to 12 jobs
+          // Create 5-8 jobs for this hospital
+          const numJobs = Math.floor(Math.random() * 4) + 5;
           console.log(`Creating ${numJobs} jobs for ${hospital.name}`);
 
           for (let i = 0; i < numJobs; i++) {
-            const template = jobTemplates[i % jobTemplates.length];
+            const template = {
+              title: ["ICU Nurse", "ER Nurse", "OR Nurse", "Pediatric Nurse", "Cardiology Nurse"][i % 5],
+              specialty: ["Critical Care", "Emergency", "Surgery", "Pediatrics", "Cardiology"][i % 5],
+              requirements: [
+                "Minimum 2 years ICU experience, BLS and ACLS certification required",
+                "Current ER experience, trauma certification preferred",
+                "Surgical nursing experience, CNOR preferred",
+                "Pediatric nursing experience, PALS certification required",
+                "Cardiology experience, ACLS certification required"
+              ][i % 5],
+              shiftType: ["day", "night", "rotating", "swing", "on_call"][i % 5] as const
+            };
+
             const salary = 85000 + Math.floor(Math.random() * 40000); // $85k to $125k
             const duration = ["8 weeks", "13 weeks", "26 weeks"][Math.floor(Math.random() * 3)];
 
-            const jobData = {
-              title: template.title,
-              hospitalId: hospital.id,
-              description: `Join our team as a ${template.title} at ${hospital.name}. We are seeking experienced nurses to provide excellent patient care.`,
-              salary: salary.toString(),
-              duration: duration,
-              specialty: template.specialty,
-              requirements: template.requirements,
-              status: "open",
-              shiftType: template.shiftType,
-              postedBy: req.user.id,
-              postedAt: new Date(),
-              updatedAt: new Date()
-            };
+            const [createdJob] = await db.insert(jobs)
+              .values({
+                title: template.title,
+                hospitalId: hospital.id,
+                description: `Join our team as a ${template.title} at ${hospital.name}. We are seeking experienced nurses to provide excellent patient care.`,
+                salary: salary.toString(),
+                duration: duration,
+                specialty: template.specialty,
+                requirements: template.requirements,
+                status: "open",
+                shiftType: template.shiftType,
+                postedBy: req.user.id,
+                postedAt: new Date(),
+                updatedAt: new Date()
+              })
+              .returning();
 
-            const [createdJob] = await db.insert(jobs).values(jobData).returning();
             console.log(`Created job: ${createdJob.title} at ${hospital.name}`);
             createdJobs.push(createdJob);
           }
-        } catch (hospitalError) {
-          console.error(`Error processing hospital ${hospitalData.name}:`, hospitalError);
-          throw hospitalError;
+        } catch (jobError) {
+          console.error(`Error creating jobs for hospital ${hospital.name}:`, jobError);
+          // Continue with next hospital instead of stopping completely
+          continue;
         }
       }
 
@@ -328,7 +231,7 @@ export function registerRoutes(app: Express): Server {
       });
 
     } catch (error) {
-      console.error('Error in test jobs endpoint:', error);
+      console.error('Error in POST /api/test/add-jobs:', error);
       res.status(500).json({
         error: "Failed to add test jobs",
         details: error instanceof Error ? error.message : String(error)
@@ -897,15 +800,16 @@ export function registerRoutes(app: Express): Server {
                 userId: nurse.id,
                 jobId: jobId,
                 status: 'applied', //Random status
-                notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
+                notes: `Application from ${nurse.fullName}with ${nurse.yearsOfExperience} years of experience`,
                 appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
                 updatedAt: new Date(),
-              })              .returning();
+              })
+              .returning();
             return application;
           })
         );
 
-        console.log(`Created${jobApplications.length} applications for job ${jobId}`);
+        console.log(`Created ${jobApplications.length} applications for job ${jobId}`);
         applications.push(...jobApplications);
       }
 
@@ -1033,13 +937,12 @@ export function registerRoutes(app: Express): Server {
           updatedAt: new Date()
         })
         .where(eq(jobApplications.id, applicationId))
-        .returning();
+                .returning();
 
       res.json(updatedApplication);
     } catch (error) {
       console.error('Error updating application:', error);
-      res.status(500).json({
-        error: "Failed to update application",
+      res.status(500).json({        error: "Failed to update application",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -1542,42 +1445,51 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid credential or document ID" });
       }
 
-      // Get document from database
-      const [document] = await db.select()
+      // Get document with credential info to verify ownership
+      const [document] = await db
+        .select()
         .from(credentialDocuments)
-        .where(and(
-          eq(credentialDocuments.id, documentId),
-          eq(credentialDocuments.credentialId, credentialId)
-        ))
+        .where(
+          and(
+            eq(credentialDocuments.id, documentId),
+            eq(credentialDocuments.credentialId, credentialId)
+          )
+        )
         .limit(1);
 
       if (!document) {
         return res.status(404).json({ error: "Document not found" });
       }
 
-      // Check if user has access to this document
-      const [credential] = await db.select()
+      // Get credential to verify ownership
+      const [credential] = await db
+        .select()
         .from(credentials)
         .where(eq(credentials.id, credentialId))
         .limit(1);
 
-      if (!credential || credential.userId !== req.user.id) {
+      if (!credential) {
+        return res.status(404).json({ error: "Credential not found" });
+      }
+
+      // Verify user owns the credential or is an admin
+      if (credential.userId !== req.user!.id && req.user!.role !== 'admin') {
         return res.status(403).json({ error: "Not authorized to view this document" });
       }
 
       // Generate SAS URL that expires in 15 minutes
       const sasUrl = await generateSasUrl(document.fileUrl, 15);
 
-      res.json({ 
+      res.json({
         documentId: document.id,
         fileName: document.fileName,
         mimeType: document.mimeType,
         viewUrl: sasUrl
       });
     } catch (error) {
-      console.error("Error getting document:", error);
+      console.error('Error in GET /api/credentials/:credentialId/documents/:documentId:', error);
       res.status(500).json({
-        error: "Failed to get document",
+        error: "Failed to generate document view URL",
         details: error instanceof Error ? error.message : String(error)
       });
     }
