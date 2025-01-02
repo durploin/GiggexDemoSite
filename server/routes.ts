@@ -1528,6 +1528,61 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add document viewing endpoint that generates SAS URLs
+  app.get("/api/credentials/:credentialId/documents/:documentId", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const credentialId = parseInt(req.params.credentialId);
+      const documentId = parseInt(req.params.documentId);
+
+      if (isNaN(credentialId) || isNaN(documentId)) {
+        return res.status(400).json({ error: "Invalid credential or document ID" });
+      }
+
+      // Get document from database
+      const [document] = await db.select()
+        .from(credentialDocuments)
+        .where(and(
+          eq(credentialDocuments.id, documentId),
+          eq(credentialDocuments.credentialId, credentialId)
+        ))
+        .limit(1);
+
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      // Check if user has access to this document
+      const [credential] = await db.select()
+        .from(credentials)
+        .where(eq(credentials.id, credentialId))
+        .limit(1);
+
+      if (!credential || credential.userId !== req.user.id) {
+        return res.status(403).json({ error: "Not authorized to view this document" });
+      }
+
+      // Generate SAS URL that expires in 15 minutes
+      const sasUrl = await generateSasUrl(document.fileUrl, 15);
+
+      res.json({ 
+        documentId: document.id,
+        fileName: document.fileName,
+        mimeType: document.mimeType,
+        viewUrl: sasUrl
+      });
+    } catch (error) {
+      console.error("Error getting document:", error);
+      res.status(500).json({
+        error: "Failed to get document",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Keep existing routes
   const httpServer = createServer(app);
   return httpServer;
