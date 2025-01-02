@@ -56,81 +56,12 @@ export default function JobCard({
 
   const handleApply = async (e: React.MouseEvent) => {
     e.stopPropagation();
-
-    // Find the hamburger menu button
-    const menuButton = document.querySelector('[data-menu-trigger]');
-    if (!menuButton || !cardRef.current) return;
-
-    const menuRect = menuButton.getBoundingClientRect();
-    const cardRect = cardRef.current.getBoundingClientRect();
-
-    // Calculate the distance to animate
-    const distanceX = menuRect.left - cardRect.left;
-    const distanceY = menuRect.top - cardRect.top;
-
-    // Create a clone for the animation
-    const clone = cardRef.current.cloneNode(true) as HTMLElement;
-    clone.style.position = 'fixed';
-    clone.style.top = `${cardRect.top}px`;
-    clone.style.left = `${cardRect.left}px`;
-    clone.style.width = `${cardRect.width}px`;
-    clone.style.height = `${cardRect.height}px`;
-    clone.style.zIndex = '50';
-    clone.style.pointerEvents = 'none';
-    clone.style.transformOrigin = '50% 50%';
-    document.body.appendChild(clone);
-
-    // Create keyframes with a more dramatic suction effect
-    const keyframes = [
-      {
-        transform: 'scale(1) rotate(0deg)',
-        opacity: 1,
-        offset: 0
-      },
-      {
-        transform: `translate(${distanceX * 0.2}px, ${distanceY * 0.2 - 80}px) scale(0.9) rotate(-3deg)`,
-        opacity: 0.95,
-        offset: 0.2
-      },
-      {
-        transform: `translate(${distanceX * 0.4}px, ${distanceY * 0.4 - 120}px) scale(0.8) rotate(3deg)`,
-        opacity: 0.9,
-        offset: 0.4
-      },
-      {
-        transform: `translate(${distanceX * 0.6}px, ${distanceY * 0.6 - 100}px) scale(0.6) rotate(-2deg)`,
-        opacity: 0.8,
-        offset: 0.6
-      },
-      {
-        transform: `translate(${distanceX * 0.8}px, ${distanceY * 0.8 - 40}px) scale(0.4) rotate(2deg)`,
-        opacity: 0.6,
-        offset: 0.8
-      },
-      {
-        transform: `translate(${distanceX}px, ${distanceY}px) scale(0.1) rotate(0deg)`,
-        opacity: 0,
-        offset: 1
-      }
-    ];
-
-    // Animate with custom timing and easing
-    const animation = clone.animate(keyframes, {
-      duration: 2000, // Increased to 2 seconds for better visibility
-      easing: 'cubic-bezier(0.2, 1.5, 0.1, 1)', // More pronounced easing for dramatic effect
-    });
-
-    // Execute the apply action
     onApply();
-
-    // Clean up after animation
-    animation.onfinish = () => {
-      clone.remove();
-    };
   };
 
   const statusColor = applicationStatus ? STATUS_COLORS[applicationStatus as keyof typeof STATUS_COLORS] : undefined;
   const formattedStatus = applicationStatus?.charAt(0).toUpperCase() + applicationStatus?.slice(1);
+  const showStatus = hasApplied && applicationStatus && applicationStatus !== 'applied';
 
   return (
     <motion.div
@@ -150,17 +81,6 @@ export default function JobCard({
             <span className="text-sm font-medium text-primary">
               {formattedWeeklyRate}
             </span>
-          </div>
-          <div className="flex items-center gap-2 mt-1">
-            <p className="text-xs text-muted-foreground">{job.hospital?.name}</p>
-            {hasApplied && (
-              <Badge
-                variant="secondary"
-                className={statusColor}
-              >
-                {formattedStatus}
-              </Badge>
-            )}
             {hasApplied && applicationStatus === 'applied' && onWithdraw && (
               <Button
                 variant="outline"
@@ -173,6 +93,17 @@ export default function JobCard({
               >
                 Withdraw
               </Button>
+            )}
+          </div>
+          <div className="flex items-center gap-2 mt-1">
+            <p className="text-xs text-muted-foreground">{job.hospital?.name}</p>
+            {showStatus && (
+              <Badge
+                variant="secondary"
+                className={statusColor}
+              >
+                {formattedStatus}
+              </Badge>
             )}
           </div>
         </div>
