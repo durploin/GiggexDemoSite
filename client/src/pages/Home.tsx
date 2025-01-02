@@ -77,18 +77,22 @@ export default function Home() {
   const [selectedHospital, setSelectedHospital] = useState<string>("all");
   const mapRef = useRef<MapViewHandle>(null);
 
+  // Fetch jobs data to filter hospitals
+  const { data: jobs = [] } = useQuery({
+    queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
+    enabled: !!center,
+  });
+
   // Fetch hospitals in the region
   const { data: hospitals = [] } = useQuery<{ id: number; name: string }[]>({
     queryKey: [center ? `/api/hospitals?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
     enabled: !!center,
   });
 
-  //Added to fetch jobs data.  Adjust the query key as needed for your backend API.
-  const { data: jobs = [] } = useQuery({
-    queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
-    enabled: !!center,
-  });
-
+  // Get unique hospitals that have jobs
+  const hospitalsWithJobs = hospitals.filter(hospital =>
+    jobs.some((job: any) => job.hospitalId === hospital.id)
+  );
 
   const handleResetToDefault = () => {
     if (user?.defaultLocation) {
@@ -186,22 +190,18 @@ export default function Home() {
               </div>
             </CardHeader>
             <CardContent className="p-4 pt-0">
-              <div className="flex justify-end items-center gap-2 mt-2">
+              <div className="flex justify-between items-center gap-2 mt-2">
                 <Select value={selectedHospital} onValueChange={setSelectedHospital}>
                   <SelectTrigger className="w-[180px]">
                     <SelectValue placeholder="Select hospital" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Hospitals</SelectItem>
-                    {hospitals
-                      .filter(hospital =>
-                        jobs?.some(job => job.hospitalId === hospital.id)
-                      )
-                      .map(hospital => (
-                        <SelectItem key={hospital.id} value={hospital.id.toString()}>
-                          {hospital.name}
-                        </SelectItem>
-                      ))}
+                    {hospitalsWithJobs.map(hospital => (
+                      <SelectItem key={hospital.id} value={hospital.id.toString()}>
+                        {hospital.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <Button
