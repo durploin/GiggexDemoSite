@@ -904,8 +904,7 @@ export function registerRoutes(app: Express): Server {
         where: eq(jobApplications.userId, req.user.id),
         with: {
           job: {
-            with: {
-              hospital: true
+            with: {              hospital: true
             }
           }
         },
