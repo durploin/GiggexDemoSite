@@ -37,6 +37,8 @@ export interface Application {
   };
 }
 
+export type JobStatus = 'open' | 'closed' | 'filled' | 'expired' | 'draft';
+
 export interface Job {
   id: number;
   title: string;
@@ -48,7 +50,7 @@ export interface Job {
   specialty: string;
   requirements: string;
   shiftType: ShiftType;
-  status: string;
+  status: JobStatus;
   postedAt: string;
   applications?: Application[];
 }
