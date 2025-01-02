@@ -122,7 +122,7 @@ export const credentials = pgTable("credentials", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Update credentialDocuments table definition
+// Update credentialDocuments table definition to use a single URL field
 export const credentialDocuments = pgTable("credential_documents", {
   id: serial("id").primaryKey(),
   guid: uuid("guid").defaultRandom().notNull(),  
@@ -131,9 +131,9 @@ export const credentialDocuments = pgTable("credential_documents", {
   fileName: text("file_name").notNull(),
   mimeType: text("mime_type").notNull(),
   fileSize: integer("file_size").notNull(),
-  blobUrl: text("blob_url").notNull(),  // Changed: Store Azure Blob URL instead of content
-  blobContainer: text("blob_container").notNull(), // Added: Store container name for management
-  blobPath: text("blob_path").notNull(), // Added: Store blob path within container
+  fileUrl: text("file_url").notNull(),  // Single source of truth for file URL
+  blobContainer: text("blob_container").notNull(), 
+  blobPath: text("blob_path").notNull(),
   uploadedBy: integer("uploaded_by").notNull().references(() => users.id),
   verificationStatus: verificationStatusEnum("verification_status").default("pending"),
   verifiedBy: integer("verified_by").references(() => users.id),

@@ -905,7 +905,7 @@ export function registerRoutes(app: Express): Server {
           })
         );
 
-        console.log(`Created ${jobApplications.length} applications for job ${jobId}`);
+        console.log(`Created${jobApplications.length} applications for job ${jobId}`);
         applications.push(...jobApplications);
       }
 
@@ -1410,7 +1410,7 @@ export function registerRoutes(app: Express): Server {
       // Upload file to Azure Blob Storage
       const { blobUrl, blobContainer, blobPath, fileSize } = await uploadDocument(req.file);
 
-      // Save document metadata to database
+      // Save document metadata to database with the proper fileUrl
       const [document] = await db.insert(credentialDocuments)
         .values({
           credentialId,
@@ -1418,8 +1418,7 @@ export function registerRoutes(app: Express): Server {
           fileName: req.file.originalname,
           mimeType: req.file.mimetype,
           fileSize,
-          fileUrl: blobUrl, // Map blobUrl to fileUrl
-          blobUrl: blobUrl,
+          fileUrl: blobUrl,  // Set the fileUrl field
           blobContainer,
           blobPath,
           uploadedBy: req.user.id,
