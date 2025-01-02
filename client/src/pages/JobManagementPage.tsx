@@ -171,7 +171,7 @@ const JobForm = ({ form, onSubmit, isSubmitting, submitText }: JobFormProps) => 
 );
 
 const formatJobStatus = (status: string) => {
-  return status.toUpperCase();
+  return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
 };
 
 export default function JobManagementPage() {
@@ -414,20 +414,20 @@ export default function JobManagementPage() {
             </TableHead>
             <TableHead
               className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
-              onClick={() => handleSort('status')}
-            >
-              <div className="flex items-center gap-2">
-                Status
-                <SortIcon field="status" />
-              </div>
-            </TableHead>
-            <TableHead
-              className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
               onClick={() => handleSort('postedAt')}
             >
               <div className="flex items-center gap-2">
                 Start Date
                 <SortIcon field="postedAt" />
+              </div>
+            </TableHead>
+            <TableHead
+              className="sticky top-0 bg-background z-10 cursor-pointer whitespace-nowrap"
+              onClick={() => handleSort('status')}
+            >
+              <div className="flex items-center gap-2">
+                Status
+                <SortIcon field="status" />
               </div>
             </TableHead>
           </TableRow>
@@ -444,7 +444,7 @@ export default function JobManagementPage() {
                 <TableCell className="py-1.5">
                   <div className="flex items-center gap-2">
                     <Button
-                      variant="secondary"
+                      variant="ghost"
                       size="icon"
                       className="h-8 w-8"
                       onClick={() => handleEdit(job)}
@@ -452,7 +452,7 @@ export default function JobManagementPage() {
                       <Pencil className="h-4 w-4" />
                     </Button>
                     <Button
-                      variant="secondary"
+                      variant="ghost"
                       size="icon"
                       className={`h-8 w-8 relative ${hasActiveApplicants ? 'bg-blue-100' : ''}`}
                       onClick={() => handleViewApplicants(job.id)}
@@ -473,12 +473,15 @@ export default function JobManagementPage() {
                 </TableCell>
                 <TableCell className="py-1.5">{formatCurrency(job.salary)}</TableCell>
                 <TableCell className="py-1.5">{job.duration}</TableCell>
+                <TableCell className="py-1.5">{new Date(job.postedAt).toLocaleDateString()}</TableCell>
                 <TableCell className="py-1.5">
-                  <Badge variant={job.status === "open" ? "default" : "secondary"}>
+                  <Badge
+                    variant="secondary"
+                    className="bg-blue-100 text-blue-800 capitalize py-0.5"
+                  >
                     {formatJobStatus(job.status)}
                   </Badge>
                 </TableCell>
-                <TableCell className="py-1.5">{new Date(job.postedAt).toLocaleDateString()}</TableCell>
               </TableRow>
             );
           })}
