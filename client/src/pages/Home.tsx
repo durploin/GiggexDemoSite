@@ -22,7 +22,7 @@ type Center = { lat: number; lng: number } | null;
 const DEFAULT_RADIUS = 50;
 
 // Update shift types to match database values
-const SHIFT_TYPES = ["all", "day", "night", "swing", "on_call", "rotating"] as const;
+const SHIFT_TYPES = ["all", "day", "night", "swing", "call", "rotating"] as const;
 
 // Ordered list of cities for geographical progression (East to West)
 const CITY_COORDINATES = [
@@ -64,7 +64,6 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
 
 function getShiftTypeLabel(type: string) {
   if (type === "all") return "All Types";
-  if (type === "on_call") return "Call";
   return type.charAt(0).toUpperCase() + type.slice(1);
 }
 

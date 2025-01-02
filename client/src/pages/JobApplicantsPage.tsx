@@ -77,8 +77,8 @@ export default function ApplicationsPage() {
 
   const SortIcon = ({ field }: { field: SortField }) => {
     if (sortField !== field) return <ChevronUp className="h-4 w-4 text-muted-foreground/50" />;
-    return sortDirection === 'asc' ? 
-      <ChevronUp className="h-4 w-4" /> : 
+    return sortDirection === 'asc' ?
+      <ChevronUp className="h-4 w-4" /> :
       <ChevronDown className="h-4 w-4" />;
   };
 
@@ -108,9 +108,9 @@ export default function ApplicationsPage() {
           </CardTitle>
           {jobDetails && (
             <p className="text-sm text-muted-foreground mt-2">
-              {jobDetails.shiftType.replace(/_/g, ' ')} • 
-              {jobDetails.duration} • 
-              ${parseInt(jobDetails.salary).toLocaleString()}/year • 
+              {jobDetails.shiftType.replace(/_/g, ' ')} •
+              {jobDetails.duration} •
+              ${parseInt(jobDetails.salary).toLocaleString()}/week •
               {new Date(jobDetails.postedAt).toLocaleDateString()}
             </p>
           )}
@@ -124,7 +124,7 @@ export default function ApplicationsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead 
+                  <TableHead
                     className="cursor-pointer"
                     onClick={() => handleSort('fullName')}
                   >
@@ -133,7 +133,7 @@ export default function ApplicationsPage() {
                       <SortIcon field="fullName" />
                     </div>
                   </TableHead>
-                  <TableHead 
+                  <TableHead
                     className="cursor-pointer"
                     onClick={() => handleSort('email')}
                   >
@@ -142,7 +142,7 @@ export default function ApplicationsPage() {
                       <SortIcon field="email" />
                     </div>
                   </TableHead>
-                  <TableHead 
+                  <TableHead
                     className="cursor-pointer"
                     onClick={() => handleSort('experience')}
                   >
@@ -151,7 +151,7 @@ export default function ApplicationsPage() {
                       <SortIcon field="experience" />
                     </div>
                   </TableHead>
-                  <TableHead 
+                  <TableHead
                     className="cursor-pointer"
                     onClick={() => handleSort('appliedAt')}
                   >
@@ -160,7 +160,7 @@ export default function ApplicationsPage() {
                       <SortIcon field="appliedAt" />
                     </div>
                   </TableHead>
-                  <TableHead 
+                  <TableHead
                     className="cursor-pointer"
                     onClick={() => handleSort('status')}
                   >
@@ -179,7 +179,7 @@ export default function ApplicationsPage() {
                     <TableCell>{applicant.user.yearsOfExperience} years</TableCell>
                     <TableCell>{new Date(applicant.appliedAt).toLocaleDateString()}</TableCell>
                     <TableCell>
-                      <Badge 
+                      <Badge
                         variant="secondary"
                         className="bg-blue-100 text-blue-800 capitalize"
                       >

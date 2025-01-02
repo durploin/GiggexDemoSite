@@ -18,7 +18,7 @@ export interface Hospital {
   specialties: string[];
 }
 
-export type ShiftType = 'day' | 'night' | 'swing' | 'rotating' | 'on_call';
+export type ShiftType = 'day' | 'night' | 'swing' | 'rotating' | 'call';
 
 export interface Application {
   id: number;
@@ -55,4 +55,4 @@ export interface Job {
 
 export type JobResponse = Job[];
 
-export const SHIFT_TYPES = ['day', 'night', 'swing', 'rotating', 'on_call'] as const;
+export const SHIFT_TYPES = ['day', 'night', 'swing', 'rotating', 'call'] as const;

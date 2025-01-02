@@ -2,7 +2,7 @@ import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgE
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 
-export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'on_call', 'rotating']);
+export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'call', 'rotating']);
 
 export const applicationStatusEnum = pgEnum('application_status', [
   'applied',
