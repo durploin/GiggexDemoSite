@@ -13,12 +13,11 @@ import { MapErrorBoundary } from "@/components/MapErrorBoundary";
 import JobList from "@/components/JobList";
 import JobStats from "@/components/JobStats";
 import { NavigationControls, RadiusControl } from "@/components/SearchControls";
-import { MapPin, BarChart } from "lucide-react";
+import { useLocation } from "@/contexts/LocationContext";
 import { useUser } from "@/hooks/use-user";
 
 // NYC coordinates
 const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
-type Center = { lat: number; lng: number } | null;
 const DEFAULT_RADIUS = 50;
 
 // Update shift types to match database values
@@ -69,35 +68,12 @@ function getShiftTypeLabel(type: string) {
 
 export default function Home() {
   const { user } = useUser();
-  const [radius, setRadius] = useState(user?.defaultRadius || DEFAULT_RADIUS);
-  const [center, setCenter] = useState<Center>(
-    user?.defaultLocation
-      ? { lat: user.defaultLocation.lat, lng: user.defaultLocation.lng }
-      : DEFAULT_CENTER
-  );
+  const { center, setCenter, radius, setRadius } = useLocation();
   const [showStats, setShowStats] = useState(false);
   const [jobCount, setJobCount] = useState(0);
   const [shiftType, setShiftType] = useState<string>(user?.preferredShiftType || "all");
   const [expandAll, setExpandAll] = useState(false);
   const mapRef = useRef<MapViewHandle>(null);
-
-  // Update state when user preferences change
-  useEffect(() => {
-    if (user) {
-      if (user.defaultRadius) {
-        setRadius(user.defaultRadius);
-      }
-      if (user.defaultLocation) {
-        setCenter({
-          lat: user.defaultLocation.lat,
-          lng: user.defaultLocation.lng
-        });
-      }
-      if (user.preferredShiftType) {
-        setShiftType(user.preferredShiftType);
-      }
-    }
-  }, [user]);
 
   const handleResetToDefault = () => {
     if (user?.defaultLocation) {
