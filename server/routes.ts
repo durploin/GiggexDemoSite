@@ -1670,31 +1670,35 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ error: "Not authorized to view this document" });
       }
 
-      // If document is in Azure storage
-      if (document.blobPath && isAzureStorageEnabled()) {
+      // First try to serve from local storage path
+      if (document.storage_path) {
+        const localPath = `/${document.storage_path}`;
+        console.log('Serving document from local storage:', { documentId, localPath });
+        return res.json({ viewUrl: localPath });
+      }
+
+      // If no local path but we have Azure blob path, try to serve from Azure
+      if (document.blob_path && isAzureStorageEnabled()) {
         try {
-          const viewUrl = await generateSasUrl(document.blobPath, {
+          const viewUrl = await generateSasUrl(document.blob_path, {
             permissions: 'read',
             expiresInMinutes: 15
           });
 
           console.log('Generated Azure SAS URL:', {
             documentId,
-            blobPath: document.blobPath,
+            blob_path: document.blob_path,
             urlGenerated: true
           });
 
           return res.json({ viewUrl });
         } catch (error) {
           console.error('Failed to generate SAS URL:', error);
-          // Fall through to local file handling
         }
       }
 
-      // If Azure failed or document is stored locally
-      const localPath = `/uploads/credentials/${document.fileName}`;
-      console.log('Serving local document:', { documentId, localPath });
-      res.json({ viewUrl: localPath });
+      // If we get here, we don't have a valid path to serve the document from
+      return res.status(404).json({ error: "Document file not found" });
 
     } catch (error) {
       console.error('Error serving document:', error);
