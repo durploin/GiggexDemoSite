@@ -106,7 +106,19 @@ export default function JobList({
         );
       const isAvailable = !activeApplicationJobIds.has(job.id);
       const isVisible = !hiddenJobs.has(job.id);
-      const matchesHospital = !hospitalId || hospitalId === "all" || 
+
+      // Debug logging for hospital filtering
+      console.log('Filtering job:', {
+        jobId: job.id,
+        hospitalId: job.hospital?.id,
+        selectedHospitalId: hospitalId,
+        matchesHospital: !hospitalId || 
+          hospitalId === "all" || 
+          (job.hospital && job.hospital.id === parseInt(hospitalId))
+      });
+
+      const matchesHospital = !hospitalId || 
+        hospitalId === "all" || 
         (job.hospital && job.hospital.id === parseInt(hospitalId));
 
       return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
@@ -181,7 +193,7 @@ export default function JobList({
               onNotInterested={() => handleNotInterested(job.id)}
               isApplying={applyMutation.isPending}
               hasApplied={activeApplicationJobIds.has(job.id)}
-              type={type}
+              viewType={type}
             />
           ))}
         </div>
