@@ -153,16 +153,15 @@ function extractDriversLicenseInfo(text: string, keyValuePairs: Array<{ key: str
   const info: DriversLicenseInfo = {};
 
   // Extract state from header (common format)
-  const stateMatch = text.match(/^([A-Z]{2}|[A-Z\s]+?)(?:\s+DRIVER'?S?\s+LICENSE)/im);
+  const stateMatch = text.match(/(?:^|\n)([A-Z]{2,}(?:\s+[A-Z]+)*?)(?:\s*®?\s*\n|DRIVER)/im);
   if (stateMatch) {
     info.state = stateMatch[1].trim();
   }
 
   // Extract license number (various formats)
   const dlnPatterns = [
-    /DLN\s*[:.]?\s*([A-Z0-9-]+)/i,
-    /LIC(?:ENSE)?\s*(?:#|NO|NUMBER)\s*[:.]?\s*([A-Z0-9-]+)/i,
-    /\b(?:DL|ID)\s*[:.]?\s*([A-Z0-9-]+)/i
+    /(?:DLN|DL(?:\s+NO)?|LICENSE\s+#?)[:.]?\s*([A-Z0-9-]+)/i,
+    /\b(?:\d[a-z]|\d{1,2})\s*DLN\s*[:.]?\s*([A-Z0-9-]+)/i,  // Handle numbered prefixes like "4d DLN"
   ];
 
   for (const pattern of dlnPatterns) {
@@ -173,8 +172,9 @@ function extractDriversLicenseInfo(text: string, keyValuePairs: Array<{ key: str
     }
   }
 
-  // Extract name components (various formats)
+  // Extract name components (various formats, including NC format with number prefixes)
   const namePatterns = [
+    /(?:\d+\s+)?([A-Z]+)(?:\s+\d+\s+)([A-Z\s]+)/,  // NC format: "1 NELSON 2 LINDSEY ALLAN"
     /(?:NAME|LN,\s*FN)[:.]?\s*([A-Z\s,]+)/i,
     /(\b[A-Z]+,\s+[A-Z\s]+?\b)/
   ];
@@ -182,76 +182,88 @@ function extractDriversLicenseInfo(text: string, keyValuePairs: Array<{ key: str
   for (const pattern of namePatterns) {
     const match = text.match(pattern);
     if (match) {
-      const fullName = match[1].trim();
-      info.fullName = fullName;
-
-      // Try to split into first/last
-      const nameParts = fullName.split(/,\s*/);
-      if (nameParts.length > 1) {
-        info.lastName = nameParts[0].trim();
-        info.firstName = nameParts[1].trim();
+      if (match[2]) {  // NC format
+        info.lastName = match[1].trim();
+        info.firstName = match[2].trim();
+        info.fullName = `${info.lastName}, ${info.firstName}`;
       } else {
-        const parts = fullName.split(/\s+/);
-        info.firstName = parts[0];
-        info.lastName = parts[parts.length - 1];
+        const fullName = match[1].trim();
+        info.fullName = fullName;
+        const nameParts = fullName.split(/,\s*/);
+        if (nameParts.length > 1) {
+          info.lastName = nameParts[0].trim();
+          info.firstName = nameParts[1].trim();
+        } else {
+          const parts = fullName.split(/\s+/);
+          info.firstName = parts[0];
+          info.lastName = parts[parts.length - 1];
+        }
       }
       break;
     }
   }
 
-  // Extract address
-  const addressPattern = /(?:ADD?R?(?:ESS)?|STR?E?E?T)[:.]?\s*([A-Z0-9\s,.-]+)/i;
-  const addressMatch = text.match(addressPattern);
-  if (addressMatch) {
-    info.address = addressMatch[1].trim();
+  // Extract address (enhanced for NC format with number prefix)
+  const addressPatterns = [
+    /(?:\d+\s+)?(\d+[A-Z0-9\s,.-]+(?:ROAD|RD|STREET|ST|AVENUE|AVE|DRIVE|DR|HIGHWAY|HWY|LANE|LN|CIRCLE|CIR|COURT|CT)[A-Z0-9\s,.-]+\d{5}(?:-\d{4})?)/i,
+    /(?:ADD?R?(?:ESS)?|STR?E?E?T)[:.]?\s*([A-Z0-9\s,.-]+)/i
+  ];
+
+  for (const pattern of addressPatterns) {
+    const match = text.match(pattern);
+    if (match) {
+      info.address = match[1].trim();
+      break;
+    }
   }
 
-  // Extract dates
-  const dobPattern = /(?:DOB|BIRTH|BORN)[:.]?\s*(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})/i;
+  // Extract dates with enhanced patterns
+  const dobPattern = /(?:DOB|BIRTH|BORN|3\|DOB)[:.]?\s*(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})/i;
   const dobMatch = text.match(dobPattern);
   if (dobMatch) {
     info.dateOfBirth = dobMatch[1];
   }
 
-  const expPattern = /(?:EXP|EXPIRES?)[:.]?\s*(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})/i;
+  const expPattern = /(?:EXP|EXPIRES?|4b\s+EXP)[:.]?\s*(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})/i;
   const expMatch = text.match(expPattern);
   if (expMatch) {
     info.expirationDate = expMatch[1];
   }
 
-  const issPattern = /(?:ISS|ISSUED)[:.]?\s*(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})/i;
+  const issPattern = /(?:ISS|ISSUED|4a\s+Iss)[:.]?\s*(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})/i;
   const issMatch = text.match(issPattern);
   if (issMatch) {
     info.issueDate = issMatch[1];
   }
 
-  // Extract class and restrictions
-  const classPattern = /CLASS\s*[:.]?\s*([A-Z0-9]+)/i;
+  // Extract class with enhanced pattern for NC format
+  const classPattern = /(?:CLASS|9\s+CLASS)\s*[:.]?\s*([A-Z0-9]+)/i;
   const classMatch = text.match(classPattern);
   if (classMatch) {
     info.class = classMatch[1];
   }
 
-  const restrPattern = /REST(?:RICTION)?S?\s*[:.]?\s*([A-Z0-9]+)/i;
+  // Extract restrictions with enhanced pattern for NC format
+  const restrPattern = /(?:REST(?:RICTION)?S?|12\s+RESTR)\s*[:.]?\s*([A-Z0-9]+)/i;
   const restrMatch = text.match(restrPattern);
   if (restrMatch) {
     info.restrictions = restrMatch[1];
   }
 
-  // Extract physical characteristics
-  const sexPattern = /SEX\s*[:.]?\s*([MF])/i;
+  // Extract physical characteristics with enhanced patterns for NC format
+  const sexPattern = /(?:SEX|15\s+SEX)\s*[:.]?\s*([MF])/i;
   const sexMatch = text.match(sexPattern);
   if (sexMatch) {
     info.sex = sexMatch[1];
   }
 
-  const heightPattern = /HGT\s*[:.]?\s*(\d+'?\s*\d*"?|\d{3}\s*(?:CM)?)/i;
+  const heightPattern = /(?:HGT|HIGT|16\s+HIGT)\s*[:.]?\s*(\d+'?\s*\d*"?|\d{3}\s*(?:CM)?)/i;
   const heightMatch = text.match(heightPattern);
   if (heightMatch) {
     info.height = heightMatch[1];
   }
 
-  const eyesPattern = /EYES?\s*[:.]?\s*([A-Z]{3})/i;
+  const eyesPattern = /(?:EYES?|18\s+EYES)\s*[:.]?\s*([A-Z]{3})/i;
   const eyesMatch = text.match(eyesPattern);
   if (eyesMatch) {
     info.eyeColor = eyesMatch[1];
@@ -260,13 +272,14 @@ function extractDriversLicenseInfo(text: string, keyValuePairs: Array<{ key: str
   // Also check key-value pairs for any missing information
   keyValuePairs.forEach(({ key, value }) => {
     const k = key.toLowerCase();
-    if (!info.dateOfBirth && k.includes('dob')) info.dateOfBirth = value;
-    if (!info.expirationDate && k.includes('exp')) info.expirationDate = value;
-    if (!info.issueDate && k.includes('iss')) info.issueDate = value;
-    if (!info.licenseNumber && k.includes('dl')) info.licenseNumber = value;
-    if (!info.class && k.includes('class')) info.class = value;
-    if (!info.restrictions && k.includes('rest')) info.restrictions = value;
+    if (!info.dateOfBirth && (k.includes('dob') || k.includes('3|dob'))) info.dateOfBirth = value;
+    if (!info.expirationDate && (k.includes('exp') || k.includes('4b exp'))) info.expirationDate = value;
+    if (!info.issueDate && (k.includes('iss') || k.includes('4a iss'))) info.issueDate = value;
+    if (!info.licenseNumber && (k.includes('dl') || k.includes('4d dln'))) info.licenseNumber = value;
+    if (!info.class && (k.includes('class') || k.includes('9 class'))) info.class = value;
+    if (!info.restrictions && (k.includes('rest') || k.includes('12 restr'))) info.restrictions = value;
   });
 
+  console.log('Extracted driver\'s license info:', info);
   return Object.keys(info).length > 0 ? info : undefined;
 }
