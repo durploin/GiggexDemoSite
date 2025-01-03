@@ -2,36 +2,22 @@ import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgE
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 
-// Keep existing enum unchanged
+// Keep existing enums unchanged
 export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call', 'all']);
+export const credentialStatusEnum = pgEnum('credential_status', ['pending', 'active', 'expired', 'revoked', 'requires_renewal']);
+export const verificationStatusEnum = pgEnum('verification_status', ['pending', 'verified', 'rejected', 'requires_additional_info']);
+export const documentTypeEnum = pgEnum('document_type', ['license', 'certification', 'education', 'employment', 'health_record', 'reference', 'other']);
 
-// Add new enums for credentials
-export const credentialStatusEnum = pgEnum('credential_status', [
-  'pending',
-  'active',
-  'expired',
-  'revoked',
-  'requires_renewal'
-]);
+// Add cities table
+export const cities = pgTable("cities", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  location: jsonb("location").$type<{lat: number, lng: number}>().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
-export const verificationStatusEnum = pgEnum('verification_status', [
-  'pending',
-  'verified',
-  'rejected',
-  'requires_additional_info'
-]);
-
-export const documentTypeEnum = pgEnum('document_type', [
-  'license',
-  'certification',
-  'education',
-  'employment',
-  'health_record',
-  'reference',
-  'other'
-]);
-
-// Keep existing tables unchanged
+// Keep existing tables unchanged but add city relations where needed
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").unique().notNull(),
@@ -49,6 +35,7 @@ export const users = pgTable("users", {
   defaultLocationName: text("default_location_name"),
   defaultRadius: integer("default_radius").default(50),
   preferredShiftType: text("preferred_shift_type").default('all'),
+  preferredCityId: integer("preferred_city_id").references(() => cities.id),
   rememberToken: text("remember_token"),
   lastPasswordChange: timestamp("last_password_change").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -90,7 +77,6 @@ export const jobApplications = pgTable("job_applications", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Add new tables for credentials management
 export const credentialCategories = pgTable("credential_categories", {
   id: serial("id").primaryKey(),
   name: text("name").unique().notNull(),
@@ -122,7 +108,6 @@ export const credentials = pgTable("credentials", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Update credentialDocuments table definition to use a single URL field
 export const credentialDocuments = pgTable("credential_documents", {
   id: serial("id").primaryKey(),
   guid: uuid("guid").defaultRandom().notNull(),  
@@ -212,6 +197,10 @@ export const userRelations = relations(users, ({ one, many }) => ({
   }),
   jobApplications: many(jobApplications),
   credentials: many(credentials),
+  preferredCity: one(cities, {
+    fields: [users.preferredCityId],
+    references: [cities.id],
+  }),
 }));
 
 export const hospitalRelations = relations(hospitals, ({ many }) => ({
@@ -219,7 +208,6 @@ export const hospitalRelations = relations(hospitals, ({ many }) => ({
   staff: many(users),
 }));
 
-// Update schema exports
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
 export type InsertUser = typeof users.$inferInsert;
@@ -254,3 +242,8 @@ export const insertCredentialDocumentSchema = createInsertSchema(credentialDocum
 export const selectCredentialDocumentSchema = createSelectSchema(credentialDocuments);
 export type InsertCredentialDocument = typeof credentialDocuments.$inferInsert;
 export type SelectCredentialDocument = typeof credentialDocuments.$inferSelect;
+
+export const insertCitySchema = createInsertSchema(cities);
+export const selectCitySchema = createSelectSchema(cities);
+export type InsertCity = typeof cities.$inferInsert;
+export type SelectCity = typeof cities.$inferSelect;
