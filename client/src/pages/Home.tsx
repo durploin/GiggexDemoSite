@@ -201,7 +201,7 @@ export default function Home() {
             <CardContent className="p-4 pt-0">
               <div className="flex gap-2 mt-2">
                 <Select value={selectedHospital} onValueChange={setSelectedHospital}>
-                  <SelectTrigger className="w-[200px]">
+                  <SelectTrigger className="w-[280px]">
                     <SelectValue placeholder="Select hospital" />
                   </SelectTrigger>
                   <SelectContent>
@@ -215,7 +215,7 @@ export default function Home() {
                 </Select>
 
                 <Select value={selectedSpecialty} onValueChange={setSelectedSpecialty}>
-                  <SelectTrigger className="w-[200px]">
+                  <SelectTrigger className="w-[180px]">
                     <SelectValue placeholder="Select specialty" />
                   </SelectTrigger>
                   <SelectContent>
@@ -229,7 +229,7 @@ export default function Home() {
                 </Select>
 
                 <Select value={shiftType} onValueChange={setShiftType}>
-                  <SelectTrigger className="w-[150px]">
+                  <SelectTrigger className="w-[110px]">
                     <SelectValue placeholder="Select shift type" />
                   </SelectTrigger>
                   <SelectContent>
