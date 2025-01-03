@@ -256,8 +256,8 @@ export function registerRoutes(app: Express): Server {
         }
 
         // Find nearby cities first
-        const cities = await db.query.cities.findMany();
-        const nearbyCityIds = cities
+        const nearbyCities = await db.query.cities.findMany();
+        const nearbyCityIds = nearbyCities
           .filter(city => {
             const distance = calculateDistance(
               searchLat,
@@ -269,20 +269,21 @@ export function registerRoutes(app: Express): Server {
           })
           .map(city => city.id);
 
-        // Get jobs associated with nearby cities
+        if (nearbyCityIds.length === 0) {
+          console.log('No cities found within radius');
+          return res.json([]);
+        }
+
+        console.log(`Found ${nearbyCityIds.length} cities within ${searchRadius} miles`);
+
+        // Get jobs in nearby cities using proper numeric casting
         const jobsResult = await db.query.jobs.findMany({
-          where: and(
-            eq(jobs.status, 'open'),
-            or(...nearbyCityIds.map(cityId => 
-              sql`exists (
-                select 1 from ${cityJobs} 
-                where ${cityJobs.jobId} = ${jobs.id} 
-                and ${cityJobs.cityId} = ${cityId}
-              )`
-            ))
-          ),
+          where: eq(jobs.status, 'open'),
           with: {
-            hospital: true
+            hospital: true,
+            cities: {
+              where: sql`${cityJobs.cityId} = ANY(ARRAY[${sql.join(nearbyCityIds)}]::integer[])`
+            }
           }
         });
 
@@ -341,17 +342,16 @@ export function registerRoutes(app: Express): Server {
         const cityJobEntries = cities.map(city => ({
           cityId: city.id,
           jobId: newJob.id,
-          distance: calculateDistance(
+          distance: sql`${calculateDistance(
             hospital.location.lat,
             hospital.location.lng,
             city.location.lat,
             city.location.lng
-          ),
+          )}::numeric`,
           createdAt: new Date(),
           updatedAt: new Date()
         }));
 
-        // Insert city_jobs entries
         await db.insert(cityJobs).values(cityJobEntries);
       }
 
@@ -660,19 +660,24 @@ export function registerRoutes(app: Express): Server {
         }
       ];
 
+      console.log('Starting test data creation...');
+
       // Create hospitals
       const createdHospitals = [];
       for (const hospitalData of sampleHospitals) {
         const [hospital] = await db.insert(hospitals).values(hospitalData).returning();
         createdHospitals.push(hospital);
+        console.log(`Created hospital: ${hospital.name}`);
       }
 
       // Create jobs for each hospital
       const createdJobs = [];
       for (const hospital of createdHospitals) {
+        console.log(`Creating jobs for hospital: ${hospital.name}`);
+
         // Create multiple jobs per hospital using templates
         for (const template of jobTemplates) {
-          // Create variations of the same job template with different durations and salaries
+          // Create variations of the same job template
           const variations = [
             { duration: "13 weeks", salaryMod: 1.0 },
             { duration: "8 weeks", salaryMod: 1.1 },
@@ -698,9 +703,9 @@ export function registerRoutes(app: Express): Server {
             const [job] = await db.insert(jobs).values(jobData).returning();
             createdJobs.push(job);
 
-            // Create city-job relationships with proper type casting
+            // Create city-job relationships
             const allCities = await db.query.cities.findMany();
-            const cityJobEntries: InsertCityJob[] = allCities.map(city => ({
+            const cityJobEntries = allCities.map(city => ({
               cityId: city.id,
               jobId: job.id,
               distance: sql`${calculateDistance(
@@ -718,10 +723,12 @@ export function registerRoutes(app: Express): Server {
         }
       }
 
+      console.log(`Created ${createdJobs.length} jobs across ${createdHospitals.length} hospitals`);
+
       res.status(201).json({
         message: "Test data created successfully",
-        hospitals: createdHospitals,
-        jobs: createdJobs
+        hospitals: createdHospitals.length,
+        jobs: createdJobs.length
       });
     } catch (error) {
       console.error('Error creating test data:', error);
