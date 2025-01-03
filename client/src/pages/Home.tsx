@@ -85,11 +85,14 @@ export default function Home() {
 
   // Get unique hospitals that have jobs
   const hospitalsWithJobs = Array.from(new Set(
-    jobs.map((job: any) => job.hospital?.name)
-      .filter(Boolean)
-  )).map((name, index) => ({
-    id: index + 1,
-    name: name
+    jobs.map((job: any) => ({
+      id: job.hospital?.id,
+      name: job.hospital?.name
+    }))
+      .filter(hospital => hospital.id && hospital.name)
+  )).map(hospital => ({
+    id: hospital.id,
+    name: hospital.name
   }));
 
   const handleResetToDefault = () => {
@@ -196,7 +199,7 @@ export default function Home() {
                   <SelectContent>
                     <SelectItem value="all">All Hospitals</SelectItem>
                     {hospitalsWithJobs.map(hospital => (
-                      <SelectItem key={hospital.id} value={hospital.name}>
+                      <SelectItem key={hospital.id} value={hospital.id}>
                         {hospital.name}
                       </SelectItem>
                     ))}
