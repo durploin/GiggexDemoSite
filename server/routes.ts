@@ -18,28 +18,8 @@ import {
 } from "@db/schema";
 import { eq, sql, ne, and, desc, or } from "drizzle-orm";
 import { uploadDocument, generateSasUrl } from "./services/azure-storage";
-import bcrypt from 'bcrypt';
 import { v4 as uuidv4 } from 'uuid';
 import multer from "multer";
-
-// Calculate distance between two points using Haversine formula
-function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
-  const R = 3959; // Earth's radius in miles
-  const φ1 = lat1 * Math.PI / 180;
-  const φ2 = lat2 * Math.PI / 180;
-  const Δφ = (lat2 - lat1) * Math.PI / 180;
-  const Δλ = (lon2 - lon1) * Math.PI / 180;
-  const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
-            Math.cos(φ1) * Math.cos(φ2) *
-            Math.sin(Δλ/2) * Math.sin(Δλ/2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-}
-
-// Helper function to check if Azure storage is enabled
-function isAzureStorageEnabled() {
-  return !!process.env.AZURE_STORAGE_CONNECTION_STRING;
-}
 
 // Configure multer for file uploads
 const upload = multer({
@@ -48,6 +28,11 @@ const upload = multer({
     fileSize: 10 * 1024 * 1024 // 10MB limit
   }
 });
+
+// Helper function to check if Azure storage is enabled
+function isAzureStorageEnabled() {
+  return !!process.env.AZURE_STORAGE_CONNECTION_STRING;
+}
 
 export function registerRoutes(app: Express): Server {
   // Setup authentication first
@@ -257,37 +242,27 @@ export function registerRoutes(app: Express): Server {
 
         console.log('Searching for jobs with parameters:', { searchLat, searchLng, searchRadius });
 
-        // First get nearby hospitals within radius
-        const nearbyHospitals = await db.query.hospitals.findMany();
-        const nearbyHospitalIds = nearbyHospitals
-          .filter(hospital => {
-            const distance = calculateDistance(
-              searchLat,
-              searchLng,
-              hospital.location.lat,
-              hospital.location.lng
-            );
-            return distance <= searchRadius;
-          })
-          .map(hospital => hospital.id);
+        // Get nearby jobs using proper distance calculation in SQL
+        const jobsResult = await db.execute(sql`
+          WITH nearby_hospitals AS (
+            SELECT h.id, h.name, h.location,
+                   (3959 * 2 * asin(sqrt(
+                     power(sin((CAST(h.location->>'lat' AS float) - ${searchLat}) * pi() / 180 / 2), 2) +
+                     cos(${searchLat} * pi() / 180) * cos(CAST(h.location->>'lat' AS float) * pi() / 180) *
+                     power(sin((CAST(h.location->>'lng' AS float) - ${searchLng}) * pi() / 180 / 2), 2)
+                   ))) AS distance
+            FROM hospitals h
+          )
+          SELECT j.*, h.name as hospital_name, h.location as hospital_location, nh.distance
+          FROM nearby_hospitals nh
+          JOIN hospitals h ON h.id = nh.id
+          JOIN jobs j ON j.hospital_id = h.id
+          WHERE nh.distance <= ${searchRadius}
+          AND j.status = 'open'
+          ORDER BY nh.distance;
+        `);
 
-        console.log(`Found ${nearbyHospitalIds.length} hospitals within ${searchRadius} miles`);
-
-        if (nearbyHospitalIds.length === 0) {
-          console.log('No hospitals found within radius');
-          return res.json([]);
-        }
-
-        // Get jobs from nearby hospitals
-        const jobsResult = await db.select()
-          .from(jobs)
-          .where(and(
-            eq(jobs.status, 'open'),
-            sql`${jobs.hospitalId} = ANY(${nearbyHospitalIds}::int[])`
-          ))
-          .leftJoin(hospitals, eq(jobs.hospitalId, hospitals.id));
-
-        console.log(`Found ${jobsResult.length} jobs for nurse within ${searchRadius} miles`);
+        console.log(`Found ${jobsResult.length} jobs within ${searchRadius} miles`);
         return res.json(jobsResult);
       }
 
