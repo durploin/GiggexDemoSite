@@ -4,6 +4,7 @@ import { db } from "@db";
 import express from 'express';
 import path from 'path';
 import fs from 'fs/promises';
+import { createReadStream } from 'fs';
 import { setupAuth } from "./auth";
 import multer from "multer";
 import { v4 as uuidv4 } from 'uuid';
@@ -89,35 +90,15 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Credential not found or unauthorized" });
       }
 
-      let fileUrl;
-      let storagePath;
-      let azureStorageInfo = null;
+      const uniqueId = uuidv4();
+      const safeFileName = req.file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
+      const fileName = `${uniqueId}-${safeFileName}`;
+      const relativePath = path.join('uploads', 'credentials', fileName);
+      const fullPath = path.join(process.cwd(), relativePath);
 
-      // Try Azure upload first if configured
-      if (isAzureStorageEnabled()) {
-        try {
-          console.log('Attempting Azure upload...');
-          azureStorageInfo = await uploadDocument(req.file);
-          fileUrl = azureStorageInfo.blobUrl;
-          storagePath = azureStorageInfo.blobPath;
-          console.log('Azure upload successful:', azureStorageInfo);
-        } catch (error) {
-          console.error('Azure upload failed, falling back to local storage:', error);
-        }
-      }
-
-      // Fall back to local storage if Azure upload failed or not configured
-      if (!fileUrl) {
-        const uniqueId = uuidv4();
-        const fileName = `${uniqueId}-${req.file.originalname}`;
-        storagePath = path.join('uploads', 'credentials', fileName);
-        const fullPath = path.join(process.cwd(), storagePath);
-        fileUrl = `/uploads/credentials/${fileName}`;
-
-        // Ensure directory exists and save file locally
-        await fs.mkdir(path.dirname(fullPath), { recursive: true });
-        await fs.writeFile(fullPath, req.file.buffer);
-      }
+      // Ensure directory exists and save file
+      await fs.mkdir(path.dirname(fullPath), { recursive: true });
+      await fs.writeFile(fullPath, req.file.buffer);
 
       // Create document record
       const [document] = await db.insert(credentialDocuments)
@@ -127,9 +108,8 @@ export function registerRoutes(app: Express): Server {
           fileName: req.file.originalname,
           mimeType: req.file.mimetype,
           fileSize: req.file.size,
-          fileUrl: fileUrl,
-          blobContainer: azureStorageInfo?.blobContainer || '',
-          blobPath: storagePath,
+          fileUrl: `/${relativePath}`,
+          blobPath: relativePath,
           uploadedBy: req.user!.id,
           verificationStatus: 'pending',
           metadata: {
@@ -140,6 +120,12 @@ export function registerRoutes(app: Express): Server {
           updatedAt: new Date()
         })
         .returning();
+
+      console.log('Document created:', {
+        id: document.id,
+        path: relativePath,
+        url: document.fileUrl
+      });
 
       res.status(201).json(document);
     } catch (error) {
@@ -946,7 +932,8 @@ export function registerRoutes(app: Express): Server {
       const documentId = parseInt(req.params.documentId);
 
       if (isNaN(credentialId) || isNaN(documentId)) {
-        return res.status(400).json({ error: "Invalid credential or document ID" });      }
+        return res.status(400).json({ error: "Invalid credential or document ID" });
+      }
 
       // Verify document exists and belongs to the user's credential
       const document = await db.query.credentialDocuments.findFirst({
@@ -972,23 +959,28 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ error: "Not authorized to access this document" });
       }
 
-      // Serve local file
+      // Get the full file path
       const filePath = path.join(process.cwd(), document.blobPath);
+      console.log('Attempting to serve file:', filePath);
 
       try {
+        // Check if file exists
         await fs.access(filePath);
       } catch (error) {
+        console.error('File not found at path:', filePath);
         return res.status(404).json({ error: "Document file not found" });
       }
 
-      // Use regular fs for streaming
+      // Set response headers
       res.setHeader('Content-Type', document.mimeType || 'application/octet-stream');
       res.setHeader('Content-Disposition', `inline; filename="${document.fileName}"`);
 
-      const fileStream = require('fs').createReadStream(filePath);
+      // Stream the file
+      const fileStream = createReadStream(filePath);
       fileStream.pipe(res);
 
-      fileStream.on('error', (error: Error) => {
+      // Handle streaming errors
+      fileStream.on('error', (error) => {
         console.error('Error streaming file:', error);
         if (!res.headersSent) {
           res.status(500).json({
