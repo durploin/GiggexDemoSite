@@ -25,17 +25,17 @@ export function NavigationControls({
           variant="secondary"
           size="sm"
           onClick={onZoomOut}
-          className="h-8 w-8 p-0 touch-manipulation"
+          className="h-8 w-[110px] touch-manipulation"
         >
-          -
+          Zoom Out
         </Button>
         <Button
           variant="secondary"
           size="sm"
           onClick={onZoomIn}
-          className="h-8 w-8 p-0 touch-manipulation"
+          className="h-8 w-[110px] touch-manipulation"
         >
-          +
+          Zoom In
         </Button>
       </div>
       <div className="flex items-center gap-2">
