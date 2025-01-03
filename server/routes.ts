@@ -5,25 +5,22 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs/promises';
 import { setupAuth } from "./auth";
-import bcrypt from 'bcrypt';
-import { v4 as uuidv4 } from 'uuid';
-import multer from "multer";
 import {
   jobs,
   users,
   hospitals,
   jobApplications,
-  shiftTypeEnum,
-  credentialCategories,
-  credentials,
-  credentialDocuments,
-  credentialStatusEnum,
-  verificationStatusEnum,
-  documentTypeEnum,
-  cities
+  cities,
+  cityJobs,
+  type InsertHospital,
+  type InsertJob,
+  type InsertCityJob
 } from "@db/schema";
-import { eq, sql, ne, and, desc } from "drizzle-orm";
+import { eq, sql, ne, and, desc, or } from "drizzle-orm";
 import { uploadDocument, generateSasUrl } from "./services/azure-storage";
+import bcrypt from 'bcrypt';
+import { v4 as uuidv4 } from 'uuid';
+import multer from "multer";
 
 // Helper function to check if Azure storage is enabled
 function isAzureStorageEnabled() {
@@ -222,50 +219,247 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update job search to use database cities
-  app.get("/api/jobs-geo", async (req, res) => {
+  // Get all jobs with filtering
+  app.get("/api/jobs", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const lat = parseFloat(req.query.lat as string);
-      const lng = parseFloat(req.query.lng as string);
-      const radius = parseFloat(req.query.radius as string);
+      console.log('Fetching jobs for user:', {
+        userId: req.user?.id,
+        role: req.user?.role
+      });
 
-      if (isNaN(lat) || isNaN(lng) || isNaN(radius)) {
-        return res.status(400).json({
-          error: "Invalid parameters",
-          details: { lat, lng, radius },
+      // Hospital staff sees jobs from their hospital
+      if (req.user?.role === 'hospital_recruiter') {
+        const jobsResult = await db.query.jobs.findMany({
+          where: and(
+            req.user.hospitalId ? eq(jobs.hospitalId, req.user.hospitalId) : undefined,
+            ne(jobs.status, 'closed')
+          ),
+          with: {
+            hospital: true,
+            applications: {
+              where: ne(jobApplications.status, 'withdrawn'),
+            }
+          }
         });
+
+        console.log(`Found ${jobsResult.length} jobs for hospital recruiter`);
+        return res.json(jobsResult);
+      }
+      // Nurses see filtered jobs based on location
+      else if (req.user?.role === 'nurse') {
+        const { lat, lng, radius } = req.query;
+        const searchLat = parseFloat(lat as string);
+        const searchLng = parseFloat(lng as string);
+        const searchRadius = parseFloat(radius as string) || 50;
+
+        if (isNaN(searchLat) || isNaN(searchLng)) {
+          return res.status(400).json({
+            error: "Invalid parameters",
+            details: { lat, lng, radius },
+          });
+        }
+
+        // Find nearby cities first
+        const cities = await db.query.cities.findMany();
+        const nearbyCityIds = cities
+          .filter(city => {
+            const distance = calculateDistance(
+              searchLat,
+              searchLng,
+              city.location.lat,
+              city.location.lng
+            );
+            return distance <= searchRadius;
+          })
+          .map(city => city.id);
+
+        // Get jobs associated with nearby cities
+        const jobsResult = await db.query.jobs.findMany({
+          where: and(
+            eq(jobs.status, 'open'),
+            or(...nearbyCityIds.map(cityId => 
+              sql`exists (
+                select 1 from ${cityJobs} 
+                where ${cityJobs.jobId} = ${jobs.id} 
+                and ${cityJobs.cityId} = ${cityId}
+              )`
+            ))
+          ),
+          with: {
+            hospital: true
+          }
+        });
+
+        console.log(`Found ${jobsResult.length} jobs for nurse within ${searchRadius} miles`);
+        return res.json(jobsResult);
       }
 
-      // Get all jobs with their hospital information
-      const jobsWithLocation = await db.query.jobs.findMany({
-        where: eq(jobs.status, 'open'),
-        with: {
-          hospital: true
-        }
-      });
-
-      // Filter jobs based on hospital location and radius
-      const filteredJobs = jobsWithLocation.filter(job => {
-        if (!job.hospital?.location) return false;
-
-        const distance = calculateDistance(
-          lat,
-          lng,
-          job.hospital.location.lat,
-          job.hospital.location.lng
-        );
-        return distance <= radius;
-      });
-
-      res.json(filteredJobs);
+      return res.status(403).json({ error: "Not authorized to view jobs" });
     } catch (error) {
-      console.error('Error in jobs-geo:', error);
+      console.error('Error in GET /api/jobs:', error);
       res.status(500).json({
         error: "Failed to fetch jobs",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Create a new job with city associations
+  app.post("/api/jobs", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized to manage jobs" });
+      }
+
+      const { title, description, salary, duration, specialty, requirements } = req.body;
+
+      // Create the job
+      const [newJob] = await db.insert(jobs)
+        .values({
+          title,
+          description,
+          salary,
+          duration,
+          specialty,
+          requirements,
+          hospitalId: req.user.hospitalId!,
+          postedBy: req.user.id,
+          status: 'open',
+          postedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
+      // Get hospital location
+      const hospital = await db.query.hospitals.findFirst({
+        where: eq(hospitals.id, req.user.hospitalId!)
+      });
+
+      if (hospital && hospital.location) {
+        // Find nearby cities and create city_jobs entries
+        const cities = await db.query.cities.findMany();
+        const cityJobEntries = cities.map(city => ({
+          cityId: city.id,
+          jobId: newJob.id,
+          distance: calculateDistance(
+            hospital.location.lat,
+            hospital.location.lng,
+            city.location.lat,
+            city.location.lng
+          ),
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }));
+
+        // Insert city_jobs entries
+        await db.insert(cityJobs).values(cityJobEntries);
+      }
+
+      res.status(201).json(newJob);
+    } catch (error) {
+      console.error('Error creating job:', error);
+      res.status(500).json({
+        error: "Failed to create job",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+
+  // Add test jobs endpoint with proper typing
+  app.post("/api/test/add-jobs", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (req.user?.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized to add jobs" });
+      }
+
+      // Sample hospitals data with major medical centers across regions
+      const sampleHospitals: InsertHospital[] = [
+        {
+          name: 'SF General Hospital',
+          location: { lat: 37.7558, lng: -122.4449 },
+          specialties: ['Emergency', 'Surgery', 'Critical Care', 'Trauma'],
+          departments: ['Emergency', 'Surgery', 'ICU', 'Administration'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          name: 'UCLA Medical Center',
+          location: { lat: 34.0663, lng: -118.4438 },
+          specialties: ['Oncology', 'Neurology', 'Cardiology', 'Pediatrics'],
+          departments: ['Oncology', 'Neurology', 'Cardiology', 'Pediatrics'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }
+      ];
+
+      // Create hospitals
+      const createdHospitals = [];
+      for (const hospitalData of sampleHospitals) {
+        const [hospital] = await db.insert(hospitals).values(hospitalData).returning();
+        createdHospitals.push(hospital);
+      }
+
+      // Create jobs for each hospital
+      const createdJobs = [];
+      for (const hospital of createdHospitals) {
+        const jobData: InsertJob = {
+          title: "ICU Nurse",
+          hospitalId: hospital.id,
+          description: `Join our team as an ICU Nurse at ${hospital.name}. We are seeking experienced nurses to provide excellent patient care.`,
+          salary: "95000",
+          duration: "13 weeks",
+          specialty: "Critical Care",
+          requirements: "Minimum 2 years ICU experience, BLS and ACLS certification required",
+          status: "open",
+          shiftType: "day",
+          postedBy: req.user.id,
+          postedAt: new Date(),
+          updatedAt: new Date()
+        };
+
+        const [job] = await db.insert(jobs).values(jobData).returning();
+        createdJobs.push(job);
+
+        // Create city-job relationships with proper type casting
+        const allCities = await db.query.cities.findMany();
+        const cityJobEntries: InsertCityJob[] = allCities.map(city => ({
+          cityId: city.id,
+          jobId: job.id,
+          distance: sql`${calculateDistance(
+            city.location.lat,
+            city.location.lng,
+            hospital.location.lat,
+            hospital.location.lng
+          )}::numeric`,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }));
+
+        await db.insert(cityJobs).values(cityJobEntries);
+      }
+
+      res.status(201).json({
+        message: "Test data created successfully",
+        hospitals: createdHospitals,
+        jobs: createdJobs
+      });
+    } catch (error) {
+      console.error('Error creating test data:', error);
+      res.status(500).json({
+        error: "Failed to create test data",
         details: error instanceof Error ? error.message : String(error)
       });
     }
