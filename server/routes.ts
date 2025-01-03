@@ -229,21 +229,20 @@ export function registerRoutes(app: Express): Server {
         const { lat, lng, radius } = req.query;
         const searchRadius = parseFloat(radius as string) || 50;
 
-        // Simple join between city_hospitals and hospital_jobs
+        // Simple three-way join from cities through hospitals to jobs
         const jobsResult = await db.execute(sql`
-          SELECT DISTINCT 
+          SELECT 
             j.*,
             h.id as hospital_id,
             h.name as hospital_name,
-            h.location as hospital_location,
-            ch.distance
+            h.location as hospital_location
           FROM city_hospitals ch
-          JOIN hospitals h ON h.id = ch.hospital_id
+          JOIN hospitals h ON ch.hospital_id = h.id
           JOIN hospital_jobs hj ON hj.hospital_id = h.id
           JOIN jobs j ON j.id = hj.job_id
           WHERE ch.distance <= ${searchRadius}
           AND j.status = 'open'
-          ORDER BY ch.distance ASC;
+          ORDER BY ch.distance, j.posted_at DESC;
         `);
 
         const formattedJobs = Array.isArray(jobsResult) ? jobsResult.map(job => ({
