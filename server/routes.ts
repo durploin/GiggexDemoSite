@@ -23,9 +23,10 @@ import {
 } from "@db/schema";
 import { eq, sql, ne, and, desc, or, inArray } from "drizzle-orm";
 import { submitDocumentForProcessing } from "./services/documentProcessing";
-import fs from 'fs'; 
+import fs from 'fs';
 import { createReadStream } from 'fs';
 import { getDocumentProcessingStatus } from "./services/documentProcessing";
+import { uploadDocument } from "./services/azure-storage";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -78,7 +79,16 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Credential not found or unauthorized" });
       }
 
-      // Create document record
+      // Upload file to Azure Blob Storage
+      const uploadResult = await uploadDocument({
+        buffer: req.file.buffer,
+        originalname: req.file.originalname,
+        mimetype: req.file.mimetype
+      });
+
+      console.log('Document uploaded to Azure:', uploadResult);
+
+      // Create document record with Azure storage details
       const [document] = await db.insert(credentialDocuments)
         .values({
           guid: uuidv4(),
@@ -87,6 +97,9 @@ export function registerRoutes(app: Express): Server {
           fileName: req.file.originalname,
           mimeType: req.file.mimetype,
           fileSize: req.file.size,
+          fileUrl: uploadResult.blobUrl,
+          blobContainer: uploadResult.blobContainer,
+          blobPath: uploadResult.blobPath,
           uploadedBy: req.user!.id,
           verificationStatus: 'pending',
           metadata: {
@@ -98,14 +111,15 @@ export function registerRoutes(app: Express): Server {
         })
         .returning();
 
-      console.log('Document created:', {
+      console.log('Document record created:', {
         id: document.id,
         credentialId,
         fileName: req.file.originalname,
         size: req.file.size,
+        blobUrl: uploadResult.blobUrl
       });
 
-      // After creating the document record, initiate processing with the file buffer
+      // After creating the document record, initiate processing
       await submitDocumentForProcessing(
         document.id,
         req.file.buffer,
@@ -932,8 +946,7 @@ export function registerRoutes(app: Express): Server {
       res.status(500).json({
         error: "Failed to fetch applications",
         details: error instanceof Error ? error.message : String(error)
-      });
-    }
+      });    }
   });
 
   // Add withdrawal endpoint for applications
@@ -948,39 +961,38 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid application ID" });
       }
 
-      
-    // Get the application and verify ownership
-    const application = await db.query.jobApplications.findFirst({
-      where: eq(jobApplications.id, applicationId),
-    });
+      // Get the application and verify ownership
+      const application = await db.query.jobApplications.findFirst({
+        where: eq(jobApplications.id, applicationId),
+      });
 
-    if (!application) {
-      return res.status(404).json({ error: "Application not found" });
+      if (!application) {
+        return res.status(404).json({ error: "Application not found" });
+      }
+
+      if (application.userId !== req.user!.id) {
+        return res.status(403).json({ error: "Not authorized to withdraw this application" });
+      }
+
+      // Update the application status to withdrawn
+      const [updatedApplication] = await db
+        .update(jobApplications)
+        .set({
+          status: 'withdrawn',
+          updatedAt: new Date(),
+        })
+        .where(eq(jobApplications.id, applicationId))
+        .returning();
+
+      return res.json(updatedApplication);
+    } catch (error) {
+      console.error('Error withdrawing application:', error);
+      return res.status(500).json({
+        error: "Failed to withdraw application",
+        details: error instanceof Error ? error.message : String(error)
+      });
     }
-
-    if (application.userId !== req.user!.id) {
-      return res.status(403).json({ error: "Not authorized to withdraw this application" });
-    }
-
-    // Update the application status to withdrawn
-    const [updatedApplication] = await db
-      .update(jobApplications)
-      .set({
-        status: 'withdrawn',
-        updatedAt: new Date(),
-      })
-      .where(eq(jobApplications.id, applicationId))
-      .returning();
-
-    return res.json(updatedApplication);
-  } catch (error) {
-    console.error('Error withdrawing application:', error);
-    return res.status(500).json({
-      error: "Failed to withdraw application",
-      details: error instanceof Error ? error.message : String(error)
-    });
-  }
-});
+  });
 
   // Document serving endpoint
   app.get("/api/credentials/:credentialId/documents/:documentId", async (req, res) => {
