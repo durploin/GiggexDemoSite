@@ -110,6 +110,7 @@ export function registerRoutes(app: Express): Server {
           fileSize: req.file.size,
           fileUrl: `/${relativePath}`,
           blobPath: relativePath,
+          blobContainer: 'credential-documents', // Set a default container name
           uploadedBy: req.user!.id,
           verificationStatus: 'pending',
           metadata: {
@@ -123,6 +124,7 @@ export function registerRoutes(app: Express): Server {
 
       console.log('Document created:', {
         id: document.id,
+        credentialId,
         path: relativePath,
         url: document.fileUrl
       });
@@ -957,6 +959,12 @@ export function registerRoutes(app: Express): Server {
       // Verify ownership
       if (document.credential.userId !== req.user!.id) {
         return res.status(403).json({ error: "Not authorized to access this document" });
+      }
+
+      // Check if blobPath exists
+      if (!document.blobPath) {
+        console.error('Document has no blobPath:', document);
+        return res.status(404).json({ error: "Document file path not found" });
       }
 
       // Get the full file path
