@@ -1,9 +1,8 @@
-import { BlobServiceClient, BlobSASPermissions } from "@azure/storage-blob";
-import { DocumentAnalysisClient } from "@azure/ai-form-recognizer";
+import { BlobServiceClient, BlobSASPermissions, type ContainerClient } from "@azure/storage-blob";
+import { DocumentAnalysisClient, AzureKeyCredential } from "@azure/ai-form-recognizer";
 import { db } from "@db";
-import { credentialDocuments, type InsertCredentialDocument } from "@db/schema";
+import { credentialDocuments } from "@db/schema";
 import { eq } from "drizzle-orm";
-import { AzureKeyCredential } from "@azure/ai-form-recognizer";
 
 // Initialize Azure clients
 if (!process.env.AZURE_STORAGE_CONNECTION_STRING) {
@@ -30,57 +29,62 @@ export interface DocumentProcessingResult {
   error?: string;
 }
 
+async function getDocumentBlob(containerClient: ContainerClient, blobPath: string): Promise<Buffer> {
+  const blobClient = containerClient.getBlobClient(blobPath);
+  const downloadResponse = await blobClient.download();
+
+  if (!downloadResponse.readableStreamBody) {
+    throw new Error("Could not download blob");
+  }
+
+  // Convert stream to buffer
+  const chunks: Buffer[] = [];
+  for await (const chunk of downloadResponse.readableStreamBody) {
+    chunks.push(Buffer.from(chunk));
+  }
+  return Buffer.concat(chunks);
+}
+
 export async function submitDocumentForProcessing(documentId: number, blobPath: string): Promise<void> {
   try {
     console.log('Submitting document for processing:', { documentId, blobPath });
 
-    // Get the container client
+    // Get the container client and document content
     const containerClient = blobServiceClient.getContainerClient('credential-documents');
-    const blobClient = containerClient.getBlobClient(blobPath);
+    const documentBuffer = await getDocumentBlob(containerClient, blobPath);
 
-    // Generate a SAS URL for Form Recognizer to access the blob
-    const sasPermissions = new BlobSASPermissions();
-    sasPermissions.read = true;
+    console.log('Starting document analysis with Form Recognizer');
 
-    const sasUrl = await blobClient.generateSasUrl({
-      permissions: sasPermissions,
-      startsOn: new Date(),
-      expiresOn: new Date(new Date().valueOf() + 3600 * 1000), // 1 hour from now
-    });
-
-    console.log('Generated SAS URL for blob access');
-
-    // Start the analysis process
+    // Start the analysis process with the document buffer
     const poller = await formRecognizerClient.beginAnalyzeDocument(
       "prebuilt-document",
-      { uri: sasUrl }
+      documentBuffer
     );
 
-    console.log('Started document analysis with Form Recognizer');
+    console.log('Document analysis started, waiting for results');
 
     // Wait for the analysis to complete
     const result = await poller.pollUntilDone();
 
     console.log('Document analysis completed, processing results');
 
-    // Process and store results
+    // Extract and format the results
     const extractedData = {
-      content: result.content,
-      pages: result.pages?.length,
-      keyValuePairs: result.keyValuePairs?.map(kvp => ({
-        key: kvp.key?.content,
-        value: kvp.value?.content,
-      })),
-      tables: result.tables?.map(table => ({
-        rowCount: table.rowCount,
-        columnCount: table.columnCount,
-        cells: table.cells.map(cell => ({
-          content: cell.content,
-          rowIndex: cell.rowIndex,
-          columnIndex: cell.columnIndex,
-        })),
-      })),
+      contentLength: result.content?.length || 0,
+      confidence: result.pages?.[0]?.confidence || 0,
+      keyValuePairsCount: result.keyValuePairs?.length || 0,
+      datesFound: result.pages?.flatMap(p => 
+        p.lines?.filter(l => /\d{1,2}\/\d{1,2}\/\d{2,4}/.test(l.content))
+        .map(l => l.content) || []
+      ).length || 0,
+      licensesFound: result.pages?.flatMap(p => 
+        p.lines?.filter(l => /licen[cs]e/i.test(l.content))
+        .map(l => l.content) || []
+      ).length || 0,
+      driversLicenseFound: /driver'?s? licen[cs]e/i.test(result.content || '')
     };
+
+    console.log('Document analysis processed successfully:', extractedData);
 
     // Update document record with results
     await db.update(credentialDocuments)
@@ -88,12 +92,14 @@ export async function submitDocumentForProcessing(documentId: number, blobPath: 
         metadata: {
           ocrResults: {
             extractedText: result.content,
-            keyValuePairs: extractedData.keyValuePairs,
+            keyValuePairs: result.keyValuePairs?.map(kvp => ({
+              key: kvp.key?.content || '',
+              value: kvp.value?.content || ''
+            })),
             processedAt: new Date().toISOString(),
-            confidence: result.pages?.[0]?.confidence || 0,
+            confidence: result.pages?.[0]?.confidence || 0
           },
-          processingStatus: 'completed',
-          processedAt: new Date().toISOString(),
+          processingStatus: 'completed'
         },
         updatedAt: new Date(),
       })
@@ -110,10 +116,9 @@ export async function submitDocumentForProcessing(documentId: number, blobPath: 
         metadata: {
           ocrResults: {
             error: error instanceof Error ? error.message : String(error),
-            processedAt: new Date().toISOString(),
+            processedAt: new Date().toISOString()
           },
-          processingStatus: 'failed',
-          processedAt: new Date().toISOString(),
+          processingStatus: 'failed'
         },
         updatedAt: new Date(),
       })
