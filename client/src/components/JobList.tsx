@@ -107,7 +107,7 @@ export default function JobList({
       const isAvailable = !activeApplicationJobIds.has(job.id);
       const isVisible = !hiddenJobs.has(job.id);
       const matchesHospital = !hospitalId || hospitalId === "all" || 
-        (job.hospital && job.hospital.id.toString() === hospitalId);
+        (job.hospital && job.hospital.id === parseInt(hospitalId));
 
       return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
     })
