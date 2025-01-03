@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { MapPin, DollarSign, Calendar } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { Job } from "@/lib/types";
+import type { Job, ApplicationStatus } from "@/lib/types";
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCardAnimation } from "@/hooks/use-card-animation";
@@ -24,7 +24,7 @@ interface JobCardProps {
   onNotInterested?: () => void;
   isApplying: boolean;
   hasApplied?: boolean;
-  applicationStatus?: string;
+  applicationStatus?: ApplicationStatus;
 }
 
 const STATUS_COLORS = {
@@ -58,7 +58,7 @@ export default function JobCard({
   const weeklyRate = Number(job.salary);
   const formattedWeeklyRate = `$${weeklyRate.toLocaleString()}/week`;
 
-  const formattedShiftType = job.shiftType === 'on_call' ? 'Call' :
+  const formattedShiftType = job.shiftType === 'call' ? 'Call' :
     job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1);
 
   const toggleCard = (e: React.MouseEvent) => {
@@ -84,7 +84,7 @@ export default function JobCard({
     setShowNotInterestedDialog(false);
   };
 
-  const statusColor = applicationStatus ? STATUS_COLORS[applicationStatus as keyof typeof STATUS_COLORS] : undefined;
+  const statusColor = applicationStatus && STATUS_COLORS[applicationStatus];
   const formattedStatus = applicationStatus?.charAt(0).toUpperCase() + applicationStatus?.slice(1);
   const showStatus = hasApplied && applicationStatus && applicationStatus !== 'applied';
 
@@ -124,7 +124,7 @@ export default function JobCard({
               </div>
               <div className="flex items-center gap-2 mt-1">
                 <p className="text-xs text-muted-foreground">{job.hospital?.name}</p>
-                {showStatus && (
+                {showStatus && statusColor && (
                   <Badge
                     variant="secondary"
                     className={statusColor}

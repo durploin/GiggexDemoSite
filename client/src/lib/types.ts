@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 export interface City {
   id: number;
   name: string;
@@ -20,10 +22,13 @@ export interface Hospital {
 
 export type ShiftType = 'day' | 'night' | 'swing' | 'rotating' | 'call';
 
+export type ApplicationStatus = 'applied' | 'reviewing' | 'interviewed' | 'accepted' | 'rejected' | 'withdrawn';
+
 export interface Application {
   id: number;
   userId: number;
-  status: 'applied' | 'reviewed' | 'accepted' | 'rejected' | 'withdrawn';
+  jobId: number;
+  status: ApplicationStatus;
   notes?: string;
   appliedAt: string;
   updatedAt: string;
@@ -35,6 +40,7 @@ export interface Application {
     yearsOfExperience: number;
     certifications: string[];
   };
+  job?: Job;
 }
 
 export type JobStatus = 'open' | 'closed' | 'filled' | 'expired' | 'draft';

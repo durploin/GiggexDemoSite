@@ -15,28 +15,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-
-type Application = {
-  id: number;
-  jobId: number;
-  status: string;
-  job: {
-    id: number;
-    title: string;
-    hospital: {
-      name: string;
-    };
-    specialty: string;
-    salary: string;
-    duration: string;
-    shiftType: string;
-    description: string;
-    requirements: string;
-  };
-  appliedAt: string;
-};
+import type { Application, Job, ApplicationStatus, ShiftType } from "@/lib/types";
 
 export default function ApplicationsPage() {
   const { toast } = useToast();
@@ -112,6 +92,20 @@ export default function ApplicationsPage() {
     </div>
   );
 
+  const formatJobForCard = (application: Application): Job => {
+    if (!application.job) {
+      throw new Error('Job data is missing from application');
+    }
+
+    return {
+      ...application.job,
+      salary: typeof application.job.salary === 'string' 
+        ? parseInt(application.job.salary) 
+        : application.job.salary,
+      shiftType: application.job.shiftType as ShiftType,
+    };
+  };
+
   return (
     <div className="space-y-4 container mx-auto py-4">
       <div className="flex items-center justify-between mb-4">
@@ -139,19 +133,9 @@ export default function ApplicationsPage() {
             activeApplications.map((application) => (
               <JobCard
                 key={application.id}
-                job={{
-                  id: application.job.id,
-                  title: application.job.title,
-                  hospital: application.job.hospital,
-                  specialty: application.job.specialty,
-                  salary: application.job.salary,
-                  duration: application.job.duration,
-                  shiftType: application.job.shiftType,
-                  description: application.job.description,
-                  requirements: application.job.requirements
-                }}
+                job={formatJobForCard(application)}
                 expandAll={expandAll}
-                onApply={() => {}} // Not needed for applications view
+                onApply={() => {}} 
                 onWithdraw={() => setApplicationToWithdraw(application.id)}
                 isApplying={withdrawMutation.isPending}
                 hasApplied={true}
@@ -166,19 +150,9 @@ export default function ApplicationsPage() {
             withdrawnApplications.map((application) => (
               <JobCard
                 key={application.id}
-                job={{
-                  id: application.job.id,
-                  title: application.job.title,
-                  hospital: application.job.hospital,
-                  specialty: application.job.specialty,
-                  salary: application.job.salary,
-                  duration: application.job.duration,
-                  shiftType: application.job.shiftType,
-                  description: application.job.description,
-                  requirements: application.job.requirements
-                }}
+                job={formatJobForCard(application)}
                 expandAll={expandAll}
-                onApply={() => {}} // Not needed for applications view
+                onApply={() => {}} 
                 isApplying={false}
                 hasApplied={true}
                 applicationStatus={application.status}
