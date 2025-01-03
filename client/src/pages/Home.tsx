@@ -85,15 +85,16 @@ export default function Home() {
 
   // Get unique hospitals that have jobs
   const hospitalsWithJobs = Array.from(new Set(
-    jobs.map((job: any) => ({
-      id: job.hospital?.id,
-      name: job.hospital?.name
-    }))
-      .filter(hospital => hospital.id && hospital.name)
-  )).map(hospital => ({
-    id: hospital.id,
-    name: hospital.name
-  }));
+    jobs.map((job: any) => job.hospital?.id)
+      .filter(Boolean)
+  )).map(hospitalId => {
+    const hospital = jobs.find((job: any) => job.hospital?.id === hospitalId)?.hospital;
+    return {
+      id: hospital?.id,
+      name: hospital?.name
+    };
+  }).filter(hospital => hospital.id && hospital.name)
+  .sort((a, b) => a.name.localeCompare(b.name));
 
   const handleResetToDefault = () => {
     if (user?.defaultLocation) {
