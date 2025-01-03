@@ -1,22 +1,26 @@
 import { Card } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
-import { ChartPie, Building2, DollarSign, MapPin, Loader2 } from "lucide-react";
+import { ChartPie, Building2, DollarSign, Clock, MapPin, Moon } from "lucide-react";
+
+interface Hospital {
+  id: number;
+  name: string;
+  location: {
+    lat: number;
+    lng: number;
+  };
+}
 
 interface Job {
   id: number;
   title: string;
   hospitalId: number;
-  hospital: {
-    id: number;
-    name: string;
-    location: {
-      lat: number;
-      lng: number;
-    };
-  };
+  hospital: Hospital;
   salary: number;
   duration: string;
   specialty: string;
+  shiftType: string;
+  applications?: Array<{ status: string }>;
 }
 
 export default function JobStats() {
@@ -27,7 +31,16 @@ export default function JobStats() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <div className="animate-pulse space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            {[...Array(4)].map((_, i) => (
+              <Card key={i} className="p-4">
+                <div className="h-4 bg-gray-200 rounded w-1/2 mb-2"></div>
+                <div className="h-8 bg-gray-200 rounded"></div>
+              </Card>
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
@@ -35,62 +48,74 @@ export default function JobStats() {
   // Calculate statistics
   const totalJobs = jobs.length;
 
-  // Count unique hospitals more accurately using hospitalId
+  // Count unique hospitals
   const uniqueHospitalsSet = new Set(jobs.map(job => job.hospitalId));
   const uniqueHospitals = uniqueHospitalsSet.size;
 
-  // Calculate hourly rate from weekly salary (assuming 40-hour work week)
-  const avgHourlyRate = jobs.length > 0 
-    ? (jobs.reduce((acc, job) => acc + (Number(job.salary) || 0), 0) / jobs.length / 40)
+  // Calculate average weekly salary
+  const avgWeeklySalary = jobs.length > 0
+    ? (jobs.reduce((acc, job) => acc + (Number(job.salary) || 0), 0) / jobs.length)
       .toLocaleString('en-US', {
         style: 'currency',
         currency: 'USD',
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
       })
-    : "$0.00";
+    : "$0";
 
-  // Count specialties and sort by frequency
-  const specialtyCounts = jobs.reduce((acc: Record<string, number>, job) => {
-    const specialty = job.specialty.trim(); // Trim whitespace for more accurate counting
-    if (specialty) { // Only count non-empty specialties
-      acc[specialty] = (acc[specialty] || 0) + 1;
-    }
+  // Calculate average contract duration
+  const durationMap = new Map<string, number>();
+  jobs.forEach(job => {
+    const duration = job.duration.toLowerCase().trim();
+    durationMap.set(duration, (durationMap.get(duration) || 0) + 1);
+  });
+  const mostCommonDuration = Array.from(durationMap.entries())
+    .sort((a, b) => b[1] - a[1])[0]?.[0] || 'N/A';
+
+  // Count shift types
+  const shiftTypeCounts = jobs.reduce((acc: Record<string, number>, job) => {
+    const shiftType = job.shiftType.toLowerCase().trim();
+    acc[shiftType] = (acc[shiftType] || 0) + 1;
     return acc;
   }, {});
 
-  const topSpecialties = Object.entries(specialtyCounts)
+  // Get top shift types
+  const topShiftTypes = Object.entries(shiftTypeCounts)
     .sort(([, a], [, b]) => b - a)
     .slice(0, 3)
-    .map(([specialty, count]) => `${specialty}: ${count}`);
+    .map(([type, count]) => ({
+      type: type.charAt(0).toUpperCase() + type.slice(1),
+      percentage: Math.round((count / totalJobs) * 100)
+    }));
 
   const stats = [
     {
-      title: "Total Jobs",
+      title: "Active Jobs",
       value: totalJobs,
       Icon: ChartPie,
       iconColor: "text-blue-600",
       bgColor: "bg-blue-100"
     },
     {
-      title: "Active Hospitals",
+      title: "Partner Hospitals",
       value: uniqueHospitals,
       Icon: Building2,
       iconColor: "text-green-600",
       bgColor: "bg-green-100"
     },
     {
-      title: "Avg Hourly Rate",
-      value: avgHourlyRate,
-      subtext: "per hour",
+      title: "Avg Weekly Salary",
+      value: avgWeeklySalary,
       Icon: DollarSign,
       iconColor: "text-yellow-600",
       bgColor: "bg-yellow-100"
     },
     {
-      title: "Medical Specialties",
-      value: topSpecialties,
-      Icon: MapPin,
+      title: "Shift Distribution",
+      value: topShiftTypes.map(({ type, percentage }) => 
+        `${type}: ${percentage}%`
+      ),
+      Icon: Moon,
       iconColor: "text-purple-600",
       bgColor: "bg-purple-100"
     }
@@ -99,25 +124,20 @@ export default function JobStats() {
   return (
     <div className="grid grid-cols-2 gap-4">
       {stats.map((stat) => (
-        <Card key={stat.title} className="p-4 flex items-center space-x-4">
+        <Card key={stat.title} className="p-4 flex items-start space-x-4">
           <div className={`p-3 rounded-full ${stat.bgColor}`}>
             <stat.Icon className={`h-5 w-5 ${stat.iconColor}`} />
           </div>
-          <div>
+          <div className="flex-1">
             <p className="text-sm font-medium text-muted-foreground">{stat.title}</p>
             {Array.isArray(stat.value) ? (
-              <div className="space-y-1">
+              <div className="space-y-1 mt-1">
                 {stat.value.map((item, i) => (
                   <p key={i} className="text-sm font-medium">{item}</p>
                 ))}
               </div>
             ) : (
-              <>
-                <p className="text-xl font-bold">{stat.value}</p>
-                {stat.subtext && (
-                  <p className="text-xs text-muted-foreground">{stat.subtext}</p>
-                )}
-              </>
+              <p className="text-xl font-bold mt-1">{stat.value}</p>
             )}
           </div>
         </Card>
