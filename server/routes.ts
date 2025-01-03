@@ -72,6 +72,18 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "No file uploaded" });
       }
 
+      // First verify the credential belongs to the user
+      const credential = await db.query.credentials.findFirst({
+        where: and(
+          eq(credentials.id, credentialId),
+          eq(credentials.userId, req.user!.id)
+        ),
+      });
+
+      if (!credential) {
+        return res.status(404).json({ error: "Credential not found or unauthorized" });
+      }
+
       let fileUrl;
       let storagePath;
       let azureStorageInfo = null;
@@ -80,7 +92,7 @@ export function registerRoutes(app: Express): Server {
       if (isAzureStorageEnabled()) {
         try {
           console.log('Attempting Azure upload...');
-          azureStorageInfo = await uploadDocument(req.file); // Assuming uploadDocument function exists elsewhere
+          azureStorageInfo = await uploadDocument(req.file);
           fileUrl = azureStorageInfo.blobUrl;
           storagePath = azureStorageInfo.blobPath;
           console.log('Azure upload successful:', azureStorageInfo);
@@ -103,10 +115,10 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Create document record
-      const [document] = await db.insert(credentialDocuments) // Assuming credentialDocuments table exists
+      const [document] = await db.insert(credentialDocuments)
         .values({
           credentialId,
-          documentType: (req.body.documentType as typeof documentTypeEnum.enumValues[number]) || 'other', // Assuming documentTypeEnum exists
+          documentType: req.body.documentType || 'other',
           fileName: req.file.originalname,
           mimeType: req.file.mimetype,
           fileSize: req.file.size,
@@ -133,6 +145,100 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+
+  // Add credential categories endpoint
+  app.get("/api/credential-categories", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const categories = await db.query.credentialCategories.findMany({
+        orderBy: [credentialCategories.displayOrder, credentialCategories.name],
+      });
+
+      res.json(categories);
+    } catch (error) {
+      console.error('Error fetching credential categories:', error);
+      res.status(500).json({
+        error: "Failed to fetch credential categories",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add credentials endpoint
+  app.get("/api/credentials", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const userId = req.user!.id;
+
+      const userCredentials = await db.query.credentials.findMany({
+        where: eq(credentials.userId, userId),
+        with: {
+          category: true,
+          documents: true
+        },
+        orderBy: [desc(credentials.updatedAt)]
+      });
+
+      res.json(userCredentials);
+    } catch (error) {
+      console.error('Error fetching credentials:', error);
+      res.status(500).json({
+        error: "Failed to fetch credentials",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add new credential endpoint
+  app.post("/api/credentials", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const userId = req.user!.id;
+      const {
+        categoryId,
+        title,
+        description,
+        issuingAuthority,
+        issueDate,
+        expirationDate,
+        identifier,
+      } = req.body;
+
+      const [credential] = await db.insert(credentials)
+        .values({
+          userId,
+          categoryId,
+          title,
+          description,
+          issuingAuthority,
+          issueDate: issueDate ? new Date(issueDate) : null,
+          expirationDate: expirationDate ? new Date(expirationDate) : null,
+          identifier,
+          status: 'pending',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
+      res.status(201).json(credential);
+    } catch (error) {
+      console.error('Error creating credential:', error);
+      res.status(500).json({
+        error: "Failed to create credential",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
 
   // Add profile update endpoint
   app.put("/api/user/profile", async (req, res) => {
@@ -345,7 +451,7 @@ export function registerRoutes(app: Express): Server {
           updatedAt: new Date()
         }));
 
-        await db.insert(cityJobs).values(cityJobEntries); // Assuming cityJobs table exists
+        await db.insert(cityJobs).values(cityJobEntries);
       }
 
       res.status(201).json(newJob);
