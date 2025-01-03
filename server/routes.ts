@@ -18,7 +18,7 @@ import {
   type InsertHospital,
   type InsertJob,
 } from "@db/schema";
-import { eq, sql, ne, and, desc, or } from "drizzle-orm";
+import { eq, sql, ne, and, desc, or, inArray } from "drizzle-orm";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -215,44 +215,127 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const { radius, cityName } = req.query;
+      const { lat, lng, radius = 50, cityName } = req.query;
       const searchRadius = parseFloat(radius as string) || 50;
-      const queryCity = await db.query.cities.findFirst({ where: eq(cities.name, cityName as string) });
 
-      if (!queryCity) {
-        return res.status(400).json({ error: "City not found" });
+      // If coordinates are provided, search by distance
+      if (lat && lng) {
+        const nearbyHospitals = await db.query.hospitals.findMany({
+          where: sql`
+            ST_DWithin(
+              ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)})::geography,
+              ST_MakePoint(location->>'lng', location->>'lat')::geography,
+              ${searchRadius * 1609.34} -- Convert miles to meters
+            )
+          `,
+        });
+
+        const hospitalIds = nearbyHospitals.map(h => h.id);
+
+        if (hospitalIds.length === 0) {
+          return res.json([]);
+        }
+
+        const jobsResult = await db.query.jobs.findMany({
+          where: and(
+            eq(jobs.status, 'open'),
+            inArray(jobs.hospitalId, hospitalIds)
+          ),
+          with: {
+            hospital: {
+              columns: {
+                id: true,
+                name: true,
+                location: true,
+              }
+            }
+          },
+          orderBy: [desc(jobs.postedAt)]
+        });
+
+        // Calculate distances for each job's hospital
+        const jobsWithDistance = jobsResult.map(job => ({
+          ...job,
+          hospital: {
+            ...job.hospital,
+            distance: calculateDistance(
+              parseFloat(lat as string),
+              parseFloat(lng as string),
+              job.hospital.location.lat,
+              job.hospital.location.lng
+            )
+          }
+        }));
+
+        return res.json(jobsWithDistance);
       }
 
+      // If cityName is provided, search by city
+      if (cityName) {
+        const queryCity = await db.query.cities.findFirst({
+          where: eq(cities.name, cityName as string)
+        });
 
-      const jobsResult = await db.query.jobs.findMany({
-        where: eq(jobs.status, 'open'),
-        orderBy: [{ column: jobs.postedAt, direction: 'desc' }],
-        with: {
-          hospitalJobs: {
-            with: {
-              hospital: {
-                with: {
-                  cityHospitals: {
-                    where: and(eq(cityHospitals.cityId, queryCity.id), sql`${cityHospitals.distance} <= ${searchRadius}`),
-                  }
+        if (!queryCity) {
+          return res.status(400).json({ error: "City not found" });
+        }
+
+        const jobsResult = await db.query.jobs.findMany({
+          where: eq(jobs.status, 'open'),
+          with: {
+            hospital: {
+              columns: {
+                id: true,
+                name: true,
+                location: true,
+              },
+              with: {
+                cityHospitals: {
+                  where: and(
+                    eq(cityHospitals.cityId, queryCity.id),
+                    sql`${cityHospitals.distance} <= ${searchRadius}`
+                  ),
                 }
               }
             }
-          }
-        }
-      });
+          },
+          orderBy: [desc(jobs.postedAt)]
+        });
 
-      const formattedJobs = jobsResult.map(job => ({
+        const filteredJobs = jobsResult.filter(
+          job => job.hospital.cityHospitals.length > 0
+        );
+
+        const formattedJobs = filteredJobs.map(job => ({
           ...job,
-          hospital: job.hospitalJobs.map(hj => ({
-            id: hj.hospital.id,
-            name: hj.hospital.name,
-            location: hj.hospital.location,
-            distance: hj.hospital.cityHospitals[0]?.distance
-          }))
+          hospital: {
+            id: job.hospital.id,
+            name: job.hospital.name,
+            location: job.hospital.location,
+            distance: job.hospital.cityHospitals[0].distance
+          }
         }));
 
-      res.json(formattedJobs);
+        return res.json(formattedJobs);
+      }
+
+      // If no search parameters, return all open jobs
+      const allJobs = await db.query.jobs.findMany({
+        where: eq(jobs.status, 'open'),
+        with: {
+          hospital: {
+            columns: {
+              id: true,
+              name: true,
+              location: true,
+            }
+          }
+        },
+        orderBy: [desc(jobs.postedAt)]
+      });
+
+      return res.json(allJobs);
+
     } catch (error) {
       console.error('Error in GET /api/jobs:', error);
       res.status(500).json({

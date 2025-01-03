@@ -14,7 +14,7 @@ interface JobListProps {
   shiftType: string;
   expandAll: boolean;
   type?: 'nurse' | 'hospital';
-  hospitalId?: string;  // Changed from number to string to match hospital name
+  hospitalId?: string;
 }
 
 export default function JobList({
@@ -31,11 +31,13 @@ export default function JobList({
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
+  // Construct the jobs query URL based on search parameters
+  const jobsQueryKey = center
+    ? [`/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}`]
+    : ['/api/jobs'];
+
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
-    queryKey: [type === 'nurse' ?
-      center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null :
-      '/api/jobs'
-    ],
+    queryKey: jobsQueryKey,
     enabled: type === 'nurse' ? !!center : true,
   });
 
@@ -67,7 +69,6 @@ export default function JobList({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/applications/current'] });
       toast({
-        variant: "success",
         title: "Application Submitted",
         description: "Your application has been successfully submitted.",
       });
@@ -87,7 +88,7 @@ export default function JobList({
   });
 
   const handleNotInterested = (jobId: number) => {
-    setHiddenJobs(prev => new Set([...prev, jobId]));
+    setHiddenJobs(prev => new Set([...Array.from(prev), jobId]));
     toast({
       title: "Job Hidden",
       description: "This job has been removed from your search results.",
@@ -105,11 +106,18 @@ export default function JobList({
         );
       const isAvailable = !activeApplicationJobIds.has(job.id);
       const isVisible = !hiddenJobs.has(job.id);
-      const matchesHospital = !hospitalId || hospitalId === "all" || job.hospital?.name === hospitalId;
+      const matchesHospital = !hospitalId || hospitalId === "all" || 
+        (job.hospital && job.hospital.id.toString() === hospitalId);
 
       return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
     })
-    .sort((a: Job, b: Job) => Number(b.salary) - Number(a.salary));
+    .sort((a: Job, b: Job) => {
+      // Sort by hospital distance if available, otherwise by salary
+      if (a.hospital?.distance && b.hospital?.distance) {
+        return a.hospital.distance - b.hospital.distance;
+      }
+      return Number(b.salary) - Number(a.salary);
+    });
 
   useEffect(() => {
     onJobsUpdate?.(filteredJobs.length);
@@ -123,7 +131,7 @@ export default function JobList({
     }
   };
 
-  if (!center) {
+  if (!center && type === 'nurse') {
     return (
       <div className="flex flex-col items-center justify-center h-[400px] text-center text-muted-foreground">
         <MapPin className="h-12 w-12 mb-4 opacity-50" />
@@ -172,7 +180,7 @@ export default function JobList({
               onApply={() => handleApply(job.id)}
               onNotInterested={() => handleNotInterested(job.id)}
               isApplying={applyMutation.isPending}
-              hasApplied={false}
+              hasApplied={activeApplicationJobIds.has(job.id)}
               type={type}
             />
           ))}
