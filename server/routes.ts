@@ -73,39 +73,59 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "No file uploaded" });
       }
 
-      // Generate unique filename
-      const uniqueId = uuidv4();
-      const fileName = `${uniqueId}-${req.file.originalname}`;
-      const storagePath = path.join('uploads', 'credentials', fileName);
-      const fullPath = path.join(process.cwd(), storagePath);
-      const fileUrl = `/uploads/credentials/${fileName}`;
+      let fileUrl;
+      let storagePath;
+      let azureStorageInfo = null;
 
-      // Ensure directory exists and save file locally
-      await fs.mkdir(path.dirname(fullPath), { recursive: true });
-      await fs.writeFile(fullPath, req.file.buffer);
+      // Try Azure upload first if configured
+      if (isAzureStorageEnabled()) {
+        try {
+          console.log('Attempting Azure upload...');
+          azureStorageInfo = await uploadDocument(req.file);
+          fileUrl = azureStorageInfo.blobUrl;
+          storagePath = azureStorageInfo.blobPath;
+          console.log('Azure upload successful:', azureStorageInfo);
+        } catch (error) {
+          console.error('Azure upload failed, falling back to local storage:', error);
+        }
+      }
 
-      console.log('File saved locally:', {
-        fileName,
-        storagePath,
-        fileUrl,
-        size: req.file.size
-      });
+      // Fall back to local storage if Azure upload failed or not configured
+      if (!fileUrl) {
+        const uniqueId = uuidv4();
+        const fileName = `${uniqueId}-${req.file.originalname}`;
+        storagePath = path.join('uploads', 'credentials', fileName);
+        const fullPath = path.join(process.cwd(), storagePath);
+        fileUrl = `/uploads/credentials/${fileName}`;
+
+        // Ensure directory exists and save file locally
+        await fs.mkdir(path.dirname(fullPath), { recursive: true });
+        await fs.writeFile(fullPath, req.file.buffer);
+
+        console.log('File saved locally:', {
+          fileName,
+          storagePath,
+          fileUrl,
+          size: req.file.size
+        });
+      }
 
       // Create document record
       const [document] = await db.insert(credentialDocuments)
         .values({
           credentialId,
-          documentType: req.body.documentType || 'other',
+          documentType: req.body.documentType as typeof documentTypeEnum.enumValues[number] || 'other',
           fileName: req.file.originalname,
           mimeType: req.file.mimetype,
           fileSize: req.file.size,
           fileUrl: fileUrl,
-          storage_path: storagePath,
+          storagePath: storagePath,
           uploadedBy: req.user.id,
           verificationStatus: 'pending',
           metadata: {
             originalFileName: req.file.originalname,
-            uploadDate: new Date().toISOString()
+            uploadDate: new Date().toISOString(),
+            storageType: azureStorageInfo ? 'azure' : 'local'
           },
           createdAt: new Date(),
           updatedAt: new Date()
@@ -115,9 +135,9 @@ export function registerRoutes(app: Express): Server {
       console.log('Document record created:', {
         id: document.id,
         credentialId,
-        fileName,
-        fileUrl,
-        storagePath
+        fileName: document.fileName,
+        fileUrl: document.fileUrl,
+        storagePath: document.storagePath
       });
 
       res.status(201).json(document);
@@ -125,6 +145,66 @@ export function registerRoutes(app: Express): Server {
       console.error('Error uploading document:', error);
       res.status(500).json({
         error: "Failed to upload document",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Document viewing endpoint
+  app.get("/api/credentials/:credentialId/documents/:documentId/view", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const credentialId = parseInt(req.params.credentialId);
+      const documentId = parseInt(req.params.documentId);
+
+      if (isNaN(credentialId) || isNaN(documentId)) {
+        return res.status(400).json({ error: "Invalid credential or document ID" });
+      }
+
+      // Fetch document record
+      const document = await db.query.credentialDocuments.findFirst({
+        where: and(
+          eq(credentialDocuments.id, documentId),
+          eq(credentialDocuments.credentialId, credentialId)
+        ),
+        with: {
+          credential: true
+        }
+      });
+
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      // Check if document is stored in Azure
+      const isAzureDocument = document.metadata?.storageType === 'azure';
+
+      if (isAzureDocument && isAzureStorageEnabled()) {
+        try {
+          // Generate a temporary SAS URL for viewing
+          const sasUrl = await generateSasUrl(document.storagePath, {
+            permissions: 'read',
+            expiresInMinutes: 60
+          });
+          return res.json({ viewUrl: sasUrl });
+        } catch (error) {
+          console.error('Error generating Azure SAS URL:', error);
+          return res.status(500).json({
+            error: "Failed to generate document view URL",
+            details: error instanceof Error ? error.message : String(error)
+          });
+        }
+      } else {
+        // For local files, return the local URL
+        return res.json({ viewUrl: document.fileUrl });
+      }
+    } catch (error) {
+      console.error('Error in document view endpoint:', error);
+      res.status(500).json({
+        error: "Failed to process document view request",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -1767,42 +1847,38 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Keep existing routes
+  const AVAILABLE_CITIES = [
+    { name: "San Francisco", coordinates: { lat: 37.7749, lng: -122.4194 } },
+    { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } },
+    { name: "New York", coordinates: { lat: 40.7128, lng: -74.0060 } },
+    { name: "Boston", coordinates: { lat: 42.3601, lng: -71.0589 } },
+    { name: "Cleveland", coordinates: { lat: 41.4993, lng: -81.6944 } },
+    { name: "Chicago", coordinates: { lat: 41.8781, lng: -87.6298 } },
+    { name: "Rochester", coordinates: { lat: 44.0121, lng: -92.4802 } },
+    { name: "Nashville", coordinates: { lat: 36.1627, lng: -86.7816 } },
+    { name: "Houston", coordinates: { lat: 29.7604, lng: -95.3698 } },
+    { name: "Miami", coordinates: { lat: 25.7617, lng: -80.1918 } },
+    { name: "Denver", coordinates: { lat: 39.7392, lng: -104.9903 } },
+    { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
+    { name: "Portland", coordinates: { lat: 45.5155, lng: -122.6789 } },
+    { name: "Austin", coordinates: { lat: 30.2672, lng: -97.7431 } },
+    { name: "Phoenix", coordinates: { lat: 33.4484, lng: -112.0740 } }
+  ];
+
+  // Helper function to calculate distance between two points
+  function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
+    const R = 3959; // Earth's radius in miles
+    const φ1 = lat1 * Math.PI / 180;
+    const φ2 = lat2 * Math.PI / 180;
+    const Δφ = (lat2 - lat1) * Math.PI / 180;
+    const Δλ = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+              Math.cos(φ1) * Math.cos(φ2) *
+              Math.sin(Δλ/2) * Math.sin(Δλ/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
   const httpServer = createServer(app);
   return httpServer;
 }
-
-// Available cities with their coordinates
-const AVAILABLE_CITIES = [
-  { name: "New York", coordinates: { lat: 40.7128, lng: -74.0060 } },
-  { name: "Boston", coordinates: { lat: 42.3601, lng: -71.0589 } },
-  { name: "Philadelphia", coordinates: { lat: 39.9526, lng: -75.1652 } },
-  { name: "Baltimore", coordinates: { lat: 39.2904, lng: -76.6122 } },
-  { name: "Cleveland", coordinates: { lat: 41.4993, lng: -81.6944 } },
-  { name: "Chicago", coordinates: { lat: 41.8781, lng: -87.6298 } },
-  { name: "Rochester", coordinates: { lat: 44.0121, lng: -92.4802 } },
-  { name: "Nashville", coordinates: { lat: 36.1627, lng: -86.7816 } },
-  { name: "Houston", coordinates: { lat: 29.7604, lng: -95.3698 } },
-  { name: "Miami", coordinates: { lat: 25.7617, lng: -80.1918 } },
-  { name: "Denver", coordinates: { lat: 39.7392, lng: -104.9903 } },
-  { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
-  { name: "San Francisco", coordinates: { lat: 37.7749, lng: -122.4194 } },
-  { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } },
-];
-
-// Calculate distance between two points using Haversine formula
-function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
-  const R = 3959; // Earth's radius in miles
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-    Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-}
-function isAzureStorageEnabled() {
-  return !!process.env.AZURE_STORAGE_CONNECTION_STRING;
-}
-
-import { uploadDocument, generateSasUrl } from "./services/azure-storage";
