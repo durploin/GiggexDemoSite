@@ -243,7 +243,18 @@ export function registerRoutes(app: Express): Server {
         console.log('Searching for jobs with parameters:', { searchLat, searchLng, searchRadius });
 
         // Get nearby jobs using proper distance calculation in SQL
-        const jobsResult = await db.execute(sql`
+        const jobsResult = await db.execute<{
+          id: number;
+          title: string;
+          specialty: string;
+          salary: string;
+          duration: string;
+          status: string;
+          hospital_id: number;
+          hospital_name: string;
+          hospital_location: { lat: number; lng: number };
+          distance: number;
+        }>(sql`
           WITH nearby_hospitals AS (
             SELECT h.id, h.name, h.location,
                    (3959 * 2 * asin(sqrt(
@@ -253,7 +264,12 @@ export function registerRoutes(app: Express): Server {
                    ))) AS distance
             FROM hospitals h
           )
-          SELECT j.*, h.name as hospital_name, h.location as hospital_location, nh.distance
+          SELECT 
+            j.*,
+            h.id as hospital_id,
+            h.name as hospital_name,
+            h.location as hospital_location,
+            nh.distance
           FROM nearby_hospitals nh
           JOIN hospitals h ON h.id = nh.id
           JOIN jobs j ON j.hospital_id = h.id
@@ -262,17 +278,26 @@ export function registerRoutes(app: Express): Server {
           ORDER BY nh.distance;
         `);
 
+        console.log('Raw database response:', jobsResult);
+
         // Transform the raw query result into a proper array format
-        const formattedJobs = (jobsResult as any[]).map(job => ({
-          ...job,
+        const formattedJobs = Array.isArray(jobsResult) ? jobsResult.map(job => ({
+          id: job.id,
+          title: job.title,
+          specialty: job.specialty,
+          salary: job.salary,
+          duration: job.duration,
+          status: job.status,
           hospital: {
             id: job.hospital_id,
             name: job.hospital_name,
             location: job.hospital_location
           }
-        }));
+        })) : [];
 
         console.log(`Found ${formattedJobs.length} jobs within ${searchRadius} miles`);
+        console.log('First job example:', formattedJobs[0]);
+
         return res.json(formattedJobs);
       }
 
