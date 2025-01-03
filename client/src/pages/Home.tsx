@@ -245,31 +245,34 @@ export default function Home() {
               </Button>
             </CardHeader>
             <CardContent className="space-y-2 p-2 md:p-4">
-              <NavigationControls
-                onResetLocation={handleResetToDefault}
-                onNextRegion={handleNextRegion}
-                onZoomIn={() => mapRef.current?.zoomIn()}
-                onZoomOut={() => mapRef.current?.zoomOut()}
-              />
-              <div className="h-[250px] md:h-[400px] touch-manipulation">
-                {showStats ? (
-                  <JobStats />
-                ) : (
-                  <MapErrorBoundary>
-                    <MapView
-                      ref={mapRef}
-                      center={center}
-                      radius={radius}
-                      onCenterChange={handleCenterChange}
-                    />
-                  </MapErrorBoundary>
-                )}
-              </div>
               {!showStats && (
-                <RadiusControl
-                  radius={radius}
-                  onRadiusChange={setRadius}
-                />
+                <>
+                  <NavigationControls
+                    onResetLocation={handleResetToDefault}
+                    onNextRegion={handleNextRegion}
+                    onZoomIn={() => mapRef.current?.zoomIn()}
+                    onZoomOut={() => mapRef.current?.zoomOut()}
+                  />
+                  <div className="h-[250px] md:h-[400px] touch-manipulation">
+                    <MapErrorBoundary>
+                      <MapView
+                        ref={mapRef}
+                        center={center}
+                        radius={radius}
+                        onCenterChange={handleCenterChange}
+                      />
+                    </MapErrorBoundary>
+                  </div>
+                  <RadiusControl
+                    radius={radius}
+                    onRadiusChange={setRadius}
+                  />
+                </>
+              )}
+              {showStats && (
+                <div className="h-[250px] md:h-[400px]">
+                  <JobStats />
+                </div>
               )}
             </CardContent>
           </Card>
