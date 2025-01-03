@@ -359,7 +359,6 @@ export function registerRoutes(app: Express): Server {
   });
 
 
-
   // Add test jobs endpoint with proper typing
   app.post("/api/test/add-jobs", async (req, res) => {
     try {
@@ -743,6 +742,38 @@ export function registerRoutes(app: Express): Server {
       console.error('Error creating test data:', error);
       res.status(500).json({
         error: "Failed to create test data",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get current user's applications
+  app.get("/api/applications/current", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const userId = req.user!.id;
+
+      // Query applications with related job and hospital data
+      const applications = await db.query.jobApplications.findMany({
+        where: eq(jobApplications.userId, userId),
+        with: {
+          job: {
+            with: {
+              hospital: true
+            }
+          }
+        },
+        orderBy: [desc(jobApplications.updatedAt)]
+      });
+
+      res.json(applications);
+    } catch (error) {
+      console.error('Error fetching applications:', error);
+      res.status(500).json({
+        error: "Failed to fetch applications",
         details: error instanceof Error ? error.message : String(error)
       });
     }

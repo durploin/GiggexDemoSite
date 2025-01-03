@@ -1,6 +1,7 @@
 import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations, sql, many, one } from 'drizzle-orm';
+import { jobApplications } from "@db/schema";
 
 // Keep existing enums unchanged
 export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call', 'all']);
@@ -233,6 +234,17 @@ export const userRelations = relations(users, ({ one, many }) => ({
 export const citiesRelations = relations(cities, ({ many }) => ({
   hospitals: many(cityHospitals),
   users: many(users, { relationName: "preferredCity" }),
+}));
+
+export const jobApplicationsRelations = relations(jobApplications, ({ one }) => ({
+  user: one(users, {
+    fields: [jobApplications.userId],
+    references: [users.id],
+  }),
+  job: one(jobs, {
+    fields: [jobApplications.jobId],
+    references: [jobs.id],
+  }),
 }));
 
 export const insertUserSchema = createInsertSchema(users);
