@@ -23,14 +23,12 @@ import {
   documentTypeEnum
 } from "@db/schema";
 import { eq, sql, ne, and, desc } from "drizzle-orm";
+import { uploadDocument, generateSasUrl } from "./services/azure-storage";
 
-// Configure multer for file uploads
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: 10 * 1024 * 1024 // 10MB limit
-  }
-});
+// Helper function to check if Azure storage is enabled
+function isAzureStorageEnabled() {
+  return !!process.env.AZURE_STORAGE_CONNECTION_STRING;
+}
 
 export function registerRoutes(app: Express): Server {
   // Ensure uploads directory exists
@@ -51,6 +49,14 @@ export function registerRoutes(app: Express): Server {
     }
   }));
 
+  // Configure multer for file uploads
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: 10 * 1024 * 1024 // 10MB limit
+    }
+  });
+
   // Document upload endpoint
   app.post("/api/credentials/:credentialId/documents", upload.single('file'), async (req, res) => {
     try {
@@ -67,25 +73,25 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "No file uploaded" });
       }
 
-      // Generate unique filename and paths
+      // Generate unique filename
       const uniqueId = uuidv4();
       const fileName = `${uniqueId}-${req.file.originalname}`;
       const storagePath = path.join('uploads', 'credentials', fileName);
       const fullPath = path.join(process.cwd(), storagePath);
       const fileUrl = `/uploads/credentials/${fileName}`;
 
-      // Ensure directory exists and save file
+      // Ensure directory exists and save file locally
       await fs.mkdir(path.dirname(fullPath), { recursive: true });
       await fs.writeFile(fullPath, req.file.buffer);
 
-      console.log('File saved:', {
+      console.log('File saved locally:', {
         fileName,
         storagePath,
         fileUrl,
         size: req.file.size
       });
 
-      // Create document record with required fields
+      // Create document record
       const [document] = await db.insert(credentialDocuments)
         .values({
           credentialId,
@@ -93,7 +99,7 @@ export function registerRoutes(app: Express): Server {
           fileName: req.file.originalname,
           mimeType: req.file.mimetype,
           fileSize: req.file.size,
-          fileUrl: fileUrl,  // Set required fileUrl field
+          fileUrl: fileUrl,
           storage_path: storagePath,
           uploadedBy: req.user.id,
           verificationStatus: 'pending',
