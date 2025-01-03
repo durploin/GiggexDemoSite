@@ -50,24 +50,6 @@ const upload = multer({
   }
 });
 
-// Helper function to check if Azure storage is enabled
-function isAzureStorageEnabled() {
-  return !!process.env.AZURE_STORAGE_CONNECTION_STRING;
-}
-
-// Calculate distance between two points in miles using the Haversine formula
-function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
-  const R = 3959; // Earth's radius in miles
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-    Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-}
-
 export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
@@ -109,29 +91,6 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Credential not found or unauthorized" });
       }
 
-      const uniqueId = uuidv4();
-      const safeFileName = req.file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
-      const fileName = `${uniqueId}-${safeFileName}`;
-      const relativePath = path.join('uploads', 'credentials', fileName);
-      const fullPath = path.join(process.cwd(), relativePath);
-
-      // Ensure directory exists and save file
-      await fs.mkdir(path.dirname(fullPath), { recursive: true });
-      await fs.writeFile(fullPath, req.file.buffer);
-
-      // Analyze document using Form Recognizer if environment variables are set
-      let ocrResults = null;
-      if (process.env.AZURE_FORM_RECOGNIZER_ENDPOINT && process.env.AZURE_FORM_RECOGNIZER_KEY) {
-        try {
-          console.log('Starting document analysis...');
-          ocrResults = await analyzePage(req.file.buffer);
-          console.log('Document analysis completed:', ocrResults);
-        } catch (error) {
-          console.error('Error analyzing document:', error);
-          // Continue with upload even if analysis fails
-        }
-      }
-
       // Create document record
       const [document] = await db.insert(credentialDocuments)
         .values({
@@ -140,19 +99,8 @@ export function registerRoutes(app: Express): Server {
           fileName: req.file.originalname,
           mimeType: req.file.mimetype,
           fileSize: req.file.size,
-          fileUrl: `/${relativePath}`,
-          blobPath: relativePath,
-          blobContainer: 'credential-documents',
           uploadedBy: req.user!.id,
           verificationStatus: 'pending',
-          ocrResults: ocrResults ? {
-            extractedText: ocrResults.content,
-            keyValuePairs: ocrResults.keyValuePairs,
-            extractedDates: ocrResults.dates,
-            licensesAndCertifications: ocrResults.licenses,
-            confidence: ocrResults.confidence,
-            processedAt: new Date().toISOString()
-          } : null,
           metadata: {
             originalFileName: req.file.originalname,
             uploadDate: new Date().toISOString(),
@@ -162,24 +110,24 @@ export function registerRoutes(app: Express): Server {
         })
         .returning();
 
-      // After creating the document record, initiate processing
-      await submitDocumentForProcessing(document.id, document.blobPath);
-
-      // Prepare response
-      const response = {
-        document,
-        processingStatus: "initiated",
-      };
-
       console.log('Document created:', {
         id: document.id,
         credentialId,
-        path: relativePath,
-        url: document.fileUrl,
-        ocrProcessed: !!ocrResults
+        fileName: req.file.originalname,
+        size: req.file.size,
       });
 
-      res.status(201).json(response);
+      // After creating the document record, initiate processing with the file buffer
+      await submitDocumentForProcessing(
+        document.id,
+        req.file.buffer,
+        req.file.originalname
+      );
+
+      res.status(201).json({
+        document,
+        processingStatus: "initiated",
+      });
     } catch (error) {
       console.error('Error uploading document:', error);
       res.status(500).json({
