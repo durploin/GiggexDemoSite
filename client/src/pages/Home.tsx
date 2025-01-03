@@ -75,9 +75,10 @@ export default function Home() {
   const [shiftType, setShiftType] = useState<string>(user?.preferredShiftType || "all");
   const [expandAll, setExpandAll] = useState(false);
   const [selectedHospital, setSelectedHospital] = useState<string>("all");
+  const [selectedSpecialty, setSelectedSpecialty] = useState<string>("all");
   const mapRef = useRef<MapViewHandle>(null);
 
-  // Fetch jobs data to filter hospitals
+  // Fetch jobs data to filter hospitals and specialties
   const { data: jobs = [] } = useQuery({
     queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
     enabled: !!center,
@@ -96,6 +97,12 @@ export default function Home() {
   }).filter(hospital => hospital.id && hospital.name)
   .sort((a, b) => a.name.localeCompare(b.name));
 
+  // Get unique specialties from jobs
+  const specialtiesWithJobs = Array.from(new Set(
+    jobs.map((job: any) => job.specialty)
+      .filter(Boolean)
+  )).sort();
+
   const handleResetToDefault = () => {
     if (user?.defaultLocation) {
       setCenter({
@@ -107,11 +114,13 @@ export default function Home() {
     }
     setRadius(user?.defaultRadius || DEFAULT_RADIUS);
     setSelectedHospital("all"); // Reset hospital selection
+    setSelectedSpecialty("all"); //Reset specialty selection
   };
 
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
     setSelectedHospital("all"); // Reset hospital selection on location change
+    setSelectedSpecialty("all"); //Reset specialty selection on location change
   };
 
   const handleNextRegion = () => {
@@ -179,24 +188,20 @@ export default function Home() {
                     {`${jobCount} Jobs in ${getSpecialtiesText()}`}
                   </p>
                 </div>
-                <Select value={shiftType} onValueChange={setShiftType}>
-                  <SelectTrigger className="w-[110px]">
-                    <SelectValue placeholder="Select shift type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SHIFT_TYPES.map(type => (
-                      <SelectItem key={type} value={type}>
-                        {getShiftTypeLabel(type)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setExpandAll(!expandAll)}
+                  className="h-8 w-[110px]"
+                >
+                  {expandAll ? "Collapse All" : "Expand All"}
+                </Button>
               </div>
             </CardHeader>
             <CardContent className="p-4 pt-0">
-              <div className="flex justify-between items-center gap-2 mt-2">
+              <div className="flex gap-2 mt-2">
                 <Select value={selectedHospital} onValueChange={setSelectedHospital}>
-                  <SelectTrigger className="w-[300px]"> {/* Increased width from 180px to 300px */}
+                  <SelectTrigger className="w-[200px]">
                     <SelectValue placeholder="Select hospital" />
                   </SelectTrigger>
                   <SelectContent>
@@ -208,20 +213,39 @@ export default function Home() {
                     ))}
                   </SelectContent>
                 </Select>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setExpandAll(!expandAll)}
-                  className="h-8 w-[110px]"
-                >
-                  {expandAll ? "Collapse All" : "Expand All"}
-                </Button>
+
+                <Select value={selectedSpecialty} onValueChange={setSelectedSpecialty}>
+                  <SelectTrigger className="w-[200px]">
+                    <SelectValue placeholder="Select specialty" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Specialties</SelectItem>
+                    {specialtiesWithJobs.map(specialty => (
+                      <SelectItem key={specialty} value={specialty}>
+                        {specialty}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select value={shiftType} onValueChange={setShiftType}>
+                  <SelectTrigger className="w-[150px]">
+                    <SelectValue placeholder="Select shift type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SHIFT_TYPES.map(type => (
+                      <SelectItem key={type} value={type}>
+                        {getShiftTypeLabel(type)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain mt-4">
                 <JobList
                   center={center}
                   radius={radius}
-                  specialties={user?.specialties || []}
+                  specialties={selectedSpecialty === "all" ? (user?.specialties || []) : [selectedSpecialty]}
                   onJobsUpdate={setJobCount}
                   shiftType={shiftType}
                   expandAll={expandAll}
