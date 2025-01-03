@@ -14,7 +14,6 @@ import {
   jobApplications,
   cities,
   cityHospitals,
-  hospitalJobs,
   type InsertHospital,
   type InsertJob,
 } from "@db/schema";
@@ -208,14 +207,14 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get all jobs with filtering
+  // Get jobs with location-based filtering
   app.get("/api/jobs", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const { lat, lng, radius = 50, cityName } = req.query;
+      const { lat, lng, radius = 50 } = req.query;
       const searchRadius = parseFloat(radius as string) || 50;
 
       // If coordinates are provided, search by distance
@@ -358,6 +357,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+
 
 
   // Add test jobs endpoint with proper typing

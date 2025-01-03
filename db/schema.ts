@@ -1,6 +1,6 @@
 import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
-import { relations, sql } from 'drizzle-orm';
+import { relations, sql, many, one } from 'drizzle-orm';
 
 // Keep existing enums unchanged
 export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call', 'all']);
@@ -16,26 +16,15 @@ export const cities = pgTable("cities", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Add city_hospitals junction table
 export const cityHospitals = pgTable("city_hospitals", {
   id: serial("id").primaryKey(),
   cityId: integer("city_id").notNull().references(() => cities.id),
   hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
-  distance: numeric("distance").notNull(), // Distance from city center in miles
+  distance: numeric("distance").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Add hospital_jobs junction table
-export const hospitalJobs = pgTable("hospital_jobs", {
-  id: serial("id").primaryKey(),
-  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
-  jobId: integer("job_id").notNull().references(() => jobs.id),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
-// Keep existing tables but update relations
 export const hospitals = pgTable("hospitals", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
@@ -56,6 +45,7 @@ export const jobs = pgTable("jobs", {
   requirements: text("requirements").notNull(),
   status: text("status").notNull().default('open'),
   shiftType: shiftTypeEnum("shift_type").notNull().default('day'),
+  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
   postedBy: integer("posted_by").references(() => users.id),
   postedAt: timestamp("posted_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -152,16 +142,26 @@ export const credentialDocuments = pgTable("credential_documents", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Update relations to use new junction tables
-export const jobsRelations = relations(jobs, ({ many }) => ({
-  hospitals: many(hospitalJobs),
-  applications: many(jobApplications),
+export const hospitalJobs = pgTable("hospital_jobs", {
+  id: serial("id").primaryKey(),
+  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
+  jobId: integer("job_id").notNull().references(() => jobs.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const jobsRelations = relations(jobs, ({ one, many }) => ({
+  hospital: one(hospitals, {
+    fields: [jobs.hospitalId],
+    references: [hospitals.id],
+  }),
+  applications: many(jobApplications)
 }));
 
 export const hospitalsRelations = relations(hospitals, ({ many }) => ({
+  jobs: many(jobs),
   cities: many(cityHospitals),
-  jobs: many(hospitalJobs),
-  staff: many(users),
+  staff: many(users)
 }));
 
 export const cityHospitalsRelations = relations(cityHospitals, ({ one }) => ({
@@ -235,7 +235,6 @@ export const citiesRelations = relations(cities, ({ many }) => ({
   users: many(users, { relationName: "preferredCity" }),
 }));
 
-// Export schemas
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
 export type InsertUser = typeof users.$inferInsert;
@@ -276,8 +275,6 @@ export const selectCitySchema = createSelectSchema(cities);
 export type InsertCity = typeof cities.$inferInsert;
 export type SelectCity = typeof cities.$inferSelect;
 
-
-// Export schemas for new tables
 export const insertCityHospitalSchema = createInsertSchema(cityHospitals);
 export const selectCityHospitalSchema = createSelectSchema(cityHospitals);
 export type InsertCityHospital = typeof cityHospitals.$inferInsert;
