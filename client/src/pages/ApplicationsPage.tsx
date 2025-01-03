@@ -27,6 +27,7 @@ export default function ApplicationsPage() {
 
   const { data: applications = [], isLoading, error } = useQuery<Application[]>({
     queryKey: ['/api/applications/current'],
+    retry: 1
   });
 
   const withdrawMutation = useMutation({
@@ -75,10 +76,12 @@ export default function ApplicationsPage() {
     );
   }
 
-  if (error) {
+  if (error || !applications) {
     return (
-      <div className="p-4 rounded-lg border border-destructive/50 bg-destructive/10 text-destructive">
-        Error loading applications. Please try again later.
+      <div className="container mx-auto py-4">
+        <div className="p-4 rounded-lg border border-destructive/50 bg-destructive/10 text-destructive">
+          Error loading applications. Please try again later.
+        </div>
       </div>
     );
   }
@@ -94,7 +97,13 @@ export default function ApplicationsPage() {
 
   const formatJobForCard = (application: Application): Job => {
     if (!application.job) {
-      throw new Error('Job data is missing from application');
+      return {
+        title: "Unknown Job",
+        company: "Unknown Company",
+        salary: 0,
+        shiftType: "Unknown",
+        id: -1
+      };
     }
 
     return {
@@ -130,34 +139,38 @@ export default function ApplicationsPage() {
 
         <TabsContent value="active" className="space-y-4 mt-4">
           {activeApplications.length === 0 ? noApplicationsMessage : (
-            activeApplications.map((application) => (
-              <JobCard
-                key={application.id}
-                job={formatJobForCard(application)}
-                expandAll={expandAll}
-                onApply={() => {}} 
-                onWithdraw={() => setApplicationToWithdraw(application.id)}
-                isApplying={withdrawMutation.isPending}
-                hasApplied={true}
-                applicationStatus={application.status}
-              />
-            ))
+            <div className="space-y-4">
+              {activeApplications.map((application) => (
+                <JobCard
+                  key={application.id}
+                  job={formatJobForCard(application)}
+                  expandAll={expandAll}
+                  onApply={() => {}} 
+                  onWithdraw={() => setApplicationToWithdraw(application.id)}
+                  isApplying={withdrawMutation.isPending}
+                  hasApplied={true}
+                  applicationStatus={application.status as ApplicationStatus}
+                />
+              ))}
+            </div>
           )}
         </TabsContent>
 
         <TabsContent value="withdrawn" className="space-y-4 mt-4">
           {withdrawnApplications.length === 0 ? noApplicationsMessage : (
-            withdrawnApplications.map((application) => (
-              <JobCard
-                key={application.id}
-                job={formatJobForCard(application)}
-                expandAll={expandAll}
-                onApply={() => {}} 
-                isApplying={false}
-                hasApplied={true}
-                applicationStatus={application.status}
-              />
-            ))
+            <div className="space-y-4">
+              {withdrawnApplications.map((application) => (
+                <JobCard
+                  key={application.id}
+                  job={formatJobForCard(application)}
+                  expandAll={expandAll}
+                  onApply={() => {}} 
+                  isApplying={false}
+                  hasApplied={true}
+                  applicationStatus={application.status as ApplicationStatus}
+                />
+              ))}
+            </div>
           )}
         </TabsContent>
       </Tabs>
