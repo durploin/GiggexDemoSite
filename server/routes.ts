@@ -22,6 +22,7 @@ import {
   type InsertJob,
 } from "@db/schema";
 import { eq, sql, ne, and, desc, or, inArray } from "drizzle-orm";
+import { analyzePage } from "./services/documentAnalysis";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -117,6 +118,19 @@ export function registerRoutes(app: Express): Server {
       await fs.mkdir(path.dirname(fullPath), { recursive: true });
       await fs.writeFile(fullPath, req.file.buffer);
 
+      // Analyze document using Form Recognizer if environment variables are set
+      let ocrResults = null;
+      if (process.env.AZURE_FORM_RECOGNIZER_ENDPOINT && process.env.AZURE_FORM_RECOGNIZER_KEY) {
+        try {
+          console.log('Starting document analysis...');
+          ocrResults = await analyzePage(req.file.buffer);
+          console.log('Document analysis completed:', ocrResults);
+        } catch (error) {
+          console.error('Error analyzing document:', error);
+          // Continue with upload even if analysis fails
+        }
+      }
+
       // Create document record
       const [document] = await db.insert(credentialDocuments)
         .values({
@@ -130,6 +144,14 @@ export function registerRoutes(app: Express): Server {
           blobContainer: 'credential-documents', // Set a default container name
           uploadedBy: req.user!.id,
           verificationStatus: 'pending',
+          ocrResults: ocrResults ? {
+            extractedText: ocrResults.content,
+            keyValuePairs: ocrResults.keyValuePairs,
+            extractedDates: ocrResults.dates,
+            licensesAndCertifications: ocrResults.licenses,
+            confidence: ocrResults.confidence,
+            processedAt: new Date().toISOString()
+          } : null,
           metadata: {
             originalFileName: req.file.originalname,
             uploadDate: new Date().toISOString(),
@@ -143,7 +165,8 @@ export function registerRoutes(app: Express): Server {
         id: document.id,
         credentialId,
         path: relativePath,
-        url: document.fileUrl
+        url: document.fileUrl,
+        ocrProcessed: !!ocrResults
       });
 
       res.status(201).json(document);
@@ -897,8 +920,7 @@ export function registerRoutes(app: Express): Server {
 
   // Add withdrawal endpoint for applications
   app.post("/api/applications/:applicationId/withdraw", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
+    try {      if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
@@ -930,10 +952,10 @@ export function registerRoutes(app: Express): Server {
         .where(eq(jobApplications.id, applicationId))
         .returning();
 
-      res.json(updatedApplication);
+      return res.json(updatedApplication);
     } catch (error) {
       console.error('Error withdrawing application:', error);
-      res.status(500).json({
+      return res.status(500).json({
         error: "Failed to withdraw application",
         details: error instanceof Error ? error.message : String(error)
       });

@@ -138,6 +138,14 @@ export const credentialDocuments = pgTable("credential_documents", {
     verificationNotes?: string;
     documentExpiry?: string;
     issuingAuthority?: string;
+    ocrResults?: {
+      extractedText: string;
+      keyValuePairs: Array<{key: string, value: string}>;
+      extractedDates: string[];
+      licensesAndCertifications: string[];
+      confidence: number;
+      processedAt: string;
+    };
   }>(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
