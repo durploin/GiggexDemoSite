@@ -141,7 +141,7 @@ export function registerRoutes(app: Express): Server {
           fileSize: req.file.size,
           fileUrl: `/${relativePath}`,
           blobPath: relativePath,
-          blobContainer: 'credential-documents', // Set a default container name
+          blobContainer: 'credential-documents',
           uploadedBy: req.user!.id,
           verificationStatus: 'pending',
           ocrResults: ocrResults ? {
@@ -161,6 +161,18 @@ export function registerRoutes(app: Express): Server {
         })
         .returning();
 
+      // Prepare a more detailed response that includes OCR results summary
+      const response = {
+        document,
+        ocrSummary: ocrResults ? {
+          textLength: ocrResults.content.length,
+          extractedFields: ocrResults.keyValuePairs.length,
+          datesFound: ocrResults.dates,
+          licensesFound: ocrResults.licenses,
+          keyInformation: ocrResults.keyValuePairs
+        } : null
+      };
+
       console.log('Document created:', {
         id: document.id,
         credentialId,
@@ -169,7 +181,7 @@ export function registerRoutes(app: Express): Server {
         ocrProcessed: !!ocrResults
       });
 
-      res.status(201).json(document);
+      res.status(201).json(response);
     } catch (error) {
       console.error('Error uploading document:', error);
       res.status(500).json({
