@@ -48,7 +48,7 @@ export async function submitDocumentForProcessing(documentId: number, blobPath: 
     // Start the analysis process
     const poller = await formRecognizerClient.beginAnalyzeDocument(
       "prebuilt-document",
-      { url: sasUrl }
+      { sourceUrl: sasUrl }
     );
 
     // Wait for the analysis to complete
