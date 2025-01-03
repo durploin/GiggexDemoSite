@@ -208,14 +208,7 @@ export function registerRoutes(app: Express): Server {
         const jobsResult = await db.query.hospitalJobs.findMany({
           where: req.user.hospitalId ? eq(hospitalJobs.hospitalId, req.user.hospitalId) : undefined,
           with: {
-            job: {
-              where: ne(jobs.status, 'closed'),
-              with: {
-                applications: {
-                  where: ne(jobApplications.status, 'withdrawn'),
-                }
-              }
-            },
+            job: true,
             hospital: true
           }
         });
@@ -229,26 +222,14 @@ export function registerRoutes(app: Express): Server {
           }
         }));
 
-        console.log(`Found ${formattedJobs.length} jobs for hospital recruiter`);
         return res.json(formattedJobs);
       }
       // Nurses see filtered jobs based on location
       else if (req.user?.role === 'nurse') {
         const { lat, lng, radius } = req.query;
-        const searchLat = parseFloat(lat as string);
-        const searchLng = parseFloat(lng as string);
         const searchRadius = parseFloat(radius as string) || 50;
 
-        if (isNaN(searchLat) || isNaN(searchLng)) {
-          return res.status(400).json({
-            error: "Invalid parameters",
-            details: { lat, lng, radius },
-          });
-        }
-
-        console.log('Searching for jobs with parameters:', { searchLat, searchLng, searchRadius });
-
-        // Simplified query using junction tables
+        // Simple join between city_hospitals and hospital_jobs
         const jobsResult = await db.execute(sql`
           SELECT DISTINCT 
             j.*,
@@ -262,10 +243,8 @@ export function registerRoutes(app: Express): Server {
           JOIN jobs j ON j.id = hj.job_id
           WHERE ch.distance <= ${searchRadius}
           AND j.status = 'open'
-          ORDER BY ch.distance;
+          ORDER BY ch.distance ASC;
         `);
-
-        console.log('Raw database response:', jobsResult);
 
         const formattedJobs = Array.isArray(jobsResult) ? jobsResult.map(job => ({
           id: job.id,
@@ -280,9 +259,6 @@ export function registerRoutes(app: Express): Server {
             location: job.hospital_location
           }
         })) : [];
-
-        console.log(`Found ${formattedJobs.length} jobs within ${searchRadius} miles`);
-        console.log('First job example:', formattedJobs[0]);
 
         return res.json(formattedJobs);
       }
