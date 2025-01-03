@@ -388,18 +388,42 @@ export function registerRoutes(app: Express): Server {
       // Sample hospitals data with major medical centers across regions
       const sampleHospitals: InsertHospital[] = [
         {
-          name: 'SF General Hospital',
-          location: { lat: 37.7558, lng: -122.4449 },
+          name: 'UCSF Medical Center',
+          location: { lat: 37.7631, lng: -122.4586 },
           specialties: ['Emergency', 'Surgery', 'Critical Care', 'Trauma'],
           departments: ['Emergency', 'Surgery', 'ICU', 'Administration'],
           createdAt: new Date(),
           updatedAt: new Date()
         },
         {
-          name: 'UCLA Medical Center',
-          location: { lat: 34.0663, lng: -118.4438 },
+          name: 'Stanford Hospital',
+          location: { lat: 37.4337, lng: -122.1751 },
           specialties: ['Oncology', 'Neurology', 'Cardiology', 'Pediatrics'],
           departments: ['Oncology', 'Neurology', 'Cardiology', 'Pediatrics'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          name: 'NYC Presbyterian',
+          location: { lat: 40.7421, lng: -73.9415 },
+          specialties: ['Emergency', 'Trauma', 'Critical Care'],
+          departments: ['Emergency', 'ICU', 'Surgery'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          name: 'Cleveland Clinic',
+          location: { lat: 41.5024, lng: -81.6210 },
+          specialties: ['Cardiology', 'Orthopedics', 'Neurology'],
+          departments: ['Cardiology', 'Orthopedics', 'Neurology'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          name: 'Mayo Clinic Rochester',
+          location: { lat: 44.0225, lng: -92.4669 },
+          specialties: ['Oncology', 'Transplant', 'Research'],
+          departments: ['Oncology', 'Surgery', 'Research'],
           createdAt: new Date(),
           updatedAt: new Date()
         }
@@ -412,43 +436,74 @@ export function registerRoutes(app: Express): Server {
         createdHospitals.push(hospital);
       }
 
+      // Sample job templates
+      const jobTemplates = [
+        {
+          title: "ICU Nurse",
+          specialty: "Critical Care",
+          requirements: "Minimum 2 years ICU experience, BLS and ACLS certification required",
+          salary: "95000",
+          duration: "13 weeks"
+        },
+        {
+          title: "ER Nurse",
+          specialty: "Emergency",
+          requirements: "3+ years ER experience, trauma certification preferred",
+          salary: "90000",
+          duration: "8 weeks"
+        },
+        {
+          title: "PICU Nurse",
+          specialty: "Pediatrics",
+          requirements: "5+ years PICU experience, PALS certification",
+          salary: "98000",
+          duration: "26 weeks"
+        },
+        {
+          title: "OR Nurse",
+          specialty: "Surgery",
+          requirements: "2+ years OR experience, CNOR preferred",
+          salary: "92000",
+          duration: "13 weeks"
+        }
+      ];
+
       // Create jobs for each hospital
       const createdJobs = [];
       for (const hospital of createdHospitals) {
-        const jobData: InsertJob = {
-          title: "ICU Nurse",
-          hospitalId: hospital.id,
-          description: `Join our team as an ICU Nurse at ${hospital.name}. We are seeking experienced nurses to provide excellent patient care.`,
-          salary: "95000",
-          duration: "13 weeks",
-          specialty: "Critical Care",
-          requirements: "Minimum 2 years ICU experience, BLS and ACLS certification required",
-          status: "open",
-          shiftType: "day",
-          postedBy: req.user.id,
-          postedAt: new Date(),
-          updatedAt: new Date()
-        };
+        // Create multiple jobs per hospital using templates
+        for (const template of jobTemplates) {
+          const jobData: InsertJob = {
+            ...template,
+            hospitalId: hospital.id,
+            description: `Join our team as a ${template.title} at ${hospital.name}. We are seeking experienced nurses to provide excellent patient care.`,
+            status: "open",
+            shiftType: "day",
+            postedBy: req.user.id,
+            postedAt: new Date(),
+            updatedAt: new Date()
+          };
 
-        const [job] = await db.insert(jobs).values(jobData).returning();
-        createdJobs.push(job);
+          const [job] = await db.insert(jobs).values(jobData).returning();
+          createdJobs.push(job);
 
-        // Create city-job relationships with proper type casting
-        const allCities = await db.query.cities.findMany();
-        const cityJobEntries: InsertCityJob[] = allCities.map(city => ({
-          cityId: city.id,
-          jobId: job.id,
-          distance: sql`${calculateDistance(
-            city.location.lat,
-            city.location.lng,
-            hospital.location.lat,
-            hospital.location.lng
-          )}::numeric`,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        }));
+          // Create city-job relationships with proper type casting
+          const allCities = await db.query.cities.findMany();
+          const cityJobEntries: InsertCityJob[] = allCities.map(city => ({
+            cityId: city.id,
+            jobId: job.id,
+            distance: sql`${calculateDistance(
+              city.location.lat,
+              city.location.lng,
+              hospital.location.lat,
+              hospital.location.lng
+            )}::numeric`,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          }));
 
-        await db.insert(cityJobs).values(cityJobEntries);
+          await db.insert(cityJobs).values(cityJobEntries);
+        }
       }
 
       res.status(201).json({
