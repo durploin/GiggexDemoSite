@@ -255,7 +255,7 @@ export function registerRoutes(app: Express): Server {
           });
         }
 
-        // First find nearby hospitals based on the search location
+        // First get nearby hospitals within radius
         const nearbyHospitals = await db.query.hospitals.findMany();
         const nearbyHospitalIds = nearbyHospitals
           .filter(hospital => {
@@ -269,18 +269,18 @@ export function registerRoutes(app: Express): Server {
           })
           .map(hospital => hospital.id);
 
+        console.log(`Found ${nearbyHospitalIds.length} hospitals within ${searchRadius} miles`);
+
         if (nearbyHospitalIds.length === 0) {
           console.log('No hospitals found within radius');
           return res.json([]);
         }
 
-        console.log(`Found ${nearbyHospitalIds.length} hospitals within ${searchRadius} miles`);
-
-        // Get jobs from nearby hospitals
+        // Get jobs from nearby hospitals using array constructor
         const jobsResult = await db.query.jobs.findMany({
           where: and(
             eq(jobs.status, 'open'),
-            sql`${jobs.hospitalId} = ANY(ARRAY[${sql.join(nearbyHospitalIds)}]::integer[])`
+            sql`${jobs.hospitalId} = ANY('{${nearbyHospitalIds.join(',')}}'::int[])`
           ),
           with: {
             hospital: true
