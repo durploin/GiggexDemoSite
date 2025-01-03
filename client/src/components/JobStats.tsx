@@ -1,6 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
-import { ChartPie, Building2, DollarSign, Clock, MapPin, Moon } from "lucide-react";
+import { ChartPie, Building2, DollarSign, Moon } from "lucide-react";
 
 interface Hospital {
   id: number;
@@ -49,25 +49,12 @@ export default function JobStats() {
   // Calculate statistics
   const totalJobs = jobs.length;
 
-  // Count unique hospitals
-  const uniqueHospitalsSet = new Set(jobs.map(job => job.hospitalId));
-  const uniqueHospitals = uniqueHospitalsSet.size;
-
-  // Calculate average weekly salary
-  const avgWeeklySalary = jobs.length > 0
-    ? (jobs.reduce((acc, job) => acc + job.salary, 0) / jobs.length)
-      .toLocaleString('en-US', {
-        style: 'currency',
-        currency: 'USD',
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
-      })
-    : "$0";
-
   // Count specialties
   const specialtyCounts = jobs.reduce((acc: Record<string, number>, job) => {
-    const specialty = job.specialty.toLowerCase().trim();
-    acc[specialty] = (acc[specialty] || 0) + 1;
+    const specialty = job.specialty?.toLowerCase().trim();
+    if (specialty) {
+      acc[specialty] = (acc[specialty] || 0) + 1;
+    }
     return acc;
   }, {});
 
@@ -80,10 +67,21 @@ export default function JobStats() {
       percentage: Math.round((count / totalJobs) * 100)
     }));
 
+  // Calculate average weekly salary
+  const validSalaries = jobs
+    .map(job => Number(job.salary))
+    .filter(salary => !isNaN(salary) && isFinite(salary) && salary > 0);
+
+  const avgWeeklySalary = validSalaries.length > 0
+    ? Math.round(validSalaries.reduce((acc, salary) => acc + salary, 0) / validSalaries.length)
+    : 0;
+
   // Count shift types
   const shiftTypeCounts = jobs.reduce((acc: Record<string, number>, job) => {
-    const shiftType = job.shiftType.toLowerCase().trim();
-    acc[shiftType] = (acc[shiftType] || 0) + 1;
+    const shiftType = job.shiftType?.toLowerCase().trim();
+    if (shiftType) {
+      acc[shiftType] = (acc[shiftType] || 0) + 1;
+    }
     return acc;
   }, {});
 
@@ -99,7 +97,7 @@ export default function JobStats() {
   const stats = [
     {
       title: "Available Positions",
-      value: totalJobs,
+      value: totalJobs.toString(),
       Icon: ChartPie,
       iconColor: "text-blue-600",
       bgColor: "bg-blue-100"
@@ -115,7 +113,12 @@ export default function JobStats() {
     },
     {
       title: "Average Weekly Pay",
-      value: avgWeeklySalary,
+      value: avgWeeklySalary.toLocaleString('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+      }),
       Icon: DollarSign,
       iconColor: "text-yellow-600",
       bgColor: "bg-yellow-100"
