@@ -22,6 +22,21 @@ const formRecognizerClient = new DocumentAnalysisClient(
   new AzureKeyCredential(process.env.AZURE_FORM_RECOGNIZER_KEY)
 );
 
+const CONTAINER_NAME = 'credential-documents';
+
+// Ensure container exists
+async function ensureContainer() {
+  const containerClient = blobServiceClient.getContainerClient(CONTAINER_NAME);
+  try {
+    await containerClient.createIfNotExists();
+    console.log(`Container ${CONTAINER_NAME} is ready`);
+  } catch (error) {
+    console.error('Error ensuring container exists:', error);
+    throw error;
+  }
+  return containerClient;
+}
+
 export interface DocumentProcessingResult {
   documentId: number;
   status: 'completed' | 'failed';
@@ -29,41 +44,68 @@ export interface DocumentProcessingResult {
   error?: string;
 }
 
-async function getDocumentBlob(containerClient: ContainerClient, blobPath: string): Promise<Buffer> {
-  const blobClient = containerClient.getBlobClient(blobPath);
-  const downloadResponse = await blobClient.download();
+async function uploadDocumentToBlob(documentBuffer: Buffer, blobName: string): Promise<string> {
+  const containerClient = await ensureContainer();
+  const blockBlobClient = containerClient.getBlockBlobClient(blobName);
 
-  if (!downloadResponse.readableStreamBody) {
-    throw new Error("Could not download blob");
-  }
+  console.log(`Uploading document to blob storage: ${blobName}`);
 
-  // Convert stream to buffer
-  const chunks: Buffer[] = [];
-  for await (const chunk of downloadResponse.readableStreamBody) {
-    chunks.push(Buffer.from(chunk));
-  }
-  return Buffer.concat(chunks);
+  await blockBlobClient.uploadData(documentBuffer, {
+    blobHTTPHeaders: {
+      blobContentType: 'application/octet-stream'
+    }
+  });
+
+  console.log(`Document uploaded successfully to: ${blockBlobClient.url}`);
+  return blockBlobClient.url;
 }
 
-export async function submitDocumentForProcessing(documentId: number, blobPath: string): Promise<void> {
+async function getDocumentBlob(containerClient: ContainerClient, blobPath: string): Promise<Buffer> {
+  console.log('Attempting to download blob:', blobPath);
+  const blobClient = containerClient.getBlobClient(blobPath);
+
   try {
-    console.log('Submitting document for processing:', { documentId, blobPath });
+    const exists = await blobClient.exists();
+    if (!exists) {
+      throw new Error(`Blob does not exist: ${blobPath}`);
+    }
 
-    // Get the container client and document content
-    const containerClient = blobServiceClient.getContainerClient('credential-documents');
-    const documentBuffer = await getDocumentBlob(containerClient, blobPath);
+    const downloadResponse = await blobClient.download();
+    if (!downloadResponse.readableStreamBody) {
+      throw new Error("Could not download blob");
+    }
 
-    console.log('Starting document analysis with Form Recognizer');
+    // Convert stream to buffer
+    const chunks: Buffer[] = [];
+    for await (const chunk of downloadResponse.readableStreamBody) {
+      chunks.push(Buffer.from(chunk));
+    }
+    return Buffer.concat(chunks);
+  } catch (error) {
+    console.error('Error downloading blob:', error);
+    throw error;
+  }
+}
+
+export async function submitDocumentForProcessing(documentId: number, documentBuffer: Buffer, originalFileName: string): Promise<void> {
+  try {
+    console.log('Starting document processing:', { documentId, originalFileName });
+
+    // Generate unique blob name
+    const blobName = `documents/${documentId}/${originalFileName}`;
+
+    // Upload to blob storage first
+    const blobUrl = await uploadDocumentToBlob(documentBuffer, blobName);
+    console.log('Document uploaded to blob storage:', blobUrl);
 
     // Start the analysis process with the document buffer
+    console.log('Starting document analysis with Form Recognizer');
     const poller = await formRecognizerClient.beginAnalyzeDocument(
       "prebuilt-document",
       documentBuffer
     );
 
     console.log('Document analysis started, waiting for results');
-
-    // Wait for the analysis to complete
     const result = await poller.pollUntilDone();
 
     console.log('Document analysis completed, processing results');
@@ -99,7 +141,8 @@ export async function submitDocumentForProcessing(documentId: number, blobPath: 
             processedAt: new Date().toISOString(),
             confidence: result.pages?.[0]?.confidence || 0
           },
-          processingStatus: 'completed'
+          processingStatus: 'completed',
+          blobUrl: blobUrl
         },
         updatedAt: new Date(),
       })
