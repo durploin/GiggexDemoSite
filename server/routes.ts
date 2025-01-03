@@ -14,6 +14,9 @@ import {
   jobApplications,
   cities,
   cityHospitals,
+  credentials,
+  credentialCategories,
+  credentialDocuments,
   type InsertHospital,
   type InsertJob,
 } from "@db/schema";
