@@ -1,7 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import JobCard from "@/components/JobCard";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -27,7 +26,8 @@ export default function ApplicationsPage() {
 
   const { data: applications = [], isLoading, error } = useQuery<Application[]>({
     queryKey: ['/api/applications/current'],
-    retry: 1
+    retry: false,
+    staleTime: 0,
   });
 
   const withdrawMutation = useMutation({
@@ -70,8 +70,10 @@ export default function ApplicationsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-border" />
+      <div className="container mx-auto py-4">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <Loader2 className="h-8 w-8 animate-spin text-border" />
+        </div>
       </div>
     );
   }
@@ -98,20 +100,35 @@ export default function ApplicationsPage() {
   const formatJobForCard = (application: Application): Job => {
     if (!application.job) {
       return {
+        id: -1,
         title: "Unknown Job",
-        company: "Unknown Company",
+        hospitalId: -1,
+        description: "Job details not available",
         salary: 0,
+        duration: "Unknown",
+        specialty: "Unknown",
+        requirements: "Unknown",
         shiftType: "Unknown",
-        id: -1
+        status: "expired",
+        postedAt: new Date().toISOString(),
       };
     }
 
     return {
-      ...application.job,
+      id: application.job.id,
+      title: application.job.title,
+      hospitalId: application.job.hospitalId,
+      hospital: application.job.hospital,
+      description: application.job.description,
       salary: typeof application.job.salary === 'string' 
         ? parseInt(application.job.salary) 
         : application.job.salary,
-      shiftType: application.job.shiftType as ShiftType,
+      duration: application.job.duration,
+      specialty: application.job.specialty,
+      requirements: application.job.requirements,
+      shiftType: application.job.shiftType,
+      status: application.job.status,
+      postedAt: application.job.postedAt,
     };
   };
 
@@ -149,7 +166,7 @@ export default function ApplicationsPage() {
                   onWithdraw={() => setApplicationToWithdraw(application.id)}
                   isApplying={withdrawMutation.isPending}
                   hasApplied={true}
-                  applicationStatus={application.status as ApplicationStatus}
+                  applicationStatus={application.status}
                 />
               ))}
             </div>
@@ -167,7 +184,7 @@ export default function ApplicationsPage() {
                   onApply={() => {}} 
                   isApplying={false}
                   hasApplied={true}
-                  applicationStatus={application.status as ApplicationStatus}
+                  applicationStatus={application.status}
                 />
               ))}
             </div>
