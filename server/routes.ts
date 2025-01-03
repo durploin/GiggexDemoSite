@@ -23,6 +23,7 @@ import {
 } from "@db/schema";
 import { eq, sql, ne, and, desc, or, inArray } from "drizzle-orm";
 import { analyzePage } from "./services/documentAnalysis";
+import { submitDocumentForProcessing, getDocumentProcessingStatus } from "./services/documentProcessing";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -161,17 +162,13 @@ export function registerRoutes(app: Express): Server {
         })
         .returning();
 
-      // Prepare a more detailed response that includes OCR results summary
+      // After creating the document record, initiate processing
+      await submitDocumentForProcessing(document.id, document.blobPath);
+
+      // Prepare response
       const response = {
         document,
-        ocrSummary: ocrResults ? {
-          textLength: ocrResults.content.length,
-          extractedFields: ocrResults.keyValuePairs.length,
-          datesFound: ocrResults.dates,
-          licensesFound: ocrResults.licenses,
-          keyInformation: ocrResults.keyValuePairs,
-          fullText: ocrResults.content // Add full text content to the response
-        } : null
+        processingStatus: "initiated",
       };
 
       console.log('Document created:', {
@@ -187,6 +184,78 @@ export function registerRoutes(app: Express): Server {
       console.error('Error uploading document:', error);
       res.status(500).json({
         error: "Failed to upload document",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Initiate document processing
+  app.post("/api/credentials/:credentialId/documents/:documentId/process", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const documentId = parseInt(req.params.documentId);
+      if (isNaN(documentId)) {
+        return res.status(400).json({ error: "Invalid document ID" });
+      }
+
+      // Verify document ownership
+      const document = await db.query.credentialDocuments.findFirst({
+        where: and(
+          eq(credentialDocuments.id, documentId),
+          eq(credentialDocuments.uploadedBy, req.user!.id)
+        ),
+      });
+
+      if (!document) {
+        return res.status(404).json({ error: "Document not found or unauthorized" });
+      }
+
+      // Submit document for processing
+      await submitDocumentForProcessing(documentId, document.blobPath);
+
+      res.json({ message: "Document processing initiated" });
+    } catch (error) {
+      console.error('Error initiating document processing:', error);
+      res.status(500).json({
+        error: "Failed to initiate document processing",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Check document processing status
+  app.get("/api/credentials/:credentialId/documents/:documentId/status", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const documentId = parseInt(req.params.documentId);
+      if (isNaN(documentId)) {
+        return res.status(400).json({ error: "Invalid document ID" });
+      }
+
+      // Verify document ownership
+      const document = await db.query.credentialDocuments.findFirst({
+        where: and(
+          eq(credentialDocuments.id, documentId),
+          eq(credentialDocuments.uploadedBy, req.user!.id)
+        ),
+      });
+
+      if (!document) {
+        return res.status(404).json({ error: "Document not found or unauthorized" });
+      }
+
+      const status = await getDocumentProcessingStatus(documentId);
+      res.json(status);
+    } catch (error) {
+      console.error('Error checking document processing status:', error);
+      res.status(500).json({
+        error: "Failed to check document processing status",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -922,7 +991,7 @@ export function registerRoutes(app: Express): Server {
       });
 
       res.json(applications);
-    }catch (error) {
+    } catch (error) {
       console.error('Error fetching applications:', error);
       res.status(500).json({
         error: "Failed to fetch applications",
@@ -933,7 +1002,8 @@ export function registerRoutes(app: Express): Server {
 
   // Add withdrawal endpoint for applications
   app.post("/api/applications/:applicationId/withdraw", async (req, res) => {
-    try {      if (!req.isAuthenticated()) {
+    try {
+      if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
