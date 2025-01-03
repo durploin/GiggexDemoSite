@@ -22,11 +22,6 @@ import bcrypt from 'bcrypt';
 import { v4 as uuidv4 } from 'uuid';
 import multer from "multer";
 
-// Helper function to check if Azure storage is enabled
-function isAzureStorageEnabled() {
-  return !!process.env.AZURE_STORAGE_CONNECTION_STRING;
-}
-
 // Calculate distance between two points using Haversine formula
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 3959; // Earth's radius in miles
@@ -39,6 +34,11 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
             Math.sin(Δλ/2) * Math.sin(Δλ/2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
+}
+
+// Helper function to check if Azure storage is enabled
+function isAzureStorageEnabled() {
+  return !!process.env.AZURE_STORAGE_CONNECTION_STRING;
 }
 
 // Configure multer for file uploads
@@ -255,6 +255,8 @@ export function registerRoutes(app: Express): Server {
           });
         }
 
+        console.log('Searching for jobs with parameters:', { searchLat, searchLng, searchRadius });
+
         // First get nearby hospitals within radius
         const nearbyHospitals = await db.query.hospitals.findMany();
         const nearbyHospitalIds = nearbyHospitals
@@ -276,16 +278,14 @@ export function registerRoutes(app: Express): Server {
           return res.json([]);
         }
 
-        // Get jobs from nearby hospitals using array constructor
-        const jobsResult = await db.query.jobs.findMany({
-          where: and(
+        // Get jobs from nearby hospitals
+        const jobsResult = await db.select()
+          .from(jobs)
+          .where(and(
             eq(jobs.status, 'open'),
-            sql`${jobs.hospitalId} = ANY('{${nearbyHospitalIds.join(',')}}'::int[])`
-          ),
-          with: {
-            hospital: true
-          }
-        });
+            sql`${jobs.hospitalId} = ANY(${nearbyHospitalIds}::int[])`
+          ))
+          .leftJoin(hospitals, eq(jobs.hospitalId, hospitals.id));
 
         console.log(`Found ${jobsResult.length} jobs for nurse within ${searchRadius} miles`);
         return res.json(jobsResult);
