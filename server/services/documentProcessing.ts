@@ -1,4 +1,4 @@
-import { BlobServiceClient } from "@azure/storage-blob";
+import { BlobServiceClient, BlobSASPermissions } from "@azure/storage-blob";
 import { DocumentAnalysisClient } from "@azure/ai-form-recognizer";
 import { db } from "@db";
 import { credentialDocuments, type InsertCredentialDocument } from "@db/schema";
@@ -39,20 +39,29 @@ export async function submitDocumentForProcessing(documentId: number, blobPath: 
     const blobClient = containerClient.getBlobClient(blobPath);
 
     // Generate a SAS URL for Form Recognizer to access the blob
+    const sasPermissions = new BlobSASPermissions();
+    sasPermissions.read = true;
+
     const sasUrl = await blobClient.generateSasUrl({
-      permissions: { read: true },
+      permissions: sasPermissions,
+      startsOn: new Date(),
       expiresOn: new Date(new Date().valueOf() + 3600 * 1000), // 1 hour from now
-      contentType: 'application/octet-stream'
     });
+
+    console.log('Generated SAS URL for blob access');
 
     // Start the analysis process
     const poller = await formRecognizerClient.beginAnalyzeDocument(
       "prebuilt-document",
-      { sourceUrl: sasUrl }
+      { uri: sasUrl }
     );
+
+    console.log('Started document analysis with Form Recognizer');
 
     // Wait for the analysis to complete
     const result = await poller.pollUntilDone();
+
+    console.log('Document analysis completed, processing results');
 
     // Process and store results
     const extractedData = {
@@ -77,9 +86,13 @@ export async function submitDocumentForProcessing(documentId: number, blobPath: 
     await db.update(credentialDocuments)
       .set({
         metadata: {
-          ...result,
+          ocrResults: {
+            extractedText: result.content,
+            keyValuePairs: extractedData.keyValuePairs,
+            processedAt: new Date().toISOString(),
+            confidence: result.pages?.[0]?.confidence || 0,
+          },
           processingStatus: 'completed',
-          extractedData,
           processedAt: new Date().toISOString(),
         },
         updatedAt: new Date(),
@@ -95,8 +108,11 @@ export async function submitDocumentForProcessing(documentId: number, blobPath: 
     await db.update(credentialDocuments)
       .set({
         metadata: {
+          ocrResults: {
+            error: error instanceof Error ? error.message : String(error),
+            processedAt: new Date().toISOString(),
+          },
           processingStatus: 'failed',
-          error: error instanceof Error ? error.message : String(error),
           processedAt: new Date().toISOString(),
         },
         updatedAt: new Date(),
@@ -121,7 +137,7 @@ export async function getDocumentProcessingStatus(documentId: number): Promise<D
   return {
     documentId,
     status: metadata?.processingStatus || 'failed',
-    extractedData: metadata?.extractedData,
-    error: metadata?.error,
+    extractedData: metadata?.ocrResults,
+    error: metadata?.ocrResults?.error,
   };
 }
