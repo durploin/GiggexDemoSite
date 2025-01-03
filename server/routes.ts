@@ -255,35 +255,35 @@ export function registerRoutes(app: Express): Server {
           });
         }
 
-        // Find nearby cities first
-        const nearbyCities = await db.query.cities.findMany();
-        const nearbyCityIds = nearbyCities
-          .filter(city => {
+        // First find nearby hospitals based on the search location
+        const nearbyHospitals = await db.query.hospitals.findMany();
+        const nearbyHospitalIds = nearbyHospitals
+          .filter(hospital => {
             const distance = calculateDistance(
               searchLat,
               searchLng,
-              city.location.lat,
-              city.location.lng
+              hospital.location.lat,
+              hospital.location.lng
             );
             return distance <= searchRadius;
           })
-          .map(city => city.id);
+          .map(hospital => hospital.id);
 
-        if (nearbyCityIds.length === 0) {
-          console.log('No cities found within radius');
+        if (nearbyHospitalIds.length === 0) {
+          console.log('No hospitals found within radius');
           return res.json([]);
         }
 
-        console.log(`Found ${nearbyCityIds.length} cities within ${searchRadius} miles`);
+        console.log(`Found ${nearbyHospitalIds.length} hospitals within ${searchRadius} miles`);
 
-        // Get jobs in nearby cities using proper numeric casting
+        // Get jobs from nearby hospitals
         const jobsResult = await db.query.jobs.findMany({
-          where: eq(jobs.status, 'open'),
+          where: and(
+            eq(jobs.status, 'open'),
+            sql`${jobs.hospitalId} = ANY(ARRAY[${sql.join(nearbyHospitalIds)}]::integer[])`
+          ),
           with: {
-            hospital: true,
-            cities: {
-              where: sql`${cityJobs.cityId} = ANY(ARRAY[${sql.join(nearbyCityIds)}]::integer[])`
-            }
+            hospital: true
           }
         });
 
