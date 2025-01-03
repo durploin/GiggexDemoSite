@@ -19,8 +19,8 @@ import { documentTypeEnum } from "@db/schema";
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_FILE_TYPES = [
   "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/msword", // .doc
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document", // .docx
   "image/jpeg",
   "image/png",
   "image/gif"
@@ -126,7 +126,7 @@ export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }
               <FormControl>
                 <Input
                   type="file"
-                  accept={ACCEPTED_FILE_TYPES.join(",")}
+                  accept=".pdf,.doc,.docx,image/jpeg,image/png,image/gif"
                   onChange={(e) => onChange(e.target.files)}
                   {...field}
                 />
@@ -137,7 +137,7 @@ export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }
         />
         <div className="text-xs text-muted-foreground">
           <FileWarning className="inline-block w-3 h-3 mr-1" />
-          Accepted file types: PDF, Word documents, and images (JPEG, PNG, GIF)
+          Accepted file types: PDF, Word documents (.doc, .docx), and images (JPEG, PNG, GIF)
           <br />
           Maximum file size: 5MB
         </div>
