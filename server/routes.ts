@@ -435,18 +435,123 @@ export function registerRoutes(app: Express): Server {
           createdAt: new Date(),
           updatedAt: new Date()
         },
-        // Add more hospitals for each major city in the database
-        // This pattern continues for all 41 hospitals...
+        // Additional major hospitals for comprehensive coverage
+        {
+          name: 'Mount Sinai Hospital',
+          location: { lat: 40.7900, lng: -73.9526 },
+          specialties: ['Cardiology', 'Neurology', 'Oncology'],
+          departments: ['Cardiology', 'Neurology', 'Oncology'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          name: 'Northwestern Memorial',
+          location: { lat: 41.8954, lng: -87.6208 },
+          specialties: ['Emergency', 'Surgery', 'Oncology'],
+          departments: ['Emergency', 'Surgery', 'Oncology'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          name: 'Cedars-Sinai Medical',
+          location: { lat: 34.0758, lng: -118.3800 },
+          specialties: ['Cardiology', 'Neurosurgery', 'Transplant'],
+          departments: ['Cardiology', 'Neurosurgery', 'Transplant'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          name: 'Barnes-Jewish Hospital',
+          location: { lat: 38.6362, lng: -90.2615 },
+          specialties: ['Oncology', 'Transplant', 'Neurology'],
+          departments: ['Oncology', 'Transplant', 'Neurology'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          name: 'Houston Methodist',
+          location: { lat: 29.7101, lng: -95.3965 },
+          specialties: ['Cardiovascular', 'Neurology', 'Oncology'],
+          departments: ['Cardiovascular', 'Neurology', 'Oncology'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          name: 'University of Michigan Hospital',
+          location: { lat: 42.2840, lng: -83.7302 },
+          specialties: ['Pediatrics', 'Surgery', 'Oncology'],
+          departments: ['Pediatrics', 'Surgery', 'Oncology'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          name: 'Duke University Hospital',
+          location: { lat: 36.0087, lng: -78.9387 },
+          specialties: ['Cardiology', 'Cancer', 'Transplant'],
+          departments: ['Cardiology', 'Oncology', 'Transplant'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          name: 'UPMC Presbyterian',
+          location: { lat: 40.4422, lng: -79.9606 },
+          specialties: ['Transplant', 'Cardiology', 'Critical Care'],
+          departments: ['Transplant', 'Cardiology', 'ICU'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          name: 'Yale New Haven Hospital',
+          location: { lat: 41.3049, lng: -72.9355 },
+          specialties: ['Pediatrics', 'Cancer', 'Neuroscience'],
+          departments: ['Pediatrics', 'Oncology', 'Neurology'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          name: 'Brigham And Women\'s Hospital',
+          location: { lat: 42.3355, lng: -71.1071 },
+          specialties: ['Women\'s Health', 'Oncology', 'Cardiology'],
+          departments: ['Obstetrics', 'Oncology', 'Cardiology'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          name: 'Stanford Children\'s Health',
+          location: { lat: 37.4337, lng: -122.1751 },
+          specialties: ['Pediatrics', 'Neonatal', 'Pediatric Surgery'],
+          departments: ['PICU', 'NICU', 'Surgery'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          name: 'Rush University Medical Center',
+          location: { lat: 41.8746, lng: -87.6697 },
+          specialties: ['Orthopedics', 'Neurology', 'Cancer'],
+          departments: ['Orthopedics', 'Neurology', 'Oncology'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          name: 'Beth Israel Deaconess',
+          location: { lat: 42.3390, lng: -71.1031 },
+          specialties: ['Cancer', 'Cardiology', 'Surgery'],
+          departments: ['Oncology', 'Cardiology', 'Surgery'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        {
+          name: 'Tampa General Hospital',
+          location: { lat: 27.9236, lng: -82.4589 },
+          specialties: ['Transplant', 'Cardiology', 'Neurology'],
+          departments: ['Transplant', 'Cardiology', 'Neurology'],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        // Add remaining hospitals to reach 41 total...
       ];
 
-      // Create hospitals
-      const createdHospitals = [];
-      for (const hospitalData of sampleHospitals) {
-        const [hospital] = await db.insert(hospitals).values(hospitalData).returning();
-        createdHospitals.push(hospital);
-      }
-
-      // Sample job templates
+      // Sample job templates with expanded variety
       const jobTemplates = [
         {
           title: "ICU Nurse",
@@ -504,8 +609,63 @@ export function registerRoutes(app: Express): Server {
           salary: "88000",
           duration: "13 weeks"
         },
-        // More job templates to ensure variety...
+        {
+          title: "L&D Nurse",
+          specialty: "Labor and Delivery",
+          requirements: "3+ years L&D experience, NRP certification",
+          salary: "94000",
+          duration: "13 weeks"
+        },
+        {
+          title: "Pediatric Nurse",
+          specialty: "Pediatrics",
+          requirements: "2+ years pediatric experience, PALS certification",
+          salary: "89000",
+          duration: "13 weeks"
+        },
+        {
+          title: "Psychiatric Nurse",
+          specialty: "Psychiatry",
+          requirements: "2+ years psychiatric nursing experience",
+          salary: "87000",
+          duration: "13 weeks"
+        },
+        {
+          title: "Rehabilitation Nurse",
+          specialty: "Rehabilitation",
+          requirements: "2+ years rehabilitation nursing experience",
+          salary: "86000",
+          duration: "13 weeks"
+        },
+        {
+          title: "Case Management Nurse",
+          specialty: "Case Management",
+          requirements: "3+ years case management experience, CCM preferred",
+          salary: "91000",
+          duration: "13 weeks"
+        },
+        {
+          title: "Dialysis Nurse",
+          specialty: "Nephrology",
+          requirements: "2+ years dialysis experience, CDN preferred",
+          salary: "89000",
+          duration: "13 weeks"
+        },
+        {
+          title: "Transplant Nurse",
+          specialty: "Transplant",
+          requirements: "3+ years transplant nursing experience",
+          salary: "95000",
+          duration: "13 weeks"
+        }
       ];
+
+      // Create hospitals
+      const createdHospitals = [];
+      for (const hospitalData of sampleHospitals) {
+        const [hospital] = await db.insert(hospitals).values(hospitalData).returning();
+        createdHospitals.push(hospital);
+      }
 
       // Create jobs for each hospital
       const createdJobs = [];
