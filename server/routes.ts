@@ -215,75 +215,44 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      // Hospital staff sees jobs from their hospital
-      if (req.user?.role === 'hospital_recruiter') {
-        const jobsResult = await db.query.hospitalJobs.findMany({
-          where: req.user.hospitalId ? eq(hospitalJobs.hospitalId, req.user.hospitalId) : undefined,
-          with: {
-            job: true,
-            hospital: true
-          }
-        });
+      const { radius, cityName } = req.query;
+      const searchRadius = parseFloat(radius as string) || 50;
+      const queryCity = await db.query.cities.findFirst({ where: eq(cities.name, cityName as string) });
 
-        const formattedJobs = jobsResult.map(({ job, hospital }) => ({
-          ...job,
-          hospital: {
-            id: hospital.id,
-            name: hospital.name,
-            location: hospital.location
-          }
-        }));
-
-        return res.json(formattedJobs);
+      if (!queryCity) {
+        return res.status(400).json({ error: "City not found" });
       }
-      // Nurses see filtered jobs based on location
-      else if (req.user?.role === 'nurse') {
-        const { radius } = req.query;
-        const searchRadius = parseFloat(radius as string) || 50;
 
-        // Simple and efficient query using proper joins
-        const jobsResult = await db.execute(sql`
-          SELECT DISTINCT 
-            j.*,
-            h.id as hospital_id,
-            h.name as hospital_name,
-            h.location as hospital_location
-          FROM cities c
-          JOIN city_hospitals ch ON c.id = ch.city_id
-          JOIN hospitals h ON ch.hospital_id = h.id
-          JOIN hospital_jobs hj ON h.id = hj.hospital_id
-          JOIN jobs j ON hj.job_id = j.id
-          WHERE ch.distance <= ${searchRadius}
-            AND j.status = 'open'
-          ORDER BY ch.distance ASC, j.posted_at DESC;
-        `);
 
-        if (!Array.isArray(jobsResult)) {
-          return res.status(500).json({ error: "Invalid query result format" });
+      const jobsResult = await db.query.jobs.findMany({
+        where: eq(jobs.status, 'open'),
+        orderBy: [{ column: jobs.postedAt, direction: 'desc' }],
+        with: {
+          hospitalJobs: {
+            with: {
+              hospital: {
+                with: {
+                  cityHospitals: {
+                    where: and(eq(cityHospitals.cityId, queryCity.id), sql`${cityHospitals.distance} <= ${searchRadius}`),
+                  }
+                }
+              }
+            }
+          }
         }
+      });
 
-        const formattedJobs = jobsResult.map(job => ({
-          id: job.id,
-          title: job.title,
-          specialty: job.specialty,
-          salary: job.salary,
-          duration: job.duration,
-          status: job.status,
-          shiftType: job.shift_type,
-          requirements: job.requirements,
-          description: job.description,
-          postedAt: job.posted_at,
-          hospital: {
-            id: job.hospital_id,
-            name: job.hospital_name,
-            location: job.hospital_location
-          }
+      const formattedJobs = jobsResult.map(job => ({
+          ...job,
+          hospital: job.hospitalJobs.map(hj => ({
+            id: hj.hospital.id,
+            name: hj.hospital.name,
+            location: hj.hospital.location,
+            distance: hj.hospital.cityHospitals[0]?.distance
+          }))
         }));
 
-        return res.json(formattedJobs);
-      }
-
-      return res.status(403).json({ error: "Not authorized to view jobs" });
+      res.json(formattedJobs);
     } catch (error) {
       console.error('Error in GET /api/jobs:', error);
       res.status(500).json({
@@ -292,6 +261,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+
 
   // Create a new job with city associations
   app.post("/api/jobs", async (req, res) => {
