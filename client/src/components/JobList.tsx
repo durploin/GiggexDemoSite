@@ -14,7 +14,7 @@ interface JobListProps {
   shiftType: string;
   expandAll: boolean;
   type?: 'nurse' | 'hospital';
-  hospitalId?: string;
+  hospitalId?: number | "all";  // Changed to accept number instead of string
 }
 
 export default function JobList({
@@ -114,18 +114,18 @@ export default function JobList({
         selectedHospitalId: hospitalId,
         matchesHospital: !hospitalId || 
           hospitalId === "all" || 
-          (job.hospital && job.hospital.id === parseInt(hospitalId))
+          (job.hospital && job.hospital.id === hospitalId)
       });
 
       const matchesHospital = !hospitalId || 
         hospitalId === "all" || 
-        (job.hospital && job.hospital.id === parseInt(hospitalId));
+        (job.hospital && job.hospital.id === hospitalId);
 
       return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
     })
     .sort((a: Job, b: Job) => {
       // Sort by hospital distance if available, otherwise by salary
-      if (a.hospital?.distance && b.hospital?.distance) {
+      if (a.hospital?.distance !== undefined && b.hospital?.distance !== undefined) {
         return a.hospital.distance - b.hospital.distance;
       }
       return Number(b.salary) - Number(a.salary);
