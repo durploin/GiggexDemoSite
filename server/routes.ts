@@ -203,11 +203,6 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      console.log('Fetching jobs for user:', {
-        userId: req.user?.id,
-        role: req.user?.role
-      });
-
       // Hospital staff sees jobs from their hospital
       if (req.user?.role === 'hospital_recruiter') {
         const jobsResult = await db.query.hospitalJobs.findMany({
@@ -253,40 +248,21 @@ export function registerRoutes(app: Express): Server {
 
         console.log('Searching for jobs with parameters:', { searchLat, searchLng, searchRadius });
 
-        const jobsResult = await db.execute<{
-          id: number;
-          title: string;
-          specialty: string;
-          salary: string;
-          duration: string;
-          status: string;
-          hospital_id: number;
-          hospital_name: string;
-          hospital_location: { lat: number; lng: number };
-          distance: number;
-        }>(sql`
-          WITH nearby_hospitals AS (
-            SELECT h.id, h.name, h.location,
-                   (3959 * 2 * asin(sqrt(
-                     power(sin((CAST(h.location->>'lat' AS float) - ${searchLat}) * pi() / 180 / 2), 2) +
-                     cos(${searchLat} * pi() / 180) * cos(CAST(h.location->>'lat' AS float) * pi() / 180) *
-                     power(sin((CAST(h.location->>'lng' AS float) - ${searchLng}) * pi() / 180 / 2), 2)
-                   ))) AS distance
-            FROM hospitals h
-          )
-          SELECT DISTINCT
+        // Simplified query using junction tables
+        const jobsResult = await db.execute(sql`
+          SELECT DISTINCT 
             j.*,
             h.id as hospital_id,
             h.name as hospital_name,
             h.location as hospital_location,
-            nh.distance
-          FROM nearby_hospitals nh
-          JOIN hospitals h ON h.id = nh.id
+            ch.distance
+          FROM city_hospitals ch
+          JOIN hospitals h ON h.id = ch.hospital_id
           JOIN hospital_jobs hj ON hj.hospital_id = h.id
           JOIN jobs j ON j.id = hj.job_id
-          WHERE nh.distance <= ${searchRadius}
+          WHERE ch.distance <= ${searchRadius}
           AND j.status = 'open'
-          ORDER BY nh.distance;
+          ORDER BY ch.distance;
         `);
 
         console.log('Raw database response:', jobsResult);
