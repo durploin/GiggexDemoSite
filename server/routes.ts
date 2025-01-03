@@ -25,6 +25,10 @@ import { v4 as uuidv4 } from 'uuid';
 import multer from "multer";
 import { uploadDocument, generateSasUrl } from "./services/azure-storage";
 
+// Add this helper function at the top level
+function isAzureStorageEnabled() {
+  return !!process.env.AZURE_STORAGE_CONNECTION_STRING;
+}
 
 export function registerRoutes(app: Express): Server {
   // Ensure uploads directory exists
@@ -901,10 +905,11 @@ export function registerRoutes(app: Express): Server {
                 userId: nurse.id,
                 jobId: jobId,
                 status: 'applied', //Random status
-                notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
-                appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60* 60 * 1000), // Random date within last 7 days
+                notes: `Application from${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
+                appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
                 updatedAt: new Date(),
-              })              .returning();
+              })
+              .returning();
             return application;
           })
         );
@@ -1390,15 +1395,11 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add document upload endpoint
+  // Update the document upload endpoint
   app.post("/api/credentials/:credentialId/documents", upload.single('file'), async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      if (!req.file) {
-        return res.status(400).json({ error: "No file uploaded" });
       }
 
       const credentialId = parseInt(req.params.credentialId);
@@ -1406,39 +1407,75 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid credential ID" });
       }
 
-      const documentType = req.body.documentType as (typeof documentTypeEnum.enumValues)[number];
-      if (!documentTypeEnum.enumValues.includes(documentType)) {
-        return res.status(400).json({ error: "Invalid document type" });
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
       }
 
-      // Upload file to Azure Blob Storage
-      const { blobUrl, blobContainer, blobPath, fileSize } = await uploadDocument(req.file);
+      // Verify credential ownership
+      const credential = await db.query.credentials.findFirst({
+        where: eq(credentials.id, credentialId),
+        columns: {
+          userId: true
+        }
+      });
 
-      // Save document metadata to database with the proper fileUrl
+      if (!credential) {
+        return res.status(404).json({ error: "Credential not found" });
+      }
+
+      if (credential.userId !== req.user.id) {
+        return res.status(403).json({ error: "Not authorized" });
+      }
+
+      let uploadResult;
+      let fileName = req.file.originalname;
+      let blobPath = null;
+
+      // Try to upload to Azure if configured
+      if (isAzureStorageEnabled()) {
+        try {
+          uploadResult = await uploadDocument(req.file);
+          blobPath = uploadResult.blobPath;
+          console.log('Document uploaded to Azure:', {
+            blobPath,
+            fileName,
+            size: uploadResult.fileSize
+          });
+        } catch (uploadError) {
+          console.error('Azure upload failed, falling back to local storage:', uploadError);
+        }
+      }
+
+      // If Azure upload failed or not configured, save locally
+      if (!blobPath) {
+        const localPath = path.join('uploads', 'credentials', fileName);
+        await fs.writeFile(path.join(process.cwd(), localPath), req.file.buffer);
+        console.log('Document saved locally:', { localPath, fileName });
+      }
+
+      // Create document record
       const [document] = await db.insert(credentialDocuments)
         .values({
           credentialId,
-          documentType,
-          fileName: req.file.originalname,
-          mimeType: req.file.mimetype,
-          fileSize,
-          fileUrl: blobUrl,  // Set the fileUrl field
-          blobContainer,
-          blobPath,
-          uploadedBy: req.user.id,
+          documentType: req.body.documentType || 'other',
+          fileName: fileName,
+          blobPath: blobPath,
           verificationStatus: 'pending',
-          metadata: {
-            originalFileName: req.file.originalname,
-            uploadDate: new Date().toISOString()
-          },
           createdAt: new Date(),
           updatedAt: new Date()
         })
         .returning();
 
+      console.log('Document record created:', {
+        id: document.id,
+        credentialId,
+        fileName,
+        blobPath
+      });
+
       res.status(201).json(document);
     } catch (error) {
-      console.error("Error uploading document:", error);
+      console.error('Error uploading document:', error);
       res.status(500).json({
         error: "Failed to upload document",
         details: error instanceof Error ? error.message : String(error)
@@ -1572,7 +1609,7 @@ export function registerRoutes(app: Express): Server {
       // Generate SAS URL that expires in 15 minutes
       const sasUrl = await generateSasUrl(document.fileUrl, 15);
 
-      res.json({ 
+      res.json({
         documentId: document.id,
         fileName: document.fileName,
         mimeType: document.mimeType,
@@ -1587,7 +1624,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add document viewing endpoint
+  // Update the document view endpoint
   app.get("/api/credentials/:credentialId/documents/:documentId/view", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -1603,7 +1640,7 @@ export function registerRoutes(app: Express): Server {
 
       console.log('Document view request:', { credentialId, documentId, userId: req.user.id });
 
-      // Fetch the document to verify ownership and get the blob path
+      // Fetch the document to verify ownership
       const document = await db.query.credentialDocuments.findFirst({
         where: and(
           eq(credentialDocuments.id, documentId),
@@ -1624,34 +1661,45 @@ export function registerRoutes(app: Express): Server {
       }
 
       if (!document.credential || document.credential.userId !== req.user.id) {
-        console.log('Unauthorized document access:', { 
-          documentId, 
+        console.log('Unauthorized document access:', {
+          documentId,
           credentialId,
           documentUserId: document.credential?.userId,
-          requestUserId: req.user.id 
+          requestUserId: req.user.id
         });
         return res.status(403).json({ error: "Not authorized to view this document" });
       }
 
-      // Generate a SAS URL for viewing the document
-      const viewUrl = await generateSasUrl(document.blobPath, {
-        permissions: 'read',
-        expiresInMinutes: 15 // URL expires in 15 minutes
-      });
+      // If document is in Azure storage
+      if (document.blobPath && isAzureStorageEnabled()) {
+        try {
+          const viewUrl = await generateSasUrl(document.blobPath, {
+            permissions: 'read',
+            expiresInMinutes: 15
+          });
 
-      console.log('Generated SAS URL:', {
-        documentId,
-        credentialId,
-        userId: req.user.id,
-        blobPath: document.blobPath,
-        urlGenerated: !!viewUrl
-      });
+          console.log('Generated Azure SAS URL:', {
+            documentId,
+            blobPath: document.blobPath,
+            urlGenerated: true
+          });
 
-      res.json({ viewUrl });
+          return res.json({ viewUrl });
+        } catch (error) {
+          console.error('Failed to generate SAS URL:', error);
+          // Fall through to local file handling
+        }
+      }
+
+      // If Azure failed or document is stored locally
+      const localPath = `/uploads/credentials/${document.fileName}`;
+      console.log('Serving local document:', { documentId, localPath });
+      res.json({ viewUrl: localPath });
+
     } catch (error) {
-      console.error('Error generating document view URL:', error);
-      res.status(500).json({ 
-        error: "Failed to generate document view URL",
+      console.error('Error serving document:', error);
+      res.status(500).json({
+        error: "Failed to serve document",
         details: error instanceof Error ? error.message : String(error)
       });
     }
