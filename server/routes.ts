@@ -169,7 +169,8 @@ export function registerRoutes(app: Express): Server {
           extractedFields: ocrResults.keyValuePairs.length,
           datesFound: ocrResults.dates,
           licensesFound: ocrResults.licenses,
-          keyInformation: ocrResults.keyValuePairs
+          keyInformation: ocrResults.keyValuePairs,
+          fullText: ocrResults.content // Add full text content to the response
         } : null
       };
 
@@ -921,7 +922,7 @@ export function registerRoutes(app: Express): Server {
       });
 
       res.json(applications);
-    } catch (error) {
+    }catch (error) {
       console.error('Error fetching applications:', error);
       res.status(500).json({
         error: "Failed to fetch applications",
