@@ -106,10 +106,12 @@ export default function Home() {
       setCenter(DEFAULT_CENTER);
     }
     setRadius(user?.defaultRadius || DEFAULT_RADIUS);
+    setSelectedHospital("all"); // Reset hospital selection
   };
 
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
+    setSelectedHospital("all"); // Reset hospital selection on location change
   };
 
   const handleNextRegion = () => {
@@ -194,7 +196,7 @@ export default function Home() {
             <CardContent className="p-4 pt-0">
               <div className="flex justify-between items-center gap-2 mt-2">
                 <Select value={selectedHospital} onValueChange={setSelectedHospital}>
-                  <SelectTrigger className="w-[180px]">
+                  <SelectTrigger className="w-[300px]"> {/* Increased width from 180px to 300px */}
                     <SelectValue placeholder="Select hospital" />
                   </SelectTrigger>
                   <SelectContent>
