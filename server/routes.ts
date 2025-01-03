@@ -262,8 +262,18 @@ export function registerRoutes(app: Express): Server {
           ORDER BY nh.distance;
         `);
 
-        console.log(`Found ${jobsResult.length} jobs within ${searchRadius} miles`);
-        return res.json(jobsResult);
+        // Transform the raw query result into a proper array format
+        const formattedJobs = (jobsResult as any[]).map(job => ({
+          ...job,
+          hospital: {
+            id: job.hospital_id,
+            name: job.hospital_name,
+            location: job.hospital_location
+          }
+        }));
+
+        console.log(`Found ${formattedJobs.length} jobs within ${searchRadius} miles`);
+        return res.json(formattedJobs);
       }
 
       return res.status(403).json({ error: "Not authorized to view jobs" });
