@@ -24,8 +24,9 @@ interface Job {
 }
 
 export default function JobStats() {
+  // Use the same endpoint as JobList
   const { data: jobs = [], isLoading } = useQuery<Job[]>({
-    queryKey: ['/api/jobs/all'],
+    queryKey: ['/api/jobs'],
   });
 
   if (isLoading) {
@@ -54,7 +55,7 @@ export default function JobStats() {
 
   // Calculate average weekly salary
   const avgWeeklySalary = jobs.length > 0
-    ? (jobs.reduce((acc, job) => acc + (Number(job.salary) || 0), 0) / jobs.length)
+    ? (jobs.reduce((acc, job) => acc + job.salary, 0) / jobs.length)
       .toLocaleString('en-US', {
         style: 'currency',
         currency: 'USD',
@@ -63,14 +64,21 @@ export default function JobStats() {
       })
     : "$0";
 
-  // Calculate average contract duration
-  const durationMap = new Map<string, number>();
-  jobs.forEach(job => {
-    const duration = job.duration.toLowerCase().trim();
-    durationMap.set(duration, (durationMap.get(duration) || 0) + 1);
-  });
-  const mostCommonDuration = Array.from(durationMap.entries())
-    .sort((a, b) => b[1] - a[1])[0]?.[0] || 'N/A';
+  // Count specialties
+  const specialtyCounts = jobs.reduce((acc: Record<string, number>, job) => {
+    const specialty = job.specialty.toLowerCase().trim();
+    acc[specialty] = (acc[specialty] || 0) + 1;
+    return acc;
+  }, {});
+
+  // Get top specialties with percentages
+  const topSpecialties = Object.entries(specialtyCounts)
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 3)
+    .map(([specialty, count]) => ({
+      specialty: specialty.charAt(0).toUpperCase() + specialty.slice(1),
+      percentage: Math.round((count / totalJobs) * 100)
+    }));
 
   // Count shift types
   const shiftTypeCounts = jobs.reduce((acc: Record<string, number>, job) => {
@@ -79,7 +87,7 @@ export default function JobStats() {
     return acc;
   }, {});
 
-  // Get top shift types
+  // Get top shift types with percentages
   const topShiftTypes = Object.entries(shiftTypeCounts)
     .sort(([, a], [, b]) => b - a)
     .slice(0, 3)
@@ -90,21 +98,23 @@ export default function JobStats() {
 
   const stats = [
     {
-      title: "Active Jobs",
+      title: "Available Positions",
       value: totalJobs,
       Icon: ChartPie,
       iconColor: "text-blue-600",
       bgColor: "bg-blue-100"
     },
     {
-      title: "Partner Hospitals",
-      value: uniqueHospitals,
+      title: "Top Specialties",
+      value: topSpecialties.map(({ specialty, percentage }) => 
+        `${specialty}: ${percentage}%`
+      ),
       Icon: Building2,
       iconColor: "text-green-600",
       bgColor: "bg-green-100"
     },
     {
-      title: "Avg Weekly Salary",
+      title: "Average Weekly Pay",
       value: avgWeeklySalary,
       Icon: DollarSign,
       iconColor: "text-yellow-600",
