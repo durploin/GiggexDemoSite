@@ -933,6 +933,114 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Document serving endpoint
+  app.get("/api/credentials/:credentialId/documents/:documentId", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const credentialId = parseInt(req.params.credentialId);
+      const documentId = parseInt(req.params.documentId);
+
+      if (isNaN(credentialId) || isNaN(documentId)) {
+        return res.status(400).json({ error: "Invalid credential or document ID" });
+      }
+
+      // Verify document exists and belongs to the user's credential
+      const document = await db.query.credentialDocuments.findFirst({
+        where: and(
+          eq(credentialDocuments.id, documentId),
+          eq(credentialDocuments.credentialId, credentialId)
+        ),
+        with: {
+          credential: {
+            columns: {
+              userId: true
+            }
+          }
+        }
+      });
+
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      // Verify ownership
+      if (document.credential.userId !== req.user!.id) {
+        return res.status(403).json({ error: "Not authorized to access this document" });
+      }
+
+      // If Azure storage is enabled and document is in Azure
+      if (isAzureStorageEnabled() && document.blobContainer) {
+        try {
+          const azureUrl = await getAzureDownloadUrl(document.blobContainer, document.blobPath);
+          return res.redirect(azureUrl);
+        } catch (error) {
+          console.error('Azure download failed:', error);
+          // Fall through to local file serving if Azure fails
+        }
+      }
+
+      // Serve local file
+      const filePath = path.join(process.cwd(), document.blobPath);
+      if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ error: "Document file not found" });
+      }
+
+      res.setHeader('Content-Type', document.mimeType);
+      res.setHeader('Content-Disposition', `inline; filename="${document.fileName}"`);
+      fs.createReadStream(filePath).pipe(res);
+
+    } catch (error) {
+      console.error('Error serving document:', error);
+      res.status(500).json({
+        error: "Failed to serve document",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add document metadata endpoint
+  app.get("/api/credentials/:credentialId/documents", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const credentialId = parseInt(req.params.credentialId);
+      if (isNaN(credentialId)) {
+        return res.status(400).json({ error: "Invalid credential ID" });
+      }
+
+      // Get all documents for the credential, ensuring ownership
+      const documents = await db.query.credentialDocuments.findMany({
+        where: eq(credentialDocuments.credentialId, credentialId),
+        with: {
+          credential: {
+            columns: {
+              userId: true
+            }
+          }
+        }
+      });
+
+      // Filter out documents that don't belong to the user
+      const userDocuments = documents.filter(doc => doc.credential.userId === req.user!.id);
+
+      // Remove credential data from response
+      const sanitizedDocuments = userDocuments.map(({ credential, ...doc }) => doc);
+
+      res.json(sanitizedDocuments);
+    } catch (error) {
+      console.error('Error fetching documents:', error);
+      res.status(500).json({
+        error: "Failed to fetch documents",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Create the HTTP server
   const httpServer = createServer(app);
   return httpServer;
