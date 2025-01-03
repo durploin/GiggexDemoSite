@@ -1,7 +1,6 @@
 import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
-import { relations, sql, type InferModel } from 'drizzle-orm';
-import { one, many } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 
 // Keep existing enums unchanged
 export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call', 'all']);
@@ -17,22 +16,30 @@ export const cities = pgTable("cities", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Add city_jobs junction table
-export const cityJobs = pgTable("city_jobs", {
+// Add city_hospitals junction table
+export const cityHospitals = pgTable("city_hospitals", {
   id: serial("id").primaryKey(),
   cityId: integer("city_id").notNull().references(() => cities.id),
-  jobId: integer("job_id").notNull().references(() => jobs.id),
+  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
   distance: numeric("distance").notNull(), // Distance from city center in miles
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Keep existing tables unchanged but add city relations where needed
+// Add hospital_jobs junction table
+export const hospitalJobs = pgTable("hospital_jobs", {
+  id: serial("id").primaryKey(),
+  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
+  jobId: integer("job_id").notNull().references(() => jobs.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Keep existing tables but update relations
 export const hospitals = pgTable("hospitals", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   location: jsonb("location").$type<{lat: number, lng: number}>().notNull(),
-  cityId: integer("city_id").references(() => cities.id), // Add city reference
   specialties: text("specialties").array().notNull().default([]),
   departments: text("departments").array().notNull().default([]),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -42,7 +49,6 @@ export const hospitals = pgTable("hospitals", {
 export const jobs = pgTable("jobs", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
-  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
   description: text("description").notNull(),
   salary: numeric("salary").notNull(),
   duration: text("duration").notNull(),
@@ -65,7 +71,6 @@ export const jobApplications = pgTable("job_applications", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Keep existing users table
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").unique().notNull(),
@@ -88,31 +93,6 @@ export const users = pgTable("users", {
   lastPasswordChange: timestamp("last_password_change").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
-
-// Define relations
-export const jobsRelations = relations(jobs, ({ one, many }) => ({
-  hospital: one(hospitals, {
-    fields: [jobs.hospitalId],
-    references: [hospitals.id],
-  }),
-  postedBy: one(users, {
-    fields: [jobs.postedBy],
-    references: [users.id],
-  }),
-  applications: many(jobApplications),
-  cities: many(cityJobs),
-}));
-
-export const jobApplicationsRelations = relations(jobApplications, ({ one }) => ({
-  user: one(users, {
-    fields: [jobApplications.userId],
-    references: [users.id],
-  }),
-  job: one(jobs, {
-    fields: [jobApplications.jobId],
-    references: [jobs.id],
-  }),
-}));
 
 export const credentialCategories = pgTable("credential_categories", {
   id: serial("id").primaryKey(),
@@ -153,7 +133,7 @@ export const credentialDocuments = pgTable("credential_documents", {
   fileName: text("file_name").notNull(),
   mimeType: text("mime_type").notNull(),
   fileSize: integer("file_size").notNull(),
-  fileUrl: text("file_url").notNull(),  // Single source of truth for file URL
+  fileUrl: text("file_url").notNull(),
   blobContainer: text("blob_container").notNull(), 
   blobPath: text("blob_path").notNull(),
   uploadedBy: integer("uploaded_by").notNull().references(() => users.id),
@@ -171,6 +151,40 @@ export const credentialDocuments = pgTable("credential_documents", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+// Update relations to use new junction tables
+export const jobsRelations = relations(jobs, ({ many }) => ({
+  hospitals: many(hospitalJobs),
+  applications: many(jobApplications),
+}));
+
+export const hospitalsRelations = relations(hospitals, ({ many }) => ({
+  cities: many(cityHospitals),
+  jobs: many(hospitalJobs),
+  staff: many(users),
+}));
+
+export const cityHospitalsRelations = relations(cityHospitals, ({ one }) => ({
+  city: one(cities, {
+    fields: [cityHospitals.cityId],
+    references: [cities.id],
+  }),
+  hospital: one(hospitals, {
+    fields: [cityHospitals.hospitalId],
+    references: [hospitals.id],
+  }),
+}));
+
+export const hospitalJobsRelations = relations(hospitalJobs, ({ one }) => ({
+  hospital: one(hospitals, {
+    fields: [hospitalJobs.hospitalId],
+    references: [hospitals.id],
+  }),
+  job: one(jobs, {
+    fields: [hospitalJobs.jobId],
+    references: [jobs.id],
+  }),
+}));
 
 export const credentialRelations = relations(credentials, ({ one, many }) => ({
   category: one(credentialCategories, {
@@ -216,34 +230,12 @@ export const userRelations = relations(users, ({ one, many }) => ({
   }),
 }));
 
-export const hospitalRelations = relations(hospitals, ({ one, many }) => ({
-  jobs: many(jobs),
-  staff: many(users),
-  city: one(cities, {
-    fields: [hospitals.cityId],
-    references: [cities.id]
-  })
-}));
-
-export const cityJobsRelations = relations(cityJobs, ({ one }) => ({
-  city: one(cities, {
-    fields: [cityJobs.cityId],
-    references: [cities.id],
-  }),
-  job: one(jobs, {
-    fields: [cityJobs.jobId],
-    references: [jobs.id],
-  }),
-}));
-
 export const citiesRelations = relations(cities, ({ many }) => ({
-  jobs: many(cityJobs),
-  hospitals: many(hospitals),
+  hospitals: many(cityHospitals),
   users: many(users, { relationName: "preferredCity" }),
 }));
 
-
-// Export schemas and types
+// Export schemas
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
 export type InsertUser = typeof users.$inferInsert;
@@ -284,7 +276,14 @@ export const selectCitySchema = createSelectSchema(cities);
 export type InsertCity = typeof cities.$inferInsert;
 export type SelectCity = typeof cities.$inferSelect;
 
-export const insertCityJobSchema = createInsertSchema(cityJobs);
-export const selectCityJobSchema = createSelectSchema(cityJobs);
-export type InsertCityJob = typeof cityJobs.$inferInsert;
-export type SelectCityJob = typeof cityJobs.$inferSelect;
+
+// Export schemas for new tables
+export const insertCityHospitalSchema = createInsertSchema(cityHospitals);
+export const selectCityHospitalSchema = createSelectSchema(cityHospitals);
+export type InsertCityHospital = typeof cityHospitals.$inferInsert;
+export type SelectCityHospital = typeof cityHospitals.$inferSelect;
+
+export const insertHospitalJobSchema = createInsertSchema(hospitalJobs);
+export const selectHospitalJobSchema = createSelectSchema(hospitalJobs);
+export type InsertHospitalJob = typeof hospitalJobs.$inferInsert;
+export type SelectHospitalJob = typeof hospitalJobs.$inferSelect;

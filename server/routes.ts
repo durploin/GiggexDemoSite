@@ -11,10 +11,10 @@ import {
   hospitals,
   jobApplications,
   cities,
-  cityJobs,
+  cityHospitals,
+  hospitalJobs,
   type InsertHospital,
   type InsertJob,
-  type InsertCityJob
 } from "@db/schema";
 import { eq, sql, ne, and, desc, or } from "drizzle-orm";
 import { uploadDocument, generateSasUrl } from "./services/azure-storage";
@@ -210,21 +210,32 @@ export function registerRoutes(app: Express): Server {
 
       // Hospital staff sees jobs from their hospital
       if (req.user?.role === 'hospital_recruiter') {
-        const jobsResult = await db.query.jobs.findMany({
-          where: and(
-            req.user.hospitalId ? eq(jobs.hospitalId, req.user.hospitalId) : undefined,
-            ne(jobs.status, 'closed')
-          ),
+        const jobsResult = await db.query.hospitalJobs.findMany({
+          where: req.user.hospitalId ? eq(hospitalJobs.hospitalId, req.user.hospitalId) : undefined,
           with: {
-            hospital: true,
-            applications: {
-              where: ne(jobApplications.status, 'withdrawn'),
-            }
+            job: {
+              where: ne(jobs.status, 'closed'),
+              with: {
+                applications: {
+                  where: ne(jobApplications.status, 'withdrawn'),
+                }
+              }
+            },
+            hospital: true
           }
         });
 
-        console.log(`Found ${jobsResult.length} jobs for hospital recruiter`);
-        return res.json(jobsResult);
+        const formattedJobs = jobsResult.map(({ job, hospital }) => ({
+          ...job,
+          hospital: {
+            id: hospital.id,
+            name: hospital.name,
+            location: hospital.location
+          }
+        }));
+
+        console.log(`Found ${formattedJobs.length} jobs for hospital recruiter`);
+        return res.json(formattedJobs);
       }
       // Nurses see filtered jobs based on location
       else if (req.user?.role === 'nurse') {
@@ -242,7 +253,6 @@ export function registerRoutes(app: Express): Server {
 
         console.log('Searching for jobs with parameters:', { searchLat, searchLng, searchRadius });
 
-        // Get nearby jobs using proper distance calculation in SQL
         const jobsResult = await db.execute<{
           id: number;
           title: string;
@@ -264,7 +274,7 @@ export function registerRoutes(app: Express): Server {
                    ))) AS distance
             FROM hospitals h
           )
-          SELECT 
+          SELECT DISTINCT
             j.*,
             h.id as hospital_id,
             h.name as hospital_name,
@@ -272,7 +282,8 @@ export function registerRoutes(app: Express): Server {
             nh.distance
           FROM nearby_hospitals nh
           JOIN hospitals h ON h.id = nh.id
-          JOIN jobs j ON j.hospital_id = h.id
+          JOIN hospital_jobs hj ON hj.hospital_id = h.id
+          JOIN jobs j ON j.id = hj.job_id
           WHERE nh.distance <= ${searchRadius}
           AND j.status = 'open'
           ORDER BY nh.distance;
@@ -280,7 +291,6 @@ export function registerRoutes(app: Express): Server {
 
         console.log('Raw database response:', jobsResult);
 
-        // Transform the raw query result into a proper array format
         const formattedJobs = Array.isArray(jobsResult) ? jobsResult.map(job => ({
           id: job.id,
           title: job.title,
