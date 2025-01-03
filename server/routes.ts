@@ -3,11 +3,10 @@ import { createServer, type Server } from "http";
 import { db } from "@db";
 import express from 'express';
 import path from 'path';
-import fs from 'fs/promises';
-import { createReadStream } from 'fs';
 import { setupAuth } from "./auth";
 import multer from "multer";
 import { v4 as uuidv4 } from 'uuid';
+import { calculateDistance } from "./utils/distance";
 import {
   jobs,
   users,
@@ -18,35 +17,21 @@ import {
   credentials,
   credentialCategories,
   credentialDocuments,
+  cityJobs,
+  hospitalJobs,
   type InsertHospital,
-  type InsertJob,
 } from "@db/schema";
 import { eq, sql, ne, and, desc, or, inArray } from "drizzle-orm";
-import { analyzePage } from "./services/documentAnalysis";
-import { submitDocumentForProcessing, getDocumentProcessingStatus } from "./services/documentProcessing";
+import { submitDocumentForProcessing } from "./services/documentProcessing";
+import fs from 'fs'; 
+import { createReadStream } from 'fs';
+import { getDocumentProcessingStatus } from "./services/documentProcessing";
 
 // Configure multer for file uploads
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
     fileSize: 10 * 1024 * 1024 // 10MB limit
-  },
-  fileFilter: (req, file, cb) => {
-    // Allow common document types
-    const allowedMimes = [
-      'application/pdf',
-      'application/msword', // .doc
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // .docx
-      'image/jpeg',
-      'image/png',
-      'image/gif'
-    ];
-
-    if (allowedMimes.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error('Invalid file type. Only PDF, Word documents, and images are allowed.'));
-    }
   }
 });
 
@@ -56,9 +41,11 @@ export function registerRoutes(app: Express): Server {
 
   // Ensure uploads directory exists
   const uploadsDir = path.join(process.cwd(), 'uploads', 'credentials');
-  fs.mkdir(uploadsDir, { recursive: true }).catch(err => {
+  try {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  } catch (err) {
     console.error('Error creating uploads directory:', err);
-  });
+  }
 
   // Serve static files from uploads directory
   app.use('/uploads/credentials', express.static(path.join(process.cwd(), 'uploads', 'credentials')));
@@ -94,6 +81,7 @@ export function registerRoutes(app: Express): Server {
       // Create document record
       const [document] = await db.insert(credentialDocuments)
         .values({
+          guid: uuidv4(),
           credentialId,
           documentType: req.body.documentType || 'other',
           fileName: req.file.originalname,
@@ -408,8 +396,8 @@ export function registerRoutes(app: Express): Server {
           return res.json([]);
         }
 
-        // Get jobs from nearby hospitals
-        const jobsResult = await db.query.jobs.findMany({
+        // Get jobs from nearby hospitals using the hospital_jobs relation
+        const jobResults = await db.query.jobs.findMany({
           where: and(
             eq(jobs.status, 'open'),
             inArray(jobs.hospitalId, hospitalIds)
@@ -421,7 +409,7 @@ export function registerRoutes(app: Express): Server {
         });
 
         // Add distance to each job's hospital
-        const jobsWithDistance = jobsResult.map(job => {
+        const jobsWithDistance = jobResults.map(job => {
           const hospital = nearbyHospitals.find(h => h.id === job.hospitalId);
           const distance = hospital ? calculateDistance(
             parseFloat(lat as string),
@@ -960,38 +948,39 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid application ID" });
       }
 
-      // Get the application and verify ownership
-      const application = await db.query.jobApplications.findFirst({
-        where: eq(jobApplications.id, applicationId),
-      });
+      
+    // Get the application and verify ownership
+    const application = await db.query.jobApplications.findFirst({
+      where: eq(jobApplications.id, applicationId),
+    });
 
-      if (!application) {
-        return res.status(404).json({ error: "Application not found" });
-      }
-
-      if (application.userId !== req.user!.id) {
-        return res.status(403).json({ error: "Not authorized to withdraw this application" });
-      }
-
-      // Update the application status to withdrawn
-      const [updatedApplication] = await db
-        .update(jobApplications)
-        .set({
-          status: 'withdrawn',
-          updatedAt: new Date(),
-        })
-        .where(eq(jobApplications.id, applicationId))
-        .returning();
-
-      return res.json(updatedApplication);
-    } catch (error) {
-      console.error('Error withdrawing application:', error);
-      return res.status(500).json({
-        error: "Failed to withdraw application",
-        details: error instanceof Error ? error.message : String(error)
-      });
+    if (!application) {
+      return res.status(404).json({ error: "Application not found" });
     }
-  });
+
+    if (application.userId !== req.user!.id) {
+      return res.status(403).json({ error: "Not authorized to withdraw this application" });
+    }
+
+    // Update the application status to withdrawn
+    const [updatedApplication] = await db
+      .update(jobApplications)
+      .set({
+        status: 'withdrawn',
+        updatedAt: new Date(),
+      })
+      .where(eq(jobApplications.id, applicationId))
+      .returning();
+
+    return res.json(updatedApplication);
+  } catch (error) {
+    console.error('Error withdrawing application:', error);
+    return res.status(500).json({
+      error: "Failed to withdraw application",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
 
   // Document serving endpoint
   app.get("/api/credentials/:credentialId/documents/:documentId", async (req, res) => {

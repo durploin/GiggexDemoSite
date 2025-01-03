@@ -1,7 +1,6 @@
 import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
-import { relations, sql, many, one } from 'drizzle-orm';
-import { jobApplications } from "@db/schema";
+import { relations } from 'drizzle-orm';
 
 // Keep existing enums unchanged
 export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call', 'all']);
@@ -13,15 +12,6 @@ export const cities = pgTable("cities", {
   id: serial("id").primaryKey(),
   name: text("name").notNull().unique(),
   location: jsonb("location").$type<{lat: number, lng: number}>().notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
-export const cityHospitals = pgTable("city_hospitals", {
-  id: serial("id").primaryKey(),
-  cityId: integer("city_id").notNull().references(() => cities.id),
-  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
-  distance: numeric("distance").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -52,13 +42,64 @@ export const jobs = pgTable("jobs", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const jobApplications = pgTable("job_applications", {
+export const cityJobs = pgTable("city_jobs", {
   id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
+  cityId: integer("city_id").notNull().references(() => cities.id),
   jobId: integer("job_id").notNull().references(() => jobs.id),
-  status: text("status").notNull().default('applied'),
-  notes: text("notes"),
-  appliedAt: timestamp("applied_at").defaultNow().notNull(),
+  distance: numeric("distance").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const hospitalJobs = pgTable("hospital_jobs", {
+  id: serial("id").primaryKey(),
+  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
+  jobId: integer("job_id").notNull().references(() => jobs.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const cityHospitals = pgTable("city_hospitals", {
+  id: serial("id").primaryKey(),
+  cityId: integer("city_id").notNull().references(() => cities.id),
+  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
+  distance: numeric("distance").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const credentialDocuments = pgTable("credential_documents", {
+  id: serial("id").primaryKey(),
+  guid: uuid("guid").defaultRandom().notNull(),
+  credentialId: integer("credential_id").notNull().references(() => credentials.id),
+  documentType: documentTypeEnum("document_type").notNull(),
+  fileName: text("file_name").notNull(),
+  mimeType: text("mime_type").notNull(),
+  fileSize: integer("file_size").notNull(),
+  fileUrl: text("file_url"),
+  blobContainer: text("blob_container"),
+  blobPath: text("blob_path"),
+  uploadedBy: integer("uploaded_by").notNull().references(() => users.id),
+  verificationStatus: verificationStatusEnum("verification_status").default("pending"),
+  verifiedBy: integer("verified_by").references(() => users.id),
+  verifiedAt: timestamp("verified_at"),
+  metadata: jsonb("metadata").$type<{
+    originalFileName: string;
+    uploadDate: string;
+    lastVerificationDate?: string;
+    verificationNotes?: string;
+    documentExpiry?: string;
+    issuingAuthority?: string;
+    ocrResults?: {
+      extractedText: string;
+      keyValuePairs: Array<{key: string, value: string}>;
+      extractedDates: string[];
+      licensesAndCertifications: string[];
+      confidence: number;
+      processedAt: string;
+    };
+  }>(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
@@ -116,46 +157,14 @@ export const credentials = pgTable("credentials", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const credentialDocuments = pgTable("credential_documents", {
-  id: serial("id").primaryKey(),
-  guid: uuid("guid").defaultRandom().notNull(),  
-  credentialId: integer("credential_id").notNull().references(() => credentials.id),
-  documentType: documentTypeEnum("document_type").notNull(),
-  fileName: text("file_name").notNull(),
-  mimeType: text("mime_type").notNull(),
-  fileSize: integer("file_size").notNull(),
-  fileUrl: text("file_url").notNull(),
-  blobContainer: text("blob_container").notNull(), 
-  blobPath: text("blob_path").notNull(),
-  uploadedBy: integer("uploaded_by").notNull().references(() => users.id),
-  verificationStatus: verificationStatusEnum("verification_status").default("pending"),
-  verifiedBy: integer("verified_by").references(() => users.id),
-  verifiedAt: timestamp("verified_at"),
-  metadata: jsonb("metadata").$type<{
-    originalFileName: string;
-    uploadDate: string;
-    lastVerificationDate?: string;
-    verificationNotes?: string;
-    documentExpiry?: string;
-    issuingAuthority?: string;
-    ocrResults?: {
-      extractedText: string;
-      keyValuePairs: Array<{key: string, value: string}>;
-      extractedDates: string[];
-      licensesAndCertifications: string[];
-      confidence: number;
-      processedAt: string;
-    };
-  }>(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
 
-export const hospitalJobs = pgTable("hospital_jobs", {
+export const jobApplications = pgTable("job_applications", {
   id: serial("id").primaryKey(),
-  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
+  userId: integer("user_id").notNull().references(() => users.id),
   jobId: integer("job_id").notNull().references(() => jobs.id),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  status: text("status").notNull().default('applied'),
+  notes: text("notes"),
+  appliedAt: timestamp("applied_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
