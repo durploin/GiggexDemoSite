@@ -35,26 +35,15 @@ function isAzureStorageEnabled() {
   return !!process.env.AZURE_STORAGE_CONNECTION_STRING;
 }
 
-// Calculate distance between two points in miles using the Haversine formula
-function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
-  const R = 3959; // Earth's radius in miles
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-    Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-}
-
 export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
 
   // Ensure uploads directory exists
   const uploadsDir = path.join(process.cwd(), 'uploads', 'credentials');
-  fs.mkdir(uploadsDir, { recursive: true }).catch(console.error);
+  fs.mkdir(uploadsDir, { recursive: true }).catch(err => {
+    console.error('Error creating uploads directory:', err);
+  });
 
   // Serve static files from uploads directory
   app.use('/uploads/credentials', express.static(path.join(process.cwd(), 'uploads', 'credentials')));
@@ -944,6 +933,80 @@ export function registerRoutes(app: Express): Server {
       const documentId = parseInt(req.params.documentId);
 
       if (isNaN(credentialId) || isNaN(documentId)) {
+        return res.status(400).json({ error: "Invalid credential or document ID" });      }
+
+      // Verify document exists and belongs to the user's credential
+      const document = await db.query.credentialDocuments.findFirst({
+        where: and(
+          eq(credentialDocuments.id, documentId),
+          eq(credentialDocuments.credentialId, credentialId)
+        ),
+        with: {
+          credential: {
+            columns: {
+              userId: true
+            }
+          }
+        }
+      });
+
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      // Verify ownership
+      if (document.credential.userId !== req.user!.id) {
+        return res.status(403).json({ error: "Not authorized to access this document" });
+      }
+
+      // Serve local file
+      const filePath = path.join(process.cwd(), document.blobPath);
+
+      try {
+        await fs.access(filePath);
+      } catch (error) {
+        return res.status(404).json({ error: "Document file not found" });
+      }
+
+      // Use regular fs for streaming
+      res.setHeader('Content-Type', document.mimeType || 'application/octet-stream');
+      res.setHeader('Content-Disposition', `inline; filename="${document.fileName}"`);
+
+      const fileStream = require('fs').createReadStream(filePath);
+      fileStream.pipe(res);
+
+      fileStream.on('error', (error: Error) => {
+        console.error('Error streaming file:', error);
+        if (!res.headersSent) {
+          res.status(500).json({
+            error: "Failed to stream document",
+            details: error.message
+          });
+        }
+      });
+
+    } catch (error) {
+      console.error('Error serving document:', error);
+      if (!res.headersSent) {
+        res.status(500).json({
+          error: "Failed to serve document",
+          details: error instanceof Error ? error.message : String(error)
+        });
+      }
+    }
+  });
+
+  // Document view URL endpoint
+  app.get("/api/credentials/:credentialId/documents/:documentId/view", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const credentialId = parseInt(req.params.credentialId);
+      const documentId = parseInt(req.params.documentId);
+
+      if (isNaN(credentialId) || isNaN(documentId)) {
         return res.status(400).json({ error: "Invalid credential or document ID" });
       }
 
@@ -971,71 +1034,14 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ error: "Not authorized to access this document" });
       }
 
-      // If Azure storage is enabled and document is in Azure
-      if (isAzureStorageEnabled() && document.blobContainer) {
-        try {
-          const azureUrl = await getAzureDownloadUrl(document.blobContainer, document.blobPath);
-          return res.redirect(azureUrl);
-        } catch (error) {
-          console.error('Azure download failed:', error);
-          // Fall through to local file serving if Azure fails
-        }
-      }
-
-      // Serve local file
-      const filePath = path.join(process.cwd(), document.blobPath);
-      if (!fs.existsSync(filePath)) {
-        return res.status(404).json({ error: "Document file not found" });
-      }
-
-      res.setHeader('Content-Type', document.mimeType);
-      res.setHeader('Content-Disposition', `inline; filename="${document.fileName}"`);
-      fs.createReadStream(filePath).pipe(res);
+      // Return the URL for viewing
+      const viewUrl = `/api/credentials/${credentialId}/documents/${documentId}`;
+      res.json({ viewUrl });
 
     } catch (error) {
-      console.error('Error serving document:', error);
+      console.error('Error getting document view URL:', error);
       res.status(500).json({
-        error: "Failed to serve document",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Add document metadata endpoint
-  app.get("/api/credentials/:credentialId/documents", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      const credentialId = parseInt(req.params.credentialId);
-      if (isNaN(credentialId)) {
-        return res.status(400).json({ error: "Invalid credential ID" });
-      }
-
-      // Get all documents for the credential, ensuring ownership
-      const documents = await db.query.credentialDocuments.findMany({
-        where: eq(credentialDocuments.credentialId, credentialId),
-        with: {
-          credential: {
-            columns: {
-              userId: true
-            }
-          }
-        }
-      });
-
-      // Filter out documents that don't belong to the user
-      const userDocuments = documents.filter(doc => doc.credential.userId === req.user!.id);
-
-      // Remove credential data from response
-      const sanitizedDocuments = userDocuments.map(({ credential, ...doc }) => doc);
-
-      res.json(sanitizedDocuments);
-    } catch (error) {
-      console.error('Error fetching documents:', error);
-      res.status(500).json({
-        error: "Failed to fetch documents",
+        error: "Failed to get document view URL",
         details: error instanceof Error ? error.message : String(error)
       });
     }
