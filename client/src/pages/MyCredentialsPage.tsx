@@ -50,6 +50,7 @@ import {
   Download,
 } from "lucide-react";
 import DocumentUploadForm from "@/components/DocumentUploadForm";
+import DocumentViewer from "@/components/DocumentViewer"; //Import the DocumentViewer component
 
 type Credential = {
   id: number;
@@ -432,17 +433,18 @@ export default function MyCredentialsPage() {
                                         </Badge>
                                       </div>
                                       <div className="flex gap-2">
-                                        <Button
-                                          variant="ghost"
-                                          size="icon"
-                                          className="h-8 w-8"
-                                          onClick={() => {
-                                            const fileUrl = `/uploads/credentials/${doc.fileName}`;
-                                            window.open(fileUrl, '_blank');
+                                        <DocumentViewer
+                                          credentialId={credential.id}
+                                          documentId={doc.id}
+                                          documentName={doc.fileName}
+                                          onError={(error) => {
+                                            toast({
+                                              title: "Error",
+                                              description: error,
+                                              variant: "destructive",
+                                            });
                                           }}
-                                        >
-                                          <Eye className="h-4 w-4" />
-                                        </Button>
+                                        />
                                         <Button
                                           variant="ghost"
                                           size="icon"
