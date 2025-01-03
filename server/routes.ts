@@ -5,6 +5,10 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs/promises';
 import { setupAuth } from "./auth";
+import bcrypt from 'bcrypt';
+import crypto from 'crypto';
+import { v4 as uuidv4 } from 'uuid';
+import multer from "multer";
 import {
   jobs,
   users,
@@ -19,42 +23,112 @@ import {
   documentTypeEnum
 } from "@db/schema";
 import { eq, sql, ne, and, desc } from "drizzle-orm";
-import bcrypt from 'bcrypt';
-import crypto from 'crypto';
-import { v4 as uuidv4 } from 'uuid';
-import multer from "multer";
-import { uploadDocument, generateSasUrl } from "./services/azure-storage";
 
-// Add this helper function at the top level
-function isAzureStorageEnabled() {
-  return !!process.env.AZURE_STORAGE_CONNECTION_STRING;
-}
+// Configure multer for file uploads
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 10 * 1024 * 1024 // 10MB limit
+  }
+});
 
 export function registerRoutes(app: Express): Server {
   // Ensure uploads directory exists
   const uploadsDir = path.join(process.cwd(), 'uploads', 'credentials');
   fs.mkdir(uploadsDir, { recursive: true }).catch(console.error);
 
-  // Serve static files from uploads directory
-  app.use('/uploads/credentials', express.static(uploadsDir, {
+  // Serve static files from uploads directory with proper MIME types
+  app.use('/uploads/credentials', express.static(path.join(process.cwd(), 'uploads', 'credentials'), {
     setHeaders: (res, filePath) => {
+      console.log('Serving file:', filePath);
       if (filePath.endsWith('.pdf')) {
         res.setHeader('Content-Type', 'application/pdf');
       } else if (filePath.match(/\.(jpg|jpeg|png|gif)$/i)) {
-        res.setHeader('Content-Type', 'image/*');
+        res.setHeader('Content-Type', 'image/jpeg');
       } else if (filePath.match(/\.(doc|docx)$/i)) {
         res.setHeader('Content-Type', 'application/msword');
       }
     }
   }));
 
-  setupAuth(app);
+  // Document upload endpoint
+  app.post("/api/credentials/:credentialId/documents", upload.single('file'), async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
 
+      const credentialId = parseInt(req.params.credentialId);
+      if (isNaN(credentialId)) {
+        return res.status(400).json({ error: "Invalid credential ID" });
+      }
+
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+
+      // Generate unique filename and paths
+      const uniqueId = uuidv4();
+      const fileName = `${uniqueId}-${req.file.originalname}`;
+      const storagePath = path.join('uploads', 'credentials', fileName);
+      const fullPath = path.join(process.cwd(), storagePath);
+      const fileUrl = `/uploads/credentials/${fileName}`;
+
+      // Ensure directory exists and save file
+      await fs.mkdir(path.dirname(fullPath), { recursive: true });
+      await fs.writeFile(fullPath, req.file.buffer);
+
+      console.log('File saved:', {
+        fileName,
+        storagePath,
+        fileUrl,
+        size: req.file.size
+      });
+
+      // Create document record with required fields
+      const [document] = await db.insert(credentialDocuments)
+        .values({
+          credentialId,
+          documentType: req.body.documentType || 'other',
+          fileName: req.file.originalname,
+          mimeType: req.file.mimetype,
+          fileSize: req.file.size,
+          fileUrl: fileUrl,  // Set required fileUrl field
+          storage_path: storagePath,
+          uploadedBy: req.user.id,
+          verificationStatus: 'pending',
+          metadata: {
+            originalFileName: req.file.originalname,
+            uploadDate: new Date().toISOString()
+          },
+          createdAt: new Date(),
+          updatedAt: new Date()
+        })
+        .returning();
+
+      console.log('Document record created:', {
+        id: document.id,
+        credentialId,
+        fileName,
+        fileUrl,
+        storagePath
+      });
+
+      res.status(201).json(document);
+    } catch (error) {
+      console.error('Error uploading document:', error);
+      res.status(500).json({
+        error: "Failed to upload document",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  setupAuth(app);
   // Basic health check endpoint
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok" });
   });
-
   // Add change password endpoint
   app.post("/api/change-password", async (req, res) => {
     try {
@@ -97,7 +171,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
   // Add login endpoint with remember me functionality
   app.post("/api/login", async (req, res) => {
     try {
@@ -156,7 +229,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
   // Add test jobs endpoint
   app.post("/api/test/add-jobs", async (req, res) => {
     try {
@@ -343,7 +415,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
   // Get hospital information
   app.get("/api/hospitals/:id", async (req, res) => {
     try {
@@ -373,7 +444,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
   // Add profile update endpoint
   app.put("/api/user/profile", async (req, res) => {
     try {
@@ -431,7 +501,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
   // Get jobs (different view based on user role)
   app.get("/api/jobs", async (req, res) => {
     try {
@@ -515,7 +584,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
   // Get job applicant counts (separate endpoint)
   app.get("/api/jobs/counts", async (req, res) => {
     try {
@@ -552,7 +620,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
   // Get applicants for a specific job (hospital recruiter view)
   app.get("/api/jobs/:jobId/applicants", async (req, res) => {
     try {
@@ -905,7 +972,7 @@ export function registerRoutes(app: Express): Server {
                 userId: nurse.id,
                 jobId: jobId,
                 status: 'applied', //Random status
-                notes: `Application from${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
+                notes: `Application from ${nurse.fullName} with ${nurse.yearsOfExperience} years of experience`,
                 appliedAt: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000), // Random date within last 7 days
                 updatedAt: new Date(),
               })
@@ -914,7 +981,7 @@ export function registerRoutes(app: Express): Server {
           })
         );
 
-        console.log(`Created${jobApplications.length} applications for job ${jobId}`);
+        console.log(`Created ${jobApplications.length} applications for job ${jobId}`);
         applications.push(...jobApplications);
       }
 
@@ -1388,7 +1455,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Configure multer for memory storage
-  const upload = multer({
+  const upload2 = multer({
     storage: multer.memoryStorage(),
     limits: {
       fileSize: 10 * 1024 * 1024 // Limit file size to 10MB
@@ -1396,7 +1463,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Update the document upload endpoint
-  app.post("/api/credentials/:credentialId/documents", upload.single('file'), async (req, res) => {
+  app.post("/api/credentials/:credentialId/documents", upload2.single('file'), async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
@@ -1411,56 +1478,40 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "No file uploaded" });
       }
 
-      // Verify credential ownership
-      const credential = await db.query.credentials.findFirst({
-        where: eq(credentials.id, credentialId),
-        columns: {
-          userId: true
-        }
-      });
-
-      if (!credential) {
-        return res.status(404).json({ error: "Credential not found" });
+      const documentType = req.body.documentType as (typeof documentTypeEnum.enumValues)[number];
+      if (!documentTypeEnum.enumValues.includes(documentType)) {
+        return res.status(400).json({ error: "Invalid document type" });
       }
 
-      if (credential.userId !== req.user.id) {
-        return res.status(403).json({ error: "Not authorized" });
-      }
+      // Generate a unique filename
+      const uniqueId = uuidv4();
+      const fileName = `${uniqueId}-${req.file.originalname}`;
+      const storagePath = path.join('uploads', 'credentials', fileName);
+      const fullPath = path.join(process.cwd(), storagePath);
 
-      let uploadResult;
-      let fileName = req.file.originalname;
-      let blobPath = null;
+      // Ensure the directory exists
+      await fs.mkdir(path.dirname(fullPath), { recursive: true });
 
-      // Try to upload to Azure if configured
-      if (isAzureStorageEnabled()) {
-        try {
-          uploadResult = await uploadDocument(req.file);
-          blobPath = uploadResult.blobPath;
-          console.log('Document uploaded to Azure:', {
-            blobPath,
-            fileName,
-            size: uploadResult.fileSize
-          });
-        } catch (uploadError) {
-          console.error('Azure upload failed, falling back to local storage:', uploadError);
-        }
-      }
+      // Save the file
+      await fs.writeFile(fullPath, req.file.buffer);
+      console.log('File saved locally:', { fileName, storagePath });
 
-      // If Azure upload failed or not configured, save locally
-      if (!blobPath) {
-        const localPath = path.join('uploads', 'credentials', fileName);
-        await fs.writeFile(path.join(process.cwd(), localPath), req.file.buffer);
-        console.log('Document saved locally:', { localPath, fileName });
-      }
-
-      // Create document record
+      // Create document record with file_url pointing to local path
       const [document] = await db.insert(credentialDocuments)
         .values({
           credentialId,
-          documentType: req.body.documentType || 'other',
-          fileName: fileName,
-          blobPath: blobPath,
+          documentType,
+          fileName: req.file.originalname,
+          mimeType: req.file.mimetype,
+          fileSize: req.file.size,
+          fileUrl: `/uploads/credentials/${fileName}`,  // Set the file_url to the local path
+          storage_path: storagePath,
+          uploadedBy: req.user.id,
           verificationStatus: 'pending',
+          metadata: {
+            originalFileName: req.file.originalname,
+            uploadDate: new Date().toISOString()
+          },
           createdAt: new Date(),
           updatedAt: new Date()
         })
@@ -1470,7 +1521,7 @@ export function registerRoutes(app: Express): Server {
         id: document.id,
         credentialId,
         fileName,
-        blobPath
+        storagePath
       });
 
       res.status(201).json(document);
@@ -1744,3 +1795,8 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
 }
+function isAzureStorageEnabled() {
+  return !!process.env.AZURE_STORAGE_CONNECTION_STRING;
+}
+
+import { uploadDocument, generateSasUrl } from "./services/azure-storage";
