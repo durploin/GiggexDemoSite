@@ -17,20 +17,20 @@ import { Separator } from "@/components/ui/separator";
 
 // Professional specialties hierarchy from the document
 const SPECIALTIES_HIERARCHY = {
-  "Registered Nurse": [
+  "RN": [ // Abbreviated from "Registered Nurse"
     "Cardiac", "Operating Room", "PACU", "Preoperative", "Step-down",
     "Med-Surgical", "Emergency Department", "Telemetry", "OB/Labor",
     "Pediatric", "ICU", "Home Health", "Psychiatric", "Oncology",
     "Hospice", "NICU", "Cardiac Cath Lab", "Long-term Acute Care",
     "Administration"
   ],
-  "Medical Technologist": [
+  "Med Tech": [ // Abbreviated from "Medical Technologist"
     "Clinical Laboratory Scientist", "CT", "Nuclear Medicine", "Cath Lab",
     "Dietician", "Mental Health", "Neurodiagnostic", "Pharmacy",
     "Radiologic", "Sonography/Ultrasound", "Sterile Processing",
     "Surgical", "Surgical Assistant", "Telemetry", "Medical Laboratory"
   ],
-  "Allied Health Professional": [
+  "Allied Health": [
     "Dietitian", "Nutritionist", "Occupational Therapist", "Physical Therapist",
     "Speech Pathologist", "Audiologist", "Respiratory Therapist",
     "Medical Assistant", "Certified Behavior Analyst", "Clinical Psychologist",
@@ -53,8 +53,8 @@ const SPECIALTIES_HIERARCHY = {
     "Aerospace Medicine", "Addiction Psychiatry"
   ],
   "CRNA": [],
-  "Anesthesiology Assistant": [],
-  "Physician Assistant": [
+  "Anesth Asst": [], // Abbreviated from "Anesthesiology Assistant"
+  "PA": [ // Abbreviated from "Physician Assistant"
     "Family Medicine", "Internal Medicine", "Pediatrics", "Cardiology",
     "Critical Care", "Endocrinology", "Gastroenterology", "Hematology",
     "Oncology", "Infectious Disease", "Nephrology", "Neurology",
@@ -73,7 +73,7 @@ const SPECIALTIES_HIERARCHY = {
     "Psychiatry", "Public health", "Radiation oncology", "Radiology",
     "Urgent care"
   ],
-  "Nurse Practitioner": [
+  "NP": [ // Abbreviated from "Nurse Practitioner"
     "Acute Care", "Adult-Gerontology", "Aesthetic/Cosmetic", "Cardiac",
     "Emergency", "Family", "Oncology", "Orthopedic", "Neonatal",
     "Pediatric", "Psychiatric Mental Health", "Women's Health"
@@ -112,25 +112,49 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
     );
   };
 
-  // Organize specialties into predefined letter ranges
-  const organizeIntoLetterRanges = (specialties: string[]) => {
-    const ranges = [
-      { label: "A-E", start: "A", end: "E" },
-      { label: "F-J", start: "F", end: "J" },
-      { label: "K-P", start: "K", end: "P" },
-      { label: "Q-U", start: "Q", end: "U" },
-      { label: "V-Z", start: "V", end: "Z" }
-    ];
+  // Organize specialties into dynamic ranges based on distribution
+  const organizeIntoColumns = (specialties: string[]) => {
+    if (specialties.length === 0) return [];
 
-    const columns: { [key: string]: string[] } = {};
-    ranges.forEach(range => {
-      columns[range.label] = specialties.filter(specialty => {
-        const firstLetter = specialty[0].toUpperCase();
-        return firstLetter >= range.start && firstLetter <= range.end;
-      }).sort();
+    // Sort specialties alphabetically
+    const sortedSpecialties = [...specialties].sort();
+
+    // Count specialties per letter
+    const letterCounts: { [key: string]: string[] } = {};
+    sortedSpecialties.forEach(specialty => {
+      const letter = specialty[0].toUpperCase();
+      if (!letterCounts[letter]) letterCounts[letter] = [];
+      letterCounts[letter].push(specialty);
     });
 
-    return Object.entries(columns);
+    // Get all letters that have specialties
+    const letters = Object.keys(letterCounts).sort();
+
+    // Calculate target count per column (aim for 5 columns max)
+    const totalSpecialties = specialties.length;
+    const targetPerColumn = Math.ceil(totalSpecialties / 5);
+
+    // Create columns with balanced distribution
+    const columns: { label: string, specialties: string[] }[] = [];
+    let currentColumn: string[] = [];
+    let startLetter = letters[0];
+
+    letters.forEach((letter, index) => {
+      currentColumn.push(...letterCounts[letter]);
+
+      if (currentColumn.length >= targetPerColumn || index === letters.length - 1) {
+        columns.push({
+          label: `${startLetter}-${letter}`,
+          specialties: currentColumn
+        });
+        currentColumn = [];
+        if (index + 1 < letters.length) {
+          startLetter = letters[index + 1];
+        }
+      }
+    });
+
+    return columns;
   };
 
   // Filter specialties based on search
@@ -147,10 +171,9 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
       {value.length > 0 && (
         <div className="flex flex-wrap gap-1 mb-2">
           {value.map((spec) => (
-            <Badge
+            <div
               key={`${spec.profession}-${spec.specialty}`}
-              variant="secondary"
-              className="text-xs py-0"
+              className={`px-2 py-1 text-xs rounded bg-primary/10 text-primary font-medium`}
             >
               {spec.specialty}
               <button
@@ -160,30 +183,25 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
               >
                 <X className="h-3 w-3" />
               </button>
-            </Badge>
+            </div>
           ))}
         </div>
       )}
 
       {/* Profession selector cards - single row */}
-      <div className="flex gap-2 overflow-x-auto pb-2">
+      <div className="grid grid-cols-4 sm:grid-cols-8 gap-1">
         {Object.keys(SPECIALTIES_HIERARCHY).map(profession => (
-          <Card
+          <button
             key={profession}
-            className={`cursor-pointer transition-colors hover:bg-accent shrink-0 ${
-              selectedProfession === profession ? "border-primary" : ""
-            }`}
             onClick={() => setSelectedProfession(selectedProfession === profession ? null : profession)}
+            className={`px-3 py-2 text-xs font-medium rounded transition-colors
+              ${selectedProfession === profession 
+                ? "bg-primary text-primary-foreground" 
+                : "hover:bg-accent"
+              }`}
           >
-            <CardContent className="p-2">
-              <div className="flex justify-between items-center gap-2">
-                <span className="text-xs font-medium whitespace-nowrap">{profession}</span>
-                <Badge variant={selectedProfession === profession ? "default" : "outline"} className="text-[10px]">
-                  {selectedProfession === profession ? "Selected" : "Select"}
-                </Badge>
-              </div>
-            </CardContent>
-          </Card>
+            {profession}
+          </button>
         ))}
       </div>
 
@@ -207,9 +225,9 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
           {/* Specialties grid */}
           {!searchTerm ? (
             <div className="grid grid-cols-5 gap-4">
-              {organizeIntoLetterRanges(SPECIALTIES_HIERARCHY[selectedProfession]).map(([range, specialties]) => (
-                <div key={range} className="space-y-1">
-                  <div className="text-xs font-semibold text-muted-foreground">{range}</div>
+              {organizeIntoColumns(SPECIALTIES_HIERARCHY[selectedProfession]).map(({ label, specialties }) => (
+                <div key={label} className="space-y-1">
+                  <div className="text-xs font-semibold text-muted-foreground">{label}</div>
                   {specialties.map(specialty => {
                     const spec = { profession: selectedProfession, specialty };
                     return (
@@ -217,9 +235,11 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
                         key={specialty}
                         type="button"
                         onClick={() => handleToggle(spec)}
-                        className={`w-full text-left px-2 py-1 rounded-sm text-xs hover:bg-accent ${
-                          isSelected(spec) ? "bg-primary/10 font-medium" : ""
-                        }`}
+                        className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+                          ${isSelected(spec)
+                            ? "bg-primary/10 font-medium"
+                            : "hover:bg-accent"
+                          }`}
                       >
                         {specialty}
                       </button>
@@ -235,14 +255,13 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
                   key={`${spec.profession}-${spec.specialty}`}
                   type="button"
                   onClick={() => handleToggle(spec)}
-                  className={`flex items-center justify-between p-2 rounded-sm text-xs hover:bg-accent ${
-                    isSelected(spec) ? "bg-primary/10 font-medium" : ""
-                  }`}
+                  className={`flex items-center px-2 py-1 rounded-sm text-xs transition-colors
+                    ${isSelected(spec)
+                      ? "bg-primary/10 font-medium"
+                      : "hover:bg-accent"
+                    }`}
                 >
-                  <span>{spec.specialty}</span>
-                  <Badge variant={isSelected(spec) ? "default" : "outline"} className="text-[10px] py-0">
-                    {isSelected(spec) ? "Selected" : "Select"}
-                  </Badge>
+                  {spec.specialty}
                 </button>
               ))}
             </div>
