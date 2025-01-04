@@ -150,6 +150,7 @@ export default function MyCredentialsPage() {
       toast({
         title: "Success",
         description: "Credential added successfully",
+        variant: "success", // Added success variant
       });
     },
     onError: (error) => {
