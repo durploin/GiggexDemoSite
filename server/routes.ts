@@ -26,7 +26,7 @@ import { submitDocumentForProcessing } from "./services/documentProcessing";
 import fs from 'fs';
 import { createReadStream } from 'fs';
 import { getDocumentProcessingStatus } from "./services/documentProcessing";
-import { uploadDocument, generateSasUrl } from "./services/azure-storage";
+import { uploadDocument, generateSasUrl, deleteDocument } from "./services/azure-storage";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -946,7 +946,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Add withdrawal endpoint for applications
-app.post("/api/applications/:applicationId/withdraw", async (req, res) => {
+  app.post("/api/applications/:applicationId/withdraw", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
@@ -1152,7 +1152,7 @@ app.post("/api/applications/:applicationId/withdraw", async (req, res) => {
         expiresInMinutes: 60 // URL expires in 1 hour
       });
 
-      res.json({ 
+      res.json({
         documentId: document.id,
         documentName: document.fileName,
         sasUrl
