@@ -96,7 +96,6 @@ function SpecialtySelector({
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SpecialtyType[]>([]);
 
-  // Memoize handlers to prevent unnecessary re-renders
   const isSpecialtySelected = useCallback((specialty: SpecialtyType) => {
     return selectedSpecialties.some(
       s =>
@@ -106,7 +105,8 @@ function SpecialtySelector({
     );
   }, [selectedSpecialties]);
 
-  const toggleSpecialty = useCallback((specialty: SpecialtyType) => {
+  const handleSpecialtyToggle = useCallback((specialty: SpecialtyType, e?: React.MouseEvent) => {
+    e?.stopPropagation();
     const isSelected = isSpecialtySelected(specialty);
     if (isSelected) {
       onSpecialtyChange(selectedSpecialties.filter(
@@ -154,7 +154,7 @@ function SpecialtySelector({
               key={index}
               variant="secondary"
               className="group cursor-pointer hover:bg-destructive hover:text-destructive-foreground"
-              onClick={() => toggleSpecialty(specialty)}
+              onClick={(e) => handleSpecialtyToggle(specialty, e)}
             >
               {specialty.specialty}
               <X className="ml-1 h-3 w-3 group-hover:text-destructive-foreground" />
@@ -182,12 +182,17 @@ function SpecialtySelector({
                 {searchResults.map((specialty, index) => (
                   <div
                     key={index}
-                    className="flex items-center space-x-2 p-2 hover:bg-accent rounded-sm cursor-pointer"
-                    onClick={() => toggleSpecialty(specialty)}
+                    className="flex items-center space-x-2 p-2 hover:bg-accent rounded-sm"
+                    onClick={(e) => handleSpecialtyToggle(specialty, e)}
                   >
                     <Checkbox
                       checked={isSpecialtySelected(specialty)}
-                      onCheckedChange={() => toggleSpecialty(specialty)}
+                      onCheckedChange={(checked) => {
+                        if (checked !== "indeterminate") {
+                          handleSpecialtyToggle(specialty);
+                        }
+                      }}
+                      onClick={(e) => e.stopPropagation()}
                     />
                     <div className="flex flex-col">
                       <span className="font-medium">{specialty.specialty}</span>
@@ -232,10 +237,18 @@ function SpecialtySelector({
                               return (
                                 <div
                                   key={specialty}
-                                  className="flex items-center space-x-2 p-2 hover:bg-accent/50 rounded-sm cursor-pointer"
-                                  onClick={() => toggleSpecialty(specialtyObj)}
+                                  className="flex items-center space-x-2 p-2 hover:bg-accent/50 rounded-sm"
+                                  onClick={(e) => handleSpecialtyToggle(specialtyObj, e)}
                                 >
-                                  <Checkbox checked={isSelected} />
+                                  <Checkbox
+                                    checked={isSelected}
+                                    onCheckedChange={(checked) => {
+                                      if (checked !== "indeterminate") {
+                                        handleSpecialtyToggle(specialtyObj);
+                                      }
+                                    }}
+                                    onClick={(e) => e.stopPropagation()}
+                                  />
                                   <span className="text-sm">{specialty}</span>
                                 </div>
                               );
