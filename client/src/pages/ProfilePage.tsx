@@ -17,20 +17,20 @@ import { Separator } from "@/components/ui/separator";
 
 // Professional specialties hierarchy from the document
 const SPECIALTIES_HIERARCHY = {
-  "RN": [ // Abbreviated from "Registered Nurse"
+  "Registered Nurse": [ // Maps to "RN" internally
     "Cardiac", "Operating Room", "PACU", "Preoperative", "Step-down",
     "Med-Surgical", "Emergency Department", "Telemetry", "OB/Labor",
     "Pediatric", "ICU", "Home Health", "Psychiatric", "Oncology",
     "Hospice", "NICU", "Cardiac Cath Lab", "Long-term Acute Care",
     "Administration"
   ],
-  "Med Tech": [ // Abbreviated from "Medical Technologist"
+  "Medical Technologist": [ // Maps to "Med Tech" internally
     "Clinical Laboratory Scientist", "CT", "Nuclear Medicine", "Cath Lab",
     "Dietician", "Mental Health", "Neurodiagnostic", "Pharmacy",
     "Radiologic", "Sonography/Ultrasound", "Sterile Processing",
     "Surgical", "Surgical Assistant", "Telemetry", "Medical Laboratory"
   ],
-  "Allied Health": [
+  "Allied Health Professional": [ // Maps to "Allied Health" internally
     "Dietitian", "Nutritionist", "Occupational Therapist", "Physical Therapist",
     "Speech Pathologist", "Audiologist", "Respiratory Therapist",
     "Medical Assistant", "Certified Behavior Analyst", "Clinical Psychologist",
@@ -52,7 +52,7 @@ const SPECIALTIES_HIERARCHY = {
     "Rheumatology", "Tropical Medicine", "Sleep Medicine", "Pain Medicine",
     "Aerospace Medicine", "Addiction Psychiatry"
   ],
-  "PA": [ // Abbreviated from "Physician Assistant"
+  "Physician Assistant": [ // Maps to "PA" internally
     "Family Medicine", "Internal Medicine", "Pediatrics", "Cardiology",
     "Critical Care", "Endocrinology", "Gastroenterology", "Hematology",
     "Oncology", "Infectious Disease", "Nephrology", "Neurology",
@@ -71,7 +71,7 @@ const SPECIALTIES_HIERARCHY = {
     "Psychiatry", "Public health", "Radiation oncology", "Radiology",
     "Urgent care"
   ],
-  "NP": [ // Abbreviated from "Nurse Practitioner"
+  "Nurse Practitioner": [ // Maps to "NP" internally
     "Acute Care", "Adult-Gerontology", "Aesthetic/Cosmetic", "Cardiac",
     "Emergency", "Family", "Oncology", "Orthopedic", "Neonatal",
     "Pediatric", "Psychiatric Mental Health", "Women's Health"
@@ -88,8 +88,6 @@ function SpecialtySelector({ value = [], onChange, selectedProfession }: {
   onChange: (specs: SpecialtyType[]) => void,
   selectedProfession: string | null
 }) {
-  const [searchTerm, setSearchTerm] = useState("");
-
   if (!selectedProfession) {
     return (
       <div className="p-4 text-center text-muted-foreground">
@@ -131,90 +129,30 @@ function SpecialtySelector({ value = [], onChange, selectedProfession }: {
     return columns.filter(col => col.specialties.length > 0);
   };
 
-  const filteredSpecialties = searchTerm
-    ? SPECIALTIES_HIERARCHY[selectedProfession]
-      .filter(specialty =>
-        specialty.toLowerCase().includes(searchTerm.toLowerCase())
-      )
-      .map(specialty => ({ profession: selectedProfession, specialty }))
-    : [];
-
   return (
-    <div className="space-y-2">
-      {value.length > 0 && (
-        <div className="flex flex-wrap gap-1 mb-2">
-          {value.map((spec) => (
-            <div
-              key={`${spec.profession}-${spec.specialty}`}
-              className={`px-2 py-1 text-xs rounded bg-primary/10 text-primary font-medium`}
-            >
-              {spec.specialty}
+    <div className="grid grid-cols-5 gap-4">
+      {organizeIntoColumns(SPECIALTIES_HIERARCHY[selectedProfession]).map(({ label, specialties }) => (
+        <div key={label} className="space-y-1">
+          <div className="text-xs font-semibold text-muted-foreground">{label}</div>
+          {specialties.map(specialty => {
+            const spec = { profession: selectedProfession, specialty };
+            return (
               <button
+                key={specialty}
                 type="button"
                 onClick={() => handleToggle(spec)}
-                className="ml-1 hover:text-destructive"
+                className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+                  ${isSelected(spec)
+                    ? "bg-primary/25 text-primary font-medium"
+                    : "hover:bg-accent"
+                  }`}
               >
-                <X className="h-3 w-3" />
+                {specialty}
               </button>
-            </div>
-          ))}
+            );
+          })}
         </div>
-      )}
-
-      <div className="flex items-center border rounded-md px-2 py-1 mb-2">
-        <Search className="h-3 w-3 shrink-0 opacity-50 mr-1" />
-        <input
-          type="text"
-          value={searchTerm}
-          onChange={e => setSearchTerm(e.target.value)}
-          placeholder="Search specialties..."
-          className="flex w-full bg-transparent text-xs outline-none h-6"
-        />
-      </div>
-
-      {!searchTerm ? (
-        <div className="grid grid-cols-5 gap-4">
-          {organizeIntoColumns(SPECIALTIES_HIERARCHY[selectedProfession]).map(({ label, specialties }) => (
-            <div key={label} className="space-y-1">
-              <div className="text-xs font-semibold text-muted-foreground">{label}</div>
-              {specialties.map(specialty => {
-                const spec = { profession: selectedProfession, specialty };
-                return (
-                  <button
-                    key={specialty}
-                    type="button"
-                    onClick={() => handleToggle(spec)}
-                    className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                      ${isSelected(spec)
-                        ? "bg-primary/10 font-medium"
-                        : "hover:bg-accent"
-                      }`}
-                  >
-                    {specialty}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-3 gap-2">
-          {filteredSpecialties.map((spec) => (
-            <button
-              key={`${spec.profession}-${spec.specialty}`}
-              type="button"
-              onClick={() => handleToggle(spec)}
-              className={`flex items-center px-2 py-1 rounded-sm text-xs transition-colors
-                ${isSelected(spec)
-                  ? "bg-primary/10 font-medium"
-                  : "hover:bg-accent"
-                }`}
-            >
-              {spec.specialty}
-            </button>
-          ))}
-        </div>
-      )}
+      ))}
     </div>
   );
 }
