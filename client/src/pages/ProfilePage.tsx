@@ -15,20 +15,68 @@ import { Search, Loader2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 
-// Professional specialties hierarchy
+// Professional specialties hierarchy from the document
 const SPECIALTIES_HIERARCHY = {
   "Registered Nurse": [
-    "Critical Care", "Emergency", "Medical/Surgical", "Telemetry",
-    "Operating Room", "PACU", "Labor & Delivery", "NICU",
-    "Pediatrics", "Oncology", "Psychiatric", "Rehabilitation"
+    "Cardiac", "Operating Room", "PACU", "Preoperative", "Step-down",
+    "Med-Surgical", "Emergency Department", "Telemetry", "OB/Labor",
+    "Pediatric", "ICU", "Home Health", "Psychiatric", "Oncology",
+    "Hospice", "NICU", "Cardiac Cath Lab", "Long-term Acute Care",
+    "Administration"
+  ],
+  "Medical Technologist": [
+    "Clinical Laboratory Scientist", "CT", "Nuclear Medicine", "Cath Lab",
+    "Dietician", "Mental Health", "Neurodiagnostic", "Pharmacy",
+    "Radiologic", "Sonography/Ultrasound", "Sterile Processing",
+    "Surgical", "Surgical Assistant", "Telemetry", "Medical Laboratory"
+  ],
+  "Allied Health Professional": [
+    "Dietitian", "Nutritionist", "Occupational Therapist", "Physical Therapist",
+    "Speech Pathologist", "Audiologist", "Respiratory Therapist",
+    "Medical Assistant", "Certified Behavior Analyst", "Clinical Psychologist",
+    "Licensed Therapist", "Pharmacist", "Social Worker", "Genetic Counselor",
+    "Certified Case Manager", "Recreational Therapist", "Orthotist",
+    "Prosthetist", "Chiropractor"
   ],
   "Physician": [
-    "Emergency Medicine", "Internal Medicine", "Family Medicine", "Surgery",
-    "Pediatrics", "Obstetrics/Gynecology", "Psychiatry", "Anesthesiology"
+    "Allergy Medicine", "Anesthesiology", "Cardiology", "Child psychiatry",
+    "Dermatology", "Emergency medicine", "Endocrinology",
+    "Family and General Medicine", "Gastroenterology", "General Practice",
+    "General surgery", "Geriatrics", "Hospital Medicine", "Hematology",
+    "Immunology", "Infectious diseases", "Intensive Care Medicine",
+    "Internal medicine", "Nephrology", "Neuropsychiatry", "Neurology",
+    "Nuclear medicine", "Obstetrics and gynecology", "Occupational medicine",
+    "Oncology", "Ophthalmology", "Orthopedics", "Pediatrics", "Pathology",
+    "Physical medicine and rehabilitation", "Preventive medicine",
+    "Psychiatry", "Pulmonology", "Radiation Oncology", "Radiology",
+    "Rheumatology", "Tropical Medicine", "Sleep Medicine", "Pain Medicine",
+    "Aerospace Medicine", "Addiction Psychiatry"
   ],
-  "Allied Health": [
-    "Physical Therapy", "Occupational Therapy", "Respiratory Therapy",
-    "Speech Therapy", "Radiology", "Laboratory", "Pharmacy"
+  "CRNA": [],
+  "Anesthesiology Assistant": [],
+  "Physician Assistant": [
+    "Family Medicine", "Internal Medicine", "Pediatrics", "Cardiology",
+    "Critical Care", "Endocrinology", "Gastroenterology", "Hematology",
+    "Oncology", "Infectious Disease", "Nephrology", "Neurology",
+    "Pulmonology", "Rheumatology", "Emergency Medicine", "Pediatrics",
+    "Cardiovascular", "Cardiothoracic Surgery", "Bariatric Surgery",
+    "Colorectal Surgery", "General surgery", "Neurosurgery",
+    "Oncology surgery", "Orthopedic surgery", "Otolaryngology",
+    "Pediatric surgery", "Plastic surgery", "Surgical subspecialties",
+    "Thoracic surgery", "Transplant surgery", "Trauma surgery",
+    "Urology", "Vascular surgery", "Addiction medicine",
+    "Allergy & immunology", "Anesthesiology", "Dermatology",
+    "Genetics", "Geriatrics", "Hospice & palliative care",
+    "Hospital medicine", "Nuclear medicine", "Obstetrics & Gynecology",
+    "Occupational medicine", "Ophthalmology", "Pain management",
+    "Pathology", "Physical medicine & rehab", "Preventive medicine",
+    "Psychiatry", "Public health", "Radiation oncology", "Radiology",
+    "Urgent care"
+  ],
+  "Nurse Practitioner": [
+    "Acute Care", "Adult-Gerontology", "Aesthetic/Cosmetic", "Cardiac",
+    "Emergency", "Family", "Oncology", "Orthopedic", "Neonatal",
+    "Pediatric", "Psychiatric Mental Health", "Women's Health"
   ]
 };
 
@@ -64,6 +112,27 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
     );
   };
 
+  // Organize specialties into predefined letter ranges
+  const organizeIntoLetterRanges = (specialties: string[]) => {
+    const ranges = [
+      { label: "A-E", start: "A", end: "E" },
+      { label: "F-J", start: "F", end: "J" },
+      { label: "K-P", start: "K", end: "P" },
+      { label: "Q-U", start: "Q", end: "U" },
+      { label: "V-Z", start: "V", end: "Z" }
+    ];
+
+    const columns: { [key: string]: string[] } = {};
+    ranges.forEach(range => {
+      columns[range.label] = specialties.filter(specialty => {
+        const firstLetter = specialty[0].toUpperCase();
+        return firstLetter >= range.start && firstLetter <= range.end;
+      }).sort();
+    });
+
+    return Object.entries(columns);
+  };
+
   // Filter specialties based on search
   const filteredSpecialties = searchTerm
     ? getAllSpecialties().filter(spec =>
@@ -97,19 +166,19 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
       )}
 
       {/* Profession selector cards - single row */}
-      <div className="flex gap-2">
+      <div className="flex gap-2 overflow-x-auto pb-2">
         {Object.keys(SPECIALTIES_HIERARCHY).map(profession => (
           <Card
             key={profession}
-            className={`cursor-pointer transition-colors hover:bg-accent flex-1 ${
+            className={`cursor-pointer transition-colors hover:bg-accent shrink-0 ${
               selectedProfession === profession ? "border-primary" : ""
             }`}
             onClick={() => setSelectedProfession(selectedProfession === profession ? null : profession)}
           >
-            <CardContent className="p-3">
-              <div className="flex justify-between items-center">
-                <span className="text-sm font-medium">{profession}</span>
-                <Badge variant={selectedProfession === profession ? "default" : "outline"} className="text-xs">
+            <CardContent className="p-2">
+              <div className="flex justify-between items-center gap-2">
+                <span className="text-xs font-medium whitespace-nowrap">{profession}</span>
+                <Badge variant={selectedProfession === profession ? "default" : "outline"} className="text-[10px]">
                   {selectedProfession === profession ? "Selected" : "Select"}
                 </Badge>
               </div>
@@ -136,35 +205,48 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
           </div>
 
           {/* Specialties grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {(searchTerm ? filteredSpecialties : SPECIALTIES_HIERARCHY[selectedProfession].map(specialty => ({
-              profession: selectedProfession,
-              specialty
-            }))).map(spec => (
-              <Card
-                key={`${spec.profession}-${spec.specialty}`}
-                className={`cursor-pointer transition-colors hover:bg-accent ${
-                  isSelected(spec) ? "border-primary" : ""
-                }`}
-                onClick={() => handleToggle(spec)}
-              >
-                <CardContent className="p-3">
-                  <div className="flex justify-between items-start gap-2">
-                    <div>
-                      <h3 className="text-sm font-medium">{spec.specialty}</h3>
-                      <p className="text-xs text-muted-foreground">{spec.profession}</p>
-                    </div>
-                    <Badge 
-                      variant={isSelected(spec) ? "default" : "outline"}
-                      className="text-[10px] shrink-0"
-                    >
-                      {isSelected(spec) ? "Selected" : "Select"}
-                    </Badge>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          {!searchTerm ? (
+            <div className="grid grid-cols-5 gap-4">
+              {organizeIntoLetterRanges(SPECIALTIES_HIERARCHY[selectedProfession]).map(([range, specialties]) => (
+                <div key={range} className="space-y-1">
+                  <div className="text-xs font-semibold text-muted-foreground">{range}</div>
+                  {specialties.map(specialty => {
+                    const spec = { profession: selectedProfession, specialty };
+                    return (
+                      <button
+                        key={specialty}
+                        type="button"
+                        onClick={() => handleToggle(spec)}
+                        className={`w-full text-left px-2 py-1 rounded-sm text-xs hover:bg-accent ${
+                          isSelected(spec) ? "bg-primary/10 font-medium" : ""
+                        }`}
+                      >
+                        {specialty}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-2">
+              {filteredSpecialties.map((spec) => (
+                <button
+                  key={`${spec.profession}-${spec.specialty}`}
+                  type="button"
+                  onClick={() => handleToggle(spec)}
+                  className={`flex items-center justify-between p-2 rounded-sm text-xs hover:bg-accent ${
+                    isSelected(spec) ? "bg-primary/10 font-medium" : ""
+                  }`}
+                >
+                  <span>{spec.specialty}</span>
+                  <Badge variant={isSelected(spec) ? "default" : "outline"} className="text-[10px] py-0">
+                    {isSelected(spec) ? "Selected" : "Select"}
+                  </Badge>
+                </button>
+              ))}
+            </div>
+          )}
         </>
       )}
     </div>
