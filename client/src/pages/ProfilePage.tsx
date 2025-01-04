@@ -63,31 +63,37 @@ type SpecialtyType = {
   specialty: string;
 };
 
-const SpecialtyCheckbox = memo(({ 
-  specialty, 
-  isSelected, 
-  onToggle 
+const SpecialtyItem = memo(({ 
+  specialty,
+  isSelected,
+  onToggle,
+  showPath = false
 }: { 
-  specialty: SpecialtyType; 
-  isSelected: boolean; 
+  specialty: SpecialtyType;
+  isSelected: boolean;
   onToggle: (specialty: SpecialtyType) => void;
+  showPath?: boolean;
 }) => (
   <div
     className="flex items-center space-x-2 p-2 hover:bg-accent/50 rounded-sm cursor-pointer"
-    onClick={(e) => {
-      e.stopPropagation();
-      onToggle(specialty);
-    }}
+    onClick={() => onToggle(specialty)}
   >
     <Checkbox 
       checked={isSelected}
-      onClick={(e) => e.stopPropagation()}
+      className="pointer-events-none"
     />
-    <span className="text-sm">{specialty.specialty}</span>
+    <div className="flex flex-col">
+      <span className="text-sm font-medium">{specialty.specialty}</span>
+      {showPath && (
+        <span className="text-xs text-muted-foreground">
+          {specialty.category} › {specialty.subcategory}
+        </span>
+      )}
+    </div>
   </div>
 ));
 
-SpecialtyCheckbox.displayName = 'SpecialtyCheckbox';
+SpecialtyItem.displayName = 'SpecialtyItem';
 
 function SpecialtySelector({
   selectedSpecialties,
@@ -108,20 +114,17 @@ function SpecialtySelector({
     );
   }, [selectedSpecialties]);
 
-  const handleSpecialtyToggle = useCallback((specialty: SpecialtyType) => {
+  const toggleSpecialty = useCallback((specialty: SpecialtyType) => {
     const isSelected = isSpecialtySelected(specialty);
-    if (isSelected) {
-      onSpecialtyChange(
-        selectedSpecialties.filter(
+    const newSpecialties = isSelected
+      ? selectedSpecialties.filter(
           s =>
             s.category !== specialty.category ||
             s.subcategory !== specialty.subcategory ||
             s.specialty !== specialty.specialty
         )
-      );
-    } else {
-      onSpecialtyChange([...selectedSpecialties, specialty]);
-    }
+      : [...selectedSpecialties, specialty];
+    onSpecialtyChange(newSpecialties);
   }, [selectedSpecialties, onSpecialtyChange, isSpecialtySelected]);
 
   const filteredSpecialties = useCallback(() => {
@@ -129,15 +132,17 @@ function SpecialtySelector({
 
     return Object.entries(MEDICAL_SPECIALTIES_HIERARCHY).flatMap(([category, subcategories]) =>
       Object.entries(subcategories).flatMap(([subcategory, specialties]) =>
-        specialties.filter(specialty =>
-          specialty.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          subcategory.toLowerCase().includes(searchQuery.toLowerCase())
-        ).map(specialty => ({
-          category,
-          subcategory,
-          specialty
-        }))
+        specialties
+          .filter(specialty =>
+            specialty.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            subcategory.toLowerCase().includes(searchQuery.toLowerCase())
+          )
+          .map(specialty => ({
+            category,
+            subcategory,
+            specialty
+          }))
       )
     );
   }, [searchQuery]);
@@ -149,10 +154,10 @@ function SpecialtySelector({
         <div className="flex flex-wrap gap-2">
           {selectedSpecialties.map((specialty, index) => (
             <Badge
-              key={index}
+              key={`${specialty.category}-${specialty.subcategory}-${specialty.specialty}`}
               variant="secondary"
               className="group cursor-pointer hover:bg-destructive hover:text-destructive-foreground"
-              onClick={() => handleSpecialtyToggle(specialty)}
+              onClick={() => toggleSpecialty(specialty)}
             >
               {specialty.specialty}
               <X className="ml-1 h-3 w-3 group-hover:text-destructive-foreground" />
@@ -177,12 +182,13 @@ function SpecialtySelector({
           <Card className="absolute w-full z-10 top-full mt-1">
             <ScrollArea className="h-[300px]">
               <CardContent className="p-2">
-                {filteredSpecialties().map((specialty, index) => (
-                  <SpecialtyCheckbox
-                    key={index}
+                {filteredSpecialties().map((specialty) => (
+                  <SpecialtyItem
+                    key={`${specialty.category}-${specialty.subcategory}-${specialty.specialty}`}
                     specialty={specialty}
                     isSelected={isSpecialtySelected(specialty)}
-                    onToggle={handleSpecialtyToggle}
+                    onToggle={toggleSpecialty}
+                    showPath
                   />
                 ))}
               </CardContent>
@@ -215,22 +221,22 @@ function SpecialtySelector({
                             {subcategory}
                           </h4>
                           <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-                            {specialties.map((specialty) => {
-                              const specialtyObj = {
-                                category,
-                                subcategory,
-                                specialty
-                              };
-
-                              return (
-                                <SpecialtyCheckbox
-                                  key={specialty}
-                                  specialty={specialtyObj}
-                                  isSelected={isSpecialtySelected(specialtyObj)}
-                                  onToggle={handleSpecialtyToggle}
-                                />
-                              );
-                            })}
+                            {specialties.map((specialty) => (
+                              <SpecialtyItem
+                                key={`${category}-${subcategory}-${specialty}`}
+                                specialty={{
+                                  category,
+                                  subcategory,
+                                  specialty
+                                }}
+                                isSelected={isSpecialtySelected({
+                                  category,
+                                  subcategory,
+                                  specialty
+                                })}
+                                onToggle={toggleSpecialty}
+                              />
+                            ))}
                           </div>
                         </div>
                       ))}
