@@ -52,8 +52,6 @@ const SPECIALTIES_HIERARCHY = {
     "Rheumatology", "Tropical Medicine", "Sleep Medicine", "Pain Medicine",
     "Aerospace Medicine", "Addiction Psychiatry"
   ],
-  "CRNA": [],
-  "Anesth Asst": [], // Abbreviated from "Anesthesiology Assistant"
   "PA": [ // Abbreviated from "Physician Assistant"
     "Family Medicine", "Internal Medicine", "Pediatrics", "Cardiology",
     "Critical Care", "Endocrinology", "Gastroenterology", "Hematology",
@@ -85,15 +83,24 @@ type SpecialtyType = {
   specialty: string;
 };
 
-function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], onChange: (specs: SpecialtyType[]) => void }) {
+function SpecialtySelector({ value = [], onChange, selectedProfession }: {
+  value: SpecialtyType[],
+  onChange: (specs: SpecialtyType[]) => void,
+  selectedProfession: string | null
+}) {
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedProfession, setSelectedProfession] = useState<string | null>(null);
 
-  // Check if a specialty is selected
+  if (!selectedProfession) {
+    return (
+      <div className="p-4 text-center text-muted-foreground">
+        Please select your profession in the Basic Info tab before adding specialties.
+      </div>
+    );
+  }
+
   const isSelected = (spec: SpecialtyType) =>
     value.some(s => s.profession === spec.profession && s.specialty === spec.specialty);
 
-  // Toggle selection of a specialty
   const handleToggle = (spec: SpecialtyType) => {
     const exists = isSelected(spec);
     const newValue = exists
@@ -102,17 +109,6 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
     onChange(newValue);
   };
 
-  // Get all specialties for search
-  const getAllSpecialties = () => {
-    return Object.entries(SPECIALTIES_HIERARCHY).flatMap(([profession, specialties]) =>
-      specialties.map(specialty => ({
-        profession,
-        specialty
-      }))
-    );
-  };
-
-  // Update the organizeIntoColumns function to use exact ranges from the image
   const organizeIntoColumns = (specialties: string[]) => {
     if (specialties.length === 0) return [];
 
@@ -132,21 +128,19 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
       }).sort()
     }));
 
-    // Only return columns that have specialties
     return columns.filter(col => col.specialties.length > 0);
   };
 
-  // Filter specialties based on search
   const filteredSpecialties = searchTerm
-    ? getAllSpecialties().filter(spec =>
-        spec.specialty.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        spec.profession.toLowerCase().includes(searchTerm.toLowerCase())
+    ? SPECIALTIES_HIERARCHY[selectedProfession]
+      .filter(specialty =>
+        specialty.toLowerCase().includes(searchTerm.toLowerCase())
       )
+      .map(specialty => ({ profession: selectedProfession, specialty }))
     : [];
 
   return (
     <div className="space-y-2">
-      {/* Selected specialties */}
       {value.length > 0 && (
         <div className="flex flex-wrap gap-1 mb-2">
           {value.map((spec) => (
@@ -167,91 +161,66 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
         </div>
       )}
 
-      {/* Profession selector cards - single row */}
-      <div className="grid grid-cols-4 sm:grid-cols-8 gap-1">
-        {Object.keys(SPECIALTIES_HIERARCHY).map(profession => (
-          <button
-            key={profession}
-            onClick={() => setSelectedProfession(selectedProfession === profession ? null : profession)}
-            className={`px-3 py-2 text-xs font-medium rounded transition-colors
-              ${selectedProfession === profession
-                ? "bg-primary text-primary-foreground"
-                : "hover:bg-accent"
-              }`}
-          >
-            {profession}
-          </button>
-        ))}
+      <div className="flex items-center border rounded-md px-2 py-1 mb-2">
+        <Search className="h-3 w-3 shrink-0 opacity-50 mr-1" />
+        <input
+          type="text"
+          value={searchTerm}
+          onChange={e => setSearchTerm(e.target.value)}
+          placeholder="Search specialties..."
+          className="flex w-full bg-transparent text-xs outline-none h-6"
+        />
       </div>
 
-      {/* Search and specialties section */}
-      {selectedProfession && (
-        <>
-          <Separator className="my-2" />
-
-          {/* Search bar */}
-          <div className="flex items-center border rounded-md px-2 py-1 mb-2">
-            <Search className="h-3 w-3 shrink-0 opacity-50 mr-1" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-              placeholder="Search specialties..."
-              className="flex w-full bg-transparent text-xs outline-none h-6"
-            />
-          </div>
-
-          {/* Specialties grid */}
-          {!searchTerm ? (
-            <div className="grid grid-cols-5 gap-4">
-              {organizeIntoColumns(SPECIALTIES_HIERARCHY[selectedProfession]).map(({ label, specialties }) => (
-                <div key={label} className="space-y-1">
-                  <div className="text-xs font-semibold text-muted-foreground">{label}</div>
-                  {specialties.map(specialty => {
-                    const spec = { profession: selectedProfession, specialty };
-                    return (
-                      <button
-                        key={specialty}
-                        type="button"
-                        onClick={() => handleToggle(spec)}
-                        className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                          ${isSelected(spec)
-                            ? "bg-primary/10 font-medium"
-                            : "hover:bg-accent"
-                          }`}
-                      >
-                        {specialty}
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
+      {!searchTerm ? (
+        <div className="grid grid-cols-5 gap-4">
+          {organizeIntoColumns(SPECIALTIES_HIERARCHY[selectedProfession]).map(({ label, specialties }) => (
+            <div key={label} className="space-y-1">
+              <div className="text-xs font-semibold text-muted-foreground">{label}</div>
+              {specialties.map(specialty => {
+                const spec = { profession: selectedProfession, specialty };
+                return (
+                  <button
+                    key={specialty}
+                    type="button"
+                    onClick={() => handleToggle(spec)}
+                    className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+                      ${isSelected(spec)
+                        ? "bg-primary/10 font-medium"
+                        : "hover:bg-accent"
+                      }`}
+                  >
+                    {specialty}
+                  </button>
+                );
+              })}
             </div>
-          ) : (
-            <div className="grid grid-cols-3 gap-2">
-              {filteredSpecialties.map((spec) => (
-                <button
-                  key={`${spec.profession}-${spec.specialty}`}
-                  type="button"
-                  onClick={() => handleToggle(spec)}
-                  className={`flex items-center px-2 py-1 rounded-sm text-xs transition-colors
-                    ${isSelected(spec)
-                      ? "bg-primary/10 font-medium"
-                      : "hover:bg-accent"
-                    }`}
-                >
-                  {spec.specialty}
-                </button>
-              ))}
-            </div>
-          )}
-        </>
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-3 gap-2">
+          {filteredSpecialties.map((spec) => (
+            <button
+              key={`${spec.profession}-${spec.specialty}`}
+              type="button"
+              onClick={() => handleToggle(spec)}
+              className={`flex items-center px-2 py-1 rounded-sm text-xs transition-colors
+                ${isSelected(spec)
+                  ? "bg-primary/10 font-medium"
+                  : "hover:bg-accent"
+                }`}
+            >
+              {spec.specialty}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );
 }
 
-// Profile schema
+
+// Profile schema updates to include profession
 const profileSchema = z.object({
   username: z.string().min(1, "Username is required"),
   email: z.string().min(1, "Email is required").email("Invalid email"),
@@ -260,6 +229,7 @@ const profileSchema = z.object({
   lastName: z.string().min(1, "Last name is required"),
   suffix: z.string().optional(),
   goesBy: z.string().optional(),
+  profession: z.string().min(1, "Profession is required"),
   specialties: z.array(z.object({
     profession: z.string(),
     specialty: z.string()
@@ -279,7 +249,6 @@ function getShiftTypeLabel(type: string) {
   return type.charAt(0).toUpperCase() + type.slice(1);
 }
 
-// Available cities with their coordinates
 const AVAILABLE_CITIES = [
   { name: "New York", coordinates: { lat: 40.7128, lng: -74.0060 } },
   { name: "Boston", coordinates: { lat: 42.3601, lng: -71.0589 } },
@@ -313,6 +282,7 @@ export default function ProfilePage() {
       lastName: "",
       suffix: "",
       goesBy: "",
+      profession: "",
       specialties: [],
       yearsOfExperience: 0,
       certifications: [],
@@ -334,6 +304,7 @@ export default function ProfilePage() {
         lastName: user.lastName || "",
         suffix: user.suffix || "",
         goesBy: user.goesBy || "",
+        profession: user.profession || "",
         specialties: Array.isArray(user.specialties)
           ? user.specialties.map(s => {
             if (typeof s === 'string') {
@@ -429,25 +400,23 @@ export default function ProfilePage() {
                           render={({ field }) => (
                             <FormItem>
                               <FormLabel>Prefix</FormLabel>
-                              <FormControl>
-                                <Select
-                                  onValueChange={field.onChange}
-                                  value={field.value}
-                                >
-                                  <FormControl>
-                                    <SelectTrigger>
-                                      <SelectValue placeholder="Select prefix" />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {["Dr.", "Mr.", "Mrs.", "Ms.", "Mx."].map(prefix => (
-                                      <SelectItem key={prefix} value={prefix}>
-                                        {prefix}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              </FormControl>
+                              <Select
+                                onValueChange={field.onChange}
+                                value={field.value}
+                              >
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select prefix" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {["Dr.", "Mr.", "Mrs.", "Ms.", "Mx."].map(prefix => (
+                                    <SelectItem key={prefix} value={prefix}>
+                                      {prefix}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
                               <FormMessage />
                             </FormItem>
                           )}
@@ -532,6 +501,34 @@ export default function ProfilePage() {
                         )}
                       />
                     </div>
+
+                    <FormField
+                      control={form.control}
+                      name="profession"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Profession</FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            value={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select your profession" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {Object.keys(SPECIALTIES_HIERARCHY).map(profession => (
+                                <SelectItem key={profession} value={profession}>
+                                  {profession}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   </div>
                 </TabsContent>
 
@@ -546,6 +543,7 @@ export default function ProfilePage() {
                           <SpecialtySelector
                             value={field.value}
                             onChange={field.onChange}
+                            selectedProfession={form.watch("profession")}
                           />
                         </FormControl>
                         <FormMessage />
