@@ -40,6 +40,58 @@ export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
 
+  // Document deletion endpoint
+  app.delete("/api/credentials/:credentialId/documents/:documentId", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const credentialId = parseInt(req.params.credentialId);
+      const documentId = parseInt(req.params.documentId);
+
+      if (isNaN(credentialId) || isNaN(documentId)) {
+        return res.status(400).json({ error: "Invalid credential or document ID" });
+      }
+
+      // First verify the document belongs to the user
+      const document = await db.query.credentialDocuments.findFirst({
+        where: and(
+          eq(credentialDocuments.id, documentId),
+          eq(credentialDocuments.credentialId, credentialId),
+          eq(credentialDocuments.uploadedBy, req.user!.id)
+        ),
+      });
+
+      if (!document) {
+        return res.status(404).json({ error: "Document not found or unauthorized" });
+      }
+
+      console.log('Deleting document:', {
+        documentId,
+        credentialId,
+        blobPath: document.blobPath
+      });
+
+      // Delete from Azure storage first
+      if (document.blobPath) {
+        await deleteDocument(document.blobPath);
+      }
+
+      // Then delete from database
+      await db.delete(credentialDocuments)
+        .where(eq(credentialDocuments.id, documentId));
+
+      res.json({ message: "Document deleted successfully" });
+    } catch (error) {
+      console.error('Error deleting document:', error);
+      res.status(500).json({
+        error: "Failed to delete document",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Document upload endpoint
   app.post("/api/credentials/:credentialId/documents", upload.single('file'), async (req, res) => {
     try {
