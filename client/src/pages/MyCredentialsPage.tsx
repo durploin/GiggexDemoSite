@@ -162,7 +162,7 @@ export default function MyCredentialsPage() {
       toast({
         title: "Success",
         description: "Credential added successfully",
-        variant: "success", // Added success variant
+        variant: "success", 
       });
     },
     onError: (error) => {
@@ -230,8 +230,7 @@ export default function MyCredentialsPage() {
         </div>
         <Dialog open={isAddCredentialOpen} onOpenChange={setIsAddCredentialOpen}>
           <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
+            <Button variant="outline" className="h-9">
               Add Credential
             </Button>
           </DialogTrigger>
@@ -337,11 +336,14 @@ export default function MyCredentialsPage() {
                   <Button
                     type="button"
                     variant="outline"
+                    className="h-9"
                     onClick={() => setIsAddCredentialOpen(false)}
                   >
                     Cancel
                   </Button>
-                  <Button type="submit">Add Credential</Button>
+                  <Button type="submit" className="h-9">
+                    Add Credential
+                  </Button>
                 </div>
               </form>
             </Form>
@@ -471,8 +473,8 @@ export default function MyCredentialsPage() {
                                   </Badge>
                                   <AlertDialog>
                                     <AlertDialogTrigger asChild>
-                                      <Button variant="ghost" size="icon" className="h-8 w-8">
-                                        <Trash2 className="h-4 w-4" />
+                                      <Button variant="ghost" size="sm" className="h-9">
+                                        Delete
                                       </Button>
                                     </AlertDialogTrigger>
                                     <AlertDialogContent>
@@ -484,8 +486,9 @@ export default function MyCredentialsPage() {
                                         </AlertDialogDescription>
                                       </AlertDialogHeader>
                                       <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogCancel className="h-9">Cancel</AlertDialogCancel>
                                         <AlertDialogAction
+                                          className="h-9"
                                           onClick={() => deleteCredentialMutation.mutate(credential.id)}
                                         >
                                           Delete
@@ -495,8 +498,8 @@ export default function MyCredentialsPage() {
                                   </AlertDialog>
                                   <Dialog>
                                     <DialogTrigger asChild>
-                                      <Button variant="ghost" size="icon">
-                                        <Upload className="h-4 w-4" />
+                                      <Button variant="outline" size="sm" className="h-9">
+                                        Upload Document
                                       </Button>
                                     </DialogTrigger>
                                     <DialogContent>
@@ -512,12 +515,9 @@ export default function MyCredentialsPage() {
                                           queryClient.invalidateQueries({ queryKey: ["/api/credentials"] });
                                         }}
                                         onCancel={() => {
-                                          const dialog = document.querySelector('[role="dialog"]');
-                                          if (dialog) {
-                                            const closeButton = dialog.querySelector('button[aria-label="Close"]');
-                                            if (closeButton instanceof HTMLElement) {
-                                              closeButton.click();
-                                            }
+                                          const closeButton = document.querySelector('[role="dialog"] button[aria-label="Close"]');
+                                          if (closeButton instanceof HTMLElement) {
+                                            closeButton.click();
                                           }
                                         }}
                                       />
@@ -558,7 +558,6 @@ export default function MyCredentialsPage() {
                                             });
                                           }}
                                           onDeleted={() => {
-                                            // Refresh the credentials data after successful deletion
                                             queryClient.invalidateQueries({ queryKey: ["/api/credentials"] });
                                           }}
                                         />
@@ -590,13 +589,12 @@ export default function MyCredentialsPage() {
                     <div className="mt-4">
                       <Button
                         variant="outline"
-                        className="w-full"
+                        className="w-full h-9"
                         onClick={() => {
                           form.setValue("categoryId", category.id);
                           setIsAddCredentialOpen(true);
                         }}
                       >
-                        <Plus className="mr-2 h-4 w-4" />
                         Add {category.name}
                       </Button>
                     </div>
