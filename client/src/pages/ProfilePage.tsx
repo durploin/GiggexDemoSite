@@ -13,70 +13,61 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Search, Loader2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 
 // Profession-based specialty hierarchy
 const SPECIALTIES_HIERARCHY = {
   "Registered Nurse": {
-    "Critical Care": ["Medical ICU", "Surgical ICU", "Cardiac ICU", "Trauma"],
-    "Emergency": ["Emergency Department", "Trauma Center"],
-    "Medical/Surgical": ["General Medical", "General Surgical", "Oncology"],
-    "Specialty Care": ["Labor & Delivery", "NICU", "PICU", "Operating Room"]
+    specialties: [
+      "Cardiac ICU", "Emergency Department", "General Medical", "General Surgical",
+      "Labor & Delivery", "Medical ICU", "NICU", "Operating Room", "PICU",
+      "Surgical ICU", "Trauma", "Trauma Center"
+    ]
   },
   "Physician": {
-    "Primary Care": ["Family Medicine", "Internal Medicine", "Pediatrics"],
-    "Emergency Medicine": ["Emergency", "Critical Care", "Trauma"],
-    "Surgery": ["General", "Orthopedic", "Neurosurgery", "Cardiovascular"],
-    "Internal Medicine": ["Cardiology", "Gastroenterology", "Pulmonology"]
+    specialties: [
+      "Cardiology", "Cardiovascular Surgery", "Critical Care", "Emergency Medicine",
+      "Family Medicine", "Gastroenterology", "General Surgery", "Internal Medicine",
+      "Neurosurgery", "Orthopedic Surgery", "Pediatrics", "Pulmonology"
+    ]
   },
   "Allied Health": {
-    "Therapy": ["Physical Therapy", "Occupational Therapy", "Speech Therapy"],
-    "Technical": ["Radiology", "Laboratory", "Pharmacy"],
-    "Support": ["Respiratory Therapy", "Clinical Social Work", "Case Management"]
+    specialties: [
+      "Case Management", "Clinical Social Work", "Laboratory", "Occupational Therapy",
+      "Pharmacy", "Physical Therapy", "Radiology", "Respiratory Therapy", "Speech Therapy"
+    ]
   }
 };
 
 type SpecialtyType = {
   profession: string;
-  category: string;
   specialty: string;
 };
 
 function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], onChange: (specs: SpecialtyType[]) => void }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedProfession, setSelectedProfession] = useState<string | null>(null);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   // Check if a specialty is selected
   const isSelected = (spec: SpecialtyType) =>
-    value.some(s => 
-      s.profession === spec.profession && 
-      s.category === spec.category && 
-      s.specialty === spec.specialty
-    );
+    value.some(s => s.profession === spec.profession && s.specialty === spec.specialty);
 
   // Toggle selection of a specialty
   const handleToggle = (spec: SpecialtyType) => {
     const exists = isSelected(spec);
     const newValue = exists
-      ? value.filter(s => 
-          s.profession !== spec.profession || 
-          s.category !== spec.category || 
-          s.specialty !== spec.specialty
-        )
+      ? value.filter(s => !(s.profession === spec.profession && s.specialty === spec.specialty))
       : [...value, spec];
     onChange(newValue);
   };
 
   // Get all specialties for search
   const getAllSpecialties = (): SpecialtyType[] => {
-    return Object.entries(SPECIALTIES_HIERARCHY).flatMap(([profession, categories]) =>
-      Object.entries(categories).flatMap(([category, specialties]) =>
-        specialties.map(specialty => ({
-          profession,
-          category,
-          specialty
-        }))
-      )
+    return Object.entries(SPECIALTIES_HIERARCHY).flatMap(([profession, data]) =>
+      data.specialties.map(specialty => ({
+        profession,
+        specialty
+      }))
     );
   };
 
@@ -84,50 +75,31 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
   const filteredSpecialties = searchTerm
     ? getAllSpecialties().filter(spec =>
         spec.specialty.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        spec.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
         spec.profession.toLowerCase().includes(searchTerm.toLowerCase())
       )
     : [];
 
-  const renderSpecialtiesForCategory = (profession: string, category: string, specialties: string[]) => (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      {specialties.map(specialty => {
-        const spec = { profession, category, specialty };
-        return (
-          <Card
-            key={`${profession}-${category}-${specialty}`}
-            className={`cursor-pointer transition-colors hover:bg-accent ${
-              isSelected(spec) ? "border-primary" : ""
-            }`}
-            onClick={() => handleToggle(spec)}
-          >
-            <CardContent className="p-4">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h3 className="font-medium">{specialty}</h3>
-                  <p className="text-sm text-muted-foreground">{category}</p>
-                </div>
-                <Badge variant={isSelected(spec) ? "default" : "outline"}>
-                  {isSelected(spec) ? "Selected" : "Select"}
-                </Badge>
-              </div>
-            </CardContent>
-          </Card>
-        );
-      })}
-    </div>
-  );
+  // Organize specialties into alphabetical columns
+  const organizeIntoColumns = (specialties: string[]) => {
+    const columns: { [key: string]: string[] } = {};
+    specialties.forEach(specialty => {
+      const firstLetter = specialty[0].toUpperCase();
+      if (!columns[firstLetter]) columns[firstLetter] = [];
+      columns[firstLetter].push(specialty);
+    });
+    return Object.entries(columns).sort(([a], [b]) => a.localeCompare(b));
+  };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       {/* Selected specialties */}
       {value.length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-4">
+        <div className="flex flex-wrap gap-1 mb-2">
           {value.map((spec) => (
             <Badge
-              key={`${spec.profession}-${spec.category}-${spec.specialty}`}
+              key={`${spec.profession}-${spec.specialty}`}
               variant="secondary"
-              className="group"
+              className="text-xs py-0"
             >
               {spec.specialty}
               <button
@@ -142,119 +114,85 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
         </div>
       )}
 
-      {/* Search bar */}
-      <div className="relative mb-4">
-        <div className="flex items-center border rounded-md px-3 py-2">
-          <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+      {/* Search bar - only show when a profession is selected */}
+      {selectedProfession && (
+        <div className="flex items-center border rounded-md px-2 py-1 mb-2">
+          <Search className="h-3 w-3 shrink-0 opacity-50 mr-1" />
           <input
             type="text"
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
             placeholder="Search specialties..."
-            className="flex h-9 w-full rounded-md bg-transparent py-3 text-sm outline-none"
+            className="flex w-full bg-transparent text-sm outline-none h-6"
           />
         </div>
+      )}
+
+      {/* Profession selector cards - single row */}
+      <div className="flex gap-2 mb-2">
+        {Object.keys(SPECIALTIES_HIERARCHY).map(profession => (
+          <Card
+            key={profession}
+            className={`cursor-pointer transition-colors hover:bg-accent flex-1 ${
+              selectedProfession === profession ? "border-primary" : ""
+            }`}
+            onClick={() => setSelectedProfession(selectedProfession === profession ? null : profession)}
+          >
+            <CardContent className="p-2 text-center">
+              <span className="text-sm font-medium">{profession}</span>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
-      {/* Search results or profession selection */}
-      {searchTerm ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredSpecialties.map((spec) => (
-            <Card
-              key={`${spec.profession}-${spec.category}-${spec.specialty}`}
-              className={`cursor-pointer transition-colors hover:bg-accent ${
-                isSelected(spec) ? "border-primary" : ""
-              }`}
-              onClick={() => handleToggle(spec)}
-            >
-              <CardContent className="p-4">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h3 className="font-medium">{spec.specialty}</h3>
-                    <p className="text-sm text-muted-foreground">{spec.profession} › {spec.category}</p>
-                  </div>
-                  <Badge variant={isSelected(spec) ? "default" : "outline"}>
-                    {isSelected(spec) ? "Selected" : "Select"}
-                  </Badge>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      ) : !selectedProfession ? (
-        // Show profession cards
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Object.keys(SPECIALTIES_HIERARCHY).map(profession => (
-            <Card
-              key={profession}
-              className="cursor-pointer transition-colors hover:bg-accent"
-              onClick={() => setSelectedProfession(profession)}
-            >
-              <CardContent className="p-4">
-                <div className="flex justify-between items-center">
-                  <h3 className="font-medium">{profession}</h3>
-                  <Badge variant="outline">View Specialties</Badge>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      ) : !selectedCategory ? (
-        // Show categories for selected profession
+      {/* Specialties section */}
+      {selectedProfession && !searchTerm && (
         <>
-          <Button
-            variant="ghost"
-            className="mb-4"
-            onClick={() => setSelectedProfession(null)}
-          >
-            ← Back to Professions
-          </Button>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {Object.keys(SPECIALTIES_HIERARCHY[selectedProfession]).map(category => (
-              <Card
-                key={category}
-                className="cursor-pointer transition-colors hover:bg-accent"
-                onClick={() => setSelectedCategory(category)}
-              >
-                <CardContent className="p-4">
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <h3 className="font-medium">{category}</h3>
-                      <p className="text-sm text-muted-foreground">{selectedProfession}</p>
-                    </div>
-                    <Badge variant="outline">View Specialties</Badge>
-                  </div>
-                </CardContent>
-              </Card>
+          <Separator className="my-2" />
+          <div className="grid grid-cols-3 gap-4">
+            {organizeIntoColumns(SPECIALTIES_HIERARCHY[selectedProfession].specialties).map(([letter, specialties]) => (
+              <div key={letter} className="space-y-1">
+                <div className="text-xs font-semibold text-muted-foreground mb-1">{letter}</div>
+                {specialties.map(specialty => {
+                  const spec = { profession: selectedProfession, specialty };
+                  return (
+                    <button
+                      key={specialty}
+                      type="button"
+                      onClick={() => handleToggle(spec)}
+                      className={`w-full text-left px-2 py-1 rounded-sm text-xs hover:bg-accent ${
+                        isSelected(spec) ? "bg-primary/10 font-medium" : ""
+                      }`}
+                    >
+                      {specialty}
+                    </button>
+                  );
+                })}
+              </div>
             ))}
           </div>
         </>
-      ) : (
-        // Show specialties for selected category
-        <>
-          <div className="flex gap-2 mb-4">
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setSelectedCategory(null);
-                setSelectedProfession(null);
-              }}
+      )}
+
+      {/* Search results */}
+      {searchTerm && (
+        <div className="grid grid-cols-2 gap-2">
+          {filteredSpecialties.map((spec) => (
+            <button
+              key={`${spec.profession}-${spec.specialty}`}
+              type="button"
+              onClick={() => handleToggle(spec)}
+              className={`flex items-center justify-between p-2 rounded-sm text-xs hover:bg-accent ${
+                isSelected(spec) ? "bg-primary/10 font-medium" : ""
+              }`}
             >
-              ← Back to Professions
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => setSelectedCategory(null)}
-            >
-              ← Back to Categories
-            </Button>
-          </div>
-          {renderSpecialtiesForCategory(
-            selectedProfession,
-            selectedCategory,
-            SPECIALTIES_HIERARCHY[selectedProfession][selectedCategory]
-          )}
-        </>
+              <span>{spec.specialty}</span>
+              <Badge variant={isSelected(spec) ? "default" : "outline"} className="text-[10px] py-0">
+                {isSelected(spec) ? "Selected" : "Select"}
+              </Badge>
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -749,3 +687,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+type ProfileFormValues = z.infer<typeof profileSchema>;
