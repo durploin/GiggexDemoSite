@@ -24,22 +24,31 @@ export async function ensureContainer() {
   }
 }
 
+interface UploadDocumentOptions {
+  userId: number;
+  credentialId: number;
+  documentId: number;
+}
+
 export async function uploadDocument(file: {
   buffer: Buffer;
   originalname: string;
   mimetype: string;
-}) {
+}, options: UploadDocumentOptions) {
   try {
     const container = await ensureContainer();
 
-    // Generate a unique path for the blob
-    const blobPath = `${new Date().getFullYear()}/${new Date().getMonth() + 1}/${randomUUID()}-${file.originalname}`;
+    // Generate a structured path for the blob
+    const blobPath = `users/${options.userId}/credentials/${options.credentialId}/documents/${options.documentId}_${file.originalname}`;
     const blockBlobClient = container.getBlockBlobClient(blobPath);
 
     console.log('Uploading document:', {
       originalName: file.originalname,
       blobPath,
-      size: file.buffer.length
+      size: file.buffer.length,
+      userId: options.userId,
+      credentialId: options.credentialId,
+      documentId: options.documentId
     });
 
     // Upload the file

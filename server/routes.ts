@@ -79,16 +79,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Credential not found or unauthorized" });
       }
 
-      // Upload file to Azure Blob Storage
-      const uploadResult = await uploadDocument({
-        buffer: req.file.buffer,
-        originalname: req.file.originalname,
-        mimetype: req.file.mimetype
-      });
-
-      console.log('Document uploaded to Azure:', uploadResult);
-
-      // Create document record with Azure storage details
+      // Create document record first to get the ID
       const [document] = await db.insert(credentialDocuments)
         .values({
           guid: uuidv4(),
@@ -97,9 +88,6 @@ export function registerRoutes(app: Express): Server {
           fileName: req.file.originalname,
           mimeType: req.file.mimetype,
           fileSize: req.file.size,
-          fileUrl: uploadResult.blobUrl,
-          blobContainer: uploadResult.blobContainer,
-          blobPath: uploadResult.blobPath,
           uploadedBy: req.user!.id,
           verificationStatus: 'pending',
           metadata: {
@@ -111,8 +99,32 @@ export function registerRoutes(app: Express): Server {
         })
         .returning();
 
+      // Upload file to Azure Blob Storage with structured path
+      const uploadResult = await uploadDocument({
+        buffer: req.file.buffer,
+        originalname: req.file.originalname,
+        mimetype: req.file.mimetype
+      }, {
+        userId: req.user!.id,
+        credentialId: credentialId,
+        documentId: document.id
+      });
+
+      console.log('Document uploaded to Azure:', uploadResult);
+
+      // Update document record with Azure storage details
+      const [updatedDocument] = await db.update(credentialDocuments)
+        .set({
+          fileUrl: uploadResult.blobUrl,
+          blobContainer: uploadResult.blobContainer,
+          blobPath: uploadResult.blobPath,
+          updatedAt: new Date()
+        })
+        .where(eq(credentialDocuments.id, document.id))
+        .returning();
+
       console.log('Document record created:', {
-        id: document.id,
+        id: updatedDocument.id,
         credentialId,
         fileName: req.file.originalname,
         size: req.file.size,
@@ -127,7 +139,7 @@ export function registerRoutes(app: Express): Server {
       );
 
       res.status(201).json({
-        document,
+        document: updatedDocument,
         processingStatus: "initiated",
       });
     } catch (error) {
