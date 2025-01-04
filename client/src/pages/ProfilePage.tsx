@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Search, X } from "lucide-react";
 import {
   Accordion,
@@ -81,7 +82,7 @@ const profileSchema = z.object({
   preferredShiftType: z.enum(["all", "day", "night", "swing", "on_call", "rotating"]).default("all"),
 });
 
-function SpecialtySelector({ 
+function SpecialtySelector({
   selectedSpecialties,
   onSpecialtyChange
 }: {
@@ -92,9 +93,9 @@ function SpecialtySelector({
 
   const isSpecialtySelected = (specialty: SpecialtyType) => {
     return selectedSpecialties.some(
-      s => 
-        s.category === specialty.category && 
-        s.subcategory === specialty.subcategory && 
+      s =>
+        s.category === specialty.category &&
+        s.subcategory === specialty.subcategory &&
         s.specialty === specialty.specialty
     );
   };
@@ -103,9 +104,9 @@ function SpecialtySelector({
     const isSelected = isSpecialtySelected(specialty);
     if (isSelected) {
       onSpecialtyChange(selectedSpecialties.filter(
-        s => 
-          s.category !== specialty.category || 
-          s.subcategory !== specialty.subcategory || 
+        s =>
+          s.category !== specialty.category ||
+          s.subcategory !== specialty.subcategory ||
           s.specialty !== specialty.specialty
       ));
     } else {
@@ -113,10 +114,10 @@ function SpecialtySelector({
     }
   };
 
-  const filteredSpecialties = searchQuery ? 
+  const filteredSpecialties = searchQuery ?
     Object.entries(MEDICAL_SPECIALTIES_HIERARCHY).flatMap(([category, subcategories]) =>
       Object.entries(subcategories).flatMap(([subcategory, specialties]) =>
-        specialties.filter(specialty => 
+        specialties.filter(specialty =>
           specialty.toLowerCase().includes(searchQuery.toLowerCase()) ||
           category.toLowerCase().includes(searchQuery.toLowerCase()) ||
           subcategory.toLowerCase().includes(searchQuery.toLowerCase())
@@ -246,6 +247,7 @@ export default function ProfilePage() {
   const { user } = useUser();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState("basic-info");
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
@@ -264,18 +266,18 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (user) {
-      const specialties = Array.isArray(user.specialties) 
+      const specialties = Array.isArray(user.specialties)
         ? user.specialties.map(s => {
-            if (typeof s === 'string') {
-              // Convert legacy string specialties to new format
-              return {
-                category: 'Legacy',
-                subcategory: 'General',
-                specialty: s
-              };
-            }
-            return s;
-          })
+          if (typeof s === 'string') {
+            // Convert legacy string specialties to new format
+            return {
+              category: 'Legacy',
+              subcategory: 'General',
+              specialty: s
+            };
+          }
+          return s;
+        })
         : [];
 
       form.reset({
@@ -338,7 +340,7 @@ export default function ProfilePage() {
   if (!user) return null;
 
   return (
-    <div className="container max-w-2xl mx-auto py-8 px-4">
+    <div className="container max-w-4xl mx-auto py-8 px-4">
       <Card>
         <CardHeader>
           <CardTitle>Profile Settings</CardTitle>
@@ -346,192 +348,238 @@ export default function ProfilePage() {
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <FormField
-                control={form.control}
-                name="username"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Username</FormLabel>
-                    <FormControl>
-                      <Input {...field} disabled />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList className="grid w-full grid-cols-5">
+                  <TabsTrigger value="basic-info">Basic Info</TabsTrigger>
+                  <TabsTrigger value="specialties">Specialties</TabsTrigger>
+                  <TabsTrigger value="work-preferences">Work Preferences</TabsTrigger>
+                  <TabsTrigger value="locations">Locations</TabsTrigger>
+                  <TabsTrigger value="credentials">Credentials</TabsTrigger>
+                </TabsList>
 
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input {...field} type="email" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                {/* Basic Info Tab */}
+                <TabsContent value="basic-info" className="space-y-4 mt-4">
+                  <div className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="username"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Username</FormLabel>
+                          <FormControl>
+                            <Input {...field} disabled />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-              <FormField
-                control={form.control}
-                name="fullName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Full Name</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email</FormLabel>
+                          <FormControl>
+                            <Input {...field} type="email" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-              <FormField
-                control={form.control}
-                name="yearsOfExperience"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Years of Experience</FormLabel>
-                    <FormControl>
-                      <Input {...field} type="number" min="0" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                    <FormField
+                      control={form.control}
+                      name="fullName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Full Name</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-              <FormField
-                control={form.control}
-                name="specialties"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Medical Specialties</FormLabel>
-                    <FormControl>
-                      <SpecialtySelector
-                        selectedSpecialties={field.value}
-                        onSpecialtyChange={field.onChange}
+                    <div className="space-y-4">
+                      <h3 className="text-lg font-medium">Change Password</h3>
+                      <FormField
+                        control={form.control}
+                        name="currentPassword"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Current Password</FormLabel>
+                            <FormControl>
+                              <Input {...field} type="password" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
                       />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
 
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium">Work Preferences</h3>
-                <FormField
-                  control={form.control}
-                  name="preferredShiftType"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Preferred Shift Type</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
+                      <FormField
+                        control={form.control}
+                        name="newPassword"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>New Password</FormLabel>
+                            <FormControl>
+                              <Input {...field} type="password" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
+                </TabsContent>
+
+                {/* Specialties Tab */}
+                <TabsContent value="specialties" className="space-y-4 mt-4">
+                  <FormField
+                    control={form.control}
+                    name="specialties"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Medical Specialties</FormLabel>
                         <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select preferred shift" />
-                          </SelectTrigger>
+                          <SpecialtySelector
+                            selectedSpecialties={field.value}
+                            onSpecialtyChange={field.onChange}
+                          />
                         </FormControl>
-                        <SelectContent>
-                          {["all", "day", "night", "swing", "on_call", "rotating"].map(type => (
-                            <SelectItem key={type} value={type}>
-                              {getShiftTypeLabel(type)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </TabsContent>
 
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium">Change Password</h3>
-                <FormField
-                  control={form.control}
-                  name="currentPassword"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Current Password</FormLabel>
-                      <FormControl>
-                        <Input {...field} type="password" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                {/* Work Preferences Tab */}
+                <TabsContent value="work-preferences" className="space-y-4 mt-4">
+                  <FormField
+                    control={form.control}
+                    name="preferredShiftType"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Preferred Shift Type</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select preferred shift" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {["all", "day", "night", "swing", "on_call", "rotating"].map(type => (
+                              <SelectItem key={type} value={type}>
+                                {getShiftTypeLabel(type)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </TabsContent>
 
-                <FormField
-                  control={form.control}
-                  name="newPassword"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>New Password</FormLabel>
-                      <FormControl>
-                        <Input {...field} type="password" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+                {/* Locations Tab */}
+                <TabsContent value="locations" className="space-y-4 mt-4">
+                  <FormField
+                    control={form.control}
+                    name="defaultLocationName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Default City</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a city" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {AVAILABLE_CITIES.map((city) => (
+                              <SelectItem key={city.name} value={city.name}>
+                                {city.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium">Location Preferences</h3>
-                <FormField
-                  control={form.control}
-                  name="defaultLocationName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Default City</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
+                  <FormField
+                    control={form.control}
+                    name="defaultRadius"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Default Search Radius (miles)</FormLabel>
                         <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select a city" />
-                          </SelectTrigger>
+                          <Input {...field} type="number" min="1" max="500" />
                         </FormControl>
-                        <SelectContent>
-                          {AVAILABLE_CITIES.map((city) => (
-                            <SelectItem key={city.name} value={city.name}>
-                              {city.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </TabsContent>
 
-                <FormField
-                  control={form.control}
-                  name="defaultRadius"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Default Search Radius (miles)</FormLabel>
-                      <FormControl>
-                        <Input {...field} type="number" min="1" max="500" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                {/* Credentials Tab */}
+                <TabsContent value="credentials" className="space-y-4 mt-4">
+                  <FormField
+                    control={form.control}
+                    name="yearsOfExperience"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Years of Experience</FormLabel>
+                        <FormControl>
+                          <Input {...field} type="number" min="0" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="certifications"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Certifications</FormLabel>
+                        <FormControl>
+                          <Input {...field} type="text" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </TabsContent>
+              </Tabs>
+
+              <div className="pt-6 space-x-2 flex justify-end">
+                <Button
+                  variant="outline"
+                  onClick={() => setActiveTab("basic-info")}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  disabled={updateProfile.isPending}
+                >
+                  {updateProfile.isPending && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   )}
-                />
+                  Save Changes
+                </Button>
               </div>
-
-              <Button type="submit" variant="secondary" disabled={updateProfile.isPending}>
-                {updateProfile.isPending && (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                )}
-                Save Changes
-              </Button>
             </form>
           </Form>
         </CardContent>
