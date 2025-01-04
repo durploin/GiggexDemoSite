@@ -376,31 +376,97 @@ export default function ProfilePage() {
                 {/* Basic Info Tab */}
                 <TabsContent value="basic-info" className="space-y-4 mt-4">
                   <div className="space-y-4">
+                    <div className="grid grid-cols-12 gap-4">
+                      <div className="col-span-2">
+                        <FormField
+                          control={form.control}
+                          name="prefix"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Prefix</FormLabel>
+                              <FormControl>
+                                <Select
+                                  onValueChange={field.onChange}
+                                  value={field.value}
+                                >
+                                  <FormControl>
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Select prefix" />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    {["Dr.", "Mr.", "Mrs.", "Ms.", "Mx."].map(prefix => (
+                                      <SelectItem key={prefix} value={prefix}>
+                                        {prefix}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <div className="col-span-4">
+                        <FormField
+                          control={form.control}
+                          name="firstName"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>First Name</FormLabel>
+                              <FormControl>
+                                <Input {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <div className="col-span-4">
+                        <FormField
+                          control={form.control}
+                          name="lastName"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Last Name</FormLabel>
+                              <FormControl>
+                                <Input {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <div className="col-span-2">
+                        <FormField
+                          control={form.control}
+                          name="suffix"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Suffix</FormLabel>
+                              <FormControl>
+                                <Input {...field} placeholder="Jr., Sr., III" />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </div>
+
                     <div className="grid grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
-                        name="prefix"
+                        name="goesBy"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Prefix</FormLabel>
+                            <FormLabel>Goes By</FormLabel>
                             <FormControl>
-                              <Select
-                                onValueChange={field.onChange}
-                                value={field.value}
-                              >
-                                <FormControl>
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="Select prefix" />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  {["Dr.", "Mr.", "Mrs.", "Ms.", "Mx."].map(prefix => (
-                                    <SelectItem key={prefix} value={prefix}>
-                                      {prefix}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
+                              <Input {...field} placeholder="Preferred name or nickname" />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -409,76 +475,18 @@ export default function ProfilePage() {
 
                       <FormField
                         control={form.control}
-                        name="suffix"
+                        name="email"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Suffix</FormLabel>
+                            <FormLabel>Email</FormLabel>
                             <FormControl>
-                              <Input {...field} placeholder="e.g., Jr., Sr., III" />
+                              <Input {...field} type="email" />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
                         )}
                       />
                     </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="firstName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>First Name</FormLabel>
-                            <FormControl>
-                              <Input {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="lastName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Last Name</FormLabel>
-                            <FormControl>
-                              <Input {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <FormField
-                      control={form.control}
-                      name="goesBy"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Goes By</FormLabel>
-                          <FormControl>
-                            <Input {...field} placeholder="Preferred name or nickname" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Email</FormLabel>
-                          <FormControl>
-                            <Input {...field} type="email" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
                   </div>
                 </TabsContent>
 
