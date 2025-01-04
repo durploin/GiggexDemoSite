@@ -14,22 +14,22 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 
-// Professional specialties hierarchy from the document
+// Update the SPECIALTIES_HIERARCHY constant to match the new profession name
 const SPECIALTIES_HIERARCHY = {
-  "Registered Nurse": [ // Maps to "RN" internally
+  "Registered Nurse": [
     "Cardiac", "Operating Room", "PACU", "Preoperative", "Step-down",
     "Med-Surgical", "Emergency Department", "Telemetry", "OB/Labor",
     "Pediatric", "ICU", "Home Health", "Psychiatric", "Oncology",
     "Hospice", "NICU", "Cardiac Cath Lab", "Long-term Acute Care",
     "Administration"
   ],
-  "Medical Technologist": [ // Maps to "Med Tech" internally
+  "Medical Technologist": [
     "Clinical Laboratory Scientist", "CT", "Nuclear Medicine", "Cath Lab",
     "Dietician", "Mental Health", "Neurodiagnostic", "Pharmacy",
     "Radiologic", "Sonography/Ultrasound", "Sterile Processing",
     "Surgical", "Surgical Assistant", "Telemetry", "Medical Laboratory"
   ],
-  "Allied Health Professional": [ // Maps to "Allied Health" internally
+  "Allied Health": [ // Updated from "Allied Health Professional"
     "Dietitian", "Nutritionist", "Occupational Therapist", "Physical Therapist",
     "Speech Pathologist", "Audiologist", "Respiratory Therapist",
     "Medical Assistant", "Certified Behavior Analyst", "Clinical Psychologist",
@@ -51,7 +51,7 @@ const SPECIALTIES_HIERARCHY = {
     "Rheumatology", "Tropical Medicine", "Sleep Medicine", "Pain Medicine",
     "Aerospace Medicine", "Addiction Psychiatry"
   ],
-  "Physician Assistant": [ // Maps to "PA" internally
+  "Physician Assistant": [
     "Family Medicine", "Internal Medicine", "Pediatrics", "Cardiology",
     "Critical Care", "Endocrinology", "Gastroenterology", "Hematology",
     "Oncology", "Infectious Disease", "Nephrology", "Neurology",
@@ -70,24 +70,28 @@ const SPECIALTIES_HIERARCHY = {
     "Psychiatry", "Public health", "Radiation oncology", "Radiology",
     "Urgent care"
   ],
-  "Nurse Practitioner": [ // Maps to "NP" internally
+  "Nurse Practitioner": [
     "Acute Care", "Adult-Gerontology", "Aesthetic/Cosmetic", "Cardiac",
     "Emergency", "Family", "Oncology", "Orthopedic", "Neonatal",
     "Pediatric", "Psychiatric Mental Health", "Women's Health"
   ]
-};
+} as const;
 
+// Update the type to use the exact profession names
+type ProfessionType = keyof typeof SPECIALTIES_HIERARCHY;
 type SpecialtyType = {
-  profession: string;
+  profession: ProfessionType;
   specialty: string;
 };
 
 function SpecialtySelector({ value = [], onChange, selectedProfession }: {
   value: SpecialtyType[],
   onChange: (specs: SpecialtyType[]) => void,
-  selectedProfession: string | null
+  selectedProfession: ProfessionType | null
 }) {
-  if (!selectedProfession) {
+  const specialties = selectedProfession ? SPECIALTIES_HIERARCHY[selectedProfession] : null;
+
+  if (!selectedProfession || !specialties) {
     return (
       <div className="p-4 text-center text-muted-foreground">
         Please select your profession in the Basic Info tab before adding specialties.
@@ -106,8 +110,8 @@ function SpecialtySelector({ value = [], onChange, selectedProfession }: {
     onChange(newValue);
   };
 
-  const organizeIntoColumns = (specialties: string[]) => {
-    if (specialties.length === 0) return [];
+  const organizeIntoColumns = (specs: readonly string[]) => {
+    if (!specs || specs.length === 0) return [];
 
     const ranges = [
       { label: "A-E", start: "A", end: "E" },
@@ -119,7 +123,7 @@ function SpecialtySelector({ value = [], onChange, selectedProfession }: {
 
     const columns = ranges.map(range => ({
       label: range.label,
-      specialties: specialties.filter(specialty => {
+      specialties: specs.filter(specialty => {
         const firstLetter = specialty[0].toUpperCase();
         return firstLetter >= range.start && firstLetter <= range.end;
       }).sort()
@@ -130,7 +134,7 @@ function SpecialtySelector({ value = [], onChange, selectedProfession }: {
 
   return (
     <div className="grid grid-cols-5 gap-4">
-      {organizeIntoColumns(SPECIALTIES_HIERARCHY[selectedProfession]).map(({ label, specialties }) => (
+      {organizeIntoColumns(specialties).map(({ label, specialties }) => (
         <div key={label} className="space-y-1">
           <div className="text-xs font-semibold text-muted-foreground">{label}</div>
           {specialties.map(specialty => {
@@ -155,7 +159,6 @@ function SpecialtySelector({ value = [], onChange, selectedProfession }: {
     </div>
   );
 }
-
 
 const PROFESSIONS = {
   "Allied Health": "Allied Health",
@@ -262,20 +265,20 @@ function getShiftTypeLabel(type: string) {
 }
 
 const AVAILABLE_CITIES = [
-  { name: "New York", coordinates: { lat: 40.7128, lng: -74.0060 } },
-  { name: "Boston", coordinates: { lat: 42.3601, lng: -71.0589 } },
-  { name: "Philadelphia", coordinates: { lat: 39.9526, lng: -75.1652 } },
   { name: "Baltimore", coordinates: { lat: 39.2904, lng: -76.6122 } },
-  { name: "Cleveland", coordinates: { lat: 41.4993, lng: -81.6944 } },
+  { name: "Boston", coordinates: { lat: 42.3601, lng: -71.0589 } },
   { name: "Chicago", coordinates: { lat: 41.8781, lng: -87.6298 } },
-  { name: "Rochester", coordinates: { lat: 44.0121, lng: -92.4802 } },
-  { name: "Nashville", coordinates: { lat: 36.1627, lng: -86.7816 } },
-  { name: "Houston", coordinates: { lat: 29.7604, lng: -95.3698 } },
-  { name: "Miami", coordinates: { lat: 25.7617, lng: -80.1918 } },
+  { name: "Cleveland", coordinates: { lat: 41.4993, lng: -81.6944 } },
   { name: "Denver", coordinates: { lat: 39.7392, lng: -104.9903 } },
-  { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
-  { name: "San Francisco", coordinates: { lat: 37.7749, lng: -122.4194 } },
+  { name: "Houston", coordinates: { lat: 29.7604, lng: -95.3698 } },
   { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } },
+  { name: "Miami", coordinates: { lat: 25.7617, lng: -80.1918 } },
+  { name: "Nashville", coordinates: { lat: 36.1627, lng: -86.7816 } },
+  { name: "New York", coordinates: { lat: 40.7128, lng: -74.0060 } },
+  { name: "Philadelphia", coordinates: { lat: 39.9526, lng: -75.1652 } },
+  { name: "Rochester", coordinates: { lat: 44.0121, lng: -92.4802 } },
+  { name: "San Francisco", coordinates: { lat: 37.7749, lng: -122.4194 } },
+  { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
 ];
 
 export default function ProfilePage() {
@@ -591,7 +594,7 @@ export default function ProfilePage() {
                             options={Object.fromEntries(
                               AVAILABLE_CITIES.map(city => [city.name, city.name])
                             )}
-                            layout="flex"
+                            layout="grid"
                           />
                         </FormControl>
                         <FormMessage />
