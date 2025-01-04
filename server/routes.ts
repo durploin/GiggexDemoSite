@@ -26,7 +26,7 @@ import { submitDocumentForProcessing } from "./services/documentProcessing";
 import fs from 'fs';
 import { createReadStream } from 'fs';
 import { getDocumentProcessingStatus } from "./services/documentProcessing";
-import { uploadDocument } from "./services/azure-storage";
+import { uploadDocument, generateSasUrl } from "./services/azure-storage";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -1080,52 +1080,91 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Document view URL endpoint
+  // Document metadata endpoint
+  app.get("/api/credentials/:credentialId/documents/:documentId/metadata", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const documentId = parseInt(req.params.documentId);
+      if (isNaN(documentId)) {
+        return res.status(400).json({ error: "Invalid document ID" });
+      }
+
+      // Verify document ownership
+      const document = await db.query.credentialDocuments.findFirst({
+        where: and(
+          eq(credentialDocuments.id, documentId),
+          eq(credentialDocuments.uploadedBy, req.user!.id)
+        ),
+      });
+
+      if (!document) {
+        return res.status(404).json({ error: "Document not found or unauthorized" });
+      }
+
+      res.json({
+        id: document.id,
+        fileName: document.fileName,
+        documentType: document.documentType,
+        verificationStatus: document.verificationStatus,
+        metadata: document.metadata,
+        uploadedAt: document.createdAt,
+        extractedData: document.metadata?.ocrResults || null
+      });
+    } catch (error) {
+      console.error('Error fetching document metadata:', error);
+      res.status(500).json({
+        error: "Failed to fetch document metadata",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Document viewing endpoint with SAS URL
   app.get("/api/credentials/:credentialId/documents/:documentId/view", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const credentialId = parseInt(req.params.credentialId);
       const documentId = parseInt(req.params.documentId);
-
-      if (isNaN(credentialId) || isNaN(documentId)) {
-        return res.status(400).json({ error: "Invalid credential or document ID" });
+      if (isNaN(documentId)) {
+        return res.status(400).json({ error: "Invalid document ID" });
       }
 
-      // Verify document exists and belongs to the user's credential
+      // Verify document ownership
       const document = await db.query.credentialDocuments.findFirst({
         where: and(
           eq(credentialDocuments.id, documentId),
-          eq(credentialDocuments.credentialId, credentialId)
+          eq(credentialDocuments.uploadedBy, req.user!.id)
         ),
-        with: {
-          credential: {
-            columns: {
-              userId: true
-            }
-          }
-        }
       });
 
       if (!document) {
-        return res.status(404).json({ error: "Document not found" });
+        return res.status(404).json({ error: "Document not found or unauthorized" });
       }
 
-      // Verify ownership
-      if (document.credential.userId !== req.user!.id) {
-        return res.status(403).json({ error: "Not authorized to access this document" });
+      if (!document.blobPath) {
+        return res.status(404).json({ error: "Document file not found" });
       }
 
-      // Return the URL for viewing
-      const viewUrl = `/api/credentials/${credentialId}/documents/${documentId}`;
-      res.json({ viewUrl });
+      // Generate a temporary SAS URL for viewing
+      const sasUrl = await generateSasUrl(document.blobPath, {
+        permissions: 'read',
+        expiresInMinutes: 60 // URL expires in 1 hour
+      });
 
+      res.json({ 
+        documentId: document.id,
+        documentName: document.fileName,
+        sasUrl
+      });
     } catch (error) {
-      console.error('Error getting document view URL:', error);
+      console.error('Error generating document view URL:', error);
       res.status(500).json({
-        error: "Failed to get document view URL",
+        error: "Failed to generate document view URL",
         details: error instanceof Error ? error.message : String(error)
       });
     }
