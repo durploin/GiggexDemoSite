@@ -158,21 +158,21 @@ function SpecialtySelector({ value = [], onChange, selectedProfession }: {
 
 
 const PROFESSIONS = {
-  "Registered Nurse": "Registered Nurse",
-  "Medical Technologist": "Medical Technologist",
   "Allied Health": "Allied Health",
+  "Medical Technologist": "Medical Technologist",
+  "Nurse Practitioner": "Nurse Practitioner",
   "Physician": "Physician",
   "Physician Assistant": "Physician Assistant",
-  "Nurse Practitioner": "Nurse Practitioner"
+  "Registered Nurse": "Registered Nurse"
 } as const;
 
 const SHIFT_TYPES = {
   "all": "All Types",
   "day": "Day",
   "night": "Night",
-  "swing": "Swing",
   "on_call": "Call",
-  "rotating": "Rotating"
+  "rotating": "Rotating",
+  "swing": "Swing"
 } as const;
 
 function ButtonSelector({
@@ -205,9 +205,16 @@ function ButtonSelector({
       ? Array.isArray(value) && value.includes(key)
       : value === key;
 
+  // Sort entries alphabetically
+  const sortedEntries = Object.entries(options).sort((a, b) => a[1].localeCompare(b[1]));
+
+  // Calculate optimal grid columns based on number of options
+  const numOptions = sortedEntries.length;
+  const optimalCols = Math.min(Math.ceil(Math.sqrt(numOptions) * 1.5), 6);
+
   return (
-    <div className={`${layout === "grid" ? "grid grid-cols-3 sm:grid-cols-4" : "flex flex-wrap"} gap-2`}>
-      {Object.entries(options).map(([key, label]) => (
+    <div className={`${layout === "grid" ? `grid grid-cols-${optimalCols}` : "flex flex-wrap"} gap-2`}>
+      {sortedEntries.map(([key, label]) => (
         <button
           key={key}
           type="button"
