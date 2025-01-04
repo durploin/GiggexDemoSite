@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, memo } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -62,135 +62,104 @@ type SpecialtyType = {
   specialty: string;
 };
 
-// Simple memoized specialty item component
-const SpecialtyItem = memo(({ 
-  specialty, 
-  isSelected, 
-  onSelect,
-  path = false 
-}: { 
-  specialty: SpecialtyType;
-  isSelected: boolean;
-  onSelect: () => void;
-  path?: boolean;
-}) => (
-  <div className="flex items-center space-x-2 p-2 hover:bg-accent/50 rounded-sm">
-    <div className="cursor-pointer flex-grow flex items-center space-x-2" onClick={onSelect}>
-      <Checkbox checked={isSelected} />
-      <div className="flex flex-col">
-        <span className="text-sm font-medium">{specialty.specialty}</span>
-        {path && (
-          <span className="text-xs text-muted-foreground">
-            {specialty.category} › {specialty.subcategory}
-          </span>
-        )}
-      </div>
-    </div>
-  </div>
-));
-
-SpecialtyItem.displayName = 'SpecialtyItem';
-
-function SpecialtySelector({
+function SpecialtiesSelector({
   selectedSpecialties,
-  onSpecialtyChange
+  onSpecialtyToggle
 }: {
   selectedSpecialties: SpecialtyType[];
-  onSpecialtyChange: (specialties: SpecialtyType[]) => void;
+  onSpecialtyToggle: (specialty: SpecialtyType) => void;
 }) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
 
-  // Create stable reference for selection check
-  const isSelected = useCallback((specialty: SpecialtyType) => (
-    selectedSpecialties.some(s => 
-      s.category === specialty.category && 
-      s.subcategory === specialty.subcategory && 
-      s.specialty === specialty.specialty
-    )
-  ), [selectedSpecialties]);
+  // Create a Set of selected specialty strings for O(1) lookup
+  const selectedSet = new Set(
+    selectedSpecialties.map(s => `${s.category}|${s.subcategory}|${s.specialty}`)
+  );
 
-  // Create stable reference for selection toggle
-  const toggleSelection = useCallback((specialty: SpecialtyType) => {
-    const current = isSelected(specialty);
-    const updated = current
-      ? selectedSpecialties.filter(s => 
-          s.category !== specialty.category || 
-          s.subcategory !== specialty.subcategory || 
-          s.specialty !== specialty.specialty
-        )
-      : [...selectedSpecialties, specialty];
-    onSpecialtyChange(updated);
-  }, [selectedSpecialties, onSpecialtyChange, isSelected]);
+  const isSelected = (specialty: SpecialtyType) =>
+    selectedSet.has(`${specialty.category}|${s.subcategory}|${specialty.specialty}`);
 
-  // Create stable reference for search results
-  const searchResults = useCallback(() => {
-    if (!searchQuery.trim()) return [];
-
-    const query = searchQuery.toLowerCase();
-    return Object.entries(MEDICAL_SPECIALTIES_HIERARCHY).flatMap(([category, subcategories]) =>
+  // Build flat list of all specialties for search
+  const allSpecialties = Object.entries(MEDICAL_SPECIALTIES_HIERARCHY).flatMap(
+    ([category, subcategories]) =>
       Object.entries(subcategories).flatMap(([subcategory, specialties]) =>
-        specialties
-          .filter(specialty => 
-            specialty.toLowerCase().includes(query) ||
-            category.toLowerCase().includes(query) ||
-            subcategory.toLowerCase().includes(query)
-          )
-          .map(specialty => ({
-            category,
-            subcategory,
-            specialty
-          }))
+        specialties.map(specialty => ({
+          category,
+          subcategory,
+          specialty
+        }))
       )
-    );
-  }, [searchQuery]);
+  );
+
+  // Filter specialties based on search term
+  const filteredSpecialties = searchTerm
+    ? allSpecialties.filter(
+        s =>
+          s.specialty.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          s.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          s.subcategory.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    : [];
 
   return (
     <div className="space-y-4">
-      {/* Selected Badges */}
+      {/* Selected specialties badges */}
       {selectedSpecialties.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {selectedSpecialties.map((specialty) => (
+          {selectedSpecialties.map(s => (
             <Badge
-              key={`${specialty.category}-${specialty.subcategory}-${specialty.specialty}`}
+              key={`${s.category}|${s.subcategory}|${s.specialty}`}
               variant="secondary"
-              className="group cursor-pointer hover:bg-destructive hover:text-destructive-foreground"
-              onClick={() => toggleSelection(specialty)}
+              className="group"
             >
-              {specialty.specialty}
-              <X className="ml-1 h-3 w-3 group-hover:text-destructive-foreground" />
+              <span>{s.specialty}</span>
+              <button
+                onClick={() => onSpecialtyToggle(s)}
+                className="ml-1 hover:text-destructive"
+              >
+                <X className="h-3 w-3" />
+              </button>
             </Badge>
           ))}
         </div>
       )}
 
-      {/* Search Bar */}
+      {/* Search input */}
       <div className="relative">
-        <div className="flex items-center border rounded-md px-3 py-2 bg-background">
+        <div className="flex items-center border rounded-md px-3 py-2">
           <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
           <input
-            className="flex h-9 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
             placeholder="Search specialties..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            className="flex h-9 w-full rounded-md bg-transparent py-3 text-sm outline-none"
           />
         </div>
 
-        {/* Search Results */}
-        {searchQuery && (
-          <Card className="absolute w-full z-10 top-full mt-1">
+        {/* Search results dropdown */}
+        {searchTerm && (
+          <Card className="absolute w-full z-10 mt-1">
             <ScrollArea className="h-[300px]">
               <CardContent className="p-2">
-                {searchResults().map((specialty) => (
-                  <SpecialtyItem
-                    key={`${specialty.category}-${specialty.subcategory}-${specialty.specialty}`}
-                    specialty={specialty}
-                    isSelected={isSelected(specialty)}
-                    onSelect={() => toggleSelection(specialty)}
-                    path
-                  />
+                {filteredSpecialties.map(specialty => (
+                  <button
+                    key={`${specialty.category}|${specialty.subcategory}|${specialty.specialty}`}
+                    className="flex items-center w-full p-2 hover:bg-accent rounded-sm text-left"
+                    onClick={() => onSpecialtyToggle(specialty)}
+                  >
+                    <Checkbox 
+                      checked={isSelected(specialty)}
+                      className="mr-2"
+                    />
+                    <div>
+                      <div className="font-medium">{specialty.specialty}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {specialty.category} › {specialty.subcategory}
+                      </div>
+                    </div>
+                  </button>
                 ))}
-                {searchResults().length === 0 && (
+                {filteredSpecialties.length === 0 && (
                   <div className="p-4 text-center text-sm text-muted-foreground">
                     No specialties found
                   </div>
@@ -201,55 +170,46 @@ function SpecialtySelector({
         )}
       </div>
 
-      {/* Hierarchical View */}
-      {!searchQuery && (
-        <Card className="border">
-          <CardContent className="p-4">
-            <Accordion 
-              type="single" 
-              collapsible 
-              className="w-full"
-              value={activeCategory || undefined}
-              onValueChange={setActiveCategory}
-            >
-              {Object.entries(MEDICAL_SPECIALTIES_HIERARCHY).map(([category, subcategories]) => (
-                <AccordionItem key={category} value={category}>
-                  <AccordionTrigger className="text-left px-4 hover:bg-accent/50 rounded-md">
-                    {category}
-                  </AccordionTrigger>
-                  <AccordionContent>
-                    <div className="space-y-6 pl-4">
-                      {Object.entries(subcategories).map(([subcategory, specialties]) => (
-                        <div key={subcategory}>
-                          <h4 className="text-sm font-medium text-muted-foreground mb-2">
-                            {subcategory}
-                          </h4>
-                          <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-                            {specialties.map((specialty) => {
-                              const specialtyObj = {
-                                category,
-                                subcategory,
-                                specialty
-                              };
-                              return (
-                                <SpecialtyItem
-                                  key={`${category}-${subcategory}-${specialty}`}
-                                  specialty={specialtyObj}
-                                  isSelected={isSelected(specialtyObj)}
-                                  onSelect={() => toggleSelection(specialtyObj)}
-                                />
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ))}
+      {/* Hierarchical view */}
+      {!searchTerm && (
+        <Accordion type="single" collapsible>
+          {Object.entries(MEDICAL_SPECIALTIES_HIERARCHY).map(([category, subcategories]) => (
+            <AccordionItem key={category} value={category}>
+              <AccordionTrigger className="hover:bg-accent/50 px-4 rounded-md">
+                {category}
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="space-y-6 pl-4">
+                  {Object.entries(subcategories).map(([subcategory, specialties]) => (
+                    <div key={subcategory}>
+                      <h4 className="text-sm font-medium text-muted-foreground mb-2">
+                        {subcategory}
+                      </h4>
+                      <div className="grid grid-cols-2 gap-4">
+                        {specialties.map(specialty => {
+                          const spec = { category, subcategory, specialty };
+                          return (
+                            <button
+                              key={specialty}
+                              className="flex items-center p-2 hover:bg-accent/50 rounded-sm text-left"
+                              onClick={() => onSpecialtyToggle(spec)}
+                            >
+                              <Checkbox 
+                                checked={isSelected(spec)}
+                                className="mr-2"
+                              />
+                              <span className="text-sm">{specialty}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </CardContent>
-        </Card>
+                  ))}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
       )}
     </div>
   );
@@ -386,6 +346,27 @@ export default function ProfilePage() {
       });
     },
   });
+
+  const handleSpecialtyToggle = (specialty: SpecialtyType) => {
+    const currentSpecialties = form.getValues("specialties");
+    const exists = currentSpecialties.some(
+      s =>
+        s.category === specialty.category &&
+        s.subcategory === specialty.subcategory &&
+        s.specialty === specialty.specialty
+    );
+
+    const newSpecialties = exists
+      ? currentSpecialties.filter(
+          s =>
+            s.category !== specialty.category ||
+            s.subcategory !== specialty.subcategory ||
+            s.specialty !== specialty.specialty
+        )
+      : [...currentSpecialties, specialty];
+
+    form.setValue("specialties", newSpecialties);
+  };
 
   const onSubmit = (values: ProfileFormValues) => {
     updateProfile.mutate(values);
@@ -537,9 +518,9 @@ export default function ProfilePage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormControl>
-                          <SpecialtySelector
+                          <SpecialtiesSelector
                             selectedSpecialties={field.value}
-                            onSpecialtyChange={field.onChange}
+                            onSpecialtyToggle={handleSpecialtyToggle}
                           />
                         </FormControl>
                         <FormMessage />
