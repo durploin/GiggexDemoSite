@@ -160,7 +160,7 @@ function SpecialtySelector({ value = [], onChange, selectedProfession }: {
 const PROFESSIONS = {
   "Registered Nurse": "Registered Nurse",
   "Medical Technologist": "Medical Technologist",
-  "Allied Health Professional": "Allied Health Professional",
+  "Allied Health": "Allied Health",
   "Physician": "Physician",
   "Physician Assistant": "Physician Assistant",
   "Nurse Practitioner": "Nurse Practitioner"
@@ -212,10 +212,10 @@ function ButtonSelector({
           key={key}
           type="button"
           onClick={() => handleClick(key)}
-          className={`rounded-md transition-colors text-sm px-4 py-2
+          className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
             ${isSelected(key)
-              ? "bg-[#E6F4F1] text-[#0C8599] font-medium"
-              : "hover:bg-gray-100"
+              ? "bg-primary/25 text-primary font-medium"
+              : "hover:bg-accent"
             }`}
         >
           {label}
