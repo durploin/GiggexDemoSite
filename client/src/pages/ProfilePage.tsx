@@ -112,49 +112,28 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
     );
   };
 
-  // Organize specialties into dynamic ranges based on distribution
+  // Update the organizeIntoColumns function to use exact ranges from the image
   const organizeIntoColumns = (specialties: string[]) => {
     if (specialties.length === 0) return [];
 
-    // Sort specialties alphabetically
-    const sortedSpecialties = [...specialties].sort();
+    const ranges = [
+      { label: "A-E", start: "A", end: "E" },
+      { label: "F-I", start: "F", end: "I" },
+      { label: "N-O", start: "N", end: "O" },
+      { label: "P-R", start: "P", end: "R" },
+      { label: "S-T", start: "S", end: "T" }
+    ];
 
-    // Count specialties per letter
-    const letterCounts: { [key: string]: string[] } = {};
-    sortedSpecialties.forEach(specialty => {
-      const letter = specialty[0].toUpperCase();
-      if (!letterCounts[letter]) letterCounts[letter] = [];
-      letterCounts[letter].push(specialty);
-    });
+    const columns = ranges.map(range => ({
+      label: range.label,
+      specialties: specialties.filter(specialty => {
+        const firstLetter = specialty[0].toUpperCase();
+        return firstLetter >= range.start && firstLetter <= range.end;
+      }).sort()
+    }));
 
-    // Get all letters that have specialties
-    const letters = Object.keys(letterCounts).sort();
-
-    // Calculate target count per column (aim for 5 columns max)
-    const totalSpecialties = specialties.length;
-    const targetPerColumn = Math.ceil(totalSpecialties / 5);
-
-    // Create columns with balanced distribution
-    const columns: { label: string, specialties: string[] }[] = [];
-    let currentColumn: string[] = [];
-    let startLetter = letters[0];
-
-    letters.forEach((letter, index) => {
-      currentColumn.push(...letterCounts[letter]);
-
-      if (currentColumn.length >= targetPerColumn || index === letters.length - 1) {
-        columns.push({
-          label: `${startLetter}-${letter}`,
-          specialties: currentColumn
-        });
-        currentColumn = [];
-        if (index + 1 < letters.length) {
-          startLetter = letters[index + 1];
-        }
-      }
-    });
-
-    return columns;
+    // Only return columns that have specialties
+    return columns.filter(col => col.specialties.length > 0);
   };
 
   // Filter specialties based on search
@@ -195,8 +174,8 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
             key={profession}
             onClick={() => setSelectedProfession(selectedProfession === profession ? null : profession)}
             className={`px-3 py-2 text-xs font-medium rounded transition-colors
-              ${selectedProfession === profession 
-                ? "bg-primary text-primary-foreground" 
+              ${selectedProfession === profession
+                ? "bg-primary text-primary-foreground"
                 : "hover:bg-accent"
               }`}
           >
@@ -357,17 +336,17 @@ export default function ProfilePage() {
         goesBy: user.goesBy || "",
         specialties: Array.isArray(user.specialties)
           ? user.specialties.map(s => {
-              if (typeof s === 'string') {
-                return {
-                  profession: 'Legacy',
-                  specialty: s
-                };
-              }
+            if (typeof s === 'string') {
               return {
-                profession: s.profession || 'Legacy',
-                specialty: s.specialty
+                profession: 'Legacy',
+                specialty: s
               };
-            })
+            }
+            return {
+              profession: s.profession || 'Legacy',
+              specialty: s.specialty
+            };
+          })
           : [],
         yearsOfExperience: user.yearsOfExperience || 0,
         certifications: user.certifications || [],
