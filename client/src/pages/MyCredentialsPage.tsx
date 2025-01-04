@@ -51,6 +51,18 @@ import {
 } from "lucide-react";
 import DocumentUploadForm from "@/components/DocumentUploadForm";
 import DocumentViewer from "@/components/DocumentViewer"; //Import the DocumentViewer component
+import { Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 type Credential = {
   id: number;
@@ -161,6 +173,37 @@ export default function MyCredentialsPage() {
       });
     },
   });
+
+  const deleteCredentialMutation = useMutation({
+    mutationFn: async (credentialId: number) => {
+      const response = await fetch(`/api/credentials/${credentialId}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/credentials"] });
+      toast({
+        title: "Success",
+        description: "Credential deleted successfully",
+        variant: "success",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
 
   const onSubmit = (data: z.infer<typeof credentialSchema>) => {
     addCredentialMutation.mutate(data);
@@ -407,11 +450,80 @@ export default function MyCredentialsPage() {
                         {categoryCredentials.map(credential => (
                           <div key={credential.id} className="flex items-center justify-between p-4 border rounded-lg">
                             <div className="flex-grow">
-                              <div>
-                                <h3 className="font-medium">{credential.title}</h3>
-                                <p className="text-sm text-muted-foreground">
-                                  {credential.documents.length} document(s) attached
-                                </p>
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <h3 className="font-medium">{credential.title}</h3>
+                                  <p className="text-sm text-muted-foreground">
+                                    {credential.documents.length} document(s) attached
+                                  </p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <Badge
+                                    variant={
+                                      credential.status === "active"
+                                        ? "default"
+                                        : credential.status === "expired"
+                                        ? "destructive"
+                                        : "secondary"
+                                    }
+                                  >
+                                    {credential.status}
+                                  </Badge>
+                                  <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                                        <Trash2 className="h-4 w-4" />
+                                      </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                      <AlertDialogHeader>
+                                        <AlertDialogTitle>Delete Credential</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                          Are you sure you want to delete this credential? This action cannot be undone
+                                          and will also delete all associated documents.
+                                        </AlertDialogDescription>
+                                      </AlertDialogHeader>
+                                      <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction
+                                          onClick={() => deleteCredentialMutation.mutate(credential.id)}
+                                        >
+                                          Delete
+                                        </AlertDialogAction>
+                                      </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                  </AlertDialog>
+                                  <Dialog>
+                                    <DialogTrigger asChild>
+                                      <Button variant="ghost" size="icon">
+                                        <Upload className="h-4 w-4" />
+                                      </Button>
+                                    </DialogTrigger>
+                                    <DialogContent>
+                                      <DialogHeader>
+                                        <DialogTitle>Upload Document</DialogTitle>
+                                        <DialogDescription>
+                                          Upload a document for {credential.title}
+                                        </DialogDescription>
+                                      </DialogHeader>
+                                      <DocumentUploadForm
+                                        credentialId={credential.id}
+                                        onSuccess={() => {
+                                          queryClient.invalidateQueries({ queryKey: ["/api/credentials"] });
+                                        }}
+                                        onCancel={() => {
+                                          const dialog = document.querySelector('[role="dialog"]');
+                                          if (dialog) {
+                                            const closeButton = dialog.querySelector('button[aria-label="Close"]');
+                                            if (closeButton instanceof HTMLElement) {
+                                              closeButton.click();
+                                            }
+                                          }
+                                        }}
+                                      />
+                                    </DialogContent>
+                                  </Dialog>
+                                </div>
                               </div>
                               {credential.documents.length > 0 && (
                                 <div className="mt-4 space-y-2">
@@ -470,49 +582,6 @@ export default function MyCredentialsPage() {
                                   ))}
                                 </div>
                               )}
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Badge
-                                variant={
-                                  credential.status === "active"
-                                    ? "default"
-                                    : credential.status === "expired"
-                                    ? "destructive"
-                                    : "secondary"
-                                }
-                              >
-                                {credential.status}
-                              </Badge>
-                              <Dialog>
-                                <DialogTrigger asChild>
-                                  <Button variant="ghost" size="icon">
-                                    <Upload className="h-4 w-4" />
-                                  </Button>
-                                </DialogTrigger>
-                                <DialogContent>
-                                  <DialogHeader>
-                                    <DialogTitle>Upload Document</DialogTitle>
-                                    <DialogDescription>
-                                      Upload a document for {credential.title}
-                                    </DialogDescription>
-                                  </DialogHeader>
-                                  <DocumentUploadForm
-                                    credentialId={credential.id}
-                                    onSuccess={() => {
-                                      queryClient.invalidateQueries({ queryKey: ["/api/credentials"] });
-                                    }}
-                                    onCancel={() => {
-                                      const dialog = document.querySelector('[role="dialog"]');
-                                      if (dialog) {
-                                        const closeButton = dialog.querySelector('button[aria-label="Close"]');
-                                        if (closeButton instanceof HTMLElement) {
-                                          closeButton.click();
-                                        }
-                                      }
-                                    }}
-                                  />
-                                </DialogContent>
-                              </Dialog>
                             </div>
                           </div>
                         ))}

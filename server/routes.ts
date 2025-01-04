@@ -40,6 +40,62 @@ export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
 
+  // Delete credential endpoint
+  app.delete("/api/credentials/:credentialId", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const credentialId = parseInt(req.params.credentialId);
+      if (isNaN(credentialId)) {
+        return res.status(400).json({ error: "Invalid credential ID" });
+      }
+
+      // First verify the credential belongs to the user
+      const credential = await db.query.credentials.findFirst({
+        where: and(
+          eq(credentials.id, credentialId),
+          eq(credentials.userId, req.user!.id)
+        ),
+        with: {
+          documents: true
+        }
+      });
+
+      if (!credential) {
+        return res.status(404).json({ error: "Credential not found or unauthorized" });
+      }
+
+      // Delete all associated documents from Azure storage
+      for (const document of credential.documents) {
+        if (document.blobPath) {
+          const deleteResult = await deleteDocument(document.blobPath);
+          if (!deleteResult.deleted && deleteResult.error) {
+            console.log('Azure storage deletion warning:', deleteResult.error);
+            // Continue with database deletion even if Azure deletion fails
+          }
+        }
+      }
+
+      // Delete all associated documents from database
+      await db.delete(credentialDocuments)
+        .where(eq(credentialDocuments.credentialId, credentialId));
+
+      // Delete the credential
+      await db.delete(credentials)
+        .where(eq(credentials.id, credentialId));
+
+      res.json({ message: "Credential and associated documents deleted successfully" });
+    } catch (error) {
+      console.error('Error deleting credential:', error);
+      res.status(500).json({
+        error: "Failed to delete credential",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Document deletion endpoint
   app.delete("/api/credentials/:credentialId/documents/:documentId", async (req, res) => {
     try {
@@ -935,7 +991,7 @@ export function registerRoutes(app: Express): Server {
           // Create job
           const [job] = await db.insert(jobs).values({
             ...template,
-            status:"open",
+            status: "open",
             shiftType: "day",  // Fixed the quotes here
             hospitalId: hospital.id,
             postedBy: req.user.id,
