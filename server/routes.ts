@@ -40,17 +40,6 @@ export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
 
-  // Ensure uploads directory exists
-  const uploadsDir = path.join(process.cwd(), 'uploads', 'credentials');
-  try {
-    fs.mkdirSync(uploadsDir, { recursive: true });
-  } catch (err) {
-    console.error('Error creating uploads directory:', err);
-  }
-
-  // Serve static files from uploads directory
-  app.use('/uploads/credentials', express.static(path.join(process.cwd(), 'uploads', 'credentials')));
-
   // Document upload endpoint
   app.post("/api/credentials/:credentialId/documents", upload.single('file'), async (req, res) => {
     try {
@@ -79,15 +68,34 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Credential not found or unauthorized" });
       }
 
-      // Create document record first to get the ID
+      // Generate a unique ID for the document
+      const documentGuid = uuidv4();
+
+      // Upload file to Azure Blob Storage with structured path
+      const uploadResult = await uploadDocument({
+        buffer: req.file.buffer,
+        originalname: req.file.originalname,
+        mimetype: req.file.mimetype
+      }, {
+        userId: req.user!.id,
+        credentialId: credentialId,
+        documentId: documentGuid
+      });
+
+      console.log('Document uploaded to Azure:', uploadResult);
+
+      // Create document record with Azure storage details
       const [document] = await db.insert(credentialDocuments)
         .values({
-          guid: uuidv4(),
+          guid: documentGuid,
           credentialId,
           documentType: req.body.documentType || 'other',
           fileName: req.file.originalname,
           mimeType: req.file.mimetype,
           fileSize: req.file.size,
+          fileUrl: uploadResult.blobUrl,
+          blobContainer: uploadResult.blobContainer,
+          blobPath: uploadResult.blobPath,
           uploadedBy: req.user!.id,
           verificationStatus: 'pending',
           metadata: {
@@ -99,32 +107,8 @@ export function registerRoutes(app: Express): Server {
         })
         .returning();
 
-      // Upload file to Azure Blob Storage with structured path
-      const uploadResult = await uploadDocument({
-        buffer: req.file.buffer,
-        originalname: req.file.originalname,
-        mimetype: req.file.mimetype
-      }, {
-        userId: req.user!.id,
-        credentialId: credentialId,
-        documentId: document.id
-      });
-
-      console.log('Document uploaded to Azure:', uploadResult);
-
-      // Update document record with Azure storage details
-      const [updatedDocument] = await db.update(credentialDocuments)
-        .set({
-          fileUrl: uploadResult.blobUrl,
-          blobContainer: uploadResult.blobContainer,
-          blobPath: uploadResult.blobPath,
-          updatedAt: new Date()
-        })
-        .where(eq(credentialDocuments.id, document.id))
-        .returning();
-
       console.log('Document record created:', {
-        id: updatedDocument.id,
+        id: document.id,
         credentialId,
         fileName: req.file.originalname,
         size: req.file.size,
@@ -139,7 +123,7 @@ export function registerRoutes(app: Express): Server {
       );
 
       res.status(201).json({
-        document: updatedDocument,
+        document,
         processingStatus: "initiated",
       });
     } catch (error) {
@@ -962,7 +946,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Add withdrawal endpoint for applications
-  app.post("/api/applications/:applicationId/withdraw", async (req, res) => {
+app.post("/api/applications/:applicationId/withdraw", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
@@ -1181,6 +1165,17 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+
+  // Ensure uploads directory exists
+  const uploadsDir = path.join(process.cwd(), 'uploads', 'credentials');
+  try {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  } catch (err) {
+    console.error('Error creating uploads directory:', err);
+  }
+
+  // Serve static files from uploads directory
+  app.use('/uploads/credentials', express.static(path.join(process.cwd(), 'uploads', 'credentials')));
 
   // Create the HTTP server
   const httpServer = createServer(app);
