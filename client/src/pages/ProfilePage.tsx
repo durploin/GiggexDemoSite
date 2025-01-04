@@ -158,12 +158,12 @@ function SpecialtySelector({ value = [], onChange, selectedProfession }: {
 
 
 const PROFESSIONS = {
-  "Registered Nurse": "RN",
-  "Medical Technologist": "Med Tech", 
-  "Allied Health Professional": "Allied Health",
+  "Registered Nurse": "Registered Nurse",
+  "Medical Technologist": "Medical Technologist",
+  "Allied Health Professional": "Allied Health Professional",
   "Physician": "Physician",
-  "Physician Assistant": "PA",
-  "Nurse Practitioner": "NP"
+  "Physician Assistant": "Physician Assistant",
+  "Nurse Practitioner": "Nurse Practitioner"
 } as const;
 
 const SHIFT_TYPES = {
@@ -175,26 +175,45 @@ const SHIFT_TYPES = {
   "rotating": "Rotating"
 } as const;
 
-function ButtonSelector({ 
+function ButtonSelector({
   value,
   onChange,
   options,
   layout = "grid",
-}: { 
-  value: string,
-  onChange: (value: string) => void,
+  multiSelect = false,
+}: {
+  value: string | string[],
+  onChange: (value: string | string[]) => void,
   options: Record<string, string>,
-  layout?: "grid" | "flex"
+  layout?: "grid" | "flex",
+  multiSelect?: boolean
 }) {
+  const handleClick = (key: string) => {
+    if (multiSelect) {
+      const currentValue = Array.isArray(value) ? value : [];
+      const newValue = currentValue.includes(key)
+        ? currentValue.filter(v => v !== key)
+        : [...currentValue, key];
+      onChange(newValue);
+    } else {
+      onChange(key);
+    }
+  };
+
+  const isSelected = (key: string) =>
+    multiSelect
+      ? Array.isArray(value) && value.includes(key)
+      : value === key;
+
   return (
     <div className={`${layout === "grid" ? "grid grid-cols-3 sm:grid-cols-6" : "flex flex-wrap"} gap-1`}>
       {Object.entries(options).map(([key, label]) => (
         <button
           key={key}
           type="button"
-          onClick={() => onChange(key)}
-          className={`px-3 py-2 text-xs font-medium rounded transition-colors
-            ${value === key
+          onClick={() => handleClick(key)}
+          className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+            ${isSelected(key)
               ? "bg-primary/25 text-primary font-medium"
               : "hover:bg-accent"
             }`}
@@ -206,7 +225,7 @@ function ButtonSelector({
   );
 }
 
-// Profile schema updates to include profession
+// Update schema to support multiple shift types
 const profileSchema = z.object({
   username: z.string().min(1, "Username is required"),
   email: z.string().min(1, "Email is required").email("Invalid email"),
@@ -224,7 +243,7 @@ const profileSchema = z.object({
   certifications: z.array(z.string()),
   defaultLocationName: z.string().min(1, "Please select a default location"),
   defaultRadius: z.coerce.number().min(1, "Radius must be at least 1 mile").default(50),
-  preferredShiftType: z.enum(["all", "day", "night", "swing", "on_call", "rotating"]).default("all"),
+  preferredShiftTypes: z.array(z.enum(["all", "day", "night", "swing", "on_call", "rotating"])).default(["all"]),
   currentPassword: z.string().optional(),
   newPassword: z.string().min(4, "Password must be at least 4 characters").optional(),
 });
@@ -274,7 +293,7 @@ export default function ProfilePage() {
       certifications: [],
       defaultLocationName: "",
       defaultRadius: 50,
-      preferredShiftType: "all",
+      preferredShiftTypes: ["all"],
       currentPassword: "",
       newPassword: "",
     },
@@ -309,7 +328,7 @@ export default function ProfilePage() {
         certifications: user.certifications || [],
         defaultLocationName: user.defaultLocationName || "",
         defaultRadius: user.defaultRadius || 50,
-        preferredShiftType: (user.preferredShiftType as ProfileFormValues['preferredShiftType']) || "all",
+        preferredShiftTypes: (Array.isArray(user.preferredShiftType) ? user.preferredShiftType : [user.preferredShiftType]) || ["all"],
         currentPassword: "",
         newPassword: "",
       });
@@ -532,15 +551,16 @@ export default function ProfilePage() {
                 <TabsContent value="work-preferences" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
-                    name="preferredShiftType"
+                    name="preferredShiftTypes"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Preferred Shift Type</FormLabel>
+                        <FormLabel>Preferred Shift Types</FormLabel>
                         <FormControl>
                           <ButtonSelector
                             value={field.value}
                             onChange={field.onChange}
                             options={SHIFT_TYPES}
+                            multiSelect={true}
                           />
                         </FormControl>
                         <FormMessage />
