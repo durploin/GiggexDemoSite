@@ -8,113 +8,69 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Search, Loader2, X } from "lucide-react";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 
-// Available cities with their coordinates
-const AVAILABLE_CITIES = [
-  { name: "New York", coordinates: { lat: 40.7128, lng: -74.0060 } },
-  { name: "Boston", coordinates: { lat: 42.3601, lng: -71.0589 } },
-  { name: "Philadelphia", coordinates: { lat: 39.9526, lng: -75.1652 } },
-  { name: "Baltimore", coordinates: { lat: 39.2904, lng: -76.6122 } },
-  { name: "Cleveland", coordinates: { lat: 41.4993, lng: -81.6944 } },
-  { name: "Chicago", coordinates: { lat: 41.8781, lng: -87.6298 } },
-  { name: "Rochester", coordinates: { lat: 44.0121, lng: -92.4802 } },
-  { name: "Nashville", coordinates: { lat: 36.1627, lng: -86.7816 } },
-  { name: "Houston", coordinates: { lat: 29.7604, lng: -95.3698 } },
-  { name: "Miami", coordinates: { lat: 25.7617, lng: -80.1918 } },
-  { name: "Denver", coordinates: { lat: 39.7392, lng: -104.9903 } },
-  { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
-  { name: "San Francisco", coordinates: { lat: 37.7749, lng: -122.4194 } },
-  { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } },
+// Available specialties
+const SPECIALTIES = [
+  { category: "Critical Care & Emergency", specialties: ["Medical ICU", "Surgical ICU", "Cardiac ICU", "Trauma", "General Emergency"] },
+  { category: "Surgery", specialties: ["Minimally Invasive", "Trauma Surgery", "Cardiovascular", "Neurosurgery", "Orthopedic"] },
+  { category: "Internal Medicine", specialties: ["Primary Care", "Hospital Medicine", "Cardiology", "Gastroenterology", "Pulmonology"] }
 ];
-
-// Example hierarchical specialties
-const MEDICAL_SPECIALTIES_HIERARCHY = {
-  "Critical Care & Emergency": {
-    "Critical Care": ["Medical ICU", "Surgical ICU", "Cardiac ICU"],
-    "Emergency": ["Trauma", "General Emergency"]
-  },
-  "Surgery": {
-    "General Surgery": ["Minimally Invasive", "Trauma Surgery"],
-    "Specialized Surgery": ["Cardiovascular", "Neurosurgery", "Orthopedic"]
-  },
-  "Internal Medicine": {
-    "General Medicine": ["Primary Care", "Hospital Medicine"],
-    "Subspecialties": ["Cardiology", "Gastroenterology", "Pulmonology"]
-  }
-};
 
 type SpecialtyType = {
   category: string;
-  subcategory: string;
   specialty: string;
 };
 
 function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], onChange: (specs: SpecialtyType[]) => void }) {
   const [searchTerm, setSearchTerm] = useState("");
 
-  const getSpecialtyKey = (spec: SpecialtyType) => 
-    `${spec.category}|${spec.subcategory}|${spec.specialty}`;
+  // Simple lookup for selected specialties
+  const isSelected = (spec: SpecialtyType) =>
+    value.some(s => s.category === spec.category && s.specialty === spec.specialty);
 
-  const selectedKeys = new Set(value.map(getSpecialtyKey));
-
-  const isSelected = (spec: SpecialtyType) => 
-    selectedKeys.has(getSpecialtyKey(spec));
-
-  const toggleSpecialty = (spec: SpecialtyType) => {
-    const isCurrentlySelected = isSelected(spec);
-    const newValue = isCurrentlySelected
-      ? value.filter(s => getSpecialtyKey(s) !== getSpecialtyKey(spec))
-      : [...value, spec];
-    onChange(newValue);
+  // Handle selection toggle
+  const handleToggle = (spec: SpecialtyType) => {
+    if (isSelected(spec)) {
+      onChange(value.filter(s => !(s.category === spec.category && s.specialty === spec.specialty)));
+    } else {
+      onChange([...value, spec]);
+    }
   };
 
-  // Search functionality
-  const filteredSpecialties = searchTerm.trim() !== ""
-    ? Object.entries(MEDICAL_SPECIALTIES_HIERARCHY).flatMap(([category, subcategories]) =>
-        Object.entries(subcategories).flatMap(([subcategory, specialties]) =>
-          specialties
-            .filter(specialty =>
-              specialty.toLowerCase().includes(searchTerm.toLowerCase()) ||
-              category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-              subcategory.toLowerCase().includes(searchTerm.toLowerCase())
-            )
-            .map(specialty => ({
-              category,
-              subcategory,
-              specialty
-            }))
-        )
+  // Filter specialties based on search
+  const filteredSpecialties = SPECIALTIES.flatMap(group =>
+    group.specialties
+      .filter(specialty =>
+        !searchTerm ||
+        specialty.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        group.category.toLowerCase().includes(searchTerm.toLowerCase())
       )
-    : [];
+      .map(specialty => ({
+        category: group.category,
+        specialty
+      }))
+  );
 
   return (
     <div className="space-y-4">
       {/* Selected specialties */}
       {value.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {value.map(spec => (
+        <div className="flex flex-wrap gap-2 mb-4">
+          {value.map((spec) => (
             <Badge
-              key={getSpecialtyKey(spec)}
+              key={`${spec.category}-${spec.specialty}`}
               variant="secondary"
               className="group"
             >
               {spec.specialty}
               <button
                 type="button"
-                onClick={() => toggleSpecialty(spec)}
+                onClick={() => handleToggle(spec)}
                 className="ml-1 hover:text-destructive"
               >
                 <X className="h-3 w-3" />
@@ -125,7 +81,7 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
       )}
 
       {/* Search bar */}
-      <div className="relative">
+      <div className="relative mb-4">
         <div className="flex items-center border rounded-md px-3 py-2">
           <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
           <input
@@ -136,89 +92,37 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
             className="flex h-9 w-full rounded-md bg-transparent py-3 text-sm outline-none"
           />
         </div>
-
-        {/* Search results */}
-        {searchTerm.trim() !== "" && (
-          <Card className="absolute w-full z-10 mt-1">
-            <ScrollArea className="h-[300px]">
-              <CardContent className="p-2">
-                {filteredSpecialties.map(spec => (
-                  <button
-                    key={getSpecialtyKey(spec)}
-                    type="button"
-                    className="flex items-center w-full p-2 hover:bg-accent rounded-sm text-left"
-                    onClick={() => toggleSpecialty(spec)}
-                  >
-                    <Checkbox 
-                      checked={isSelected(spec)}
-                      className="pointer-events-none mr-2"
-                    />
-                    <div>
-                      <div className="font-medium">{spec.specialty}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {spec.category} › {spec.subcategory}
-                      </div>
-                    </div>
-                  </button>
-                ))}
-                {filteredSpecialties.length === 0 && (
-                  <div className="p-4 text-center text-sm text-muted-foreground">
-                    No specialties found
-                  </div>
-                )}
-              </CardContent>
-            </ScrollArea>
-          </Card>
-        )}
       </div>
 
-      {/* Hierarchical view */}
-      {searchTerm.trim() === "" && (
-        <Accordion type="single" collapsible>
-          {Object.entries(MEDICAL_SPECIALTIES_HIERARCHY).map(([category, subcategories]) => (
-            <AccordionItem key={category} value={category}>
-              <AccordionTrigger className="hover:bg-accent/50 px-4 rounded-md">
-                {category}
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="space-y-6 pl-4">
-                  {Object.entries(subcategories).map(([subcategory, specialties]) => (
-                    <div key={subcategory}>
-                      <h4 className="text-sm font-medium text-muted-foreground mb-2">
-                        {subcategory}
-                      </h4>
-                      <div className="grid grid-cols-2 gap-4">
-                        {specialties.map(specialty => {
-                          const spec = { category, subcategory, specialty };
-                          return (
-                            <button
-                              key={specialty}
-                              type="button"
-                              className="flex items-center p-2 hover:bg-accent/50 rounded-sm text-left"
-                              onClick={() => toggleSpecialty(spec)}
-                            >
-                              <Checkbox 
-                                checked={isSelected(spec)}
-                                className="pointer-events-none mr-2"
-                              />
-                              <span className="text-sm">{specialty}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
+      {/* Specialty cards grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {filteredSpecialties.map((spec) => (
+          <Card
+            key={`${spec.category}-${spec.specialty}`}
+            className={`cursor-pointer transition-colors hover:bg-accent ${
+              isSelected(spec) ? "border-primary" : ""
+            }`}
+            onClick={() => handleToggle(spec)}
+          >
+            <CardContent className="p-4">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h3 className="font-medium">{spec.specialty}</h3>
+                  <p className="text-sm text-muted-foreground">{spec.category}</p>
                 </div>
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      )}
+                <Badge variant={isSelected(spec) ? "default" : "outline"}>
+                  {isSelected(spec) ? "Selected" : "Select"}
+                </Badge>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }
 
-// Update the profile schema to include detailed name fields
+// Profile schema and form
 const profileSchema = z.object({
   username: z.string().min(1, "Username is required"),
   email: z.string().min(1, "Email is required").email("Invalid email"),
@@ -229,7 +133,6 @@ const profileSchema = z.object({
   goesBy: z.string().optional(),
   specialties: z.array(z.object({
     category: z.string(),
-    subcategory: z.string(),
     specialty: z.string()
   })).default([]),
   yearsOfExperience: z.coerce.number().min(0, "Years of experience must be 0 or greater"),
@@ -248,6 +151,24 @@ function getShiftTypeLabel(type: string) {
   if (type === "on_call") return "Call";
   return type.charAt(0).toUpperCase() + type.slice(1);
 }
+
+// Available cities with their coordinates
+const AVAILABLE_CITIES = [
+  { name: "New York", coordinates: { lat: 40.7128, lng: -74.0060 } },
+  { name: "Boston", coordinates: { lat: 42.3601, lng: -71.0589 } },
+  { name: "Philadelphia", coordinates: { lat: 39.9526, lng: -75.1652 } },
+  { name: "Baltimore", coordinates: { lat: 39.2904, lng: -76.6122 } },
+  { name: "Cleveland", coordinates: { lat: 41.4993, lng: -81.6944 } },
+  { name: "Chicago", coordinates: { lat: 41.8781, lng: -87.6298 } },
+  { name: "Rochester", coordinates: { lat: 44.0121, lng: -92.4802 } },
+  { name: "Nashville", coordinates: { lat: 36.1627, lng: -86.7816 } },
+  { name: "Houston", coordinates: { lat: 29.7604, lng: -95.3698 } },
+  { name: "Miami", coordinates: { lat: 25.7617, lng: -80.1918 } },
+  { name: "Denver", coordinates: { lat: 39.7392, lng: -104.9903 } },
+  { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
+  { name: "San Francisco", coordinates: { lat: 37.7749, lng: -122.4194 } },
+  { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } },
+];
 
 export default function ProfilePage() {
   const { user } = useUser();
@@ -291,11 +212,13 @@ export default function ProfilePage() {
               if (typeof s === 'string') {
                 return {
                   category: 'Legacy',
-                  subcategory: 'General',
                   specialty: s
                 };
               }
-              return s;
+              return {
+                category: s.category,
+                specialty: s.specialty
+              };
             })
           : [],
         yearsOfExperience: user.yearsOfExperience || 0,
@@ -311,7 +234,6 @@ export default function ProfilePage() {
 
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
-      // Find the selected city coordinates
       const selectedCity = AVAILABLE_CITIES.find(city => city.name === values.defaultLocationName);
       const defaultLocation = selectedCity ? selectedCity.coordinates : null;
 
@@ -356,10 +278,7 @@ export default function ProfilePage() {
   return (
     <div className="container max-w-4xl mx-auto py-8 px-4">
       <Card>
-        <CardHeader>
-          <CardTitle>Profile Settings</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="p-6">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -675,7 +594,7 @@ export default function ProfilePage() {
                 </Button>
                 <Button
                   type="submit"
-                  variant="secondary"
+                  variant="default"
                   disabled={updateProfile.isPending}
                 >
                   {updateProfile.isPending && (
