@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Search, X } from "lucide-react";
+import { Search, Loader2, X } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -62,59 +62,59 @@ type SpecialtyType = {
   specialty: string;
 };
 
-function SpecialtiesSelector({
-  selectedSpecialties,
-  onSpecialtyToggle
-}: {
-  selectedSpecialties: SpecialtyType[];
-  onSpecialtyToggle: (specialty: SpecialtyType) => void;
-}) {
+function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], onChange: (specs: SpecialtyType[]) => void }) {
   const [searchTerm, setSearchTerm] = useState("");
 
-  // Create a Set of selected specialty strings for O(1) lookup
-  const selectedSet = new Set(
-    selectedSpecialties.map(s => `${s.category}|${s.subcategory}|${s.specialty}`)
-  );
+  const getSpecialtyKey = (spec: SpecialtyType) => 
+    `${spec.category}|${spec.subcategory}|${spec.specialty}`;
 
-  const isSelected = (specialty: SpecialtyType) =>
-    selectedSet.has(`${specialty.category}|${s.subcategory}|${specialty.specialty}`);
+  const selectedKeys = new Set(value.map(getSpecialtyKey));
 
-  // Build flat list of all specialties for search
-  const allSpecialties = Object.entries(MEDICAL_SPECIALTIES_HIERARCHY).flatMap(
-    ([category, subcategories]) =>
-      Object.entries(subcategories).flatMap(([subcategory, specialties]) =>
-        specialties.map(specialty => ({
-          category,
-          subcategory,
-          specialty
-        }))
-      )
-  );
+  const isSelected = (spec: SpecialtyType) => 
+    selectedKeys.has(getSpecialtyKey(spec));
 
-  // Filter specialties based on search term
-  const filteredSpecialties = searchTerm
-    ? allSpecialties.filter(
-        s =>
-          s.specialty.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          s.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          s.subcategory.toLowerCase().includes(searchTerm.toLowerCase())
+  const toggleSpecialty = (spec: SpecialtyType) => {
+    const isCurrentlySelected = isSelected(spec);
+    const newValue = isCurrentlySelected
+      ? value.filter(s => getSpecialtyKey(s) !== getSpecialtyKey(spec))
+      : [...value, spec];
+    onChange(newValue);
+  };
+
+  // Search functionality
+  const filteredSpecialties = searchTerm.trim() !== ""
+    ? Object.entries(MEDICAL_SPECIALTIES_HIERARCHY).flatMap(([category, subcategories]) =>
+        Object.entries(subcategories).flatMap(([subcategory, specialties]) =>
+          specialties
+            .filter(specialty =>
+              specialty.toLowerCase().includes(searchTerm.toLowerCase()) ||
+              category.toLowerCase().includes(searchTerm.toLowerCase()) ||
+              subcategory.toLowerCase().includes(searchTerm.toLowerCase())
+            )
+            .map(specialty => ({
+              category,
+              subcategory,
+              specialty
+            }))
+        )
       )
     : [];
 
   return (
     <div className="space-y-4">
-      {/* Selected specialties badges */}
-      {selectedSpecialties.length > 0 && (
+      {/* Selected specialties */}
+      {value.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {selectedSpecialties.map(s => (
+          {value.map(spec => (
             <Badge
-              key={`${s.category}|${s.subcategory}|${s.specialty}`}
+              key={getSpecialtyKey(spec)}
               variant="secondary"
               className="group"
             >
-              <span>{s.specialty}</span>
+              {spec.specialty}
               <button
-                onClick={() => onSpecialtyToggle(s)}
+                type="button"
+                onClick={() => toggleSpecialty(spec)}
                 className="ml-1 hover:text-destructive"
               >
                 <X className="h-3 w-3" />
@@ -124,11 +124,12 @@ function SpecialtiesSelector({
         </div>
       )}
 
-      {/* Search input */}
+      {/* Search bar */}
       <div className="relative">
         <div className="flex items-center border rounded-md px-3 py-2">
           <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
           <input
+            type="text"
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
             placeholder="Search specialties..."
@@ -136,25 +137,26 @@ function SpecialtiesSelector({
           />
         </div>
 
-        {/* Search results dropdown */}
-        {searchTerm && (
+        {/* Search results */}
+        {searchTerm.trim() !== "" && (
           <Card className="absolute w-full z-10 mt-1">
             <ScrollArea className="h-[300px]">
               <CardContent className="p-2">
-                {filteredSpecialties.map(specialty => (
+                {filteredSpecialties.map(spec => (
                   <button
-                    key={`${specialty.category}|${specialty.subcategory}|${specialty.specialty}`}
+                    key={getSpecialtyKey(spec)}
+                    type="button"
                     className="flex items-center w-full p-2 hover:bg-accent rounded-sm text-left"
-                    onClick={() => onSpecialtyToggle(specialty)}
+                    onClick={() => toggleSpecialty(spec)}
                   >
                     <Checkbox 
-                      checked={isSelected(specialty)}
-                      className="mr-2"
+                      checked={isSelected(spec)}
+                      className="pointer-events-none mr-2"
                     />
                     <div>
-                      <div className="font-medium">{specialty.specialty}</div>
+                      <div className="font-medium">{spec.specialty}</div>
                       <div className="text-xs text-muted-foreground">
-                        {specialty.category} › {specialty.subcategory}
+                        {spec.category} › {spec.subcategory}
                       </div>
                     </div>
                   </button>
@@ -171,7 +173,7 @@ function SpecialtiesSelector({
       </div>
 
       {/* Hierarchical view */}
-      {!searchTerm && (
+      {searchTerm.trim() === "" && (
         <Accordion type="single" collapsible>
           {Object.entries(MEDICAL_SPECIALTIES_HIERARCHY).map(([category, subcategories]) => (
             <AccordionItem key={category} value={category}>
@@ -191,12 +193,13 @@ function SpecialtiesSelector({
                           return (
                             <button
                               key={specialty}
+                              type="button"
                               className="flex items-center p-2 hover:bg-accent/50 rounded-sm text-left"
-                              onClick={() => onSpecialtyToggle(spec)}
+                              onClick={() => toggleSpecialty(spec)}
                             >
                               <Checkbox 
                                 checked={isSelected(spec)}
-                                className="mr-2"
+                                className="pointer-events-none mr-2"
                               />
                               <span className="text-sm">{specialty}</span>
                             </button>
@@ -275,19 +278,6 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (user) {
-      const specialties = Array.isArray(user.specialties)
-        ? user.specialties.map(s => {
-          if (typeof s === 'string') {
-            return {
-              category: 'Legacy',
-              subcategory: 'General',
-              specialty: s
-            };
-          }
-          return s;
-        })
-        : [];
-
       form.reset({
         username: user.username,
         email: user.email || "",
@@ -296,7 +286,18 @@ export default function ProfilePage() {
         lastName: user.lastName || "",
         suffix: user.suffix || "",
         goesBy: user.goesBy || "",
-        specialties,
+        specialties: Array.isArray(user.specialties)
+          ? user.specialties.map(s => {
+              if (typeof s === 'string') {
+                return {
+                  category: 'Legacy',
+                  subcategory: 'General',
+                  specialty: s
+                };
+              }
+              return s;
+            })
+          : [],
         yearsOfExperience: user.yearsOfExperience || 0,
         certifications: user.certifications || [],
         defaultLocationName: user.defaultLocationName || "",
@@ -320,7 +321,6 @@ export default function ProfilePage() {
         body: JSON.stringify({
           ...values,
           defaultLocation,
-          specialties: values.specialties || [], // Ensure specialties is always an array
         }),
         credentials: "include",
       });
@@ -346,27 +346,6 @@ export default function ProfilePage() {
       });
     },
   });
-
-  const handleSpecialtyToggle = (specialty: SpecialtyType) => {
-    const currentSpecialties = form.getValues("specialties");
-    const exists = currentSpecialties.some(
-      s =>
-        s.category === specialty.category &&
-        s.subcategory === specialty.subcategory &&
-        s.specialty === specialty.specialty
-    );
-
-    const newSpecialties = exists
-      ? currentSpecialties.filter(
-          s =>
-            s.category !== specialty.category ||
-            s.subcategory !== specialty.subcategory ||
-            s.specialty !== specialty.specialty
-        )
-      : [...currentSpecialties, specialty];
-
-    form.setValue("specialties", newSpecialties);
-  };
 
   const onSubmit = (values: ProfileFormValues) => {
     updateProfile.mutate(values);
@@ -518,9 +497,9 @@ export default function ProfilePage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormControl>
-                          <SpecialtiesSelector
-                            selectedSpecialties={field.value}
-                            onSpecialtyToggle={handleSpecialtyToggle}
+                          <SpecialtySelector
+                            value={field.value}
+                            onChange={field.onChange}
                           />
                         </FormControl>
                         <FormMessage />
@@ -688,6 +667,7 @@ export default function ProfilePage() {
 
               <div className="pt-6 space-x-2 flex justify-end">
                 <Button
+                  type="button"
                   variant="outline"
                   onClick={() => setActiveTab("basic-info")}
                 >
