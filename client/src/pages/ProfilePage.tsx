@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -18,7 +18,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Command, CommandInput, CommandList, CommandItem } from "@/components/ui/command";
+import { Command } from "cmdk";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 
@@ -131,44 +131,54 @@ function SpecialtySelector({
   return (
     <div className="space-y-4">
       {/* Search Bar */}
-      <Command className="rounded-lg border shadow-md">
-        <div className="flex items-center border-b px-3">
+      <div className="relative">
+        <div className="flex items-center border rounded-md px-3 py-2 bg-background">
           <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
-          <CommandInput
+          <input
+            className="flex h-9 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
             placeholder="Search specialties..."
             value={searchQuery}
-            onValueChange={setSearchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
         {searchQuery && (
-          <CommandList>
-            <ScrollArea className="h-72">
-              {filteredSpecialties.map((specialty, index) => (
-                <CommandItem
-                  key={index}
-                  onSelect={() => toggleSpecialty(specialty)}
-                  className="flex items-center gap-2"
-                >
-                  <Checkbox
-                    checked={isSpecialtySelected(specialty)}
-                    onCheckedChange={() => toggleSpecialty(specialty)}
-                  />
-                  <span>
-                    {specialty.category} › {specialty.subcategory} › {specialty.specialty}
-                  </span>
-                </CommandItem>
-              ))}
-            </ScrollArea>
-          </CommandList>
+          <div className="absolute w-full z-10 top-full mt-1">
+            <Card>
+              <ScrollArea className="h-[300px] w-full rounded-md border">
+                <div className="p-4">
+                  {filteredSpecialties.map((specialty, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center space-x-2 py-2 px-2 hover:bg-accent rounded-sm cursor-pointer"
+                      onClick={() => toggleSpecialty(specialty)}
+                    >
+                      <Checkbox
+                        checked={isSpecialtySelected(specialty)}
+                        onCheckedChange={() => toggleSpecialty(specialty)}
+                      />
+                      <span className="text-sm">
+                        {specialty.category} › {specialty.subcategory} › {specialty.specialty}
+                      </span>
+                    </div>
+                  ))}
+                  {filteredSpecialties.length === 0 && (
+                    <div className="py-6 text-center text-sm text-muted-foreground">
+                      No specialties found
+                    </div>
+                  )}
+                </div>
+              </ScrollArea>
+            </Card>
+          </div>
         )}
-      </Command>
+      </div>
 
       {/* Hierarchical View */}
       {!searchQuery && (
-        <Accordion type="single" collapsible>
+        <Accordion type="single" collapsible className="w-full">
           {Object.entries(MEDICAL_SPECIALTIES_HIERARCHY).map(([category, subcategories]) => (
             <AccordionItem key={category} value={category}>
-              <AccordionTrigger>{category}</AccordionTrigger>
+              <AccordionTrigger className="text-left">{category}</AccordionTrigger>
               <AccordionContent>
                 <div className="pl-4 space-y-4">
                   {Object.entries(subcategories).map(([subcategory, specialties]) => (
