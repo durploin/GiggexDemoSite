@@ -24,6 +24,16 @@ const formRecognizerClient = new DocumentAnalysisClient(
 
 const CONTAINER_NAME = 'credential-documents';
 
+// Supported formats for Form Recognizer
+const SUPPORTED_FORMATS = [
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/bmp',
+  'image/tiff'
+];
+
 // Ensure container exists
 async function ensureContainer() {
   const containerClient = blobServiceClient.getContainerClient(CONTAINER_NAME);
@@ -39,7 +49,7 @@ async function ensureContainer() {
 
 export interface DocumentProcessingResult {
   documentId: number;
-  status: 'completed' | 'failed';
+  status: 'completed' | 'failed' | 'unsupported_format';
   extractedData?: any;
   error?: string;
 }
@@ -60,33 +70,6 @@ async function uploadDocumentToBlob(documentBuffer: Buffer, blobName: string): P
   return blockBlobClient.url;
 }
 
-async function getDocumentBlob(containerClient: ContainerClient, blobPath: string): Promise<Buffer> {
-  console.log('Attempting to download blob:', blobPath);
-  const blobClient = containerClient.getBlobClient(blobPath);
-
-  try {
-    const exists = await blobClient.exists();
-    if (!exists) {
-      throw new Error(`Blob does not exist: ${blobPath}`);
-    }
-
-    const downloadResponse = await blobClient.download();
-    if (!downloadResponse.readableStreamBody) {
-      throw new Error("Could not download blob");
-    }
-
-    // Convert stream to buffer
-    const chunks: Buffer[] = [];
-    for await (const chunk of downloadResponse.readableStreamBody) {
-      chunks.push(Buffer.from(chunk));
-    }
-    return Buffer.concat(chunks);
-  } catch (error) {
-    console.error('Error downloading blob:', error);
-    throw error;
-  }
-}
-
 export async function submitDocumentForProcessing(documentId: number, documentBuffer: Buffer, originalFileName: string): Promise<void> {
   try {
     console.log('Starting document processing:', { documentId, originalFileName });
@@ -97,6 +80,36 @@ export async function submitDocumentForProcessing(documentId: number, documentBu
     // Upload to blob storage first
     const blobUrl = await uploadDocumentToBlob(documentBuffer, blobName);
     console.log('Document uploaded to blob storage:', blobUrl);
+
+    // Get file extension and mime type
+    const fileExtension = originalFileName.split('.').pop()?.toLowerCase();
+    const mimeType = {
+      'pdf': 'application/pdf',
+      'jpg': 'image/jpeg',
+      'jpeg': 'image/jpeg',
+      'png': 'image/png',
+      'gif': 'image/gif',
+      'bmp': 'image/bmp',
+      'tiff': 'image/tiff'
+    }[fileExtension || ''] || 'application/octet-stream';
+
+    // Check if format is supported by Form Recognizer
+    const isFormatSupported = SUPPORTED_FORMATS.includes(mimeType);
+
+    if (!isFormatSupported) {
+      console.log(`File format ${mimeType} is not supported by Form Recognizer, skipping OCR processing`);
+      await db.update(credentialDocuments)
+        .set({
+          metadata: {
+            processingStatus: 'unsupported_format',
+            message: 'Document format is not supported for text extraction',
+            uploadedUrl: blobUrl
+          },
+          updatedAt: new Date(),
+        })
+        .where(eq(credentialDocuments.id, documentId));
+      return;
+    }
 
     // Start the analysis process with the document buffer
     console.log('Starting document analysis with Form Recognizer');
@@ -112,18 +125,20 @@ export async function submitDocumentForProcessing(documentId: number, documentBu
 
     // Extract and format the results
     const extractedData = {
-      contentLength: result.content?.length || 0,
-      confidence: result.pages?.[0]?.confidence || 0,
-      keyValuePairsCount: result.keyValuePairs?.length || 0,
-      datesFound: result.pages?.flatMap(p => 
+      extractedText: result.content,
+      keyValuePairs: result.keyValuePairs?.map(kvp => ({
+        key: kvp.key?.content || '',
+        value: kvp.value?.content || ''
+      })) || [],
+      extractedDates: result.pages?.flatMap(p => 
         p.lines?.filter(l => /\d{1,2}\/\d{1,2}\/\d{2,4}/.test(l.content))
         .map(l => l.content) || []
-      ).length || 0,
-      licensesFound: result.pages?.flatMap(p => 
-        p.lines?.filter(l => /licen[cs]e/i.test(l.content))
+      ) || [],
+      licensesAndCertifications: result.pages?.flatMap(p => 
+        p.lines?.filter(l => /licen[cs]e|certifi(cate|ed)/i.test(l.content))
         .map(l => l.content) || []
-      ).length || 0,
-      driversLicenseFound: /driver'?s? licen[cs]e/i.test(result.content || '')
+      ) || [],
+      processedAt: new Date().toISOString()
     };
 
     console.log('Document analysis processed successfully:', extractedData);
@@ -132,17 +147,9 @@ export async function submitDocumentForProcessing(documentId: number, documentBu
     await db.update(credentialDocuments)
       .set({
         metadata: {
-          ocrResults: {
-            extractedText: result.content,
-            keyValuePairs: result.keyValuePairs?.map(kvp => ({
-              key: kvp.key?.content || '',
-              value: kvp.value?.content || ''
-            })),
-            processedAt: new Date().toISOString(),
-            confidence: result.pages?.[0]?.confidence || 0
-          },
+          ocrResults: extractedData,
           processingStatus: 'completed',
-          blobUrl: blobUrl
+          uploadedUrl: blobUrl
         },
         updatedAt: new Date(),
       })
@@ -157,11 +164,9 @@ export async function submitDocumentForProcessing(documentId: number, documentBu
     await db.update(credentialDocuments)
       .set({
         metadata: {
-          ocrResults: {
-            error: error instanceof Error ? error.message : String(error),
-            processedAt: new Date().toISOString()
-          },
-          processingStatus: 'failed'
+          processingStatus: 'failed',
+          error: error instanceof Error ? error.message : String(error),
+          processedAt: new Date().toISOString()
         },
         updatedAt: new Date(),
       })
@@ -186,6 +191,6 @@ export async function getDocumentProcessingStatus(documentId: number): Promise<D
     documentId,
     status: metadata?.processingStatus || 'failed',
     extractedData: metadata?.ocrResults,
-    error: metadata?.ocrResults?.error,
+    error: metadata?.error,
   };
 }
