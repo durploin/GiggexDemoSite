@@ -206,16 +206,16 @@ function ButtonSelector({
       : value === key;
 
   return (
-    <div className={`${layout === "grid" ? "grid grid-cols-3 sm:grid-cols-6" : "flex flex-wrap"} gap-1`}>
+    <div className={`${layout === "grid" ? "grid grid-cols-3 sm:grid-cols-4" : "flex flex-wrap"} gap-2`}>
       {Object.entries(options).map(([key, label]) => (
         <button
           key={key}
           type="button"
           onClick={() => handleClick(key)}
-          className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+          className={`rounded-md transition-colors text-sm px-4 py-2
             ${isSelected(key)
-              ? "bg-primary/25 text-primary font-medium"
-              : "hover:bg-accent"
+              ? "bg-[#E6F4F1] text-[#0C8599] font-medium"
+              : "hover:bg-gray-100"
             }`}
         >
           {label}
