@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -11,7 +11,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2 } from "lucide-react";
+import { Loader2, Search, X } from "lucide-react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Command, CommandInput, CommandList, CommandItem } from "@/components/ui/command";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
 
 // Available cities with their coordinates
 const AVAILABLE_CITIES = [
@@ -31,38 +40,189 @@ const AVAILABLE_CITIES = [
   { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } },
 ];
 
-const MEDICAL_SPECIALTIES = [
-  "Critical Care",
-  "Emergency",
-  "Surgery",
-  "Pediatrics",
-  "Cardiology",
-  "Oncology",
-  "Labor & Delivery",
-  "Neurology",
-  "Trauma",
-  "General Medicine",
-  "Anesthesia",
-  "Orthopedics"
-];
+// Example hierarchical specialties
+const MEDICAL_SPECIALTIES_HIERARCHY = {
+  "Critical Care & Emergency": {
+    "Critical Care": ["Medical ICU", "Surgical ICU", "Cardiac ICU"],
+    "Emergency": ["Trauma", "General Emergency"]
+  },
+  "Surgery": {
+    "General Surgery": ["Minimally Invasive", "Trauma Surgery"],
+    "Specialized Surgery": ["Cardiovascular", "Neurosurgery", "Orthopedic"]
+  },
+  "Internal Medicine": {
+    "General Medicine": ["Primary Care", "Hospital Medicine"],
+    "Subspecialties": ["Cardiology", "Gastroenterology", "Pulmonology"]
+  }
+};
 
-// Update shift types to match database values
-const SHIFT_TYPES = ["all", "day", "night", "swing", "on_call", "rotating"] as const;
-type ShiftType = typeof SHIFT_TYPES[number];
+type SpecialtyType = {
+  category: string;
+  subcategory: string;
+  specialty: string;
+};
 
+// Update the profile schema to handle hierarchical specialties
 const profileSchema = z.object({
   username: z.string().min(1, "Username is required"),
   email: z.string().min(1, "Email is required").email("Invalid email"),
   fullName: z.string().min(1, "Full name is required"),
   currentPassword: z.string().optional(),
   newPassword: z.string().min(4, "Password must be at least 4 characters").optional(),
-  specialties: z.array(z.string()),
+  specialties: z.array(z.object({
+    category: z.string(),
+    subcategory: z.string(),
+    specialty: z.string()
+  })).default([]),
   yearsOfExperience: z.coerce.number().min(0, "Years of experience must be 0 or greater"),
   certifications: z.array(z.string()),
   defaultLocationName: z.string().min(1, "Please select a default location"),
   defaultRadius: z.coerce.number().min(1, "Radius must be at least 1 mile").default(50),
-  preferredShiftType: z.enum(SHIFT_TYPES).default("all"),
+  preferredShiftType: z.enum(["all", "day", "night", "swing", "on_call", "rotating"]).default("all"),
 });
+
+function SpecialtySelector({ 
+  selectedSpecialties,
+  onSpecialtyChange
+}: {
+  selectedSpecialties: SpecialtyType[];
+  onSpecialtyChange: (specialties: SpecialtyType[]) => void;
+}) {
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const isSpecialtySelected = (specialty: SpecialtyType) => {
+    return selectedSpecialties.some(
+      s => 
+        s.category === specialty.category && 
+        s.subcategory === specialty.subcategory && 
+        s.specialty === specialty.specialty
+    );
+  };
+
+  const toggleSpecialty = (specialty: SpecialtyType) => {
+    const isSelected = isSpecialtySelected(specialty);
+    if (isSelected) {
+      onSpecialtyChange(selectedSpecialties.filter(
+        s => 
+          s.category !== specialty.category || 
+          s.subcategory !== specialty.subcategory || 
+          s.specialty !== specialty.specialty
+      ));
+    } else {
+      onSpecialtyChange([...selectedSpecialties, specialty]);
+    }
+  };
+
+  const filteredSpecialties = searchQuery ? 
+    Object.entries(MEDICAL_SPECIALTIES_HIERARCHY).flatMap(([category, subcategories]) =>
+      Object.entries(subcategories).flatMap(([subcategory, specialties]) =>
+        specialties.filter(specialty => 
+          specialty.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          subcategory.toLowerCase().includes(searchQuery.toLowerCase())
+        ).map(specialty => ({
+          category,
+          subcategory,
+          specialty
+        }))
+      )
+    ) : [];
+
+  return (
+    <div className="space-y-4">
+      {/* Search Bar */}
+      <Command className="rounded-lg border shadow-md">
+        <div className="flex items-center border-b px-3">
+          <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+          <CommandInput
+            placeholder="Search specialties..."
+            value={searchQuery}
+            onValueChange={setSearchQuery}
+          />
+        </div>
+        {searchQuery && (
+          <CommandList>
+            <ScrollArea className="h-72">
+              {filteredSpecialties.map((specialty, index) => (
+                <CommandItem
+                  key={index}
+                  onSelect={() => toggleSpecialty(specialty)}
+                  className="flex items-center gap-2"
+                >
+                  <Checkbox
+                    checked={isSpecialtySelected(specialty)}
+                    onCheckedChange={() => toggleSpecialty(specialty)}
+                  />
+                  <span>
+                    {specialty.category} › {specialty.subcategory} › {specialty.specialty}
+                  </span>
+                </CommandItem>
+              ))}
+            </ScrollArea>
+          </CommandList>
+        )}
+      </Command>
+
+      {/* Hierarchical View */}
+      {!searchQuery && (
+        <Accordion type="single" collapsible>
+          {Object.entries(MEDICAL_SPECIALTIES_HIERARCHY).map(([category, subcategories]) => (
+            <AccordionItem key={category} value={category}>
+              <AccordionTrigger>{category}</AccordionTrigger>
+              <AccordionContent>
+                <div className="pl-4 space-y-4">
+                  {Object.entries(subcategories).map(([subcategory, specialties]) => (
+                    <div key={subcategory}>
+                      <h4 className="text-sm font-medium mb-2">{subcategory}</h4>
+                      <div className="grid grid-cols-2 gap-2">
+                        {specialties.map((specialty) => {
+                          const specialtyObj = {
+                            category,
+                            subcategory,
+                            specialty
+                          };
+                          return (
+                            <div key={specialty} className="flex items-center space-x-2">
+                              <Checkbox
+                                checked={isSpecialtySelected(specialtyObj)}
+                                onCheckedChange={() => toggleSpecialty(specialtyObj)}
+                              />
+                              <span className="text-sm">{specialty}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      )}
+
+      {/* Selected Specialties Preview */}
+      {selectedSpecialties.length > 0 && (
+        <div className="mt-4">
+          <h4 className="text-sm font-medium mb-2">Selected Specialties</h4>
+          <div className="flex flex-wrap gap-2">
+            {selectedSpecialties.map((specialty, index) => (
+              <Badge
+                key={index}
+                variant="secondary"
+                className="group cursor-pointer hover:bg-destructive hover:text-destructive-foreground"
+                onClick={() => toggleSpecialty(specialty)}
+              >
+                {specialty.specialty}
+                <X className="ml-1 h-3 w-3 group-hover:text-destructive-foreground" />
+              </Badge>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
 
@@ -94,16 +254,30 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (user) {
+      const specialties = Array.isArray(user.specialties) 
+        ? user.specialties.map(s => {
+            if (typeof s === 'string') {
+              // Convert legacy string specialties to new format
+              return {
+                category: 'Legacy',
+                subcategory: 'General',
+                specialty: s
+              };
+            }
+            return s;
+          })
+        : [];
+
       form.reset({
         username: user.username,
         email: user.email || "",
         fullName: user.fullName || "",
-        specialties: user.specialties || [],
+        specialties,
         yearsOfExperience: user.yearsOfExperience || 0,
         certifications: user.certifications || [],
         defaultLocationName: user.defaultLocationName || "",
         defaultRadius: user.defaultRadius || 50,
-        preferredShiftType: (user.preferredShiftType as ShiftType) || "all",
+        preferredShiftType: (user.preferredShiftType as string) || "all",
       });
     }
   }, [user, form]);
@@ -224,34 +398,12 @@ export default function ProfilePage() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Medical Specialties</FormLabel>
-                    <div className="grid grid-cols-2 gap-4">
-                      {MEDICAL_SPECIALTIES.map((specialty) => (
-                        <FormField
-                          key={specialty}
-                          control={form.control}
-                          name="specialties"
-                          render={({ field }) => (
-                            <FormItem className="flex items-center space-x-2">
-                              <FormControl>
-                                <Checkbox
-                                  checked={field.value?.includes(specialty)}
-                                  onCheckedChange={(checked) => {
-                                    const current = field.value || [];
-                                    const updated = checked
-                                      ? [...current, specialty]
-                                      : current.filter((value) => value !== specialty);
-                                    field.onChange(updated);
-                                  }}
-                                />
-                              </FormControl>
-                              <FormLabel className="text-sm font-normal">
-                                {specialty}
-                              </FormLabel>
-                            </FormItem>
-                          )}
-                        />
-                      ))}
-                    </div>
+                    <FormControl>
+                      <SpecialtySelector
+                        selectedSpecialties={field.value}
+                        onSpecialtyChange={field.onChange}
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -275,7 +427,7 @@ export default function ProfilePage() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {SHIFT_TYPES.map(type => (
+                          {["all", "day", "night", "swing", "on_call", "rotating"].map(type => (
                             <SelectItem key={type} value={type}>
                               {getShiftTypeLabel(type)}
                             </SelectItem>
