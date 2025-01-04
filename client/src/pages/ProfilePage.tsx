@@ -19,22 +19,40 @@ import { Separator } from "@/components/ui/separator";
 const SPECIALTIES_HIERARCHY = {
   "Registered Nurse": {
     specialties: [
-      "Cardiac ICU", "Emergency Department", "General Medical", "General Surgical",
-      "Labor & Delivery", "Medical ICU", "NICU", "Operating Room", "PICU",
-      "Surgical ICU", "Trauma", "Trauma Center"
+      "Ambulatory Care", "Burn Unit", "Cardiac Cath Lab", "Cardiac ICU", 
+      "Case Management", "Critical Care", "Dialysis", "Emergency Department",
+      "Flight Nurse", "General Medical", "General Surgical", "Geriatrics",
+      "Home Health", "Hospice", "Infection Control", "Informatics",
+      "Labor & Delivery", "Long Term Care", "Medical ICU", "Mental Health",
+      "NICU", "Neurology", "Obstetrics", "Oncology", "Operating Room",
+      "PACU", "Pain Management", "Pediatrics", "PICU", "Psychiatric",
+      "Radiology", "Rehabilitation", "School Nurse", "Surgical ICU",
+      "Telemetry", "Transplant", "Trauma", "Wound Care"
     ]
   },
   "Physician": {
     specialties: [
-      "Cardiology", "Cardiovascular Surgery", "Critical Care", "Emergency Medicine",
-      "Family Medicine", "Gastroenterology", "General Surgery", "Internal Medicine",
-      "Neurosurgery", "Orthopedic Surgery", "Pediatrics", "Pulmonology"
+      "Allergy & Immunology", "Anesthesiology", "Cardiology", "Critical Care",
+      "Dermatology", "Emergency Medicine", "Endocrinology", "Family Medicine",
+      "Gastroenterology", "General Surgery", "Geriatrics", "Hematology",
+      "Infectious Disease", "Internal Medicine", "Neonatology", "Nephrology",
+      "Neurology", "Neurosurgery", "OB/GYN", "Oncology", "Ophthalmology",
+      "Orthopedics", "Otolaryngology", "Pain Management", "Pathology",
+      "Pediatrics", "Physical Medicine", "Plastic Surgery", "Psychiatry",
+      "Pulmonology", "Radiation Oncology", "Radiology", "Rheumatology",
+      "Sports Medicine", "Thoracic Surgery", "Urology", "Vascular Surgery"
     ]
   },
   "Allied Health": {
     specialties: [
-      "Case Management", "Clinical Social Work", "Laboratory", "Occupational Therapy",
-      "Pharmacy", "Physical Therapy", "Radiology", "Respiratory Therapy", "Speech Therapy"
+      "Anesthesia Assistant", "Audiologist", "Cardiovascular Tech",
+      "Dental Assistant", "Dental Hygienist", "Dialysis Technician",
+      "Dietitian", "EEG Technician", "EMT/Paramedic", "Medical Assistant",
+      "Medical Lab Tech", "Nuclear Medicine Tech", "Occupational Therapist",
+      "Optometrist", "Pharmacist", "Phlebotomist", "Physical Therapist",
+      "Physician Assistant", "Radiation Therapist", "Radiologic Tech",
+      "Respiratory Therapist", "Speech Therapist", "Surgical Tech",
+      "Ultrasound Tech"
     ]
   }
 };
@@ -79,15 +97,25 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
       )
     : [];
 
-  // Organize specialties into alphabetical columns
-  const organizeIntoColumns = (specialties: string[]) => {
+  // Organize specialties into predefined letter ranges
+  const organizeIntoLetterRanges = (specialties: string[]) => {
+    const ranges = [
+      { label: "A-E", start: "A", end: "E" },
+      { label: "F-J", start: "F", end: "J" },
+      { label: "K-P", start: "K", end: "P" },
+      { label: "Q-U", start: "Q", end: "U" },
+      { label: "V-Z", start: "V", end: "Z" }
+    ];
+
     const columns: { [key: string]: string[] } = {};
-    specialties.forEach(specialty => {
-      const firstLetter = specialty[0].toUpperCase();
-      if (!columns[firstLetter]) columns[firstLetter] = [];
-      columns[firstLetter].push(specialty);
+    ranges.forEach(range => {
+      columns[range.label] = specialties.filter(specialty => {
+        const firstLetter = specialty[0].toUpperCase();
+        return firstLetter >= range.start && firstLetter <= range.end;
+      }).sort();
     });
-    return Object.entries(columns).sort(([a], [b]) => a.localeCompare(b));
+
+    return Object.entries(columns);
   };
 
   return (
@@ -114,22 +142,8 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
         </div>
       )}
 
-      {/* Search bar - only show when a profession is selected */}
-      {selectedProfession && (
-        <div className="flex items-center border rounded-md px-2 py-1 mb-2">
-          <Search className="h-3 w-3 shrink-0 opacity-50 mr-1" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            placeholder="Search specialties..."
-            className="flex w-full bg-transparent text-sm outline-none h-6"
-          />
-        </div>
-      )}
-
       {/* Profession selector cards - single row */}
-      <div className="flex gap-2 mb-2">
+      <div className="flex gap-2">
         {Object.keys(SPECIALTIES_HIERARCHY).map(profession => (
           <Card
             key={profession}
@@ -145,54 +159,71 @@ function SpecialtySelector({ value = [], onChange }: { value: SpecialtyType[], o
         ))}
       </div>
 
-      {/* Specialties section */}
-      {selectedProfession && !searchTerm && (
+      {/* Search and specialties section */}
+      {selectedProfession && (
         <>
           <Separator className="my-2" />
-          <div className="grid grid-cols-3 gap-4">
-            {organizeIntoColumns(SPECIALTIES_HIERARCHY[selectedProfession].specialties).map(([letter, specialties]) => (
-              <div key={letter} className="space-y-1">
-                <div className="text-xs font-semibold text-muted-foreground mb-1">{letter}</div>
-                {specialties.map(specialty => {
-                  const spec = { profession: selectedProfession, specialty };
-                  return (
-                    <button
-                      key={specialty}
-                      type="button"
-                      onClick={() => handleToggle(spec)}
-                      className={`w-full text-left px-2 py-1 rounded-sm text-xs hover:bg-accent ${
-                        isSelected(spec) ? "bg-primary/10 font-medium" : ""
-                      }`}
-                    >
-                      {specialty}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        </>
-      )}
 
-      {/* Search results */}
-      {searchTerm && (
-        <div className="grid grid-cols-2 gap-2">
-          {filteredSpecialties.map((spec) => (
-            <button
-              key={`${spec.profession}-${spec.specialty}`}
-              type="button"
-              onClick={() => handleToggle(spec)}
-              className={`flex items-center justify-between p-2 rounded-sm text-xs hover:bg-accent ${
-                isSelected(spec) ? "bg-primary/10 font-medium" : ""
-              }`}
-            >
-              <span>{spec.specialty}</span>
-              <Badge variant={isSelected(spec) ? "default" : "outline"} className="text-[10px] py-0">
-                {isSelected(spec) ? "Selected" : "Select"}
-              </Badge>
-            </button>
-          ))}
-        </div>
+          {/* Search bar */}
+          <div className="flex items-center border rounded-md px-2 py-1 mb-2">
+            <Search className="h-3 w-3 shrink-0 opacity-50 mr-1" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              placeholder="Search specialties..."
+              className="flex w-full bg-transparent text-xs outline-none h-6"
+            />
+          </div>
+
+          {/* Specialties grid */}
+          {!searchTerm && (
+            <div className="grid grid-cols-5 gap-4">
+              {organizeIntoLetterRanges(SPECIALTIES_HIERARCHY[selectedProfession].specialties)
+                .map(([range, specialties]) => (
+                  <div key={range} className="space-y-1">
+                    <div className="text-xs font-semibold text-muted-foreground">{range}</div>
+                    {specialties.map(specialty => {
+                      const spec = { profession: selectedProfession, specialty };
+                      return (
+                        <button
+                          key={specialty}
+                          type="button"
+                          onClick={() => handleToggle(spec)}
+                          className={`w-full text-left px-2 py-1 rounded-sm text-xs hover:bg-accent ${
+                            isSelected(spec) ? "bg-primary/10 font-medium" : ""
+                          }`}
+                        >
+                          {specialty}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+            </div>
+          )}
+
+          {/* Search results */}
+          {searchTerm && (
+            <div className="grid grid-cols-3 gap-2">
+              {filteredSpecialties.map((spec) => (
+                <button
+                  key={`${spec.profession}-${spec.specialty}`}
+                  type="button"
+                  onClick={() => handleToggle(spec)}
+                  className={`flex items-center justify-between p-2 rounded-sm text-xs hover:bg-accent ${
+                    isSelected(spec) ? "bg-primary/10 font-medium" : ""
+                  }`}
+                >
+                  <span>{spec.specialty}</span>
+                  <Badge variant={isSelected(spec) ? "default" : "outline"} className="text-[10px] py-0">
+                    {isSelected(spec) ? "Selected" : "Select"}
+                  </Badge>
+                </button>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
