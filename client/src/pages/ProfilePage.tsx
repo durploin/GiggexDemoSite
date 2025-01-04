@@ -9,7 +9,6 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Search, Loader2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -157,6 +156,55 @@ function SpecialtySelector({ value = [], onChange, selectedProfession }: {
   );
 }
 
+
+const PROFESSIONS = {
+  "Registered Nurse": "RN",
+  "Medical Technologist": "Med Tech", 
+  "Allied Health Professional": "Allied Health",
+  "Physician": "Physician",
+  "Physician Assistant": "PA",
+  "Nurse Practitioner": "NP"
+} as const;
+
+const SHIFT_TYPES = {
+  "all": "All Types",
+  "day": "Day",
+  "night": "Night",
+  "swing": "Swing",
+  "on_call": "Call",
+  "rotating": "Rotating"
+} as const;
+
+function ButtonSelector({ 
+  value,
+  onChange,
+  options,
+  layout = "grid",
+}: { 
+  value: string,
+  onChange: (value: string) => void,
+  options: Record<string, string>,
+  layout?: "grid" | "flex"
+}) {
+  return (
+    <div className={`${layout === "grid" ? "grid grid-cols-3 sm:grid-cols-6" : "flex flex-wrap"} gap-1`}>
+      {Object.entries(options).map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          onClick={() => onChange(key)}
+          className={`px-3 py-2 text-xs font-medium rounded transition-colors
+            ${value === key
+              ? "bg-primary/25 text-primary font-medium"
+              : "hover:bg-accent"
+            }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 // Profile schema updates to include profession
 const profileSchema = z.object({
@@ -446,23 +494,13 @@ export default function ProfilePage() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Profession</FormLabel>
-                          <Select
-                            onValueChange={field.onChange}
-                            value={field.value}
-                          >
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select your profession" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {Object.keys(SPECIALTIES_HIERARCHY).map(profession => (
-                                <SelectItem key={profession} value={profession}>
-                                  {profession}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          <FormControl>
+                            <ButtonSelector
+                              value={field.value}
+                              onChange={field.onChange}
+                              options={PROFESSIONS}
+                            />
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -498,23 +536,13 @@ export default function ProfilePage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Preferred Shift Type</FormLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          value={field.value}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select preferred shift" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {["all", "day", "night", "swing", "on_call", "rotating"].map(type => (
-                              <SelectItem key={type} value={type}>
-                                {getShiftTypeLabel(type)}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <FormControl>
+                          <ButtonSelector
+                            value={field.value}
+                            onChange={field.onChange}
+                            options={SHIFT_TYPES}
+                          />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -529,23 +557,16 @@ export default function ProfilePage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Default City</FormLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          value={field.value}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select a city" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {AVAILABLE_CITIES.map((city) => (
-                              <SelectItem key={city.name} value={city.name}>
-                                {city.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <FormControl>
+                          <ButtonSelector
+                            value={field.value}
+                            onChange={field.onChange}
+                            options={Object.fromEntries(
+                              AVAILABLE_CITIES.map(city => [city.name, city.name])
+                            )}
+                            layout="flex"
+                          />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
