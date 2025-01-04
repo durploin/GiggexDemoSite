@@ -63,13 +63,15 @@ type SpecialtyType = {
   specialty: string;
 };
 
-// Update the profile schema to handle hierarchical specialties
+// Update the profile schema to include detailed name fields
 const profileSchema = z.object({
   username: z.string().min(1, "Username is required"),
   email: z.string().min(1, "Email is required").email("Invalid email"),
-  fullName: z.string().min(1, "Full name is required"),
-  currentPassword: z.string().optional(),
-  newPassword: z.string().min(4, "Password must be at least 4 characters").optional(),
+  prefix: z.string().optional(),
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  suffix: z.string().optional(),
+  goesBy: z.string().optional(),
   specialties: z.array(z.object({
     category: z.string(),
     subcategory: z.string(),
@@ -80,6 +82,8 @@ const profileSchema = z.object({
   defaultLocationName: z.string().min(1, "Please select a default location"),
   defaultRadius: z.coerce.number().min(1, "Radius must be at least 1 mile").default(50),
   preferredShiftType: z.enum(["all", "day", "night", "swing", "on_call", "rotating"]).default("all"),
+  currentPassword: z.string().optional(),
+  newPassword: z.string().min(4, "Password must be at least 4 characters").optional(),
 });
 
 function SpecialtySelector({
@@ -254,13 +258,19 @@ export default function ProfilePage() {
     defaultValues: {
       username: "",
       email: "",
-      fullName: "",
+      prefix: "",
+      firstName: "",
+      lastName: "",
+      suffix: "",
+      goesBy: "",
       specialties: [],
       yearsOfExperience: 0,
       certifications: [],
       defaultLocationName: "",
       defaultRadius: 50,
       preferredShiftType: "all",
+      currentPassword: "",
+      newPassword: "",
     },
   });
 
@@ -269,7 +279,6 @@ export default function ProfilePage() {
       const specialties = Array.isArray(user.specialties)
         ? user.specialties.map(s => {
           if (typeof s === 'string') {
-            // Convert legacy string specialties to new format
             return {
               category: 'Legacy',
               subcategory: 'General',
@@ -283,13 +292,19 @@ export default function ProfilePage() {
       form.reset({
         username: user.username,
         email: user.email || "",
-        fullName: user.fullName || "",
+        prefix: user.prefix || "",
+        firstName: user.firstName || "",
+        lastName: user.lastName || "",
+        suffix: user.suffix || "",
+        goesBy: user.goesBy || "",
         specialties,
         yearsOfExperience: user.yearsOfExperience || 0,
         certifications: user.certifications || [],
         defaultLocationName: user.defaultLocationName || "",
         defaultRadius: user.defaultRadius || 50,
-        preferredShiftType: (user.preferredShiftType as string) || "all",
+        preferredShiftType: (user.preferredShiftType as ProfileFormValues['preferredShiftType']) || "all",
+        currentPassword: "",
+        newPassword: "",
       });
     }
   }, [user, form]);
@@ -349,25 +364,102 @@ export default function ProfilePage() {
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                <TabsList className="grid w-full grid-cols-5">
+                <TabsList className="grid w-full grid-cols-6">
                   <TabsTrigger value="basic-info">Basic Info</TabsTrigger>
                   <TabsTrigger value="specialties">Specialties</TabsTrigger>
                   <TabsTrigger value="work-preferences">Work Preferences</TabsTrigger>
                   <TabsTrigger value="locations">Locations</TabsTrigger>
                   <TabsTrigger value="credentials">Credentials</TabsTrigger>
+                  <TabsTrigger value="security">Security</TabsTrigger>
                 </TabsList>
 
                 {/* Basic Info Tab */}
                 <TabsContent value="basic-info" className="space-y-4 mt-4">
                   <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="prefix"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Prefix</FormLabel>
+                            <FormControl>
+                              <Select
+                                onValueChange={field.onChange}
+                                value={field.value}
+                              >
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select prefix" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {["Dr.", "Mr.", "Mrs.", "Ms.", "Mx."].map(prefix => (
+                                    <SelectItem key={prefix} value={prefix}>
+                                      {prefix}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="suffix"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Suffix</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="e.g., Jr., Sr., III" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="firstName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>First Name</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="lastName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Last Name</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
                     <FormField
                       control={form.control}
-                      name="username"
+                      name="goesBy"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Username</FormLabel>
+                          <FormLabel>Goes By</FormLabel>
                           <FormControl>
-                            <Input {...field} disabled />
+                            <Input {...field} placeholder="Preferred name or nickname" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -387,51 +479,6 @@ export default function ProfilePage() {
                         </FormItem>
                       )}
                     />
-
-                    <FormField
-                      control={form.control}
-                      name="fullName"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Full Name</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <div className="space-y-4">
-                      <h3 className="text-lg font-medium">Change Password</h3>
-                      <FormField
-                        control={form.control}
-                        name="currentPassword"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Current Password</FormLabel>
-                            <FormControl>
-                              <Input {...field} type="password" />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="newPassword"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>New Password</FormLabel>
-                            <FormControl>
-                              <Input {...field} type="password" />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
                   </div>
                 </TabsContent>
 
@@ -559,6 +606,56 @@ export default function ProfilePage() {
                       </FormItem>
                     )}
                   />
+                </TabsContent>
+
+                {/* Security Tab */}
+                <TabsContent value="security" className="space-y-4 mt-4">
+                  <div className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="username"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Username</FormLabel>
+                          <FormControl>
+                            <Input {...field} disabled />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="space-y-4">
+                      <h3 className="text-lg font-medium">Change Password</h3>
+                      <FormField
+                        control={form.control}
+                        name="currentPassword"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Current Password</FormLabel>
+                            <FormControl>
+                              <Input {...field} type="password" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="newPassword"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>New Password</FormLabel>
+                            <FormControl>
+                              <Input {...field} type="password" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
                 </TabsContent>
               </Tabs>
 
