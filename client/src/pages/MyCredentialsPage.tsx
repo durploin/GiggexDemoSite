@@ -444,6 +444,10 @@ export default function MyCredentialsPage() {
                                               variant: "destructive",
                                             });
                                           }}
+                                          onDeleted={() => {
+                                            // Refresh the credentials data after successful deletion
+                                            queryClient.invalidateQueries({ queryKey: ["/api/credentials"] });
+                                          }}
                                         />
                                         <Button
                                           variant="ghost"

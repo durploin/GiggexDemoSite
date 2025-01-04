@@ -27,7 +27,7 @@ export async function ensureContainer() {
 interface UploadDocumentOptions {
   userId: number;
   credentialId: number;
-  documentId: number;
+  documentId: string | number;
 }
 
 export async function uploadDocument(file: {
@@ -132,14 +132,29 @@ export async function generateSasUrl(blobPath: string, options: GenerateSasUrlOp
   }
 }
 
-export async function deleteDocument(blobPath: string) {
+export async function deleteDocument(blobPath: string): Promise<{ deleted: boolean, error?: string }> {
   try {
     const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
     const blockBlobClient = containerClient.getBlockBlobClient(blobPath);
+
+    // Check if blob exists before attempting deletion
+    const exists = await blockBlobClient.exists();
+    if (!exists) {
+      console.log('Document does not exist in Azure storage:', { blobPath });
+      return { 
+        deleted: false, 
+        error: 'Document not found in storage' 
+      };
+    }
+
     await blockBlobClient.delete();
     console.log('Document deleted successfully:', { blobPath });
+    return { deleted: true };
   } catch (error) {
     console.error('Error deleting document:', error);
-    throw new Error(`Failed to delete document: ${error instanceof Error ? error.message : String(error)}`);
+    return { 
+      deleted: false, 
+      error: error instanceof Error ? error.message : String(error)
+    };
   }
 }

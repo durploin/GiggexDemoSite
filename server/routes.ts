@@ -75,7 +75,11 @@ export function registerRoutes(app: Express): Server {
 
       // Delete from Azure storage first
       if (document.blobPath) {
-        await deleteDocument(document.blobPath);
+        const deleteResult = await deleteDocument(document.blobPath);
+        if (!deleteResult.deleted && deleteResult.error) {
+          console.log('Azure storage deletion warning:', deleteResult.error);
+          // Continue with database deletion even if Azure deletion fails
+        }
       }
 
       // Then delete from database
@@ -931,8 +935,9 @@ export function registerRoutes(app: Express): Server {
           // Create job
           const [job] = await db.insert(jobs).values({
             ...template,
-            status: "open",
-            shiftType: "day",
+            status:"open",
+            shiftType: "day",  // Fixed the quotes here
+            hospitalId: hospital.id,
             postedBy: req.user.id,
             postedAt: new Date(),
             updatedAt: new Date()
