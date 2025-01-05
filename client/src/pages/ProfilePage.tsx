@@ -237,22 +237,22 @@ function ButtonSelector({
 
 // Update schema to support multiple shift types
 const profileSchema = z.object({
-  username: z.string().min(1, "Username is required"),
-  email: z.string().min(1, "Email is required").email("Invalid email"),
+  username: z.string(),
+  email: z.string(),
   prefix: z.string().optional(),
-  firstName: z.string().min(1, "First name is required"),
-  lastName: z.string().min(1, "Last name is required"),
+  firstName: z.string(),
+  lastName: z.string(),
   suffix: z.string().optional(),
   goesBy: z.string().optional(),
-  profession: z.string().min(1, "Profession is required"),
+  profession: z.string(),
   specialties: z.array(z.object({
     profession: z.string(),
     specialty: z.string()
   })).default([]),
-  yearsOfExperience: z.coerce.number().min(0, "Years of experience must be 0 or greater"),
+  yearsOfExperience: z.coerce.number().default(0),
   certifications: z.array(z.string()).default([]),
   defaultLocationName: z.string().optional(),
-  defaultRadius: z.coerce.number().min(1, "Radius must be at least 1 mile").default(50),
+  defaultRadius: z.coerce.number().default(50),
   preferredShiftTypes: z.array(z.string()).default(["all"]),
   currentPassword: z.string().optional(),
   newPassword: z.string().optional(),
@@ -732,7 +732,7 @@ export default function ProfilePage() {
                 <Button
                   type="submit"
                   variant="default"
-                  disabled={updateProfile.isPending || !form.formState.isValid}
+                  disabled={updateProfile.isPending}
                 >
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
