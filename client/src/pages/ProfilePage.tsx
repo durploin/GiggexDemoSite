@@ -235,6 +235,7 @@ function ButtonSelector({
   );
 }
 
+// Remove validation requirements from schema
 const profileSchema = z.object({
   username: z.string(),
   email: z.string(),
@@ -364,7 +365,7 @@ export default function ProfilePage() {
         // Convert array to single value if only one shift type is selected
         preferredShiftType: values.preferredShiftTypes.length === 1
           ? values.preferredShiftTypes[0]
-          : values.preferredShiftTypes
+          : values.preferredShiftTypes,
       };
 
       console.log("Formatted data for submission:", formattedData);
@@ -388,6 +389,7 @@ export default function ProfilePage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/jobs"] }); // Also refresh jobs to reflect location changes
       toast({
         description: "Your profile has been successfully updated.",
         variant: "default",
@@ -734,7 +736,6 @@ export default function ProfilePage() {
                 <Button
                   type="submit"
                   variant="default"
-                  disabled={updateProfile.isPending}
                 >
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />

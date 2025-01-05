@@ -941,7 +941,7 @@ export function registerRoutes(app: Express): Server {
           specialty: "Rehabilitation",
           requirements: "2+ years rehabilitation nursing experience",
           salary: "86000",
-          duration: "13 weeks",
+          duration:"13 weeks",
           description: "Assist patients in our rehabilitation unit"
         },
         {
