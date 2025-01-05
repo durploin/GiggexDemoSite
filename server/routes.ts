@@ -416,43 +416,87 @@ export function registerRoutes(app: Express): Server {
   // Add profile update endpoint
   app.put("/api/user/profile", async (req, res) => {
     try {
-      console.log('Profile update request received');
-
       if (!req.isAuthenticated()) {
-        console.log('User not authenticated');
         return res.status(401).json({ error: "Not authenticated" });
       }
 
       const userId = req.user?.id;
       if (!userId) {
-        console.log('User ID not found');
         return res.status(400).json({ error: "User ID not found" });
       }
 
-      console.log('Request body:', req.body);
-      const { email, firstName, lastName } = req.body;
+      console.log("Received profile update request:", req.body);
 
-      console.log('Updating user profile with:', { email, firstName, lastName });
+      const {
+        email,
+        prefix,
+        firstName,
+        lastName,
+        suffix,
+        goesBy,
+        profession,
+        specialties,
+        yearsOfExperience,
+        certifications,
+        defaultLocationName,
+        defaultRadius,
+        preferredShiftTypes,
+        currentPassword,
+        newPassword,
+      } = req.body;
 
-      // Update user profile with simplified fields
+      // Find the selected city location from database
+      const selectedCity = await db.query.cities.findFirst({
+        where: eq(cities.name, defaultLocationName)
+      });
+
+      console.log("Updating user profile with data:", {
+        email,
+        prefix,
+        firstName,
+        lastName,
+        suffix,
+        goesBy,
+        profession,
+        specialties,
+        yearsOfExperience,
+        certifications,
+        defaultLocationName,
+        defaultLocation: selectedCity?.location,
+        defaultRadius,
+        preferredShiftTypes,
+      });
+
+      // Update user profile
       const [updatedUser] = await db
         .update(users)
         .set({
           email,
+          prefix,
           firstName,
           lastName,
+          suffix,
+          goesBy,
+          profession,
+          specialties,
+          yearsOfExperience,
+          certifications,
+          defaultLocationName,
+          defaultLocation: selectedCity?.location,
+          defaultRadius,
+          preferredShiftType: preferredShiftTypes,
           updatedAt: new Date(),
         })
         .where(eq(users.id, userId))
         .returning();
 
-      console.log('Profile updated successfully:', updatedUser);
+      console.log("Profile updated successfully:", updatedUser);
       res.json(updatedUser);
     } catch (error) {
-      console.error('Profile update error:', error);
+      console.error("Error updating profile:", error);
       res.status(500).json({
         error: "Failed to update profile",
-        details: error instanceof Error ? error.message : String(error)
+        details: error instanceof Error ? error.message : String(error),
       });
     }
   });
@@ -904,7 +948,7 @@ export function registerRoutes(app: Express): Server {
           specialty: "Psychiatry",
           requirements: "2+ years psychiatric nursing experience",
           salary: "87000",
-          duration: "13weeks",
+          duration: "13 weeks",
           description: "Support patients in our psychiatric unit"
         },
         {
@@ -928,7 +972,8 @@ export function registerRoutes(app: Express): Server {
           specialty: "Nephrology",
           requirements: "2+ years dialysis experience, CDN preferred",
           salary: "89000",
-          duration: "13 weeks",          description: "Provide care for patients undergoing dialysis"
+          duration: "13 weeks",
+          description: "Provide care for patients undergoing dialysis"
         },
         {
           title: "Transplant Nurse",

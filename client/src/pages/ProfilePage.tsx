@@ -1,63 +1,405 @@
-import { useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { useUser } from "@/hooks/use-user";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+
+// Update the SPECIALTIES_HIERARCHY constant to match the new profession name
+const SPECIALTIES_HIERARCHY = {
+  "Registered Nurse": [
+    "Cardiac", "Operating Room", "PACU", "Preoperative", "Step-down",
+    "Med-Surgical", "Emergency Department", "Telemetry", "OB/Labor",
+    "Pediatric", "ICU", "Home Health", "Psychiatric", "Oncology",
+    "Hospice", "NICU", "Cardiac Cath Lab", "Long-term Acute Care",
+    "Administration"
+  ],
+  "Medical Technologist": [
+    "Clinical Laboratory Scientist", "CT", "Nuclear Medicine", "Cath Lab",
+    "Dietician", "Mental Health", "Neurodiagnostic", "Pharmacy",
+    "Radiologic", "Sonography/Ultrasound", "Sterile Processing",
+    "Surgical", "Surgical Assistant", "Telemetry", "Medical Laboratory"
+  ],
+  "Allied Health": [ // Updated from "Allied Health Professional"
+    "Dietitian", "Nutritionist", "Occupational Therapist", "Physical Therapist",
+    "Speech Pathologist", "Audiologist", "Respiratory Therapist",
+    "Medical Assistant", "Certified Behavior Analyst", "Clinical Psychologist",
+    "Licensed Therapist", "Pharmacist", "Social Worker", "Genetic Counselor",
+    "Certified Case Manager", "Recreational Therapist", "Orthotist",
+    "Prosthetist", "Chiropractor"
+  ],
+  "Physician": [
+    "Allergy Medicine", "Anesthesiology", "Cardiology", "Child psychiatry",
+    "Dermatology", "Emergency medicine", "Endocrinology",
+    "Family and General Medicine", "Gastroenterology", "General Practice",
+    "General surgery", "Geriatrics", "Hospital Medicine", "Hematology",
+    "Immunology", "Infectious diseases", "Intensive Care Medicine",
+    "Internal medicine", "Nephrology", "Neuropsychiatry", "Neurology",
+    "Nuclear medicine", "Obstetrics and gynecology", "Occupational medicine",
+    "Oncology", "Ophthalmology", "Orthopedics", "Pediatrics", "Pathology",
+    "Physical medicine and rehabilitation", "Preventive medicine",
+    "Psychiatry", "Pulmonology", "Radiation Oncology", "Radiology",
+    "Rheumatology", "Tropical Medicine", "Sleep Medicine", "Pain Medicine",
+    "Aerospace Medicine", "Addiction Psychiatry"
+  ],
+  "Physician Assistant": [
+    "Family Medicine", "Internal Medicine", "Pediatrics", "Cardiology",
+    "Critical Care", "Endocrinology", "Gastroenterology", "Hematology",
+    "Oncology", "Infectious Disease", "Nephrology", "Neurology",
+    "Pulmonology", "Rheumatology", "Emergency Medicine", "Pediatrics",
+    "Cardiovascular", "Cardiothoracic Surgery", "Bariatric Surgery",
+    "Colorectal Surgery", "General surgery", "Neurosurgery",
+    "Oncology surgery", "Orthopedic surgery", "Otolaryngology",
+    "Pediatric surgery", "Plastic surgery", "Surgical subspecialties",
+    "Thoracic surgery", "Transplant surgery", "Trauma surgery",
+    "Urology", "Vascular surgery", "Addiction medicine",
+    "Allergy & immunology", "Anesthesiology", "Dermatology",
+    "Genetics", "Geriatrics", "Hospice & palliative care",
+    "Hospital medicine", "Nuclear medicine", "Obstetrics & Gynecology",
+    "Occupational medicine", "Ophthalmology", "Pain management",
+    "Pathology", "Physical medicine & rehab", "Preventive medicine",
+    "Psychiatry", "Public health", "Radiation oncology", "Radiology",
+    "Urgent care"
+  ],
+  "Nurse Practitioner": [
+    "Acute Care", "Adult-Gerontology", "Aesthetic/Cosmetic", "Cardiac",
+    "Emergency", "Family", "Oncology", "Orthopedic", "Neonatal",
+    "Pediatric", "Psychiatric Mental Health", "Women's Health"
+  ]
+} as const;
+
+// Update the type to use the exact profession names
+type ProfessionType = keyof typeof SPECIALTIES_HIERARCHY;
+type SpecialtyType = {
+  profession: ProfessionType;
+  specialty: string;
+};
+
+function SpecialtySelector({ value = [], onChange, selectedProfession }: {
+  value: SpecialtyType[],
+  onChange: (specs: SpecialtyType[]) => void,
+  selectedProfession: ProfessionType | null
+}) {
+  const specialties = selectedProfession ? SPECIALTIES_HIERARCHY[selectedProfession] : null;
+
+  if (!selectedProfession || !specialties) {
+    return (
+      <div className="p-4 text-center text-muted-foreground">
+        Please select your profession in the Basic Info tab before adding specialties.
+      </div>
+    );
+  }
+
+  const isSelected = (spec: SpecialtyType) =>
+    value.some(s => s.profession === spec.profession && s.specialty === spec.specialty);
+
+  const handleToggle = (spec: SpecialtyType) => {
+    const exists = isSelected(spec);
+    const newValue = exists
+      ? value.filter(s => !(s.profession === spec.profession && s.specialty === spec.specialty))
+      : [...value, spec];
+    onChange(newValue);
+  };
+
+  const organizeIntoColumns = (specs: readonly string[]) => {
+    if (!specs || specs.length === 0) return [];
+
+    const ranges = [
+      { label: "A-E", start: "A", end: "E" },
+      { label: "F-I", start: "F", end: "I" },
+      { label: "N-O", start: "N", end: "O" },
+      { label: "P-R", start: "P", end: "R" },
+      { label: "S-T", start: "S", end: "T" }
+    ];
+
+    const columns = ranges.map(range => ({
+      label: range.label,
+      specialties: specs.filter(specialty => {
+        const firstLetter = specialty[0].toUpperCase();
+        return firstLetter >= range.start && firstLetter <= range.end;
+      }).sort()
+    }));
+
+    return columns.filter(col => col.specialties.length > 0);
+  };
+
+  return (
+    <div className="grid grid-cols-5 gap-4">
+      {organizeIntoColumns(specialties).map(({ label, specialties }) => (
+        <div key={label} className="space-y-1">
+          <div className="text-xs font-semibold text-muted-foreground">{label}</div>
+          {specialties.map(specialty => {
+            const spec = { profession: selectedProfession, specialty };
+            return (
+              <button
+                key={specialty}
+                type="button"
+                onClick={() => handleToggle(spec)}
+                className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+                  ${isSelected(spec)
+                    ? "bg-primary/25 text-primary font-medium"
+                    : "hover:bg-accent"
+                  }`}
+              >
+                {specialty}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const PROFESSIONS = {
+  "Allied Health": "Allied Health",
+  "Medical Technologist": "Medical Technologist",
+  "Nurse Practitioner": "Nurse Practitioner",
+  "Physician": "Physician",
+  "Physician Assistant": "Physician Assistant",
+  "Registered Nurse": "Registered Nurse"
+} as const;
+
+const SHIFT_TYPES = {
+  "all": "All Types",
+  "day": "Day",
+  "night": "Night",
+  "on_call": "Call",
+  "rotating": "Rotating",
+  "swing": "Swing"
+} as const;
+
+function ButtonSelector({
+  value,
+  onChange,
+  options,
+  layout = "grid",
+  multiSelect = false,
+}: {
+  value: string | string[],
+  onChange: (value: string | string[]) => void,
+  options: Record<string, string>,
+  layout?: "grid" | "flex",
+  multiSelect?: boolean
+}) {
+  const handleClick = (key: string) => {
+    if (multiSelect) {
+      const currentValue = Array.isArray(value) ? value : [];
+      const newValue = currentValue.includes(key)
+        ? currentValue.filter(v => v !== key)
+        : [...currentValue, key];
+      onChange(newValue);
+    } else {
+      onChange(key);
+    }
+  };
+
+  const isSelected = (key: string) =>
+    multiSelect
+      ? Array.isArray(value) && value.includes(key)
+      : value === key;
+
+  // Sort entries alphabetically
+  const sortedEntries = Object.entries(options).sort((a, b) => a[1].localeCompare(b[1]));
+
+  // Calculate optimal grid columns based on number of options
+  const numOptions = sortedEntries.length;
+  const optimalCols = Math.min(Math.ceil(Math.sqrt(numOptions) * 1.5), 6);
+
+  return (
+    <div className={`${layout === "grid" ? `grid grid-cols-${optimalCols}` : "flex flex-wrap"} gap-2`}>
+      {sortedEntries.map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          onClick={() => handleClick(key)}
+          className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+            ${isSelected(key)
+              ? "bg-primary/25 text-primary font-medium"
+              : "hover:bg-accent"
+            }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const profileSchema = z.object({
+  username: z.string(),
+  email: z.string(),
+  prefix: z.string().optional(),
+  firstName: z.string(),
+  lastName: z.string(),
+  suffix: z.string().optional(),
+  goesBy: z.string().optional(),
+  profession: z.string(),
+  specialties: z.array(z.object({
+    profession: z.string(),
+    specialty: z.string()
+  })).default([]),
+  yearsOfExperience: z.coerce.number().default(0),
+  certifications: z.array(z.string()).default([]),
+  defaultLocationName: z.string().optional(),
+  defaultRadius: z.coerce.number().default(50),
+  preferredShiftTypes: z.array(z.string()).default(["all"]),
+  currentPassword: z.string().optional(),
+  newPassword: z.string().optional(),
+});
+
+function getShiftTypeLabel(type: string) {
+  if (type === "all") return "All Types";
+  if (type === "on_call") return "Call";
+  return type.charAt(0).toUpperCase() + type.slice(1);
+}
+
+const AVAILABLE_CITIES = [
+  { name: "Baltimore", coordinates: { lat: 39.2904, lng: -76.6122 } },
+  { name: "Boston", coordinates: { lat: 42.3601, lng: -71.0589 } },
+  { name: "Chicago", coordinates: { lat: 41.8781, lng: -87.6298 } },
+  { name: "Cleveland", coordinates: { lat: 41.4993, lng: -81.6944 } },
+  { name: "Denver", coordinates: { lat: 39.7392, lng: -104.9903 } },
+  { name: "Houston", coordinates: { lat: 29.7604, lng: -95.3698 } },
+  { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } },
+  { name: "Miami", coordinates: { lat: 25.7617, lng: -80.1918 } },
+  { name: "Nashville", coordinates: { lat: 36.1627, lng: -86.7816 } },
+  { name: "New York", coordinates: { lat: 40.7128, lng: -74.0060 } },
+  { name: "Philadelphia", coordinates: { lat: 39.9526, lng: -75.1652 } },
+  { name: "Rochester", coordinates: { lat: 44.0121, lng: -92.4802 } },
+  { name: "San Francisco", coordinates: { lat: 37.7749, lng: -122.4194 } },
+  { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
+];
+
+type ProfileFormValues = {
+  username: string;
+  email: string;
+  prefix?: string;
+  firstName: string;
+  lastName: string;
+  suffix?: string;
+  goesBy?: string;
+  profession: string;
+  specialties: SpecialtyType[];
+  yearsOfExperience: number;
+  certifications: string[];
+  defaultLocationName: string;
+  defaultRadius: number;
+  preferredShiftTypes: string[];
+  currentPassword?: string;
+  newPassword?: string;
+};
 
 export default function ProfilePage() {
   const { user } = useUser();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState("basic-info");
 
-  const form = useForm({
+  const form = useForm<ProfileFormValues>({
+    resolver: zodResolver(profileSchema),
     defaultValues: {
-      email: "",
-      firstName: "",
-      lastName: "",
-    }
+      username: user?.username || "",
+      email: user?.email || "",
+      prefix: user?.prefix || "",
+      firstName: user?.firstName || "",
+      lastName: user?.lastName || "",
+      suffix: user?.suffix || "",
+      goesBy: user?.goesBy || "",
+      profession: user?.profession || "",
+      specialties: user?.specialties || [],
+      yearsOfExperience: user?.yearsOfExperience || 0,
+      certifications: user?.certifications || [],
+      defaultLocationName: user?.defaultLocationName || "",
+      defaultRadius: user?.defaultRadius || 50,
+      preferredShiftTypes: Array.isArray(user?.preferredShiftType)
+        ? user.preferredShiftType
+        : [user?.preferredShiftType || "all"],
+      currentPassword: "",
+      newPassword: "",
+    },
   });
 
   useEffect(() => {
     if (user) {
       form.reset({
+        username: user.username,
         email: user.email || "",
+        prefix: user.prefix || "",
         firstName: user.firstName || "",
         lastName: user.lastName || "",
+        suffix: user.suffix || "",
+        goesBy: user.goesBy || "",
+        profession: user.profession || "",
+        specialties: user.specialties || [],
+        yearsOfExperience: user.yearsOfExperience || 0,
+        certifications: user.certifications || [],
+        defaultLocationName: user.defaultLocationName || "",
+        defaultRadius: user.defaultRadius || 50,
+        preferredShiftTypes: Array.isArray(user.preferredShiftType)
+          ? user.preferredShiftType
+          : [user.preferredShiftType || "all"],
+        currentPassword: "",
+        newPassword: "",
       });
     }
   }, [user, form]);
 
   const updateProfile = useMutation({
-    mutationFn: async (data) => {
+    mutationFn: async (values: ProfileFormValues) => {
+      console.log("Submitting profile update:", values);
+
+      const selectedCity = AVAILABLE_CITIES.find(city => city.name === values.defaultLocationName);
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          ...values,
+          defaultLocation: selectedCity?.coordinates,
+        }),
         credentials: "include",
       });
 
       if (!response.ok) {
-        throw new Error("Failed to update profile");
+        const errorText = await response.text();
+        throw new Error(errorText || "Failed to update profile");
       }
 
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-      toast({ description: "Profile updated successfully" });
-    },
-    onError: () => {
       toast({
-        description: "Failed to update profile",
+        description: "Your profile has been successfully updated.",
+        variant: "default",
+      });
+    },
+    onError: (error: Error) => {
+      console.error("Profile update error:", error);
+      toast({
+        description: error.message || "Failed to update profile",
         variant: "destructive",
       });
     },
   });
+
+  const onSubmit = async (values: ProfileFormValues) => {
+    console.log("Form submitted with values:", values);
+    try {
+      await updateProfile.mutateAsync(values);
+    } catch (error) {
+      console.error("Profile update error:", error);
+    }
+  };
 
   if (!user) return null;
 
@@ -66,50 +408,310 @@ export default function ProfilePage() {
       <Card>
         <CardContent className="p-6">
           <Form {...form}>
-            <form 
-              onSubmit={form.handleSubmit((data) => updateProfile.mutate(data))} 
-              className="space-y-6"
-            >
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input {...field} type="email" />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList className="grid w-full grid-cols-6">
+                  <TabsTrigger value="basic-info">Basic Info</TabsTrigger>
+                  <TabsTrigger value="specialties">Specialties</TabsTrigger>
+                  <TabsTrigger value="work-preferences">Work Preferences</TabsTrigger>
+                  <TabsTrigger value="locations">Locations</TabsTrigger>
+                  <TabsTrigger value="credentials">Credentials</TabsTrigger>
+                  <TabsTrigger value="security">Security</TabsTrigger>
+                </TabsList>
 
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="firstName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>First Name</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
+                {/* Basic Info Tab */}
+                <TabsContent value="basic-info" className="space-y-4 mt-4">
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-12 gap-4">
+                      <div className="col-span-2">
+                        <FormField
+                          control={form.control}
+                          name="prefix"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Prefix</FormLabel>
+                              <Select
+                                onValueChange={field.onChange}
+                                value={field.value}
+                              >
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select prefix" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {["Dr.", "Mr.", "Mrs.", "Ms.", "Mx."].map(prefix => (
+                                    <SelectItem key={prefix} value={prefix}>
+                                      {prefix}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
 
-                <FormField
-                  control={form.control}
-                  name="lastName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Last Name</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              </div>
+                      <div className="col-span-4">
+                        <FormField
+                          control={form.control}
+                          name="firstName"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>First Name</FormLabel>
+                              <FormControl>
+                                <Input {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <div className="col-span-4">
+                        <FormField
+                          control={form.control}
+                          name="lastName"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Last Name</FormLabel>
+                              <FormControl>
+                                <Input {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <div className="col-span-2">
+                        <FormField
+                          control={form.control}
+                          name="suffix"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Suffix</FormLabel>
+                              <FormControl>
+                                <Input {...field} placeholder="Jr., Sr., III" />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="goesBy"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Goes By</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="Preferred name or nickname" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="email"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Email</FormLabel>
+                            <FormControl>
+                              <Input {...field} type="email" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="profession"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Profession</FormLabel>
+                          <FormControl>
+                            <ButtonSelector
+                              value={field.value}
+                              onChange={field.onChange}
+                              options={PROFESSIONS}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </TabsContent>
+
+                {/* Specialties Tab */}
+                <TabsContent value="specialties" className="space-y-4 mt-4">
+                  <FormField
+                    control={form.control}
+                    name="specialties"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <SpecialtySelector
+                            value={field.value}
+                            onChange={field.onChange}
+                            selectedProfession={form.watch("profession")}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </TabsContent>
+
+                {/* Work Preferences Tab */}
+                <TabsContent value="work-preferences" className="space-y-4 mt-4">
+                  <FormField
+                    control={form.control}
+                    name="preferredShiftTypes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Preferred Shift Types</FormLabel>
+                        <FormControl>
+                          <ButtonSelector
+                            value={field.value}
+                            onChange={field.onChange}
+                            options={SHIFT_TYPES}
+                            multiSelect={true}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </TabsContent>
+
+                {/* Locations Tab */}
+                <TabsContent value="locations" className="space-y-4 mt-4">
+                  <FormField
+                    control={form.control}
+                    name="defaultLocationName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Default City</FormLabel>
+                        <FormControl>
+                          <ButtonSelector
+                            value={field.value}
+                            onChange={field.onChange}
+                            options={Object.fromEntries(
+                              AVAILABLE_CITIES.map(city => [city.name, city.name])
+                            )}
+                            layout="grid"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="defaultRadius"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Default Search Radius (miles)</FormLabel>
+                        <FormControl>
+                          <Input {...field} type="number" min="1" max="500" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </TabsContent>
+
+                {/* Credentials Tab */}
+                <TabsContent value="credentials" className="space-y-4 mt-4">
+                  <FormField
+                    control={form.control}
+                    name="yearsOfExperience"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Years of Experience</FormLabel>
+                        <FormControl>
+                          <Input {...field} type="number" min="0" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="certifications"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Certifications</FormLabel>
+                        <FormControl>
+                          <Input {...field} type="text" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </TabsContent>
+
+                {/* Security Tab */}
+                <TabsContent value="security" className="space-y-4 mt-4">
+                  <div className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="username"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Username</FormLabel>
+                          <FormControl>
+                            <Input {...field} disabled />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="space-y-4">
+                      <h3 className="text-lg font-medium">Change Password</h3>
+                      <FormField
+                        control={form.control}
+                        name="currentPassword"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Current Password</FormLabel>
+                            <FormControl>
+                              <Input {...field} type="password" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="newPassword"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>New Password</FormLabel>
+                            <FormControl>
+                              <Input {...field} type="password" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
+                </TabsContent>
+              </Tabs>
 
               <div className="pt-6 space-x-2 flex justify-end">
                 <Button
@@ -119,8 +721,9 @@ export default function ProfilePage() {
                 >
                   Cancel
                 </Button>
-                <Button 
+                <Button
                   type="submit"
+                  variant="default"
                   disabled={updateProfile.isPending}
                 >
                   {updateProfile.isPending && (
