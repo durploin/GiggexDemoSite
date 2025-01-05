@@ -425,6 +425,8 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "User ID not found" });
       }
 
+      console.log("Received profile update request:", req.body);
+
       const {
         email,
         prefix,
@@ -448,6 +450,23 @@ export function registerRoutes(app: Express): Server {
         where: eq(cities.name, defaultLocationName)
       });
 
+      console.log("Updating user profile with data:", {
+        email,
+        prefix,
+        firstName,
+        lastName,
+        suffix,
+        goesBy,
+        profession,
+        specialties,
+        yearsOfExperience,
+        certifications,
+        defaultLocationName,
+        defaultLocation: selectedCity?.location,
+        defaultRadius,
+        preferredShiftTypes,
+      });
+
       // Update user profile
       const [updatedUser] = await db
         .update(users)
@@ -465,12 +484,13 @@ export function registerRoutes(app: Express): Server {
           defaultLocationName,
           defaultLocation: selectedCity?.location,
           defaultRadius,
-          preferredShiftTypes,
+          preferredShiftType: preferredShiftTypes,
           updatedAt: new Date(),
         })
         .where(eq(users.id, userId))
         .returning();
 
+      console.log("Profile updated successfully:", updatedUser);
       res.json(updatedUser);
     } catch (error) {
       console.error("Error updating profile:", error);
