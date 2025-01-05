@@ -250,12 +250,12 @@ const profileSchema = z.object({
     specialty: z.string()
   })).default([]),
   yearsOfExperience: z.coerce.number().min(0, "Years of experience must be 0 or greater"),
-  certifications: z.array(z.string()),
-  defaultLocationName: z.string().min(1, "Please select a default location"),
+  certifications: z.array(z.string()).default([]),
+  defaultLocationName: z.string().optional(),
   defaultRadius: z.coerce.number().min(1, "Radius must be at least 1 mile").default(50),
-  preferredShiftTypes: z.array(z.enum(["all", "day", "night", "swing", "on_call", "rotating"])).default(["all"]),
+  preferredShiftTypes: z.array(z.string()).default(["all"]),
   currentPassword: z.string().optional(),
-  newPassword: z.string().min(4, "Password must be at least 4 characters").optional(),
+  newPassword: z.string().optional(),
 });
 
 function getShiftTypeLabel(type: string) {
@@ -732,7 +732,7 @@ export default function ProfilePage() {
                 <Button
                   type="submit"
                   variant="default"
-                  disabled={updateProfile.isPending}
+                  disabled={updateProfile.isPending || !form.formState.isValid}
                 >
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
