@@ -281,6 +281,25 @@ const AVAILABLE_CITIES = [
   { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
 ];
 
+type ProfileFormValues = {
+  username: string;
+  email: string;
+  prefix?: string;
+  firstName: string;
+  lastName: string;
+  suffix?: string;
+  goesBy?: string;
+  profession: string;
+  specialties: SpecialtyType[];
+  yearsOfExperience: number;
+  certifications: string[];
+  defaultLocationName: string;
+  defaultRadius: number;
+  preferredShiftTypes: string[];
+  currentPassword?: string;
+  newPassword?: string;
+};
+
 export default function ProfilePage() {
   const { user } = useUser();
   const { toast } = useToast();
@@ -290,20 +309,20 @@ export default function ProfilePage() {
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
-      username: "",
-      email: "",
-      prefix: "",
-      firstName: "",
-      lastName: "",
-      suffix: "",
-      goesBy: "",
-      profession: "",
-      specialties: [],
-      yearsOfExperience: 0,
-      certifications: [],
-      defaultLocationName: "",
-      defaultRadius: 50,
-      preferredShiftTypes: ["all"],
+      username: user?.username || "",
+      email: user?.email || "",
+      prefix: user?.prefix || "",
+      firstName: user?.firstName || "",
+      lastName: user?.lastName || "",
+      suffix: user?.suffix || "",
+      goesBy: user?.goesBy || "",
+      profession: user?.profession || "",
+      specialties: user?.specialties || [],
+      yearsOfExperience: user?.yearsOfExperience || 0,
+      certifications: user?.certifications || [],
+      defaultLocationName: user?.defaultLocationName || "",
+      defaultRadius: user?.defaultRadius || 50,
+      preferredShiftTypes: user?.preferredShiftTypes || ["all"],
       currentPassword: "",
       newPassword: "",
     },
@@ -361,29 +380,33 @@ export default function ProfilePage() {
       });
 
       if (!response.ok) {
-        throw new Error(await response.text());
+        const errorText = await response.text();
+        throw new Error(errorText || "Failed to update profile");
       }
 
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({
-        title: "Profile Updated",
         description: "Your profile has been successfully updated.",
+        variant: "default",
       });
     },
     onError: (error: Error) => {
       toast({
-        variant: "destructive",
-        title: "Error",
         description: error.message || "Failed to update profile",
+        variant: "destructive",
       });
     },
   });
 
-  const onSubmit = (values: ProfileFormValues) => {
-    updateProfile.mutate(values);
+  const onSubmit = async (values: ProfileFormValues) => {
+    try {
+      await updateProfile.mutateAsync(values);
+    } catch (error) {
+      console.error("Profile update error:", error);
+    }
   };
 
   if (!user) return null;
@@ -724,5 +747,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-type ProfileFormValues = z.infer<typeof profileSchema>;

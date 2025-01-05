@@ -427,13 +427,20 @@ export function registerRoutes(app: Express): Server {
 
       const {
         email,
-        fullName,
+        prefix,
+        firstName,
+        lastName,
+        suffix,
+        goesBy,
+        profession,
         specialties,
         yearsOfExperience,
         certifications,
         defaultLocationName,
         defaultRadius,
-        preferredShiftType,
+        preferredShiftTypes,
+        currentPassword,
+        newPassword,
       } = req.body;
 
       // Find the selected city location from database
@@ -446,14 +453,19 @@ export function registerRoutes(app: Express): Server {
         .update(users)
         .set({
           email,
-          fullName,
+          prefix,
+          firstName,
+          lastName,
+          suffix,
+          goesBy,
+          profession,
           specialties,
           yearsOfExperience,
           certifications,
           defaultLocationName,
           defaultLocation: selectedCity?.location,
           defaultRadius,
-          preferredShiftType,
+          preferredShiftTypes,
           updatedAt: new Date(),
         })
         .where(eq(users.id, userId))
