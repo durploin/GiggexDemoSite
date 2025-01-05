@@ -253,6 +253,8 @@ const profileSchema = z.object({
   newPassword: z.string().optional(),
 });
 
+type ProfileFormValues = z.infer<typeof profileSchema>;
+
 function getShiftTypeLabel(type: string) {
   if (type === "all") return "All Types";
   if (type === "on_call") return "Call";
@@ -276,19 +278,6 @@ const AVAILABLE_CITIES = [
   { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
 ];
 
-type ProfileFormValues = {
-  username: string;
-  email: string;
-  fullName: string;
-  specialties: SpecialtyType[];
-  yearsOfExperience: number;
-  certifications: string[];
-  defaultLocationName: string;
-  defaultRadius: number;
-  preferredShiftTypes: string[];
-  currentPassword?: string;
-  newPassword?: string;
-};
 
 export default function ProfilePage() {
   const { user } = useUser();
@@ -301,13 +290,13 @@ export default function ProfilePage() {
     defaultValues: {
       username: user?.username || "",
       email: user?.email || "",
-      fullName: (user?.firstName || "") + " " + (user?.lastName || ""),
-      specialties: user?.specialties || [],
+      fullName: user?.fullName || "",
+      specialties: user?.specialties?.map(s => ({ profession: "Registered Nurse", specialty: s })) || [],
       yearsOfExperience: user?.yearsOfExperience || 0,
       certifications: user?.certifications || [],
       defaultLocationName: user?.defaultLocationName || "",
       defaultRadius: user?.defaultRadius || 50,
-      preferredShiftTypes: [user?.preferredShiftType || "all"],
+      preferredShiftType: user?.preferredShiftType || "all",
       currentPassword: "",
       newPassword: "",
     },
@@ -318,13 +307,13 @@ export default function ProfilePage() {
       form.reset({
         username: user.username,
         email: user.email || "",
-        fullName: user.firstName + " " + user.lastName,
-        specialties: user.specialties || [],
+        fullName: user.fullName || "",
+        specialties: user.specialties?.map(s => ({ profession: "Registered Nurse", specialty: s })) || [],
         yearsOfExperience: user.yearsOfExperience || 0,
         certifications: user.certifications || [],
         defaultLocationName: user.defaultLocationName || "",
         defaultRadius: user.defaultRadius || 50,
-        preferredShiftTypes: [user.preferredShiftType || "all"],
+        preferredShiftType: user.preferredShiftType || "all",
         currentPassword: "",
         newPassword: "",
       });
@@ -333,43 +322,43 @@ export default function ProfilePage() {
 
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
-      console.log("Original form values:", values);
+      try {
+        // Find the selected city's coordinates
+        const selectedCity = AVAILABLE_CITIES.find(city => city.name === values.defaultLocationName);
 
-      // Find the selected city's coordinates
-      const selectedCity = AVAILABLE_CITIES.find(city => city.name === values.defaultLocationName);
+        // Format the data to match the API expectations
+        const formattedData = {
+          username: values.username,
+          email: values.email,
+          fullName: values.fullName,
+          specialties: values.specialties.map(s => s.specialty),
+          yearsOfExperience: values.yearsOfExperience,
+          certifications: values.certifications,
+          defaultLocationName: values.defaultLocationName,
+          defaultLocation: selectedCity ? selectedCity.coordinates : null,
+          defaultRadius: values.defaultRadius,
+          preferredShiftType: values.preferredShiftType,
+          ...(values.currentPassword && { currentPassword: values.currentPassword }),
+          ...(values.newPassword && { newPassword: values.newPassword }),
+        };
 
-      // Format the data to match the API expectations
-      const formattedData = {
-        username: values.username,
-        email: values.email,
-        fullName: `${values.firstName} ${values.lastName}`.trim(),
-        specialties: values.specialties.map(s => s.specialty), // Convert to string array
-        yearsOfExperience: values.yearsOfExperience,
-        certifications: values.certifications,
-        defaultLocationName: values.defaultLocationName,
-        defaultLocation: selectedCity ? selectedCity.coordinates : null,
-        defaultRadius: values.defaultRadius,
-        preferredShiftType: values.preferredShiftTypes[0] || "all", // Use first value or default to "all"
-        currentPassword: values.currentPassword,
-        newPassword: values.newPassword,
-      };
+        const response = await fetch("/api/user/profile", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(formattedData),
+          credentials: "include",
+        });
 
-      console.log("Formatted data for submission:", formattedData);
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(errorText || "Failed to update profile");
+        }
 
-      const response = await fetch("/api/user/profile", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formattedData),
-        credentials: "include",
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("Profile update failed:", errorText);
-        throw new Error(errorText || "Failed to update profile");
+        return response.json();
+      } catch (error) {
+        console.error("Profile update error:", error);
+        throw error;
       }
-
-      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
@@ -382,6 +371,7 @@ export default function ProfilePage() {
     onError: (error: Error) => {
       console.error("Profile update error:", error);
       toast({
+        title: "Error",
         description: error.message || "Failed to update profile",
         variant: "destructive",
       });
@@ -389,7 +379,6 @@ export default function ProfilePage() {
   });
 
   const onSubmit = async (values: ProfileFormValues) => {
-    console.log("Form submitted with values:", values);
     try {
       await updateProfile.mutateAsync(values);
     } catch (error) {
