@@ -248,13 +248,11 @@ const profileSchema = z.object({
     profession: z.string(),
     specialty: z.string()
   })).default([]),
-  yearsOfExperience: z.coerce.number().default(0),
-  certifications: z.array(z.string()).default([]),
+  yearsOfExperience: z.coerce.number(),
+  certifications: z.array(z.string()),
   defaultLocationName: z.string().optional(),
-  defaultRadius: z.coerce.number().default(50),
-  preferredShiftTypes: z.array(z.string()).default(["all"]),
-  currentPassword: z.string().optional(),
-  newPassword: z.string().optional(),
+  defaultRadius: z.coerce.number(),
+  preferredShiftTypes: z.array(z.string()),
 });
 
 function getShiftTypeLabel(type: string) {
@@ -308,31 +306,31 @@ export default function ProfilePage() {
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
-      username: user?.username || "",
-      email: user?.email || "",
-      prefix: user?.prefix || "",
-      firstName: user?.firstName || "",
-      lastName: user?.lastName || "",
-      suffix: user?.suffix || "",
-      goesBy: user?.goesBy || "",
-      profession: user?.profession || "",
-      specialties: user?.specialties || [],
-      yearsOfExperience: user?.yearsOfExperience || 0,
-      certifications: user?.certifications || [],
-      defaultLocationName: user?.defaultLocationName || "",
-      defaultRadius: user?.defaultRadius || 50,
-      preferredShiftTypes: Array.isArray(user?.preferredShiftType)
-        ? user.preferredShiftType
-        : [user?.preferredShiftType || "all"],
+      username: "",
+      email: "",
+      prefix: "",
+      firstName: "",
+      lastName: "",
+      suffix: "",
+      goesBy: "",
+      profession: "",
+      specialties: [],
+      yearsOfExperience: 0,
+      certifications: [],
+      defaultLocationName: "",
+      defaultRadius: 50,
+      preferredShiftTypes: ["all"],
       currentPassword: "",
       newPassword: "",
     },
   });
 
+  // Update form when user data changes
   useEffect(() => {
     if (user) {
+      console.log("Setting form values with user data:", user);
       form.reset({
-        username: user.username,
+        username: user.username || "",
         email: user.email || "",
         prefix: user.prefix || "",
         firstName: user.firstName || "",
@@ -356,30 +354,29 @@ export default function ProfilePage() {
 
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
-      console.log("Submitting profile update:", values);
+      console.log("Submitting profile update with values:", values);
 
-      const selectedCity = AVAILABLE_CITIES.find(city => city.name === values.defaultLocationName);
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...values,
-          defaultLocation: selectedCity?.coordinates,
-        }),
+        body: JSON.stringify(values),
         credentials: "include",
       });
 
       if (!response.ok) {
         const errorText = await response.text();
+        console.error("Profile update failed:", errorText);
         throw new Error(errorText || "Failed to update profile");
       }
 
-      return response.json();
+      const data = await response.json();
+      console.log("Profile update response:", data);
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({
-        description: "Your profile has been successfully updated.",
+        description: "Profile updated successfully",
         variant: "default",
       });
     },
@@ -394,11 +391,7 @@ export default function ProfilePage() {
 
   const onSubmit = async (values: ProfileFormValues) => {
     console.log("Form submitted with values:", values);
-    try {
-      await updateProfile.mutateAsync(values);
-    } catch (error) {
-      console.error("Profile update error:", error);
-    }
+    await updateProfile.mutateAsync(values);
   };
 
   if (!user) return null;
@@ -724,7 +717,6 @@ export default function ProfilePage() {
                 <Button
                   type="submit"
                   variant="default"
-                  disabled={updateProfile.isPending}
                 >
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />

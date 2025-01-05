@@ -425,7 +425,8 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "User ID not found" });
       }
 
-      console.log("Received profile update request:", req.body);
+      console.log("Profile update request received for user:", userId);
+      console.log("Request body:", req.body);
 
       const {
         email,
@@ -441,16 +442,14 @@ export function registerRoutes(app: Express): Server {
         defaultLocationName,
         defaultRadius,
         preferredShiftTypes,
-        currentPassword,
-        newPassword,
       } = req.body;
 
-      // Find the selected city location from database
-      const selectedCity = await db.query.cities.findFirst({
-        where: eq(cities.name, defaultLocationName)
-      });
+      // Convert preferredShiftTypes array to string if needed
+      const preferredShiftType = Array.isArray(preferredShiftTypes)
+        ? preferredShiftTypes[0]
+        : preferredShiftTypes;
 
-      console.log("Updating user profile with data:", {
+      console.log("Processing update with values:", {
         email,
         prefix,
         firstName,
@@ -462,9 +461,8 @@ export function registerRoutes(app: Express): Server {
         yearsOfExperience,
         certifications,
         defaultLocationName,
-        defaultLocation: selectedCity?.location,
         defaultRadius,
-        preferredShiftTypes,
+        preferredShiftType,
       });
 
       // Update user profile
@@ -482,15 +480,14 @@ export function registerRoutes(app: Express): Server {
           yearsOfExperience,
           certifications,
           defaultLocationName,
-          defaultLocation: selectedCity?.location,
           defaultRadius,
-          preferredShiftType: preferredShiftTypes,
+          preferredShiftType,
           updatedAt: new Date(),
         })
         .where(eq(users.id, userId))
         .returning();
 
-      console.log("Profile updated successfully:", updatedUser);
+      console.log("User profile updated successfully:", updatedUser);
       res.json(updatedUser);
     } catch (error) {
       console.error("Error updating profile:", error);
@@ -948,7 +945,7 @@ export function registerRoutes(app: Express): Server {
           specialty: "Psychiatry",
           requirements: "2+ years psychiatric nursing experience",
           salary: "87000",
-          duration: "13 weeks",
+          duration: "13weeks",
           description: "Support patients in our psychiatric unit"
         },
         {
