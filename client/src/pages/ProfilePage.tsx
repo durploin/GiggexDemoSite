@@ -239,12 +239,7 @@ function ButtonSelector({
 const profileSchema = z.object({
   username: z.string(),
   email: z.string(),
-  prefix: z.string().optional(),
-  firstName: z.string(),
-  lastName: z.string(),
-  suffix: z.string().optional(),
-  goesBy: z.string().optional(),
-  profession: z.string(),
+  fullName: z.string(),
   specialties: z.array(z.object({
     profession: z.string(),
     specialty: z.string()
@@ -253,7 +248,7 @@ const profileSchema = z.object({
   certifications: z.array(z.string()).default([]),
   defaultLocationName: z.string().optional(),
   defaultRadius: z.coerce.number().default(50),
-  preferredShiftTypes: z.array(z.string()).default(["all"]),
+  preferredShiftType: z.string().default("all"),
   currentPassword: z.string().optional(),
   newPassword: z.string().optional(),
 });
@@ -284,12 +279,7 @@ const AVAILABLE_CITIES = [
 type ProfileFormValues = {
   username: string;
   email: string;
-  prefix?: string;
-  firstName: string;
-  lastName: string;
-  suffix?: string;
-  goesBy?: string;
-  profession: string;
+  fullName: string;
   specialties: SpecialtyType[];
   yearsOfExperience: number;
   certifications: string[];
@@ -311,20 +301,13 @@ export default function ProfilePage() {
     defaultValues: {
       username: user?.username || "",
       email: user?.email || "",
-      prefix: user?.prefix || "",
-      firstName: user?.firstName || "",
-      lastName: user?.lastName || "",
-      suffix: user?.suffix || "",
-      goesBy: user?.goesBy || "",
-      profession: user?.profession || "",
+      fullName: (user?.firstName || "") + " " + (user?.lastName || ""),
       specialties: user?.specialties || [],
       yearsOfExperience: user?.yearsOfExperience || 0,
       certifications: user?.certifications || [],
       defaultLocationName: user?.defaultLocationName || "",
       defaultRadius: user?.defaultRadius || 50,
-      preferredShiftTypes: Array.isArray(user?.preferredShiftType)
-        ? user.preferredShiftType
-        : [user?.preferredShiftType || "all"],
+      preferredShiftTypes: [user?.preferredShiftType || "all"],
       currentPassword: "",
       newPassword: "",
     },
@@ -335,20 +318,13 @@ export default function ProfilePage() {
       form.reset({
         username: user.username,
         email: user.email || "",
-        prefix: user.prefix || "",
-        firstName: user.firstName || "",
-        lastName: user.lastName || "",
-        suffix: user.suffix || "",
-        goesBy: user.goesBy || "",
-        profession: user.profession || "",
+        fullName: user.firstName + " " + user.lastName,
         specialties: user.specialties || [],
         yearsOfExperience: user.yearsOfExperience || 0,
         certifications: user.certifications || [],
         defaultLocationName: user.defaultLocationName || "",
         defaultRadius: user.defaultRadius || 50,
-        preferredShiftTypes: Array.isArray(user.preferredShiftType)
-          ? user.preferredShiftType
-          : [user.preferredShiftType || "all"],
+        preferredShiftTypes: [user.preferredShiftType || "all"],
         currentPassword: "",
         newPassword: "",
       });
@@ -357,15 +333,25 @@ export default function ProfilePage() {
 
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
-      console.log("Submitting profile update:", values);
+      console.log("Original form values:", values);
+
+      // Find the selected city's coordinates
+      const selectedCity = AVAILABLE_CITIES.find(city => city.name === values.defaultLocationName);
 
       // Format the data to match the API expectations
       const formattedData = {
-        ...values,
-        // Convert array to single value if only one shift type is selected
-        preferredShiftType: values.preferredShiftTypes.length === 1
-          ? values.preferredShiftTypes[0]
-          : values.preferredShiftTypes,
+        username: values.username,
+        email: values.email,
+        fullName: `${values.firstName} ${values.lastName}`.trim(),
+        specialties: values.specialties.map(s => s.specialty), // Convert to string array
+        yearsOfExperience: values.yearsOfExperience,
+        certifications: values.certifications,
+        defaultLocationName: values.defaultLocationName,
+        defaultLocation: selectedCity ? selectedCity.coordinates : null,
+        defaultRadius: values.defaultRadius,
+        preferredShiftType: values.preferredShiftTypes[0] || "all", // Use first value or default to "all"
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword,
       };
 
       console.log("Formatted data for submission:", formattedData);
@@ -383,13 +369,11 @@ export default function ProfilePage() {
         throw new Error(errorText || "Failed to update profile");
       }
 
-      const data = await response.json();
-      console.log("Profile update response:", data);
-      return data;
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/jobs"] }); // Also refresh jobs to reflect location changes
+      queryClient.invalidateQueries({ queryKey: ["/api/jobs"] });
       toast({
         description: "Your profile has been successfully updated.",
         variant: "default",
