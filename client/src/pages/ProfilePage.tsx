@@ -34,7 +34,6 @@ export default function ProfilePage() {
 
   const updateProfile = useMutation({
     mutationFn: async (data) => {
-      console.log('Submitting profile update:', data);
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -43,9 +42,7 @@ export default function ProfilePage() {
       });
 
       if (!response.ok) {
-        const error = await response.text();
-        console.error('Profile update failed:', error);
-        throw new Error(error || "Failed to update profile");
+        throw new Error("Failed to update profile");
       }
 
       return response.json();
@@ -54,8 +51,7 @@ export default function ProfilePage() {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({ description: "Profile updated successfully" });
     },
-    onError: (error) => {
-      console.error('Profile update error:', error);
+    onError: () => {
       toast({
         description: "Failed to update profile",
         variant: "destructive",
@@ -71,53 +67,48 @@ export default function ProfilePage() {
         <CardContent className="p-6">
           <Form {...form}>
             <form 
-              onSubmit={form.handleSubmit((data) => {
-                console.log('Form submitted with:', data);
-                updateProfile.mutate(data);
-              })} 
+              onSubmit={form.handleSubmit((data) => updateProfile.mutate(data))} 
               className="space-y-6"
             >
-              <div className="space-y-4">
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl>
+                      <Input {...field} type="email" />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
-                  name="email"
+                  name="firstName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Email</FormLabel>
+                      <FormLabel>First Name</FormLabel>
                       <FormControl>
-                        <Input {...field} type="email" />
+                        <Input {...field} />
                       </FormControl>
                     </FormItem>
                   )}
                 />
 
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="firstName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>First Name</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="lastName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Last Name</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                </div>
+                <FormField
+                  control={form.control}
+                  name="lastName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Last Name</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
               </div>
 
               <div className="pt-6 space-x-2 flex justify-end">
@@ -128,7 +119,10 @@ export default function ProfilePage() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit">
+                <Button 
+                  type="submit"
+                  disabled={updateProfile.isPending}
+                >
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   )}
