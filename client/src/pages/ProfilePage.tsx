@@ -358,23 +358,33 @@ export default function ProfilePage() {
     mutationFn: async (values: ProfileFormValues) => {
       console.log("Submitting profile update:", values);
 
-      const selectedCity = AVAILABLE_CITIES.find(city => city.name === values.defaultLocationName);
+      // Format the data to match the API expectations
+      const formattedData = {
+        ...values,
+        // Convert array to single value if only one shift type is selected
+        preferredShiftType: values.preferredShiftTypes.length === 1
+          ? values.preferredShiftTypes[0]
+          : values.preferredShiftTypes
+      };
+
+      console.log("Formatted data for submission:", formattedData);
+
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...values,
-          defaultLocation: selectedCity?.coordinates,
-        }),
+        body: JSON.stringify(formattedData),
         credentials: "include",
       });
 
       if (!response.ok) {
         const errorText = await response.text();
+        console.error("Profile update failed:", errorText);
         throw new Error(errorText || "Failed to update profile");
       }
 
-      return response.json();
+      const data = await response.json();
+      console.log("Profile update response:", data);
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
