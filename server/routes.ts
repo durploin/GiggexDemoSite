@@ -428,6 +428,7 @@ export function registerRoutes(app: Express): Server {
       const {
         email,
         fullName,
+        role,
         specialties,
         yearsOfExperience,
         certifications,
@@ -451,8 +452,8 @@ export function registerRoutes(app: Express): Server {
         .set({
           email,
           fullName,
-          role: req.user?.role || 'nurse',
-          specialties: specialties.map((s: any) => s.specialty), // Extract just the specialty names
+          role: role || req.user?.role || 'nurse',
+          specialties,
           yearsOfExperience,
           certifications,
           defaultLocationName,

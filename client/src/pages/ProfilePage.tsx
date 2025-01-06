@@ -247,7 +247,7 @@ const profileSchema = z.object({
     "Physician",
     "Physician Assistant",
     "Registered Nurse"
-  ]),
+  ]).optional(),
   specialties: z.array(z.object({
     profession: z.string(),
     specialty: z.string()
@@ -299,7 +299,7 @@ export default function ProfilePage() {
       username: user?.username || "",
       email: user?.email || "",
       fullName: user?.fullName || "",
-      profession: (user?.role === "nurse" ? "Registered Nurse" : undefined) as any,
+      profession: (user?.role === "nurse" ? "Registered Nurse" : undefined),
       specialties: user?.specialties?.map(s => ({ 
         profession: user?.role === "nurse" ? "Registered Nurse" : "",
         specialty: s 
@@ -317,11 +317,12 @@ export default function ProfilePage() {
   // Update form when user data changes
   useEffect(() => {
     if (user) {
+      console.log("Resetting form with user data:", user);
       form.reset({
         username: user.username,
         email: user.email || "",
         fullName: user.fullName || "",
-        profession: (user.role === "nurse" ? "Registered Nurse" : undefined) as any,
+        profession: (user.role === "nurse" ? "Registered Nurse" : undefined),
         specialties: user.specialties?.map(s => ({ 
           profession: user.role === "nurse" ? "Registered Nurse" : "",
           specialty: s 
@@ -348,8 +349,8 @@ export default function ProfilePage() {
           username: values.username,
           email: values.email,
           fullName: values.fullName,
-          profession: values.profession,
-          specialties: values.specialties,
+          role: values.profession === "Registered Nurse" ? "nurse" : values.profession?.toLowerCase(),
+          specialties: values.specialties.map(s => s.specialty),
           yearsOfExperience: values.yearsOfExperience,
           certifications: values.certifications,
           defaultLocationName: values.defaultLocationName,
@@ -375,6 +376,7 @@ export default function ProfilePage() {
         }
 
         const updatedUser = await response.json();
+        console.log("Profile update response:", updatedUser);
         return updatedUser;
       } catch (error) {
         console.error("Profile update error:", error);
