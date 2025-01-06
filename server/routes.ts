@@ -8,7 +8,7 @@ import multer from "multer";
 import { v4 as uuidv4 } from 'uuid';
 import { calculateDistance } from "./utils/distance";
 import {
-  jobs as jobsTable,
+  jobs,
   users,
   hospitals,
   jobApplications,
@@ -560,13 +560,12 @@ export function registerRoutes(app: Express): Server {
         }
 
         // Step 2: Get jobs from hospitals in range
-        const availableJobs = await db.query.jobsTable.findMany({
-          where: and(
-            eq(jobsTable.status, 'open'),
-            inArray(jobsTable.hospitalId, hospitalIds)
-          ),
-          orderBy: [desc(jobsTable.postedAt)]
-        });
+        const availableJobs = await db.select().from(jobs)
+          .where(and(
+            eq(jobs.status, 'open'),
+            inArray(jobs.hospitalId, hospitalIds)
+          ))
+          .orderBy(desc(jobs.postedAt));
 
         // Add hospital information including distance to each job
         const jobsWithHospitals = availableJobs.map(job => {
@@ -597,31 +596,55 @@ export function registerRoutes(app: Express): Server {
 
       // If only hospitalId is provided, get jobs from that hospital
       if (hospitalId && hospitalId !== "all") {
-        const hospitalJobs = await db.query.jobsTable.findMany({
-          where: and(
-            eq(jobsTable.status, 'open'),
-            eq(jobsTable.hospitalId, parseInt(hospitalId as string))
-          ),
-          with: {
-            hospital: true
-          },
-          orderBy: [desc(jobsTable.postedAt)]
-        });
+        const hospitalJobs = await db.select().from(jobs)
+          .where(and(
+            eq(jobs.status, 'open'),
+            eq(jobs.hospitalId, parseInt(hospitalId as string))
+          ))
+          .orderBy(desc(jobs.postedAt));
 
-        return res.json(hospitalJobs);
+        // Add hospital information
+        const jobsWithHospital = await Promise.all(hospitalJobs.map(async (job) => {
+          const hospital = await db.query.hospitals.findFirst({
+            where: eq(hospitals.id, job.hospitalId)
+          });
+          return {
+            ...job,
+            hospital: hospital ? {
+              id: hospital.id,
+              name: hospital.name,
+              location: hospital.location,
+              specialties: hospital.specialties
+            } : null
+          };
+        }));
+
+        return res.json(jobsWithHospital);
       }
 
       // Default: return all open jobs if no search parameters
       console.log('Fetching all open jobs without location filter');
-      const allJobs = await db.query.jobsTable.findMany({
-        where: eq(jobsTable.status, 'open'),
-        with: {
-          hospital: true
-        },
-        orderBy: [desc(jobsTable.postedAt)]
-      });
+      const allJobs = await db.select().from(jobs)
+        .where(eq(jobs.status, 'open'))
+        .orderBy(desc(jobs.postedAt));
 
-      return res.json(allJobs);
+      // Add hospital information
+      const jobsWithHospitals = await Promise.all(allJobs.map(async (job) => {
+        const hospital = await db.query.hospitals.findFirst({
+          where: eq(hospitals.id, job.hospitalId)
+        });
+        return {
+          ...job,
+          hospital: hospital ? {
+            id: hospital.id,
+            name: hospital.name,
+            location: hospital.location,
+            specialties: hospital.specialties
+          } : null
+        };
+      }));
+
+      return res.json(jobsWithHospitals);
 
     } catch (error) {
       console.error('Error in GET /api/jobs:', error);
