@@ -511,19 +511,16 @@ export function registerRoutes(app: Express): Server {
 
         console.log('Searching jobs with coordinates:', { lat: latFloat, lng: lngFloat, searchRadius });
 
-        // Convert radius in miles to latitude/longitude degrees
-        // 1 degree of latitude is approximately 69 miles
+        // Calculate bounding box
         const latDegrees = searchRadius / 69;
-        // 1 degree of longitude varies with latitude
         const lngDegrees = searchRadius / (69 * Math.cos(latFloat * Math.PI / 180));
 
-        // Calculate bounding box
         const minLat = latFloat - latDegrees;
         const maxLat = latFloat + latDegrees;
         const minLng = lngFloat - lngDegrees;
         const maxLng = lngFloat + lngDegrees;
 
-        // Step 1: Get hospitals within the bounding box
+        // Get hospitals within the bounding box
         const nearbyHospitals = await db.query.hospitals.findMany({
           where: and(
             sql`(${hospitals.location}->>'lat')::float >= ${minLat}`,
@@ -538,7 +535,7 @@ export function registerRoutes(app: Express): Server {
 
         console.log('Found hospitals in bounding box:', nearbyHospitals.length);
 
-        // Calculate exact distances and get hospital IDs within exact radius
+        // Calculate exact distances and filter hospitals within exact radius
         const hospitalsInRange = nearbyHospitals
           .map(hospital => ({
             ...hospital,
@@ -552,42 +549,44 @@ export function registerRoutes(app: Express): Server {
           .filter(hospital => hospital.distance <= searchRadius);
 
         const hospitalIds = hospitalsInRange.map(h => h.id);
-
         console.log('Hospitals within exact radius:', hospitalIds.length);
 
         if (hospitalIds.length === 0) {
           return res.json([]);
         }
 
-        // Step 2: Get jobs from hospitals in range
-        const availableJobs = await db.select().from(jobs)
-          .where(and(
+        // Get jobs from hospitals in range
+        const availableJobs = await db.query.jobs.findMany({
+          where: and(
             eq(jobs.status, 'open'),
             inArray(jobs.hospitalId, hospitalIds)
-          ))
-          .orderBy(desc(jobs.postedAt));
+          ),
+          with: {
+            hospital: true
+          },
+          orderBy: [desc(jobs.postedAt)]
+        });
 
-        // Add hospital information including distance to each job
-        const jobsWithHospitals = availableJobs.map(job => {
+        // Add distance to each job's hospital
+        const jobsWithDistances = availableJobs.map(job => {
           const hospital = hospitalsInRange.find(h => h.id === job.hospitalId);
           return {
             ...job,
             hospital: hospital ? {
-              id: hospital.id,
-              name: hospital.name,
-              location: hospital.location,
-              specialties: hospital.specialties,
+              ...job.hospital,
               distance: hospital.distance
-            } : null
+            } : job.hospital
           };
         });
 
-        // Sort by hospital distance first, then by posted date
-        const sortedJobs = jobsWithHospitals.sort((a, b) => {
-          if (a.hospital?.distance === b.hospital?.distance) {
+        // Sort by hospital distance, then by posted date
+        const sortedJobs = jobsWithDistances.sort((a, b) => {
+          const distA = a.hospital?.distance || Infinity;
+          const distB = b.hospital?.distance || Infinity;
+          if (distA === distB) {
             return new Date(b.postedAt).getTime() - new Date(a.postedAt).getTime();
           }
-          return (a.hospital?.distance || 0) - (b.hospital?.distance || 0);
+          return distA - distB;
         });
 
         console.log('Total jobs found:', sortedJobs.length);
@@ -596,55 +595,31 @@ export function registerRoutes(app: Express): Server {
 
       // If only hospitalId is provided, get jobs from that hospital
       if (hospitalId && hospitalId !== "all") {
-        const hospitalJobs = await db.select().from(jobs)
-          .where(and(
+        const hospitalJobs = await db.query.jobs.findMany({
+          where: and(
             eq(jobs.status, 'open'),
             eq(jobs.hospitalId, parseInt(hospitalId as string))
-          ))
-          .orderBy(desc(jobs.postedAt));
+          ),
+          with: {
+            hospital: true
+          },
+          orderBy: [desc(jobs.postedAt)]
+        });
 
-        // Add hospital information
-        const jobsWithHospital = await Promise.all(hospitalJobs.map(async (job) => {
-          const hospital = await db.query.hospitals.findFirst({
-            where: eq(hospitals.id, job.hospitalId)
-          });
-          return {
-            ...job,
-            hospital: hospital ? {
-              id: hospital.id,
-              name: hospital.name,
-              location: hospital.location,
-              specialties: hospital.specialties
-            } : null
-          };
-        }));
-
-        return res.json(jobsWithHospital);
+        return res.json(hospitalJobs);
       }
 
       // Default: return all open jobs if no search parameters
       console.log('Fetching all open jobs without location filter');
-      const allJobs = await db.select().from(jobs)
-        .where(eq(jobs.status, 'open'))
-        .orderBy(desc(jobs.postedAt));
+      const allJobs = await db.query.jobs.findMany({
+        where: eq(jobs.status, 'open'),
+        with: {
+          hospital: true
+        },
+        orderBy: [desc(jobs.postedAt)]
+      });
 
-      // Add hospital information
-      const jobsWithHospitals = await Promise.all(allJobs.map(async (job) => {
-        const hospital = await db.query.hospitals.findFirst({
-          where: eq(hospitals.id, job.hospitalId)
-        });
-        return {
-          ...job,
-          hospital: hospital ? {
-            id: hospital.id,
-            name: hospital.name,
-            location: hospital.location,
-            specialties: hospital.specialties
-          } : null
-        };
-      }));
-
-      return res.json(jobsWithHospitals);
+      return res.json(allJobs);
 
     } catch (error) {
       console.error('Error in GET /api/jobs:', error);
