@@ -506,58 +506,48 @@ export function registerRoutes(app: Express): Server {
 
       // If coordinates are provided, search by distance
       if (lat && lng) {
-        // Get all hospitals first
-        const allHospitals = await db.query.hospitals.findMany();
+        // Get all hospitals first with their jobs
+        const allHospitals = await db.query.hospitals.findMany({
+          with: {
+            jobs: {
+              where: eq(jobs.status, 'open'),
+            }
+          }
+        });
 
-        // Filter hospitals by distance
-        const nearbyHospitals = allHospitals.filter(hospital => {
+        // Filter hospitals by distance and prepare jobs
+        const nearbyJobs = allHospitals.reduce((acc: any[], hospital) => {
           const distance = calculateDistance(
             parseFloat(lat as string),
             parseFloat(lng as string),
             hospital.location.lat,
             hospital.location.lng
           );
-          return distance <= searchRadius;
+
+          if (distance <= searchRadius) {
+            const hospitalJobs = hospital.jobs.map(job => ({
+              ...job,
+              hospital: {
+                ...hospital,
+                distance,
+                jobs: undefined // Remove circular reference
+              }
+            }));
+            acc.push(...hospitalJobs);
+          }
+          return acc;
+        }, []);
+
+        // Sort by distance and then by posted date
+        nearbyJobs.sort((a, b) => {
+          const distanceDiff = a.hospital.distance - b.hospital.distance;
+          if (distanceDiff === 0) {
+            return new Date(b.postedAt).getTime() - new Date(a.postedAt).getTime();
+          }
+          return distanceDiff;
         });
 
-        const hospitalIds = nearbyHospitals.map(h => h.id);
-
-        if (hospitalIds.length === 0) {
-          return res.json([]);
-        }
-
-        // Get jobs from nearby hospitals using the hospital_jobs relation
-        const jobResults = await db.query.jobs.findMany({
-          where: and(
-            eq(jobs.status, 'open'),
-            inArray(jobs.hospitalId, hospitalIds)
-          ),
-          with: {
-            hospital: true
-          },
-          orderBy: [desc(jobs.postedAt)]
-        });
-
-        // Add distance to each job's hospital
-        const jobsWithDistance = jobResults.map(job => {
-          const hospital = nearbyHospitals.find(h => h.id === job.hospitalId);
-          const distance = hospital ? calculateDistance(
-            parseFloat(lat as string),
-            parseFloat(lng as string),
-            hospital.location.lat,
-            hospital.location.lng
-          ) : null;
-
-          return {
-            ...job,
-            hospital: hospital ? {
-              ...hospital,
-              distance
-            } : null
-          };
-        });
-
-        return res.json(jobsWithDistance);
+        return res.json(nearbyJobs);
       }
 
       // Default: return all open jobs if no search parameters
@@ -579,7 +569,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
 
   // Create a new job with city associations
   app.post("/api/jobs", async (req, res) => {
