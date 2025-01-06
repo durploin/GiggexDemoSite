@@ -8,7 +8,7 @@ import multer from "multer";
 import { v4 as uuidv4 } from 'uuid';
 import { calculateDistance } from "./utils/distance";
 import {
-  jobs,
+  jobs as jobsTable,
   users,
   hospitals,
   jobApplications,
@@ -560,16 +560,16 @@ export function registerRoutes(app: Express): Server {
         }
 
         // Step 2: Get jobs from hospitals in range
-        const jobs = await db.query.jobs.findMany({
+        const availableJobs = await db.query.jobsTable.findMany({
           where: and(
-            eq(jobs.status, 'open'),
-            inArray(jobs.hospitalId, hospitalIds)
+            eq(jobsTable.status, 'open'),
+            inArray(jobsTable.hospitalId, hospitalIds)
           ),
-          orderBy: [desc(jobs.postedAt)]
+          orderBy: [desc(jobsTable.postedAt)]
         });
 
         // Add hospital information including distance to each job
-        const jobsWithHospitals = jobs.map(job => {
+        const jobsWithHospitals = availableJobs.map(job => {
           const hospital = hospitalsInRange.find(h => h.id === job.hospitalId);
           return {
             ...job,
@@ -597,15 +597,15 @@ export function registerRoutes(app: Express): Server {
 
       // If only hospitalId is provided, get jobs from that hospital
       if (hospitalId && hospitalId !== "all") {
-        const hospitalJobs = await db.query.jobs.findMany({
+        const hospitalJobs = await db.query.jobsTable.findMany({
           where: and(
-            eq(jobs.status, 'open'),
-            eq(jobs.hospitalId, parseInt(hospitalId as string))
+            eq(jobsTable.status, 'open'),
+            eq(jobsTable.hospitalId, parseInt(hospitalId as string))
           ),
           with: {
             hospital: true
           },
-          orderBy: [desc(jobs.postedAt)]
+          orderBy: [desc(jobsTable.postedAt)]
         });
 
         return res.json(hospitalJobs);
@@ -613,12 +613,12 @@ export function registerRoutes(app: Express): Server {
 
       // Default: return all open jobs if no search parameters
       console.log('Fetching all open jobs without location filter');
-      const allJobs = await db.query.jobs.findMany({
-        where: eq(jobs.status, 'open'),
+      const allJobs = await db.query.jobsTable.findMany({
+        where: eq(jobsTable.status, 'open'),
         with: {
           hospital: true
         },
-        orderBy: [desc(jobs.postedAt)]
+        orderBy: [desc(jobsTable.postedAt)]
       });
 
       return res.json(allJobs);
@@ -947,7 +947,8 @@ export function registerRoutes(app: Express): Server {
           description: "Provide specialized care for our oncology patients"
         },
         {
-          title: "Telemetry Nurse",          specialty: "Telemetry",
+          title: "Telemetry Nurse",
+          specialty: "Telemetry",
           requirements: "2+ years Telemetry experience, ACLS required",
           salary: "88000",
           duration: "13 weeks",
@@ -990,11 +991,13 @@ export function registerRoutes(app: Express): Server {
           specialty: "Case Management",
           requirements: "3+ years case management experience, CCM preferred",
           salary: "91000",
-          duration: "13 weeks",          description: "Coordinate care for patients in our case management program"
+          duration: "13 weeks",
+          description: "Coordinate care for patients in our case management program"
         },
         {
           title: "Dialysis Nurse",
-          specialty: "Nephrology",requirements: "2+ years dialysis experience, CDN preferred",
+          specialty: "Nephrology",
+          requirements: "2+ years dialysis experience, CDN preferred",
           salary: "89000",
           duration: "13 weeks",
           description: "Provide care for patients undergoing dialysis"
@@ -1048,7 +1051,7 @@ export function registerRoutes(app: Express): Server {
           const [job] = await db.insert(jobs).values({
             ...template,
             status: "open",
-            shiftType: "day",  // Fixed the quotes here
+            shiftType: "day",
             hospitalId: hospital.id,
             postedBy: req.user.id,
             postedAt: new Date(),
@@ -1111,7 +1114,8 @@ export function registerRoutes(app: Express): Server {
       res.status(500).json({
         error: "Failed to fetch applications",
         details: error instanceof Error ? error.message : String(error)
-      });    }
+      });
+    }
   });
 
   // Add withdrawal endpoint for applications
