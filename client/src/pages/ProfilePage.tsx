@@ -240,6 +240,14 @@ const profileSchema = z.object({
   username: z.string(),
   email: z.string(),
   fullName: z.string(),
+  profession: z.enum([
+    "Allied Health",
+    "Medical Technologist",
+    "Nurse Practitioner",
+    "Physician",
+    "Physician Assistant",
+    "Registered Nurse"
+  ]),
   specialties: z.array(z.object({
     profession: z.string(),
     specialty: z.string()
@@ -291,7 +299,11 @@ export default function ProfilePage() {
       username: user?.username || "",
       email: user?.email || "",
       fullName: user?.fullName || "",
-      specialties: user?.specialties?.map(s => ({ profession: "Registered Nurse", specialty: s })) || [],
+      profession: (user?.role === "nurse" ? "Registered Nurse" : undefined) as any,
+      specialties: user?.specialties?.map(s => ({ 
+        profession: user?.role === "nurse" ? "Registered Nurse" : "",
+        specialty: s 
+      })) || [],
       yearsOfExperience: user?.yearsOfExperience || 0,
       certifications: user?.certifications || [],
       defaultLocationName: user?.defaultLocationName || "",
@@ -309,7 +321,11 @@ export default function ProfilePage() {
         username: user.username,
         email: user.email || "",
         fullName: user.fullName || "",
-        specialties: user.specialties?.map(s => ({ profession: "Registered Nurse", specialty: s })) || [],
+        profession: (user.role === "nurse" ? "Registered Nurse" : undefined) as any,
+        specialties: user.specialties?.map(s => ({ 
+          profession: user.role === "nurse" ? "Registered Nurse" : "",
+          specialty: s 
+        })) || [],
         yearsOfExperience: user.yearsOfExperience || 0,
         certifications: user.certifications || [],
         defaultLocationName: user.defaultLocationName || "",
@@ -332,7 +348,8 @@ export default function ProfilePage() {
           username: values.username,
           email: values.email,
           fullName: values.fullName,
-          specialties: values.specialties.map(s => s.specialty),
+          profession: values.profession,
+          specialties: values.specialties.map(s => ({ profession: s.profession, specialty: s.specialty })),
           yearsOfExperience: values.yearsOfExperience,
           certifications: values.certifications,
           defaultLocationName: values.defaultLocationName,

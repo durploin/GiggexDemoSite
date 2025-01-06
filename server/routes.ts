@@ -437,6 +437,14 @@ export function registerRoutes(app: Express): Server {
         preferredShiftType,
       } = req.body;
 
+      console.log("Updating profile with data:", {
+        email,
+        fullName,
+        specialties,
+        defaultLocationName,
+        preferredShiftType
+      });
+
       // Update user profile
       const [updatedUser] = await db
         .update(users)
@@ -934,8 +942,7 @@ export function registerRoutes(app: Express): Server {
         },
         {
           title: "Dialysis Nurse",
-          specialty: "Nephrology",
-          requirements: "2+ years dialysis experience, CDN preferred",
+          specialty: "Nephrology",requirements: "2+ years dialysis experience, CDN preferred",
           salary: "89000",
           duration: "13 weeks",
           description: "Provide care for patients undergoing dialysis"
