@@ -324,7 +324,6 @@ export const credentialDocumentRelations = relations(credentialDocuments, ({ one
 
 export const citiesRelations = relations(cities, ({ many }) => ({
   hospitals: many(cityHospitals),
-  users: many(users, { relationName: "preferredCity" }),
 }));
 
 export const jobApplicationsRelations = relations(jobApplications, ({ one }) => ({
