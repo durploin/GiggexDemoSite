@@ -2,12 +2,122 @@ import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgE
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from 'drizzle-orm';
 
-// Keep existing enums unchanged
+// Keep all existing enums unchanged
 export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call', 'all']);
 export const credentialStatusEnum = pgEnum('credential_status', ['pending', 'active', 'expired', 'revoked', 'requires_renewal']);
 export const verificationStatusEnum = pgEnum('verification_status', ['pending', 'verified', 'rejected', 'requires_additional_info']);
 export const documentTypeEnum = pgEnum('document_type', ['license', 'certification', 'education', 'employment', 'health_record', 'reference', 'other']);
 
+// New tables for professions and specialties
+export const professions = pgTable("professions", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const specialties = pgTable("specialties", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const professionSpecialties = pgTable("profession_specialties", {
+  id: serial("id").primaryKey(),
+  professionId: integer("profession_id").notNull().references(() => professions.id),
+  specialtyId: integer("specialty_id").notNull().references(() => specialties.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Add profession_id to users table
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").unique().notNull(),
+  password: text("password").notNull(),
+  email: text("email").notNull().default(''),
+  fullName: text("full_name").notNull().default(''),
+  role: text("role").notNull().default('nurse'),
+  professionId: integer("profession_id").references(() => professions.id), // New column
+  specialties: text("specialties").array().notNull().default([]), // Keep existing for backward compatibility
+  yearsOfExperience: integer("years_of_experience").notNull().default(0),
+  certifications: text("certifications").array().notNull().default([]),
+  hospitalId: integer("hospital_id").references(() => hospitals.id),
+  department: text("department").default(''),
+  position: text("position").default(''),
+  defaultLocation: jsonb("default_location").$type<{lat: number, lng: number}>(),
+  defaultLocationName: text("default_location_name"),
+  defaultRadius: integer("default_radius").default(50),
+  preferredShiftType: text("preferred_shift_type").default('all'),
+  preferredCityId: integer("preferred_city_id").references(() => cities.id),
+  rememberToken: text("remember_token"),
+  lastPasswordChange: timestamp("last_password_change").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// New junction table for user specialties
+export const userSpecialties = pgTable("user_specialties", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  specialtyId: integer("specialty_id").notNull().references(() => specialties.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Add new relations
+export const professionRelations = relations(professions, ({ many }) => ({
+  specialties: many(professionSpecialties),
+  users: many(users),
+}));
+
+export const specialtyRelations = relations(specialties, ({ many }) => ({
+  professions: many(professionSpecialties),
+  users: many(userSpecialties),
+}));
+
+export const professionSpecialtiesRelations = relations(professionSpecialties, ({ one }) => ({
+  profession: one(professions, {
+    fields: [professionSpecialties.professionId],
+    references: [professions.id],
+  }),
+  specialty: one(specialties, {
+    fields: [professionSpecialties.specialtyId],
+    references: [specialties.id],
+  }),
+}));
+
+export const userSpecialtiesRelations = relations(userSpecialties, ({ one }) => ({
+  user: one(users, {
+    fields: [userSpecialties.userId],
+    references: [users.id],
+  }),
+  specialty: one(specialties, {
+    fields: [userSpecialties.specialtyId],
+    references: [specialties.id],
+  }),
+}));
+
+// Consolidated userRelations - single declaration with all relations
+export const userRelations = relations(users, ({ one, many }) => ({
+  hospital: one(hospitals, {
+    fields: [users.hospitalId],
+    references: [hospitals.id],
+  }),
+  profession: one(professions, {
+    fields: [users.professionId],
+    references: [professions.id],
+  }),
+  specialties: many(userSpecialties),
+  jobApplications: many(jobApplications),
+  credentials: many(credentials),
+  preferredCity: one(cities, {
+    fields: [users.preferredCityId],
+    references: [cities.id],
+  }),
+}));
+
+// Keep all existing tables and schemas below this line unchanged
 export const cities = pgTable("cities", {
   id: serial("id").primaryKey(),
   name: text("name").notNull().unique(),
@@ -103,29 +213,6 @@ export const credentialDocuments = pgTable("credential_documents", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const users = pgTable("users", {
-  id: serial("id").primaryKey(),
-  username: text("username").unique().notNull(),
-  password: text("password").notNull(),
-  email: text("email").notNull().default(''),
-  fullName: text("full_name").notNull().default(''),
-  role: text("role").notNull().default('nurse'),
-  specialties: text("specialties").array().notNull().default([]),
-  yearsOfExperience: integer("years_of_experience").notNull().default(0),
-  certifications: text("certifications").array().notNull().default([]),
-  hospitalId: integer("hospital_id").references(() => hospitals.id),
-  department: text("department").default(''),
-  position: text("position").default(''),
-  defaultLocation: jsonb("default_location").$type<{lat: number, lng: number}>(),
-  defaultLocationName: text("default_location_name"),
-  defaultRadius: integer("default_radius").default(50),
-  preferredShiftType: text("preferred_shift_type").default('all'),
-  preferredCityId: integer("preferred_city_id").references(() => cities.id),
-  rememberToken: text("remember_token"),
-  lastPasswordChange: timestamp("last_password_change").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
 export const credentialCategories = pgTable("credential_categories", {
   id: serial("id").primaryKey(),
   name: text("name").unique().notNull(),
@@ -156,7 +243,6 @@ export const credentials = pgTable("credentials", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
-
 
 export const jobApplications = pgTable("job_applications", {
   id: serial("id").primaryKey(),
@@ -235,18 +321,6 @@ export const credentialDocumentRelations = relations(credentialDocuments, ({ one
   }),
 }));
 
-export const userRelations = relations(users, ({ one, many }) => ({
-  hospital: one(hospitals, {
-    fields: [users.hospitalId],
-    references: [hospitals.id],
-  }),
-  jobApplications: many(jobApplications),
-  credentials: many(credentials),
-  preferredCity: one(cities, {
-    fields: [users.preferredCityId],
-    references: [cities.id],
-  }),
-}));
 
 export const citiesRelations = relations(cities, ({ many }) => ({
   hospitals: many(cityHospitals),
