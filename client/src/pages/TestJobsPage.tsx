@@ -1,18 +1,34 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
 
 export default function TestJobsPage() {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+  const [, navigate] = useLocation();
 
   const createTestJobs = async () => {
     setIsLoading(true);
     try {
       const response = await fetch('/api/test/add-jobs', {
         method: 'POST',
-        credentials: 'include'
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json'
+        }
       });
+
+      if (response.status === 401) {
+        // If not authenticated, redirect to login
+        toast({
+          title: "Authentication Required",
+          description: "Please login as a recruiter first",
+          variant: "destructive"
+        });
+        navigate('/login');
+        return;
+      }
 
       if (!response.ok) {
         throw new Error(await response.text());
@@ -40,6 +56,7 @@ export default function TestJobsPage() {
       <Button 
         onClick={createTestJobs} 
         disabled={isLoading}
+        variant="default"
       >
         {isLoading ? "Creating Jobs..." : "Create Test Jobs"}
       </Button>
