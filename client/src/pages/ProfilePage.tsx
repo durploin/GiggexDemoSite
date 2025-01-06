@@ -349,7 +349,7 @@ export default function ProfilePage() {
           email: values.email,
           fullName: values.fullName,
           profession: values.profession,
-          specialties: values.specialties.map(s => ({ profession: s.profession, specialty: s.specialty })),
+          specialties: values.specialties,
           yearsOfExperience: values.yearsOfExperience,
           certifications: values.certifications,
           defaultLocationName: values.defaultLocationName,
@@ -359,6 +359,8 @@ export default function ProfilePage() {
           ...(values.currentPassword && { currentPassword: values.currentPassword }),
           ...(values.newPassword && { newPassword: values.newPassword }),
         };
+
+        console.log("Submitting profile update:", formattedData);
 
         const response = await fetch("/api/user/profile", {
           method: "PUT",
@@ -527,7 +529,7 @@ export default function ProfilePage() {
                         <FormLabel>Default City</FormLabel>
                         <FormControl>
                           <ButtonSelector
-                            value={field.value}
+                            value={field.value || ""}
                             onChange={field.onChange}
                             options={Object.fromEntries(
                               AVAILABLE_CITIES.map(city => [city.name, city.name])
