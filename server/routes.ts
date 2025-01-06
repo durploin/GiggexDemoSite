@@ -451,7 +451,8 @@ export function registerRoutes(app: Express): Server {
         .set({
           email,
           fullName,
-          specialties,
+          role: req.user?.role || 'nurse',
+          specialties: specialties.map((s: any) => s.specialty), // Extract just the specialty names
           yearsOfExperience,
           certifications,
           defaultLocationName,
@@ -937,8 +938,7 @@ export function registerRoutes(app: Express): Server {
           specialty: "Case Management",
           requirements: "3+ years case management experience, CCM preferred",
           salary: "91000",
-          duration: "13 weeks",
-          description: "Coordinate care for patients in our case management program"
+          duration: "13 weeks",          description: "Coordinate care for patients in our case management program"
         },
         {
           title: "Dialysis Nurse",

@@ -410,7 +410,6 @@ export default function ProfilePage() {
     }
   };
 
-  // Remove the unused form fields (prefix, firstName, lastName, suffix, goesBy)
   return (
     <div className="container max-w-4xl mx-auto py-8 px-4">
       <Card>
