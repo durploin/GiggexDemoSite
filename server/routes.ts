@@ -413,7 +413,7 @@ export function registerRoutes(app: Express): Server {
   });
 
 
-  // Add profile update endpoint
+  // Update profile endpoint
   app.put("/api/user/profile", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -441,6 +441,7 @@ export function registerRoutes(app: Express): Server {
       console.log("Updating profile with data:", {
         email,
         fullName,
+        role,
         specialties,
         defaultLocationName,
         preferredShiftType

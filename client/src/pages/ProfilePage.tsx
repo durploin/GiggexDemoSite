@@ -287,6 +287,30 @@ const AVAILABLE_CITIES = [
 ];
 
 
+const mapRoleToProfession = (role: string | undefined) => {
+  switch(role?.toLowerCase()) {
+    case 'nurse': return 'Registered Nurse';
+    case 'medical_technologist': return 'Medical Technologist';
+    case 'allied_health': return 'Allied Health';
+    case 'physician': return 'Physician';
+    case 'physician_assistant': return 'Physician Assistant';
+    case 'nurse_practitioner': return 'Nurse Practitioner';
+    default: return undefined;
+  }
+};
+
+const mapProfessionToRole = (profession: string | undefined) => {
+  switch(profession) {
+    case 'Registered Nurse': return 'nurse';
+    case 'Medical Technologist': return 'medical_technologist';
+    case 'Allied Health': return 'allied_health';
+    case 'Physician': return 'physician';
+    case 'Physician Assistant': return 'physician_assistant';
+    case 'Nurse Practitioner': return 'nurse_practitioner';
+    default: return undefined;
+  }
+};
+
 export default function ProfilePage() {
   const { user } = useUser();
   const { toast } = useToast();
@@ -299,10 +323,10 @@ export default function ProfilePage() {
       username: user?.username || "",
       email: user?.email || "",
       fullName: user?.fullName || "",
-      profession: (user?.role === "nurse" ? "Registered Nurse" : undefined),
-      specialties: user?.specialties?.map(s => ({ 
-        profession: user?.role === "nurse" ? "Registered Nurse" : "",
-        specialty: s 
+      profession: mapRoleToProfession(user?.role),
+      specialties: user?.specialties?.map(s => ({
+        profession: mapRoleToProfession(user?.role) || "",
+        specialty: s
       })) || [],
       yearsOfExperience: user?.yearsOfExperience || 0,
       certifications: user?.certifications || [],
@@ -318,14 +342,15 @@ export default function ProfilePage() {
   useEffect(() => {
     if (user) {
       console.log("Resetting form with user data:", user);
+      const profession = mapRoleToProfession(user.role);
       form.reset({
         username: user.username,
         email: user.email || "",
         fullName: user.fullName || "",
-        profession: (user.role === "nurse" ? "Registered Nurse" : undefined),
-        specialties: user.specialties?.map(s => ({ 
-          profession: user.role === "nurse" ? "Registered Nurse" : "",
-          specialty: s 
+        profession,
+        specialties: user.specialties?.map(s => ({
+          profession: profession || "",
+          specialty: s
         })) || [],
         yearsOfExperience: user.yearsOfExperience || 0,
         certifications: user.certifications || [],
@@ -341,15 +366,13 @@ export default function ProfilePage() {
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
       try {
-        // Find the selected city's coordinates
         const selectedCity = AVAILABLE_CITIES.find(city => city.name === values.defaultLocationName);
 
-        // Format the data to match the API expectations
         const formattedData = {
           username: values.username,
           email: values.email,
           fullName: values.fullName,
-          role: values.profession === "Registered Nurse" ? "nurse" : values.profession?.toLowerCase(),
+          role: mapProfessionToRole(values.profession),
           specialties: values.specialties.map(s => s.specialty),
           yearsOfExperience: values.yearsOfExperience,
           certifications: values.certifications,
@@ -384,9 +407,7 @@ export default function ProfilePage() {
       }
     },
     onSuccess: (data) => {
-      // Update the cache immediately
       queryClient.setQueryData(['/api/user'], data);
-      // Also invalidate any queries that might depend on user data
       queryClient.invalidateQueries({ queryKey: ["/api/jobs"] });
 
       toast({
