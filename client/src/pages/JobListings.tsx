@@ -5,21 +5,11 @@ import {
   Calendar,
   Clock,
   DollarSign,
-  FileEdit,
-  UserPlus,
   Briefcase,
-  Stethoscope,
-  Users
+  Stethoscope
 } from "lucide-react";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
 
 type Job = {
   id: number;
@@ -29,77 +19,21 @@ type Job = {
   salary: string;
   duration: string;
   status: string;
-  applications: Array<{
-    status: string;
-  }>;
+  hospital: {
+    name: string;
+    location: {
+      lat: number;
+      lng: number;
+    };
+  };
 };
 
 export function JobListings() {
-  const [location, setLocation] = useLocation();
-
   const { data: jobs = [], isLoading } = useQuery<Job[]>({
     queryKey: ['/api/jobs'],
   });
 
   const columns = [
-    {
-      header: "Actions",
-      cell: (row: any) => {
-        const activeApplications = row.original.applications?.filter(
-          app => app.status !== 'withdrawn'
-        ) || [];
-        const hasApplicants = activeApplications.length > 0;
-
-        return (
-          <div className="flex items-center gap-1">
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => setLocation(`/jobs/${row.original.id}/edit`)}
-                  >
-                    <FileEdit className="h-4 w-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Edit Job</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className={cn(
-                      "h-8 w-8 relative",
-                      hasApplicants && "bg-blue-50 hover:bg-blue-100"
-                    )}
-                    onClick={() => setLocation(`/jobs/${row.original.id}/applicants`)}
-                  >
-                    {hasApplicants ? (
-                      <Users className="h-4 w-4 text-blue-600" />
-                    ) : (
-                      <UserPlus className="h-4 w-4" />
-                    )}
-                    {hasApplicants && (
-                      <span className="absolute -top-1 -right-1 bg-blue-500 text-white rounded-full w-4 h-4 text-xs flex items-center justify-center">
-                        {activeApplications.length}
-                      </span>
-                    )}
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  {hasApplicants ? `View ${activeApplications.length} Applicants` : 'No Applicants Yet'}
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
-        );
-      },
-    },
     {
       header: "Title",
       accessorKey: "title",
@@ -107,6 +41,15 @@ export function JobListings() {
         <div className="flex items-center gap-1">
           <Briefcase className="h-4 w-4 text-muted-foreground" />
           <span>{row.getValue("title")}</span>
+        </div>
+      ),
+    },
+    {
+      header: "Hospital",
+      accessorKey: "hospital.name",
+      cell: (row: any) => (
+        <div className="flex items-center gap-1">
+          <span>{row.getValue("hospital.name")}</span>
         </div>
       ),
     },
@@ -151,39 +94,24 @@ export function JobListings() {
           <span>{row.getValue("duration")}</span>
         </div>
       ),
-    },
-    {
-      header: "Status",
-      accessorKey: "status",
-      cell: (row: any) => (
-        <Badge variant={row.getValue("status") === "open" ? "default" : "secondary"}>
-          {row.getValue("status")}
-        </Badge>
-      ),
     }
   ];
 
   if (isLoading) {
-    return <div>Loading...</div>;
+    return <div className="p-8">Loading jobs...</div>;
   }
 
   return (
-    <div className="container mx-auto">
-      <div className="flex justify-end mb-1">
-        <Link href="/jobs/new">
-          <Button>Create New Job</Button>
-        </Link>
+    <div className="container mx-auto p-8">
+      <h1 className="text-2xl font-bold mb-6">Available Jobs</h1>
+      <div className="rounded-md border">
+        <DataTable
+          columns={columns}
+          data={jobs}
+        />
       </div>
-      <DataTable
-        columns={columns}
-        data={jobs}
-        rowClassName={(row: any) => {
-          const activeApplications = row.original.applications?.filter(
-            app => app.status !== 'withdrawn'
-          ) || [];
-          return activeApplications.length > 0 ? "bg-blue-50/50" : "";
-        }}
-      />
     </div>
   );
 }
+
+export default JobListings;

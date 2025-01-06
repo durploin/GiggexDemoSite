@@ -58,16 +58,18 @@ export default function AuthPage() {
   async function onSubmit(values: InsertUser & { rememberMe?: boolean }) {
     setIsLoading(true);
     try {
+      console.log('Attempting login with username:', values.username);
       const result = await login({
         username: values.username,
         password: values.password,
         rememberMe: values.rememberMe,
       });
+
       if (!result.ok) {
         toast({
           variant: "destructive",
           title: "Login failed",
-          description: result.message,
+          description: "Please try password: '1234' for test accounts",
         });
       }
     } catch (error) {

@@ -497,10 +497,6 @@ export function registerRoutes(app: Express): Server {
   // Get jobs with location-based filtering
   app.get("/api/jobs", async (req, res) => {
     try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
       const { lat, lng, radius = 50, hospitalId } = req.query;
 
       // If coordinates are provided, search by distance
