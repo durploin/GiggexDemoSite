@@ -501,66 +501,114 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const { lat, lng, radius = 50 } = req.query;
-      const searchRadius = parseFloat(radius as string) || 50;
+      const { lat, lng, radius = 50, hospitalId } = req.query;
 
       // If coordinates are provided, search by distance
       if (lat && lng) {
-        console.log('Searching jobs with coordinates:', { lat, lng, searchRadius });
+        const latFloat = parseFloat(lat as string);
+        const lngFloat = parseFloat(lng as string);
+        const searchRadius = parseFloat(radius as string) || 50;
 
-        // Get all hospitals first with their jobs
-        const allHospitals = await db.query.hospitals.findMany({
-          with: {
-            jobs: {
-              where: eq(jobs.status, 'open'),
-            }
-          }
+        console.log('Searching jobs with coordinates:', { lat: latFloat, lng: lngFloat, searchRadius });
+
+        // Convert radius in miles to latitude/longitude degrees
+        // 1 degree of latitude is approximately 69 miles
+        const latDegrees = searchRadius / 69;
+        // 1 degree of longitude varies with latitude
+        const lngDegrees = searchRadius / (69 * Math.cos(latFloat * Math.PI / 180));
+
+        // Calculate bounding box
+        const minLat = latFloat - latDegrees;
+        const maxLat = latFloat + latDegrees;
+        const minLng = lngFloat - lngDegrees;
+        const maxLng = lngFloat + lngDegrees;
+
+        // Step 1: Get hospitals within the bounding box
+        const nearbyHospitals = await db.query.hospitals.findMany({
+          where: and(
+            sql`(${hospitals.location}->>'lat')::float >= ${minLat}`,
+            sql`(${hospitals.location}->>'lat')::float <= ${maxLat}`,
+            sql`(${hospitals.location}->>'lng')::float >= ${minLng}`,
+            sql`(${hospitals.location}->>'lng')::float <= ${maxLng}`,
+            hospitalId && hospitalId !== "all"
+              ? eq(hospitals.id, parseInt(hospitalId as string))
+              : undefined
+          )
         });
 
-        console.log('Found hospitals:', allHospitals.length);
+        console.log('Found hospitals in bounding box:', nearbyHospitals.length);
 
-        // Filter hospitals by distance and prepare jobs
-        const nearbyJobs = allHospitals.reduce((acc: any[], hospital) => {
-          const distance = calculateDistance(
-            parseFloat(lat as string),
-            parseFloat(lng as string),
-            hospital.location.lat,
-            hospital.location.lng
-          );
+        // Calculate exact distances and get hospital IDs within exact radius
+        const hospitalsInRange = nearbyHospitals
+          .map(hospital => ({
+            ...hospital,
+            distance: calculateDistance(
+              latFloat,
+              lngFloat,
+              hospital.location.lat,
+              hospital.location.lng
+            )
+          }))
+          .filter(hospital => hospital.distance <= searchRadius);
 
-          if (distance <= searchRadius) {
-            console.log('Hospital within range:', {
-              hospitalName: hospital.name,
-              distance,
-              jobCount: hospital.jobs.length
-            });
+        const hospitalIds = hospitalsInRange.map(h => h.id);
 
-            const hospitalJobs = hospital.jobs.map(job => ({
-              ...job,
-              hospital: {
-                id: hospital.id,
-                name: hospital.name,
-                location: hospital.location,
-                specialties: hospital.specialties,
-                distance
-              }
-            }));
-            acc.push(...hospitalJobs);
-          }
-          return acc;
-        }, []);
+        console.log('Hospitals within exact radius:', hospitalIds.length);
 
-        console.log('Total nearby jobs found:', nearbyJobs.length);
+        if (hospitalIds.length === 0) {
+          return res.json([]);
+        }
 
-        // Sort by distance and then by posted date
-        const sortedJobs = nearbyJobs.sort((a, b) => {
-          if (a.hospital.distance === b.hospital.distance) {
+        // Step 2: Get jobs from hospitals in range
+        const jobs = await db.query.jobs.findMany({
+          where: and(
+            eq(jobs.status, 'open'),
+            inArray(jobs.hospitalId, hospitalIds)
+          ),
+          orderBy: [desc(jobs.postedAt)]
+        });
+
+        // Add hospital information including distance to each job
+        const jobsWithHospitals = jobs.map(job => {
+          const hospital = hospitalsInRange.find(h => h.id === job.hospitalId);
+          return {
+            ...job,
+            hospital: hospital ? {
+              id: hospital.id,
+              name: hospital.name,
+              location: hospital.location,
+              specialties: hospital.specialties,
+              distance: hospital.distance
+            } : null
+          };
+        });
+
+        // Sort by hospital distance first, then by posted date
+        const sortedJobs = jobsWithHospitals.sort((a, b) => {
+          if (a.hospital?.distance === b.hospital?.distance) {
             return new Date(b.postedAt).getTime() - new Date(a.postedAt).getTime();
           }
-          return a.hospital.distance - b.hospital.distance;
+          return (a.hospital?.distance || 0) - (b.hospital?.distance || 0);
         });
 
+        console.log('Total jobs found:', sortedJobs.length);
         return res.json(sortedJobs);
+      }
+
+      // If only hospitalId is provided, get jobs from that hospital
+      if (hospitalId && hospitalId !== "all") {
+        const hospitalJobs = await db.query.jobs.findMany({
+          where: and(
+            eq(jobs.status, 'open'),
+            eq(jobs.hospitalId, parseInt(hospitalId as string))
+          ),
+          with: {
+            hospital: true
+          },
+          orderBy: [desc(jobs.postedAt)]
+        });
+
+        return res.json(hospitalJobs);
       }
 
       // Default: return all open jobs if no search parameters
@@ -899,8 +947,7 @@ export function registerRoutes(app: Express): Server {
           description: "Provide specialized care for our oncology patients"
         },
         {
-          title: "Telemetry Nurse",
-          specialty: "Telemetry",
+          title: "Telemetry Nurse",          specialty: "Telemetry",
           requirements: "2+ years Telemetry experience, ACLS required",
           salary: "88000",
           duration: "13 weeks",

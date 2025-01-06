@@ -76,15 +76,32 @@ export default function Home() {
   const [expandAll, setExpandAll] = useState(false);
   const [selectedHospital, setSelectedHospital] = useState<string>("all");
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>("all");
+  const [availableHospitals, setAvailableHospitals] = useState<Array<{ id: number; name: string }>>([]);
+  const [availableSpecialties, setAvailableSpecialties] = useState<string[]>([]);
   const mapRef = useRef<MapViewHandle>(null);
 
-  // Fetch jobs data to filter hospitals and specialties
+  const handleHospitalsFound = (hospitals: Array<{ id: number; name: string }>) => {
+    setAvailableHospitals(hospitals);
+    // Reset selection if current hospital is no longer available
+    if (selectedHospital !== "all" && !hospitals.some(h => h.id.toString() === selectedHospital)) {
+      setSelectedHospital("all");
+    }
+  };
+
+  const handleSpecialtiesFound = (specialties: string[]) => {
+    setAvailableSpecialties(specialties);
+    // Reset selection if current specialty is no longer available
+    if (selectedSpecialty !== "all" && !specialties.includes(selectedSpecialty)) {
+      setSelectedSpecialty("all");
+    }
+  };
+
   const { data: jobs = [] } = useQuery({
     queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
     enabled: !!center,
   });
 
-  // Get unique hospitals that have jobs
+
   const hospitalsWithJobs = Array.from(new Set(
     jobs.map((job: any) => job.hospital?.id)
       .filter(Boolean)
@@ -206,8 +223,8 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Hospitals</SelectItem>
-                    {hospitalsWithJobs.map(hospital => (
-                      <SelectItem key={hospital.id} value={hospital.id}>
+                    {availableHospitals.map(hospital => (
+                      <SelectItem key={hospital.id} value={hospital.id.toString()}>
                         {hospital.name}
                       </SelectItem>
                     ))}
@@ -220,7 +237,7 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Specialties</SelectItem>
-                    {specialtiesWithJobs.map(specialty => (
+                    {availableSpecialties.map(specialty => (
                       <SelectItem key={specialty} value={specialty}>
                         {specialty}
                       </SelectItem>
@@ -243,13 +260,16 @@ export default function Home() {
               </div>
               <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain mt-4">
                 <JobList
-                  center={center}
+                  lat={center?.lat}
+                  lng={center?.lng}
                   radius={radius}
                   specialties={selectedSpecialty === "all" ? (user?.specialties || []) : [selectedSpecialty]}
                   onJobsUpdate={setJobCount}
                   shiftType={shiftType}
                   expandAll={expandAll}
                   hospitalId={selectedHospital === "all" ? undefined : selectedHospital}
+                  onHospitalsFound={handleHospitalsFound}
+                  onSpecialtiesFound={handleSpecialtiesFound}
                 />
               </div>
             </CardContent>

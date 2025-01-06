@@ -7,40 +7,46 @@ import { useToast } from "@/hooks/use-toast";
 import type { Job, ViewType } from "@/lib/types";
 
 interface JobListProps {
-  center: { lat: number; lng: number } | null;
-  radius: number;
+  lat?: number;
+  lng?: number;
+  radius?: number;
   specialties: string[];
   onJobsUpdate?: (count: number) => void;
   shiftType: string;
   expandAll: boolean;
   type?: ViewType;
   hospitalId?: number | "all";
+  onHospitalsFound?: (hospitals: Array<{ id: number; name: string }>) => void;
+  onSpecialtiesFound?: (specialties: string[]) => void;
 }
 
 export default function JobList({
-  center,
-  radius,
+  lat,
+  lng,
+  radius = 50,
   specialties,
   onJobsUpdate,
   shiftType,
   expandAll,
   type = 'nurse',
-  hospitalId
+  hospitalId,
+  onHospitalsFound,
+  onSpecialtiesFound
 }: JobListProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
   // Construct the jobs query URL based on search parameters
-  const jobsQueryKey = center
-    ? [`/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}`]
+  const jobsQueryKey = lat && lng
+    ? [`/api/jobs?lat=${lat}&lng=${lng}&radius=${radius}${hospitalId && hospitalId !== "all" ? `&hospitalId=${hospitalId}` : ''}`]
     : ['/api/jobs'];
 
   console.log('Fetching jobs with query key:', jobsQueryKey);
 
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
     queryKey: jobsQueryKey,
-    enabled: type === 'nurse' ? !!center : true,
+    enabled: type === 'nurse' ? !!(lat && lng) : true,
   });
 
   console.log('Jobs data received:', jobs.length > 0 ? jobs[0] : 'No jobs');
@@ -49,6 +55,34 @@ export default function JobList({
     queryKey: ['/api/applications/current'],
     enabled: type === 'nurse',
   });
+
+  // Extract unique hospitals from jobs for the dropdown
+  useEffect(() => {
+    if (jobs.length > 0) {
+      const uniqueHospitals = Array.from(
+        new Set(jobs.map(job => job.hospital?.id))
+      ).map(hospitalId => {
+        const hospital = jobs.find(job => job.hospital?.id === hospitalId)?.hospital;
+        return hospital ? {
+          id: hospital.id,
+          name: hospital.name
+        } : null;
+      }).filter((hospital): hospital is { id: number; name: string } => hospital !== null)
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      onHospitalsFound?.(uniqueHospitals);
+    }
+  }, [jobs, onHospitalsFound]);
+
+  // Extract unique specialties from jobs for the dropdown
+  useEffect(() => {
+    if (jobs.length > 0) {
+      const uniqueSpecialties = Array.from(
+        new Set(jobs.map(job => job.specialty))
+      ).sort();
+      onSpecialtiesFound?.(uniqueSpecialties);
+    }
+  }, [jobs, onSpecialtiesFound]);
 
   const activeApplicationJobIds = new Set(
     applications
@@ -127,8 +161,13 @@ export default function JobList({
     })
     .sort((a: Job, b: Job) => {
       if (a.hospital?.distance !== undefined && b.hospital?.distance !== undefined) {
+        // If distances are equal, sort by salary
+        if (a.hospital.distance === b.hospital.distance) {
+          return Number(b.salary) - Number(a.salary);
+        }
         return a.hospital.distance - b.hospital.distance;
       }
+      // If no distances (shouldn't happen), sort by salary
       return Number(b.salary) - Number(a.salary);
     });
 
@@ -144,7 +183,7 @@ export default function JobList({
     }
   };
 
-  if (!center && type === 'nurse') {
+  if (!lat && !lng && type === 'nurse') {
     return (
       <div className="flex flex-col items-center justify-center h-[400px] text-center text-muted-foreground">
         <MapPin className="h-12 w-12 mb-4 opacity-50" />
