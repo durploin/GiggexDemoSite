@@ -8,6 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import MapView, { type MapViewHandle } from "@/components/MapView";
 import { MapErrorBoundary } from "@/components/MapErrorBoundary";
 import JobList from "@/components/JobList";
@@ -16,6 +17,18 @@ import { NavigationControls, RadiusControl } from "@/components/SearchControls";
 import { useLocation } from "@/contexts/LocationContext";
 import { useUser } from "@/hooks/use-user";
 import { useQuery } from "@tanstack/react-query";
+import {
+  Calendar,
+  Clock,
+  DollarSign,
+  Briefcase,
+  Stethoscope,
+  Building,
+  MapPin,
+  LayoutGrid,
+  List
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 // NYC coordinates
 const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
@@ -71,6 +84,7 @@ export default function Home() {
   const { user } = useUser();
   const { center, setCenter, radius, setRadius } = useLocation();
   const [showStats, setShowStats] = useState(false);
+  const [viewMode, setViewMode] = useState<'list' | 'table'>('list');
   const [jobCount, setJobCount] = useState(0);
   const [shiftType, setShiftType] = useState<string>(user?.preferredShiftType || "all");
   const [expandAll, setExpandAll] = useState(false);
@@ -101,6 +115,104 @@ export default function Home() {
     enabled: !!center,
   });
 
+  // Add table columns configuration
+  const columns = [
+    {
+      header: "Title",
+      accessorKey: "title",
+      cell: ({ row }) => {
+        if (!row?.original) return null;
+        return (
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <Briefcase className="h-4 w-4 text-muted-foreground" />
+              <span className="font-medium">{row.getValue("title")}</span>
+            </div>
+            {row.original.description && (
+              <div className="text-sm text-muted-foreground">{row.original.description}</div>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      header: "Hospital",
+      accessorKey: "hospital.name",
+      cell: ({ row }) => {
+        if (!row?.original) return null;
+        return (
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <Building className="h-4 w-4 text-muted-foreground" />
+              <span>{row.original.hospital?.name || 'Unknown Hospital'}</span>
+            </div>
+            {row.original.hospital?.location && (
+              <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                <MapPin className="h-3 w-3" />
+                <span>
+                  {row.original.hospital.location.lat.toFixed(2)}, {row.original.hospital.location.lng.toFixed(2)}
+                </span>
+              </div>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      header: "Specialty",
+      accessorKey: "specialty",
+      cell: ({ row }) => {
+        if (!row?.original) return null;
+        return (
+          <div className="flex items-center gap-1">
+            <Stethoscope className="h-4 w-4 text-muted-foreground" />
+            <Badge variant="outline">{row.getValue("specialty")}</Badge>
+          </div>
+        );
+      },
+    },
+    {
+      header: "Shift",
+      accessorKey: "shiftType",
+      cell: ({ row }) => {
+        if (!row?.original) return null;
+        return (
+          <div className="flex items-center gap-1">
+            <Clock className="h-4 w-4 text-muted-foreground" />
+            <Badge variant="secondary">
+              {row.getValue("shiftType") || "Not specified"}
+            </Badge>
+          </div>
+        );
+      },
+    },
+    {
+      header: "Salary",
+      accessorKey: "salary",
+      cell: ({ row }) => {
+        if (!row?.original) return null;
+        return (
+          <div className="flex items-center gap-1">
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <span>${Number(row.getValue("salary")).toLocaleString()}</span>
+          </div>
+        );
+      },
+    },
+    {
+      header: "Duration",
+      accessorKey: "duration",
+      cell: ({ row }) => {
+        if (!row?.original) return null;
+        return (
+          <div className="flex items-center gap-1">
+            <Calendar className="h-4 w-4 text-muted-foreground" />
+            <span>{row.getValue("duration")}</span>
+          </div>
+        );
+      },
+    }
+  ];
 
   const hospitalsWithJobs = Array.from(new Set(
     jobs.map((job: any) => job.hospital?.id)
@@ -205,14 +317,26 @@ export default function Home() {
                     {`${jobCount} Jobs in ${getSpecialtiesText()}`}
                   </p>
                 </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setExpandAll(!expandAll)}
-                  className="h-8 w-[110px]"
-                >
-                  {expandAll ? "Collapse All" : "Expand All"}
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setViewMode(viewMode === 'list' ? 'table' : 'list')}
+                    className="h-8"
+                  >
+                    {viewMode === 'list' ? <LayoutGrid className="h-4 w-4" /> : <List className="h-4 w-4" />}
+                  </Button>
+                  {viewMode === 'list' && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setExpandAll(!expandAll)}
+                      className="h-8 w-[110px]"
+                    >
+                      {expandAll ? "Collapse All" : "Expand All"}
+                    </Button>
+                  )}
+                </div>
               </div>
             </CardHeader>
             <CardContent className="p-4 pt-0">
@@ -259,18 +383,27 @@ export default function Home() {
                 </Select>
               </div>
               <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain mt-4">
-                <JobList
-                  lat={center?.lat}
-                  lng={center?.lng}
-                  radius={radius}
-                  specialties={selectedSpecialty === "all" ? (user?.specialties || []) : [selectedSpecialty]}
-                  onJobsUpdate={setJobCount}
-                  shiftType={shiftType}
-                  expandAll={expandAll}
-                  hospitalId={selectedHospital === "all" ? undefined : selectedHospital}
-                  onHospitalsFound={handleHospitalsFound}
-                  onSpecialtiesFound={handleSpecialtiesFound}
-                />
+                {viewMode === 'list' ? (
+                  <JobList
+                    lat={center?.lat}
+                    lng={center?.lng}
+                    radius={radius}
+                    specialties={selectedSpecialty === "all" ? (user?.specialties || []) : [selectedSpecialty]}
+                    onJobsUpdate={setJobCount}
+                    shiftType={shiftType}
+                    expandAll={expandAll}
+                    hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
+                    onHospitalsFound={handleHospitalsFound}
+                    onSpecialtiesFound={handleSpecialtiesFound}
+                  />
+                ) : (
+                  <div className="rounded-md border">
+                    <DataTable
+                      columns={columns}
+                      data={jobs}
+                    />
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>

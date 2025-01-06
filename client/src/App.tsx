@@ -13,7 +13,6 @@ import ProfilePage from "@/pages/ProfilePage";
 import MyCredentialsPage from "@/pages/MyCredentialsPage";
 import ScrollToTop from "@/components/ScrollToTop";
 import { LocationProvider } from "@/contexts/LocationContext";
-import JobListings from "@/pages/JobListings";
 
 // NYC coordinates as fallback
 const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
@@ -32,7 +31,6 @@ function App() {
 
   return (
     <Switch>
-      <Route path="/job-listings" component={JobListings} />
       {!user ? (
         <Route component={AuthPage} />
       ) : user.role === 'nurse' ? (
