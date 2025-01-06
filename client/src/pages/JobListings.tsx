@@ -21,13 +21,13 @@ type Job = {
   salary: string;
   duration: string;
   status: string;
-  description: string;
-  requirements: string;
+  description?: string;
+  requirements?: string;
   postedAt: string;
-  hospital: {
+  hospital?: {
     id: number;
     name: string;
-    location: {
+    location?: {
       lat: number;
       lng: number;
     };
@@ -51,7 +51,9 @@ export function JobListings() {
             <Briefcase className="h-4 w-4 text-muted-foreground" />
             <span className="font-medium">{row.getValue("title")}</span>
           </div>
-          <div className="text-sm text-muted-foreground">{row.original.description}</div>
+          {row.original.description && (
+            <div className="text-sm text-muted-foreground">{row.original.description}</div>
+          )}
         </div>
       ),
     },
@@ -62,7 +64,7 @@ export function JobListings() {
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
             <Building className="h-4 w-4 text-muted-foreground" />
-            <span>{row.original.hospital?.name}</span>
+            <span>{row.original.hospital?.name || 'Unknown Hospital'}</span>
           </div>
           {row.original.hospital?.location && (
             <div className="flex items-center gap-1 text-sm text-muted-foreground">
