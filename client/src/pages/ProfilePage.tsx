@@ -14,7 +14,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 
-// Update the SPECIALTIES_HIERARCHY constant to match the new profession name
 const SPECIALTIES_HIERARCHY = {
   "Registered Nurse": [
     "Cardiac", "Operating Room", "PACU", "Preoperative", "Step-down",
@@ -29,7 +28,7 @@ const SPECIALTIES_HIERARCHY = {
     "Radiologic", "Sonography/Ultrasound", "Sterile Processing",
     "Surgical", "Surgical Assistant", "Telemetry", "Medical Laboratory"
   ],
-  "Allied Health": [ // Updated from "Allied Health Professional"
+  "Allied Health": [
     "Dietitian", "Nutritionist", "Occupational Therapist", "Physical Therapist",
     "Speech Pathologist", "Audiologist", "Respiratory Therapist",
     "Medical Assistant", "Certified Behavior Analyst", "Clinical Psychologist",
@@ -77,7 +76,6 @@ const SPECIALTIES_HIERARCHY = {
   ]
 } as const;
 
-// Update the type to use the exact profession names
 type ProfessionType = keyof typeof SPECIALTIES_HIERARCHY;
 type SpecialtyType = {
   profession: ProfessionType;
@@ -235,7 +233,6 @@ function ButtonSelector({
   );
 }
 
-// Remove validation requirements from schema
 const profileSchema = z.object({
   username: z.string(),
   email: z.string(),
@@ -247,16 +244,16 @@ const profileSchema = z.object({
     "Physician",
     "Physician Assistant",
     "Registered Nurse"
-  ]).optional(),
+  ]),
   specialties: z.array(z.object({
     profession: z.string(),
     specialty: z.string()
-  })).default([]),
-  yearsOfExperience: z.coerce.number().default(0),
-  certifications: z.array(z.string()).default([]),
+  })),
+  yearsOfExperience: z.coerce.number(),
+  certifications: z.array(z.string()),
   defaultLocationName: z.string().optional(),
-  defaultRadius: z.coerce.number().default(50),
-  preferredShiftType: z.string().default("all"),
+  defaultRadius: z.coerce.number(),
+  preferredShiftType: z.string(),
   currentPassword: z.string().optional(),
   newPassword: z.string().optional(),
 });
@@ -286,9 +283,8 @@ const AVAILABLE_CITIES = [
   { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
 ];
 
-
-const mapRoleToProfession = (role: string | undefined) => {
-  switch(role?.toLowerCase()) {
+const mapRoleToProfession = (role: string | undefined): ProfessionType | undefined => {
+  switch (role?.toLowerCase()) {
     case 'nurse': return 'Registered Nurse';
     case 'medical_technologist': return 'Medical Technologist';
     case 'allied_health': return 'Allied Health';
@@ -299,8 +295,8 @@ const mapRoleToProfession = (role: string | undefined) => {
   }
 };
 
-const mapProfessionToRole = (profession: string | undefined) => {
-  switch(profession) {
+const mapProfessionToRole = (profession: string | undefined): string | undefined => {
+  switch (profession) {
     case 'Registered Nurse': return 'nurse';
     case 'Medical Technologist': return 'medical_technologist';
     case 'Allied Health': return 'allied_health';
@@ -323,9 +319,9 @@ export default function ProfilePage() {
       username: user?.username || "",
       email: user?.email || "",
       fullName: user?.fullName || "",
-      profession: mapRoleToProfession(user?.role),
+      profession: mapRoleToProfession(user?.role) || "Registered Nurse",
       specialties: user?.specialties?.map(s => ({
-        profession: mapRoleToProfession(user?.role) || "",
+        profession: mapRoleToProfession(user?.role) || "Registered Nurse",
         specialty: s
       })) || [],
       yearsOfExperience: user?.yearsOfExperience || 0,
@@ -338,7 +334,6 @@ export default function ProfilePage() {
     },
   });
 
-  // Update form when user data changes
   useEffect(() => {
     if (user) {
       console.log("Resetting form with user data:", user);
@@ -347,9 +342,9 @@ export default function ProfilePage() {
         username: user.username,
         email: user.email || "",
         fullName: user.fullName || "",
-        profession,
+        profession: profession || "Registered Nurse",
         specialties: user.specialties?.map(s => ({
-          profession: profession || "",
+          profession: profession || "Registered Nurse",
           specialty: s
         })) || [],
         yearsOfExperience: user.yearsOfExperience || 0,
@@ -368,11 +363,13 @@ export default function ProfilePage() {
       try {
         const selectedCity = AVAILABLE_CITIES.find(city => city.name === values.defaultLocationName);
 
+        console.log("Form values before transformation:", values);
+
         const formattedData = {
           username: values.username,
           email: values.email,
           fullName: values.fullName,
-          role: mapProfessionToRole(values.profession),
+          role: mapProfessionToRole(values.profession as ProfessionType),
           specialties: values.specialties.map(s => s.specialty),
           yearsOfExperience: values.yearsOfExperience,
           certifications: values.certifications,
@@ -451,7 +448,6 @@ export default function ProfilePage() {
                   <TabsTrigger value="security">Security</TabsTrigger>
                 </TabsList>
 
-                {/* Basic Info Tab */}
                 <TabsContent value="basic-info" className="space-y-4 mt-4">
                   <div className="space-y-4">
                     <FormField
@@ -501,7 +497,6 @@ export default function ProfilePage() {
                   </div>
                 </TabsContent>
 
-                {/* Specialties Tab */}
                 <TabsContent value="specialties" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -521,7 +516,6 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
-                {/* Work Preferences Tab */}
                 <TabsContent value="work-preferences" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -542,7 +536,6 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
-                {/* Locations Tab */}
                 <TabsContent value="locations" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -580,7 +573,6 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
-                {/* Credentials Tab */}
                 <TabsContent value="credentials" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -610,7 +602,6 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
-                {/* Security Tab */}
                 <TabsContent value="security" className="space-y-4 mt-4">
                   <div className="space-y-4">
                     <FormField
