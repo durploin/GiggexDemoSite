@@ -29,6 +29,9 @@ import {
   List
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Job } from "@/types";
+
 
 // NYC coordinates
 const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
@@ -110,9 +113,11 @@ export default function Home() {
     }
   };
 
-  const { data: jobs = [] } = useQuery({
-    queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
-    enabled: !!center,
+  const { data: jobs = [], isLoading } = useQuery<Job[]>({
+    queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : '/api/jobs'],
+    enabled: true, // Always fetch jobs
+    retry: 3,
+    staleTime: 30000,
   });
 
   // Add table columns configuration
@@ -224,7 +229,7 @@ export default function Home() {
       name: hospital?.name
     };
   }).filter(hospital => hospital.id && hospital.name)
-  .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   // Get unique specialties from jobs
   const specialtiesWithJobs = Array.from(new Set(
@@ -398,10 +403,26 @@ export default function Home() {
                   />
                 ) : (
                   <div className="rounded-md border">
-                    <DataTable
-                      columns={columns}
-                      data={jobs}
-                    />
+                    {isLoading ? (
+                      <div className="p-4">
+                        <div className="space-y-4">
+                          {Array(5).fill(0).map((_, i) => (
+                            <div key={i} className="w-full">
+                              <Skeleton className="h-8 w-full" />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : jobs.length === 0 ? (
+                      <div className="p-4 text-center text-muted-foreground">
+                        No jobs found in this area
+                      </div>
+                    ) : (
+                      <DataTable
+                        columns={columns}
+                        data={jobs}
+                      />
+                    )}
                   </div>
                 )}
               </div>

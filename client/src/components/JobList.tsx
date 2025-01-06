@@ -42,14 +42,14 @@ export default function JobList({
     ? [`/api/jobs?lat=${lat}&lng=${lng}&radius=${radius}${hospitalId && hospitalId !== "all" ? `&hospitalId=${hospitalId}` : ''}`]
     : ['/api/jobs'];
 
-  console.log('Fetching jobs with query key:', jobsQueryKey);
 
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
     queryKey: jobsQueryKey,
-    enabled: type === 'nurse' ? !!(lat && lng) : true,
+    enabled: true, // Always fetch jobs regardless of type
+    retry: 3, // Retry failed requests up to 3 times
+    staleTime: 30000, // Consider data fresh for 30 seconds
   });
 
-  console.log('Jobs data received:', jobs.length > 0 ? jobs[0] : 'No jobs');
 
   const { data: applications = [] } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
@@ -135,16 +135,6 @@ export default function JobList({
 
   const filteredJobs = jobs
     .filter((job: Job) => {
-      if (type === 'hospital') return true;
-
-      console.log('Filtering job:', {
-        jobId: job.id,
-        shiftType: job.shiftType,
-        specialty: job.specialty,
-        hospitalId: job.hospital?.id,
-        selectedHospitalId: hospitalId
-      });
-
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
       const matchesSpecialty = !specialties?.length ||
         specialties.some(specialty =>
@@ -152,7 +142,6 @@ export default function JobList({
         );
       const isAvailable = !activeApplicationJobIds.has(job.id);
       const isVisible = !hiddenJobs.has(job.id);
-
       const matchesHospital = !hospitalId || 
         hospitalId === "all" || 
         (job.hospital && job.hospital.id === parseInt(hospitalId.toString()));
