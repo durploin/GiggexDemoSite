@@ -26,12 +26,11 @@ import {
   Building,
   MapPin,
   LayoutGrid,
-  List
+  List,
+  Loader2
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Job } from "@/types";
-
 
 // NYC coordinates
 const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
@@ -97,27 +96,15 @@ export default function Home() {
   const [availableSpecialties, setAvailableSpecialties] = useState<string[]>([]);
   const mapRef = useRef<MapViewHandle>(null);
 
-  const handleHospitalsFound = (hospitals: Array<{ id: number; name: string }>) => {
-    setAvailableHospitals(hospitals);
-    // Reset selection if current hospital is no longer available
-    if (selectedHospital !== "all" && !hospitals.some(h => h.id.toString() === selectedHospital)) {
-      setSelectedHospital("all");
-    }
-  };
-
-  const handleSpecialtiesFound = (specialties: string[]) => {
-    setAvailableSpecialties(specialties);
-    // Reset selection if current specialty is no longer available
-    if (selectedSpecialty !== "all" && !specialties.includes(selectedSpecialty)) {
-      setSelectedSpecialty("all");
-    }
-  };
-
-  const { data: jobs = [], isLoading } = useQuery<Job[]>({
+  // Jobs query with better error handling and loading states
+  const { data: jobs = [], isLoading, error } = useQuery({
     queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : '/api/jobs'],
-    enabled: true, // Always fetch jobs
+    enabled: true,
     retry: 3,
     staleTime: 30000,
+    onError: (error) => {
+      console.error('Error fetching jobs:', error);
+    },
   });
 
   // Add table columns configuration
@@ -306,6 +293,36 @@ export default function Home() {
     setShowStats(!showStats);
   };
 
+  // Update jobs count when data changes
+  useEffect(() => {
+    if (!isLoading && jobs) {
+      setJobCount(jobs.length);
+    }
+  }, [jobs, isLoading]);
+
+  // Reset filters when changing location
+  useEffect(() => {
+    if (center) {
+      setSelectedHospital("all");
+      setSelectedSpecialty("all");
+    }
+  }, [center]);
+
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Card className="w-full max-w-md mx-4">
+          <CardContent className="pt-6">
+            <p className="text-center text-destructive">
+              Error loading jobs. Please try again later.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <main>
@@ -319,7 +336,14 @@ export default function Home() {
                     {getLocationName()}
                   </CardTitle>
                   <p className="text-xs text-muted-foreground -mt-1">
-                    {`${jobCount} Jobs in ${getSpecialtiesText()}`}
+                    {isLoading ? (
+                      <span className="flex items-center gap-2">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        Loading jobs...
+                      </span>
+                    ) : (
+                      `${jobCount} Jobs in ${getSpecialtiesText()}`
+                    )}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -388,7 +412,17 @@ export default function Home() {
                 </Select>
               </div>
               <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain mt-4">
-                {viewMode === 'list' ? (
+                {isLoading ? (
+                  <div className="space-y-4">
+                    {Array(3).fill(0).map((_, i) => (
+                      <div key={i} className="p-4 rounded-lg border">
+                        <Skeleton className="h-6 w-3/4 mb-2" />
+                        <Skeleton className="h-4 w-1/2 mb-4" />
+                        <Skeleton className="h-20 w-full" />
+                      </div>
+                    ))}
+                  </div>
+                ) : viewMode === 'list' ? (
                   <JobList
                     lat={center?.lat}
                     lng={center?.lng}
@@ -403,26 +437,10 @@ export default function Home() {
                   />
                 ) : (
                   <div className="rounded-md border">
-                    {isLoading ? (
-                      <div className="p-4">
-                        <div className="space-y-4">
-                          {Array(5).fill(0).map((_, i) => (
-                            <div key={i} className="w-full">
-                              <Skeleton className="h-8 w-full" />
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ) : jobs.length === 0 ? (
-                      <div className="p-4 text-center text-muted-foreground">
-                        No jobs found in this area
-                      </div>
-                    ) : (
-                      <DataTable
-                        columns={columns}
-                        data={jobs}
-                      />
-                    )}
+                    <DataTable
+                      columns={columns}
+                      data={jobs}
+                    />
                   </div>
                 )}
               </div>

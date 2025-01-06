@@ -42,21 +42,27 @@ export default function JobList({
     ? [`/api/jobs?lat=${lat}&lng=${lng}&radius=${radius}${hospitalId && hospitalId !== "all" ? `&hospitalId=${hospitalId}` : ''}`]
     : ['/api/jobs'];
 
-
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
     queryKey: jobsQueryKey,
-    enabled: true, // Always fetch jobs regardless of type
-    retry: 3, // Retry failed requests up to 3 times
-    staleTime: 30000, // Consider data fresh for 30 seconds
+    enabled: true,
+    retry: 3,
+    staleTime: 30000,
+    onError: (error) => {
+      console.error('Error fetching jobs:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to load jobs. Please try again later.",
+      });
+    },
   });
-
 
   const { data: applications = [] } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
     enabled: type === 'nurse',
   });
 
-  // Extract unique hospitals from jobs for the dropdown
+  // Extract unique hospitals and specialties
   useEffect(() => {
     if (jobs.length > 0) {
       const uniqueHospitals = Array.from(
@@ -71,24 +77,52 @@ export default function JobList({
         .sort((a, b) => a.name.localeCompare(b.name));
 
       onHospitalsFound?.(uniqueHospitals);
-    }
-  }, [jobs, onHospitalsFound]);
 
-  // Extract unique specialties from jobs for the dropdown
-  useEffect(() => {
-    if (jobs.length > 0) {
       const uniqueSpecialties = Array.from(
         new Set(jobs.map(job => job.specialty))
       ).sort();
       onSpecialtiesFound?.(uniqueSpecialties);
     }
-  }, [jobs, onSpecialtiesFound]);
+  }, [jobs, onHospitalsFound, onSpecialtiesFound]);
 
   const activeApplicationJobIds = new Set(
     applications
       .filter(app => app.status !== 'withdrawn')
       .map(app => app.jobId)
   );
+
+  // Filter jobs based on current criteria
+  const filteredJobs = jobs
+    .filter((job: Job) => {
+      const matchesShift = shiftType === "all" || job.shiftType === shiftType;
+      const matchesSpecialty = !specialties?.length ||
+        specialties.some(specialty =>
+          job.specialty.toLowerCase() === specialty.toLowerCase()
+        );
+      const isAvailable = !activeApplicationJobIds.has(job.id);
+      const isVisible = !hiddenJobs.has(job.id);
+      const matchesHospital = !hospitalId || 
+        hospitalId === "all" || 
+        (job.hospital && job.hospital.id === parseInt(hospitalId.toString()));
+
+      return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
+    })
+    .sort((a: Job, b: Job) => {
+      if (a.hospital?.distance !== undefined && b.hospital?.distance !== undefined) {
+        // If distances are equal, sort by salary
+        if (a.hospital.distance === b.hospital.distance) {
+          return Number(b.salary) - Number(a.salary);
+        }
+        return a.hospital.distance - b.hospital.distance;
+      }
+      // If no distances (shouldn't happen), sort by salary
+      return Number(b.salary) - Number(a.salary);
+    });
+
+  // Update job count when filtered results change
+  useEffect(() => {
+    onJobsUpdate?.(filteredJobs.length);
+  }, [filteredJobs.length, onJobsUpdate]);
 
   const applyMutation = useMutation({
     mutationFn: async (jobId: number) => {
@@ -132,37 +166,6 @@ export default function JobList({
       description: "This job has been removed from your search results.",
     });
   };
-
-  const filteredJobs = jobs
-    .filter((job: Job) => {
-      const matchesShift = shiftType === "all" || job.shiftType === shiftType;
-      const matchesSpecialty = !specialties?.length ||
-        specialties.some(specialty =>
-          job.specialty.toLowerCase() === specialty.toLowerCase()
-        );
-      const isAvailable = !activeApplicationJobIds.has(job.id);
-      const isVisible = !hiddenJobs.has(job.id);
-      const matchesHospital = !hospitalId || 
-        hospitalId === "all" || 
-        (job.hospital && job.hospital.id === parseInt(hospitalId.toString()));
-
-      return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
-    })
-    .sort((a: Job, b: Job) => {
-      if (a.hospital?.distance !== undefined && b.hospital?.distance !== undefined) {
-        // If distances are equal, sort by salary
-        if (a.hospital.distance === b.hospital.distance) {
-          return Number(b.salary) - Number(a.salary);
-        }
-        return a.hospital.distance - b.hospital.distance;
-      }
-      // If no distances (shouldn't happen), sort by salary
-      return Number(b.salary) - Number(a.salary);
-    });
-
-  useEffect(() => {
-    onJobsUpdate?.(filteredJobs.length);
-  }, [filteredJobs.length, onJobsUpdate]);
 
   const handleApply = async (jobId: number) => {
     try {
