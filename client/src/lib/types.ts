@@ -18,6 +18,7 @@ export interface Hospital {
     lng: number;
   };
   specialties: string[];
+  distance?: number; // Add distance property as optional
 }
 
 export type ShiftType = 'day' | 'night' | 'swing' | 'rotating' | 'call' | 'Unknown';
@@ -40,20 +41,7 @@ export interface Application {
     yearsOfExperience: number;
     certifications: string[];
   };
-  job?: {
-    id: number;
-    title: string;
-    hospitalId: number;
-    hospital?: Hospital;
-    description: string;
-    salary: number | string;
-    duration: string;
-    specialty: string;
-    requirements: string;
-    shiftType: ShiftType;
-    status: JobStatus;
-    postedAt: string;
-  };
+  job?: Job;
 }
 
 export type JobStatus = 'open' | 'closed' | 'filled' | 'expired' | 'draft';
@@ -73,5 +61,7 @@ export interface Job {
   postedAt: string;
   applications?: Application[];
 }
+
+export type ViewType = 'nurse' | 'hospital';
 
 export const SHIFT_TYPES = ['day', 'night', 'swing', 'rotating', 'call'] as const;

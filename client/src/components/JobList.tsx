@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin } from "lucide-react";
 import JobCard from "@/components/JobCard";
 import { useToast } from "@/hooks/use-toast";
-import type { Job } from "@/lib/types";
+import type { Job, ViewType } from "@/lib/types";
 
 interface JobListProps {
   center: { lat: number; lng: number } | null;
@@ -13,8 +13,8 @@ interface JobListProps {
   onJobsUpdate?: (count: number) => void;
   shiftType: string;
   expandAll: boolean;
-  type?: 'nurse' | 'hospital';
-  hospitalId?: number | "all";  // Changed to accept number instead of string
+  type?: ViewType;
+  hospitalId?: number | "all";
 }
 
 export default function JobList({
@@ -107,16 +107,6 @@ export default function JobList({
       const isAvailable = !activeApplicationJobIds.has(job.id);
       const isVisible = !hiddenJobs.has(job.id);
 
-      // Debug logging for hospital filtering
-      console.log('Filtering job:', {
-        jobId: job.id,
-        hospitalId: job.hospital?.id,
-        selectedHospitalId: hospitalId,
-        matchesHospital: !hospitalId || 
-          hospitalId === "all" || 
-          (job.hospital && job.hospital.id === hospitalId)
-      });
-
       const matchesHospital = !hospitalId || 
         hospitalId === "all" || 
         (job.hospital && job.hospital.id === hospitalId);
@@ -124,7 +114,6 @@ export default function JobList({
       return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
     })
     .sort((a: Job, b: Job) => {
-      // Sort by hospital distance if available, otherwise by salary
       if (a.hospital?.distance !== undefined && b.hospital?.distance !== undefined) {
         return a.hospital.distance - b.hospital.distance;
       }
