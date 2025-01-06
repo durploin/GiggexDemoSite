@@ -288,7 +288,7 @@ const AVAILABLE_CITIES = [
 
 
 const mapRoleToProfession = (role: string | undefined) => {
-  switch(role?.toLowerCase()) {
+  switch (role?.toLowerCase()) {
     case 'nurse': return 'Registered Nurse';
     case 'medical_technologist': return 'Medical Technologist';
     case 'allied_health': return 'Allied Health';
@@ -300,7 +300,7 @@ const mapRoleToProfession = (role: string | undefined) => {
 };
 
 const mapProfessionToRole = (profession: string | undefined) => {
-  switch(profession) {
+  switch (profession) {
     case 'Registered Nurse': return 'nurse';
     case 'Medical Technologist': return 'medical_technologist';
     case 'Allied Health': return 'allied_health';
@@ -317,6 +317,7 @@ export default function ProfilePage() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("basic-info");
 
+  // Initialize form with user data
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -341,7 +342,7 @@ export default function ProfilePage() {
   // Update form when user data changes
   useEffect(() => {
     if (user) {
-      console.log("Resetting form with user data:", user);
+      console.log("Setting form data with user:", user);
       const profession = mapRoleToProfession(user.role);
       form.reset({
         username: user.username,
@@ -360,12 +361,14 @@ export default function ProfilePage() {
         currentPassword: "",
         newPassword: "",
       });
+      console.log("Form reset complete with profession:", profession);
     }
   }, [user, form]);
 
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
       try {
+        console.log("Submitting form values:", values);
         const selectedCity = AVAILABLE_CITIES.find(city => city.name === values.defaultLocationName);
 
         const formattedData = {
@@ -373,7 +376,7 @@ export default function ProfilePage() {
           email: values.email,
           fullName: values.fullName,
           role: mapProfessionToRole(values.profession),
-          specialties: values.specialties.map(s => s.specialty),
+          specialties: values.specialties.map(s => ({ profession: values.profession, specialty: s.specialty })),
           yearsOfExperience: values.yearsOfExperience,
           certifications: values.certifications,
           defaultLocationName: values.defaultLocationName,
@@ -384,7 +387,7 @@ export default function ProfilePage() {
           ...(values.newPassword && { newPassword: values.newPassword }),
         };
 
-        console.log("Submitting profile update:", formattedData);
+        console.log("Sending formatted data to server:", formattedData);
 
         const response = await fetch("/api/user/profile", {
           method: "PUT",
@@ -399,7 +402,7 @@ export default function ProfilePage() {
         }
 
         const updatedUser = await response.json();
-        console.log("Profile update response:", updatedUser);
+        console.log("Server response:", updatedUser);
         return updatedUser;
       } catch (error) {
         console.error("Profile update error:", error);
