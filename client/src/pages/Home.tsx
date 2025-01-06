@@ -96,6 +96,23 @@ export default function Home() {
   const [availableSpecialties, setAvailableSpecialties] = useState<string[]>([]);
   const mapRef = useRef<MapViewHandle>(null);
 
+  // Handler functions for JobList callbacks
+  const handleHospitalsFound = (hospitals: Array<{ id: number; name: string }>) => {
+    setAvailableHospitals(hospitals);
+    // Reset selection if current hospital is no longer available
+    if (selectedHospital !== "all" && !hospitals.some(h => h.id.toString() === selectedHospital)) {
+      setSelectedHospital("all");
+    }
+  };
+
+  const handleSpecialtiesFound = (specialties: string[]) => {
+    setAvailableSpecialties(specialties);
+    // Reset selection if current specialty is no longer available
+    if (selectedSpecialty !== "all" && !specialties.includes(selectedSpecialty)) {
+      setSelectedSpecialty("all");
+    }
+  };
+
   // Jobs query with better error handling and loading states
   const { data: jobs = [], isLoading, error } = useQuery({
     queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : '/api/jobs'],
