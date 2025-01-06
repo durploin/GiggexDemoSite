@@ -461,7 +461,7 @@ export function registerRoutes(app: Express): Server {
       console.error("Error updating profile:", error);
       res.status(500).json({
         error: "Failed to update profile",
-        details: error instanceof Error ? error.message : String(error),
+        details: error instanceof Error ? error.message : String(error)
       });
     }
   });

@@ -302,6 +302,7 @@ export default function ProfilePage() {
     },
   });
 
+  // Update form when user data changes
   useEffect(() => {
     if (user) {
       form.reset({
@@ -364,6 +365,7 @@ export default function ProfilePage() {
     onSuccess: (data) => {
       // Update the cache immediately
       queryClient.setQueryData(['/api/user'], data);
+      // Also invalidate any queries that might depend on user data
       queryClient.invalidateQueries({ queryKey: ["/api/jobs"] });
 
       toast({
@@ -391,8 +393,7 @@ export default function ProfilePage() {
     }
   };
 
-  if (!user) return null;
-
+  // Remove the unused form fields (prefix, firstName, lastName, suffix, goesBy)
   return (
     <div className="container max-w-4xl mx-auto py-8 px-4">
       <Card>
@@ -412,116 +413,33 @@ export default function ProfilePage() {
                 {/* Basic Info Tab */}
                 <TabsContent value="basic-info" className="space-y-4 mt-4">
                   <div className="space-y-4">
-                    <div className="grid grid-cols-12 gap-4">
-                      <div className="col-span-2">
-                        <FormField
-                          control={form.control}
-                          name="prefix"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Prefix</FormLabel>
-                              <Select
-                                onValueChange={field.onChange}
-                                value={field.value}
-                              >
-                                <FormControl>
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="Select prefix" />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  {["Dr.", "Mr.", "Mrs.", "Ms.", "Mx."].map(prefix => (
-                                    <SelectItem key={prefix} value={prefix}>
-                                      {prefix}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
+                    <FormField
+                      control={form.control}
+                      name="fullName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Full Name</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                      <div className="col-span-4">
-                        <FormField
-                          control={form.control}
-                          name="firstName"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>First Name</FormLabel>
-                              <FormControl>
-                                <Input {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-
-                      <div className="col-span-4">
-                        <FormField
-                          control={form.control}
-                          name="lastName"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Last Name</FormLabel>
-                              <FormControl>
-                                <Input {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-
-                      <div className="col-span-2">
-                        <FormField
-                          control={form.control}
-                          name="suffix"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Suffix</FormLabel>
-                              <FormControl>
-                                <Input {...field} placeholder="Jr., Sr., III" />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="goesBy"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Goes By</FormLabel>
-                            <FormControl>
-                              <Input {...field} placeholder="Preferred name or nickname" />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="email"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Email</FormLabel>
-                            <FormControl>
-                              <Input {...field} type="email" />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email</FormLabel>
+                          <FormControl>
+                            <Input {...field} type="email" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     <FormField
                       control={form.control}
                       name="profession"
@@ -566,16 +484,15 @@ export default function ProfilePage() {
                 <TabsContent value="work-preferences" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
-                    name="preferredShiftTypes"
+                    name="preferredShiftType"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Preferred Shift Types</FormLabel>
+                        <FormLabel>Preferred Shift Type</FormLabel>
                         <FormControl>
                           <ButtonSelector
                             value={field.value}
                             onChange={field.onChange}
                             options={SHIFT_TYPES}
-                            multiSelect={true}
                           />
                         </FormControl>
                         <FormMessage />
@@ -714,6 +631,7 @@ export default function ProfilePage() {
                 <Button
                   type="submit"
                   variant="default"
+                  disabled={updateProfile.isPending}
                 >
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
