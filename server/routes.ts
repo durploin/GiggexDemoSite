@@ -506,6 +506,8 @@ export function registerRoutes(app: Express): Server {
 
       // If coordinates are provided, search by distance
       if (lat && lng) {
+        console.log('Searching jobs with coordinates:', { lat, lng, searchRadius });
+
         // Get all hospitals first with their jobs
         const allHospitals = await db.query.hospitals.findMany({
           with: {
@@ -514,6 +516,8 @@ export function registerRoutes(app: Express): Server {
             }
           }
         });
+
+        console.log('Found hospitals:', allHospitals.length);
 
         // Filter hospitals by distance and prepare jobs
         const nearbyJobs = allHospitals.reduce((acc: any[], hospital) => {
@@ -525,12 +529,20 @@ export function registerRoutes(app: Express): Server {
           );
 
           if (distance <= searchRadius) {
+            console.log('Hospital within range:', {
+              hospitalName: hospital.name,
+              distance,
+              jobCount: hospital.jobs.length
+            });
+
             const hospitalJobs = hospital.jobs.map(job => ({
               ...job,
               hospital: {
-                ...hospital,
-                distance,
-                jobs: undefined // Remove circular reference
+                id: hospital.id,
+                name: hospital.name,
+                location: hospital.location,
+                specialties: hospital.specialties,
+                distance
               }
             }));
             acc.push(...hospitalJobs);
@@ -538,19 +550,21 @@ export function registerRoutes(app: Express): Server {
           return acc;
         }, []);
 
+        console.log('Total nearby jobs found:', nearbyJobs.length);
+
         // Sort by distance and then by posted date
-        nearbyJobs.sort((a, b) => {
-          const distanceDiff = a.hospital.distance - b.hospital.distance;
-          if (distanceDiff === 0) {
+        const sortedJobs = nearbyJobs.sort((a, b) => {
+          if (a.hospital.distance === b.hospital.distance) {
             return new Date(b.postedAt).getTime() - new Date(a.postedAt).getTime();
           }
-          return distanceDiff;
+          return a.hospital.distance - b.hospital.distance;
         });
 
-        return res.json(nearbyJobs);
+        return res.json(sortedJobs);
       }
 
       // Default: return all open jobs if no search parameters
+      console.log('Fetching all open jobs without location filter');
       const allJobs = await db.query.jobs.findMany({
         where: eq(jobs.status, 'open'),
         with: {
@@ -921,7 +935,7 @@ export function registerRoutes(app: Express): Server {
           specialty: "Rehabilitation",
           requirements: "2+ years rehabilitation nursing experience",
           salary: "86000",
-          duration:"13 weeks",
+          duration: "13 weeks",
           description: "Assist patients in our rehabilitation unit"
         },
         {

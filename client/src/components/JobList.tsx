@@ -36,10 +36,14 @@ export default function JobList({
     ? [`/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}`]
     : ['/api/jobs'];
 
+  console.log('Fetching jobs with query key:', jobsQueryKey);
+
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
     queryKey: jobsQueryKey,
     enabled: type === 'nurse' ? !!center : true,
   });
+
+  console.log('Jobs data received:', jobs.length > 0 ? jobs[0] : 'No jobs');
 
   const { data: applications = [] } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
@@ -99,6 +103,14 @@ export default function JobList({
     .filter((job: Job) => {
       if (type === 'hospital') return true;
 
+      console.log('Filtering job:', {
+        jobId: job.id,
+        shiftType: job.shiftType,
+        specialty: job.specialty,
+        hospitalId: job.hospital?.id,
+        selectedHospitalId: hospitalId
+      });
+
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
       const matchesSpecialty = !specialties?.length ||
         specialties.some(specialty =>
@@ -109,7 +121,7 @@ export default function JobList({
 
       const matchesHospital = !hospitalId || 
         hospitalId === "all" || 
-        (job.hospital && job.hospital.id === hospitalId);
+        (job.hospital && job.hospital.id === parseInt(hospitalId.toString()));
 
       return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
     })
@@ -182,7 +194,6 @@ export default function JobList({
               onNotInterested={() => handleNotInterested(job.id)}
               isApplying={applyMutation.isPending}
               hasApplied={activeApplicationJobIds.has(job.id)}
-              viewType={type}
             />
           ))}
         </div>
