@@ -454,7 +454,7 @@ export function registerRoutes(app: Express): Server {
           email,
           fullName,
           role: role || req.user?.role || 'nurse',
-          specialties,
+          specialties: specialties.map((s: any) => s.specialty),
           yearsOfExperience,
           certifications,
           defaultLocationName,

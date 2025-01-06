@@ -372,11 +372,10 @@ export default function ProfilePage() {
         const selectedCity = AVAILABLE_CITIES.find(city => city.name === values.defaultLocationName);
 
         const formattedData = {
-          username: values.username,
           email: values.email,
           fullName: values.fullName,
           role: mapProfessionToRole(values.profession),
-          specialties: values.specialties.map(s => ({ profession: values.profession, specialty: s.specialty })),
+          specialties: values.specialties.map(s => s.specialty),
           yearsOfExperience: values.yearsOfExperience,
           certifications: values.certifications,
           defaultLocationName: values.defaultLocationName,
