@@ -425,53 +425,33 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "User ID not found" });
       }
 
-      console.log("Profile update request body:", req.body);
-
       const {
         email,
-        prefix,
-        firstName,
-        lastName,
-        suffix,
-        goesBy,
-        profession,
+        fullName,
         specialties,
         yearsOfExperience,
         certifications,
         defaultLocationName,
-        defaultRadius,
-        preferredShiftType, // Note: This comes from the formatted client data
-      } = req.body;
-
-      // Find the selected city location from database
-      const selectedCity = await db.query.cities.findFirst({
-        where: eq(cities.name, defaultLocationName)
-      });
-
-      const updateData = {
-        email,
-        prefix,
-        firstName,
-        lastName,
-        suffix,
-        goesBy,
-        profession,
-        specialties,
-        yearsOfExperience,
-        certifications,
-        defaultLocationName,
-        defaultLocation: selectedCity?.location,
+        defaultLocation,
         defaultRadius,
         preferredShiftType,
-        updatedAt: new Date(),
-      };
-
-      console.log("Updating user profile with data:", updateData);
+      } = req.body;
 
       // Update user profile
       const [updatedUser] = await db
         .update(users)
-        .set(updateData)
+        .set({
+          email,
+          fullName,
+          specialties,
+          yearsOfExperience,
+          certifications,
+          defaultLocationName,
+          defaultLocation,
+          defaultRadius,
+          preferredShiftType,
+          updatedAt: new Date(),
+        })
         .where(eq(users.id, userId))
         .returning();
 

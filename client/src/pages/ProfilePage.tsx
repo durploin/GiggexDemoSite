@@ -335,7 +335,7 @@ export default function ProfilePage() {
           yearsOfExperience: values.yearsOfExperience,
           certifications: values.certifications,
           defaultLocationName: values.defaultLocationName,
-          defaultLocation: selectedCity ? selectedCity.coordinates : null,
+          defaultLocation: selectedCity?.coordinates,
           defaultRadius: values.defaultRadius,
           preferredShiftType: values.preferredShiftType,
           ...(values.currentPassword && { currentPassword: values.currentPassword }),
@@ -354,18 +354,23 @@ export default function ProfilePage() {
           throw new Error(errorText || "Failed to update profile");
         }
 
-        return response.json();
+        const updatedUser = await response.json();
+        return updatedUser;
       } catch (error) {
         console.error("Profile update error:", error);
         throw error;
       }
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+    onSuccess: (data) => {
+      // Update the cache immediately
+      queryClient.setQueryData(['/api/user'], data);
       queryClient.invalidateQueries({ queryKey: ["/api/jobs"] });
+
       toast({
+        title: "Success",
         description: "Your profile has been successfully updated.",
-        variant: "default",
+        variant: "success",
+        className: "bg-green-500 text-white",
       });
     },
     onError: (error: Error) => {
