@@ -702,187 +702,12 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ error: "Not authorized to add jobs" });
       }
 
-      // First get all cities to create relationships
-      const allCities = await db.query.cities.findMany();
-      if (allCities.length === 0) {
-        return res.status(400).json({ error: "No cities found in database" });
+      // Get all existing hospitals
+      const existingHospitals = await db.query.hospitals.findMany();
+      if (existingHospitals.length === 0) {
+        return res.status(400).json({ error: "No hospitals found in database" });
       }
 
-      // Sample hospitals data with major medical centers across regions
-      const sampleHospitals: InsertHospital[] = [
-        {
-          name: 'UCSF Medical Center',
-          location: { lat: 37.7631, lng: -122.4586 },
-          specialties: ['Emergency', 'Surgery', 'Critical Care', 'Trauma'],
-          departments: ['Emergency', 'Surgery', 'ICU', 'Administration'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'Stanford Hospital',
-          location: { lat: 37.4337, lng: -122.1751 },
-          specialties: ['Oncology', 'Neurology', 'Cardiology', 'Pediatrics'],
-          departments: ['Oncology', 'Neurology', 'Cardiology', 'Pediatrics'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'NYC Presbyterian',
-          location: { lat: 40.7421, lng: -73.9415 },
-          specialties: ['Emergency', 'Trauma', 'Critical Care'],
-          departments: ['Emergency', 'ICU', 'Surgery'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'Cleveland Clinic',
-          location: { lat: 41.5024, lng: -81.6210 },
-          specialties: ['Cardiology', 'Orthopedics', 'Neurology'],
-          departments: ['Cardiology', 'Orthopedics', 'Neurology'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'Mayo Clinic Rochester',
-          location: { lat: 44.0225, lng: -92.4669 },
-          specialties: ['Oncology', 'Transplant', 'Research'],
-          departments: ['Oncology', 'Surgery', 'Research'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'Johns Hopkins Hospital',
-          location: { lat: 39.2964, lng: -76.5926 },
-          specialties: ['Research', 'Oncology', 'Neurology'],
-          departments: ['Research', 'Oncology', 'Neurology'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'Massachusetts General',
-          location: { lat: 42.3626, lng: -71.0686 },
-          specialties: ['Surgery', 'Emergency', 'Research'],
-          departments: ['Surgery', 'Emergency', 'Research'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        // Additional major hospitals for comprehensive coverage
-        {
-          name: 'Mount Sinai Hospital',
-          location: { lat: 40.7900, lng: -73.9526 },
-          specialties: ['Cardiology', 'Neurology', 'Oncology'],
-          departments: ['Cardiology', 'Neurology', 'Oncology'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'Northwestern Memorial',
-          location: { lat: 41.8954, lng: -87.6208 },
-          specialties: ['Emergency', 'Surgery', 'Oncology'],
-          departments: ['Emergency', 'Surgery', 'Oncology'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'Cedars-Sinai Medical',
-          location: { lat: 34.0758, lng: -118.3800 },
-          specialties: ['Cardiology', 'Neurosurgery', 'Transplant'],
-          departments: ['Cardiology', 'Neurosurgery', 'Transplant'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'Barnes-Jewish Hospital',
-          location: { lat: 38.6362, lng: -90.2615 },
-          specialties: ['Oncology', 'Transplant', 'Neurology'],
-          departments: ['Oncology', 'Transplant', 'Neurology'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'Houston Methodist',
-          location: { lat: 29.7101, lng: -95.3965 },
-          specialties: ['Cardiovascular', 'Neurology', 'Oncology'],
-          departments: ['Cardiovascular', 'Neurology', 'Oncology'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'University of Michigan Hospital',
-          location: { lat: 42.2840, lng: -83.7302 },
-          specialties: ['Pediatrics', 'Surgery', 'Oncology'],
-          departments: ['Pediatrics', 'Surgery', 'Oncology'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'Duke University Hospital',
-          location: { lat: 36.0087, lng: -78.9387 },
-          specialties: ['Cardiology', 'Cancer', 'Transplant'],
-          departments: ['Cardiology', 'Oncology', 'Transplant'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'UPMC Presbyterian',
-          location: { lat: 40.4422, lng: -79.9606 },
-          specialties: ['Transplant', 'Cardiology', 'Critical Care'],
-          departments: ['Transplant', 'Cardiology', 'ICU'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'Yale New Haven Hospital',
-          location: { lat: 41.3049, lng: -72.9355 },
-          specialties: ['Pediatrics', 'Cancer', 'Neuroscience'],
-          departments: ['Pediatrics', 'Oncology', 'Neurology'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'Brigham And Women\'s Hospital',
-          location: { lat: 42.3355, lng: -71.1071 },
-          specialties: ['Women\'s Health', 'Oncology', 'Cardiology'],
-          departments: ['Obstetrics', 'Oncology', 'Cardiology'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'Stanford Children\'s Health',
-          location: { lat: 37.4337, lng: -122.1751 },
-          specialties: ['Pediatrics', 'Neonatal', 'Pediatric Surgery'],
-          departments: ['PICU', 'NICU', 'Surgery'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'Rush University Medical Center',
-          location: { lat: 41.8746, lng: -87.6697 },
-          specialties: ['Orthopedics', 'Neurology', 'Cancer'],
-          departments: ['Orthopedics', 'Neurology', 'Oncology'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'Beth Israel Deaconess',
-          location: { lat: 42.3390, lng: -71.1031 },
-          specialties: ['Cancer', 'Cardiology', 'Surgery'],
-          departments: ['Oncology', 'Cardiology', 'Surgery'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          name: 'Tampa General Hospital',
-          location: { lat: 27.9236, lng: -82.4589 },
-          specialties: ['Transplant', 'Cardiology', 'Neurology'],
-          departments: ['Transplant', 'Cardiology', 'Neurology'],
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        // Add remaining hospitals to reach 41 total...
-      ];
-
-      // Sample job templates with expanded variety
       const jobTemplates = [
         {
           title: "ICU Nurse",
@@ -890,7 +715,8 @@ export function registerRoutes(app: Express): Server {
           requirements: "Minimum 2 years ICU experience, BLS and ACLS certification required",
           salary: "95000",
           duration: "13 weeks",
-          description: "Join our ICU team to provide critical care to patients"
+          description: "Join our ICU team to provide critical care to patients",
+          shiftType: "day"
         },
         {
           title: "ER Nurse",
@@ -898,7 +724,8 @@ export function registerRoutes(app: Express): Server {
           requirements: "3+ years ER experience, trauma certification preferred",
           salary: "90000",
           duration: "8 weeks",
-          description: "Support our emergency department in providing urgent care"
+          description: "Support our emergency department in providing urgent care",
+          shiftType: "night"
         },
         {
           title: "PICU Nurse",
@@ -906,175 +733,57 @@ export function registerRoutes(app: Express): Server {
           requirements: "5+ years PICU experience, PALS certification",
           salary: "98000",
           duration: "26 weeks",
-          description: "Provide expert care to pediatric patients in our PICU"
-        },
-        {
-          title: "OR Nurse",
-          specialty: "Surgery",
-          requirements: "2+ years OR experience, CNOR preferred",
-          salary: "92000",
-          duration: "13 weeks",
-          description: "Join our surgical team as a skilled OR Nurse"
-        },
-        {
-          title: "NICU Nurse",
-          specialty: "Neonatal",
-          requirements: "3+ years NICU experience, NRP certification",
-          salary: "96000",
-          duration: "13 weeks",
-          description: "Provide compassionate care to our tiniest patients in the NICU"
-        },
-        {
-          title: "Med-Surg Nurse",
-          specialty: "Medical-Surgical",
-          requirements: "2+ years Med-Surg experience",
-          salary: "85000",
-          duration: "13 weeks",
-          description: "Join our team to provide comprehensive care to our medical-surgical patients"
-        },
-        {
-          title: "Oncology Nurse",
-          specialty: "Oncology",
-          requirements: "3+ years Oncology experience, OCN preferred",
-          salary: "93000",
-          duration: "13 weeks",
-          description: "Provide specialized care for our oncology patients"
-        },
-        {
-          title: "Telemetry Nurse",
-          specialty: "Telemetry",
-          requirements: "2+ years Telemetry experience, ACLS required",
-          salary: "88000",
-          duration: "13 weeks",
-          description: "Monitor and care for patients in our telemetry unit"
-        },
-        {
-          title: "L&D Nurse",
-          specialty: "Labor and Delivery",
-          requirements: "3+ years L&D experience, NRP certification",
-          salary: "94000",
-          duration: "13 weeks",
-          description: "Join our Labor and Delivery team to support mothers and newborns"
-        },
-        {
-          title: "Pediatric Nurse",
-          specialty: "Pediatrics",
-          requirements: "2+ years pediatric experience, PALS certification",
-          salary: "89000",
-          duration: "13 weeks",
-          description: "Provide care for our pediatric patients"
-        },
-        {
-          title: "Psychiatric Nurse",
-          specialty: "Psychiatry",
-          requirements: "2+ years psychiatric nursing experience",
-          salary: "87000",
-          duration: "13 weeks",
-          description: "Support patients in our psychiatric unit"
-        },
-        {
-          title: "Rehabilitation Nurse",
-          specialty: "Rehabilitation",
-          requirements: "2+ years rehabilitation nursing experience",
-          salary: "86000",
-          duration: "13 weeks",
-          description: "Assist patients in our rehabilitation unit"
-        },
-        {
-          title: "Case Management Nurse",
-          specialty: "Case Management",
-          requirements: "3+ years case management experience, CCM preferred",
-          salary: "91000",
-          duration: "13 weeks",
-          description: "Coordinate care for patients in our case management program"
-        },
-        {
-          title: "Dialysis Nurse",
-          specialty: "Nephrology",
-          requirements: "2+ years dialysis experience, CDN preferred",
-          salary: "89000",
-          duration: "13 weeks",
-          description: "Provide care for patients undergoing dialysis"
-        },
-        {
-          title: "Transplant Nurse",
-          specialty: "Transplant",
-          requirements: "3+ years transplant nursing experience",
-          salary: "95000",
-          duration: "13 weeks",
-          description: "Support patients before, during, and after transplant procedures"
+          description: "Provide expert care to pediatric patients in our PICU",
+          shiftType: "rotating"
         }
       ];
 
-      console.log('Starting test data creation...');
-
-      // Create hospitals and their city relationships
-      const createdHospitals = [];
-      for (const hospitalData of sampleHospitals) {
-        // Create hospital
-        const [hospital] = await db.insert(hospitals).values(hospitalData).returning();
-        createdHospitals.push(hospital);
-        console.log(`Created hospital: ${hospital.name}`);
-
-        // Create city_hospitals relationships with distances
-        for (const city of allCities) {
-          const distance = calculateDistance(
-            city.location.lat,
-            city.location.lng,
-            hospital.location.lat,
-            hospital.location.lng
-          );
-
-          await db.insert(cityHospitals).values({
-            cityId: city.id,
-            hospitalId: hospital.id,
-            distance,
-            createdAt: new Date(),
-            updatedAt: new Date()
-          });
-        }
-      }
-
-      // Create jobs and hospital relationships
-      const createdJobs = [];
-      for (const hospital of createdHospitals) {
-        console.log(`Creating jobs for hospital: ${hospital.name}`);
-
+      // Create multiple jobs for each hospital
+      const newJobs = [];
+      for (const hospital of existingHospitals) {
         for (const template of jobTemplates) {
-          // Create job
-          const [job] = await db.insert(jobs).values({
-            ...template,
-            status: "open",
-            shiftType: "day",
-            hospitalId: hospital.id,
-            postedBy: req.user.id,
-            postedAt: new Date(),
-            updatedAt: new Date()
-          }).returning();
+          const [job] = await db.insert(jobs)
+            .values({
+              ...template,
+              hospitalId: hospital.id,
+              postedBy: req.user.id,
+              status: 'open',
+              postedAt: new Date(),
+              updatedAt: new Date()
+            })
+            .returning();
 
-          // Create hospital_jobs relationship
-          await db.insert(hospitalJobs).values({
-            hospitalId: hospital.id,
-            jobId: job.id,
-            createdAt: new Date(),
-            updatedAt: new Date()
-          });
+          newJobs.push({ ...job, hospital: hospital });
 
-          createdJobs.push(job);
+          // Create city-job relationships
+          if (hospital.location) {
+            const cities = await db.query.cities.findMany();
+            const cityJobEntries = cities.map(city => ({
+              cityId: city.id,
+              jobId: job.id,
+              distance: calculateDistance(
+                hospital.location.lat,
+                hospital.location.lng,
+                city.location.lat,
+                city.location.lng
+              ),
+              createdAt: new Date(),
+              updatedAt: new Date()
+            }));
+
+            await db.insert(cityJobs).values(cityJobEntries);
+          }
         }
       }
-
-      console.log(`Created ${createdJobs.length} jobs across ${createdHospitals.length} hospitals`);
 
       res.status(201).json({
-        message: "Test data created successfully",
-        hospitals: createdHospitals.length,
-        jobs: createdJobs.length
+        message: `Created ${newJobs.length} jobs across ${existingHospitals.length} hospitals`,
+        jobs: newJobs
       });
     } catch (error) {
-      console.error('Error creating test data:', error);
+      console.error('Error creating test jobs:', error);
       res.status(500).json({
-        error: "Failed to create test data",
+        error: "Failed to create test jobs",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -1288,8 +997,7 @@ export function registerRoutes(app: Express): Server {
   // Document viewing endpoint with SAS URL
   app.get("/api/credentials/:credentialId/documents/:documentId/view", async (req, res) => {
     try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
+      if (!req.isAuthenticated()) {        return res.status(401).json({ error: "Not authenticated" });
       }
 
       const documentId = parseInt(req.params.documentId);
