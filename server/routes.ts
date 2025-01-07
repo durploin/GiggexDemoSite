@@ -21,6 +21,7 @@ import {
   hospitalJobs,
   professions,
   type InsertHospital,
+  userSpecialties
 } from "@db/schema";
 import { eq, sql, ne, and, desc, or, inArray } from "drizzle-orm";
 import { submitDocumentForProcessing } from "./services/documentProcessing";
@@ -454,7 +455,7 @@ export function registerRoutes(app: Express): Server {
   });
 
 
-  // Update profile endpoint
+  // Update profile endpoint - NEW IMPLEMENTATION
   app.put("/api/user/profile", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -469,8 +470,8 @@ export function registerRoutes(app: Express): Server {
       const {
         email,
         fullName,
-        role,
-        specialties,
+        professionId,
+        specialtyIds,
         yearsOfExperience,
         certifications,
         defaultLocationName,
@@ -482,37 +483,97 @@ export function registerRoutes(app: Express): Server {
       console.log("Updating profile with data:", {
         email,
         fullName,
-        role,
-        specialties,
+        professionId,
+        specialtyIds,
         defaultLocationName,
         preferredShiftType
       });
 
-      // Update user profile
-      const [updatedUser] = await db
-        .update(users)
-        .set({
-          email,
-          fullName,
-          role: role || req.user?.role || 'nurse',
-          specialties: specialties.map((s: any) => s.specialty),
-          yearsOfExperience,
-          certifications,
-          defaultLocationName,
-          defaultLocation,
-          defaultRadius,
-          preferredShiftType,
-          updatedAt: new Date(),
-        })
-        .where(eq(users.id, userId))
-        .returning();
+      // Begin transaction
+      await db.transaction(async (tx) => {
+        // Update user profile
+        const [updatedUser] = await tx
+          .update(users)
+          .set({
+            email,
+            fullName,
+            professionId,
+            yearsOfExperience,
+            certifications,
+            defaultLocationName,
+            defaultLocation,
+            defaultRadius,
+            preferredShiftType,
+            updatedAt: new Date(),
+          })
+          .where(eq(users.id, userId))
+          .returning();
 
-      console.log("Profile updated successfully:", updatedUser);
-      res.json(updatedUser);
+        // Delete existing user specialties
+        await tx
+          .delete(userSpecialties)
+          .where(eq(userSpecialties.userId, userId));
+
+        // Insert new user specialties
+        if (specialtyIds && specialtyIds.length > 0) {
+          await tx
+            .insert(userSpecialties)
+            .values(
+              specialtyIds.map(specialtyId => ({
+                userId,
+                specialtyId,
+                createdAt: new Date(),
+                updatedAt: new Date()
+              }))
+            );
+        }
+
+        // Fetch updated user with specialties
+        const userWithSpecialties = await tx.query.users.findFirst({
+          where: eq(users.id, userId),
+          with: {
+            specialties: {
+              with: {
+                specialty: true
+              }
+            },
+            profession: true
+          }
+        });
+
+        res.json({
+          ...userWithSpecialties,
+          specialties: userWithSpecialties.specialties.map(us => us.specialty.name)
+        });
+      });
     } catch (error) {
       console.error("Error updating profile:", error);
       res.status(500).json({
         error: "Failed to update profile",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add endpoint to get specialty IDs from names
+  app.post("/api/specialties/ids", async (req, res) => {
+    try {
+      const { names } = req.body;
+      if (!Array.isArray(names)) {
+        return res.status(400).json({ error: "Names must be an array" });
+      }
+
+      const specialties = await db.query.specialties.findMany({
+        where: inArray(specialties.name, names)
+      });
+
+      res.json({
+        specialtyIds: specialties.map(s => s.id)
+      });
+    } catch (error) {
+      console.error("Error fetching specialty IDs:", error);
+      res.status(500).json({
+        error: "Failed to fetch specialty IDs",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -952,7 +1013,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Get the full file path
-      const filePath = path.join(process.cwd(), document.blobPath);
+            const filePath = path.join(process.cwd(), document.blobPath);
       console.log('Attempting to serve file:', filePath);
 
       try {

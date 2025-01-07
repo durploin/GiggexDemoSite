@@ -9,31 +9,34 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 
-type ProfessionType = "Registered Nurse" | "Medical Technologist" | "Allied Health" | "Physician" | "Physician Assistant" | "Nurse Practitioner";
+type ProfessionType = {
+  id: number;
+  name: string;
+};
 
 type SpecialtyType = {
-  profession: ProfessionType;
-  specialty: string;
+  id: number;
+  name: string;
+  professionId: number;
 };
 
 interface SpecialtySelector {
-  selectedProfession: ProfessionType | null;
-  value: SpecialtyType[];
-  onChange: (specs: SpecialtyType[]) => void;
+  selectedProfessionId: number | null;
+  value: number[];
+  onChange: (specialtyIds: number[]) => void;
 }
 
-function SpecialtySelector({ value = [], onChange, selectedProfession }: SpecialtySelector) {
-  const { data: specialties = [], isLoading } = useQuery<string[]>({
-    queryKey: [`/api/professions/${selectedProfession}/specialties`],
-    enabled: !!selectedProfession,
+function SpecialtySelector({ value = [], onChange, selectedProfessionId }: SpecialtySelector) {
+  const { data: specialties = [], isLoading } = useQuery<SpecialtyType[]>({
+    queryKey: [`/api/professions/${selectedProfessionId}/specialties`],
+    enabled: !!selectedProfessionId,
   });
 
-  if (!selectedProfession) {
+  if (!selectedProfessionId) {
     return (
       <div className="p-4 text-center text-muted-foreground">
         Please select your profession in the Basic Info tab before adding specialties.
@@ -49,18 +52,17 @@ function SpecialtySelector({ value = [], onChange, selectedProfession }: Special
     );
   }
 
-  const isSelected = (spec: SpecialtyType) =>
-    value.some(s => s.profession === spec.profession && s.specialty === spec.specialty);
+  const isSelected = (specialtyId: number) => value.includes(specialtyId);
 
-  const handleToggle = (spec: SpecialtyType) => {
-    const exists = isSelected(spec);
+  const handleToggle = (specialtyId: number) => {
+    const exists = isSelected(specialtyId);
     const newValue = exists
-      ? value.filter(s => !(s.profession === spec.profession && s.specialty === spec.specialty))
-      : [...value, spec];
+      ? value.filter(id => id !== specialtyId)
+      : [...value, specialtyId];
     onChange(newValue);
   };
 
-  const organizeIntoColumns = (specs: string[]) => {
+  const organizeIntoColumns = (specs: SpecialtyType[]) => {
     if (!specs || specs.length === 0) return [];
 
     const ranges = [
@@ -74,9 +76,9 @@ function SpecialtySelector({ value = [], onChange, selectedProfession }: Special
     const columns = ranges.map(range => ({
       label: range.label,
       specialties: specs.filter(specialty => {
-        const firstLetter = specialty[0].toUpperCase();
+        const firstLetter = specialty.name[0].toUpperCase();
         return firstLetter >= range.start && firstLetter <= range.end;
-      }).sort()
+      }).sort((a, b) => a.name.localeCompare(b.name))
     }));
 
     return columns.filter(col => col.specialties.length > 0);
@@ -87,23 +89,20 @@ function SpecialtySelector({ value = [], onChange, selectedProfession }: Special
       {organizeIntoColumns(specialties).map(({ label, specialties }) => (
         <div key={label} className="space-y-1">
           <div className="text-xs font-semibold text-muted-foreground">{label}</div>
-          {specialties.map(specialty => {
-            const spec = { profession: selectedProfession, specialty };
-            return (
-              <button
-                key={specialty}
-                type="button"
-                onClick={() => handleToggle(spec)}
-                className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                  ${isSelected(spec)
-                    ? "bg-primary/25 text-primary font-medium"
-                    : "hover:bg-accent"
-                  }`}
-              >
-                {specialty}
-              </button>
-            );
-          })}
+          {specialties.map(specialty => (
+            <button
+              key={specialty.id}
+              type="button"
+              onClick={() => handleToggle(specialty.id)}
+              className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+                ${isSelected(specialty.id)
+                  ? "bg-primary/25 text-primary font-medium"
+                  : "hover:bg-accent"
+                }`}
+            >
+              {specialty.name}
+            </button>
+          ))}
         </div>
       ))}
     </div>
@@ -111,12 +110,12 @@ function SpecialtySelector({ value = [], onChange, selectedProfession }: Special
 }
 
 const PROFESSIONS = {
-  "Allied Health": "Allied Health",
-  "Medical Technologist": "Medical Technologist",
-  "Nurse Practitioner": "Nurse Practitioner",
-  "Physician": "Physician",
-  "Physician Assistant": "Physician Assistant",
-  "Registered Nurse": "Registered Nurse"
+  1: "Nurse Practitioner",
+  2: "Physician",
+  3: "Physician Assistant",
+  4: "Allied Health",
+  5: "Registered Nurse",
+  6: "Medical Technologist"
 } as const;
 
 const SHIFT_TYPES = {
@@ -128,20 +127,20 @@ const SHIFT_TYPES = {
   "swing": "Swing"
 } as const;
 
-function ButtonSelector({
+const ButtonSelector = ({
   value,
   onChange,
   options,
   layout = "grid",
   multiSelect = false,
 }: {
-  value: string | string[],
-  onChange: (value: string | string[]) => void;
-  options: Record<string, string>;
+  value: string | string[] | number | number[];
+  onChange: (value: string | string[] | number | number[]) => void;
+  options: Record<string | number, string>;
   layout?: "grid" | "flex";
-  multiSelect?: boolean
-}) {
-  const handleClick = (key: string) => {
+  multiSelect?: boolean;
+}) => {
+  const handleClick = (key: string | number) => {
     if (multiSelect) {
       const currentValue = Array.isArray(value) ? value : [];
       const newValue = currentValue.includes(key)
@@ -153,12 +152,12 @@ function ButtonSelector({
     }
   };
 
-  const isSelected = (key: string) =>
+  const isSelected = (key: string | number) =>
     multiSelect
       ? Array.isArray(value) && value.includes(key)
       : value === key;
 
-  // Sort entries alphabetically
+  // Sort entries alphabetically by label
   const sortedEntries = Object.entries(options).sort((a, b) => a[1].localeCompare(b[1]));
 
   // Calculate optimal grid columns based on number of options
@@ -183,25 +182,14 @@ function ButtonSelector({
       ))}
     </div>
   );
-}
-
+};
 
 const profileSchema = z.object({
   username: z.string(),
   email: z.string(),
   fullName: z.string(),
-  profession: z.enum([
-    "Allied Health",
-    "Medical Technologist",
-    "Nurse Practitioner",
-    "Physician",
-    "Physician Assistant",
-    "Registered Nurse"
-  ]),
-  specialties: z.array(z.object({
-    profession: z.string(),
-    specialty: z.string()
-  })).default([]),
+  professionId: z.number(),
+  specialtyIds: z.array(z.number()).default([]),
   yearsOfExperience: z.coerce.number().default(0),
   certifications: z.array(z.string()).default([]),
   defaultLocationName: z.string().optional(),
@@ -212,12 +200,6 @@ const profileSchema = z.object({
 });
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
-
-function getShiftTypeLabel(type: string) {
-  if (type === "all") return "All Types";
-  if (type === "on_call") return "Call";
-  return type.charAt(0).toUpperCase() + type.slice(1);
-}
 
 const AVAILABLE_CITIES = [
   { name: "Baltimore", coordinates: { lat: 39.2904, lng: -76.6122 } },
@@ -236,30 +218,6 @@ const AVAILABLE_CITIES = [
   { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
 ];
 
-const mapRoleToProfession = (role: string | undefined) => {
-  switch (role?.toLowerCase()) {
-    case 'nurse': return 'Registered Nurse';
-    case 'medical_technologist': return 'Medical Technologist';
-    case 'allied_health': return 'Allied Health';
-    case 'physician': return 'Physician';
-    case 'physician_assistant': return 'Physician Assistant';
-    case 'nurse_practitioner': return 'Nurse Practitioner';
-    default: return undefined;
-  }
-};
-
-const mapProfessionToRole = (profession: string | undefined) => {
-  switch (profession) {
-    case 'Registered Nurse': return 'nurse';
-    case 'Medical Technologist': return 'medical_technologist';
-    case 'Allied Health': return 'allied_health';
-    case 'Physician': return 'physician';
-    case 'Physician Assistant': return 'physician_assistant';
-    case 'Nurse Practitioner': return 'nurse_practitioner';
-    default: return undefined;
-  }
-};
-
 export default function ProfilePage() {
   const { user } = useUser();
   const { toast } = useToast();
@@ -274,8 +232,8 @@ export default function ProfilePage() {
       username: user?.username || "",
       email: user?.email || "",
       fullName: user?.fullName || "",
-      profession: (user?.profession || "Registered Nurse") as ProfessionType,
-      specialties: [], // Start with empty specialties
+      professionId: user?.professionId || 5, // Default to RN
+      specialtyIds: [], // Start with empty specialties
       yearsOfExperience: user?.yearsOfExperience || 0,
       certifications: user?.certifications || [],
       defaultLocationName: user?.defaultLocationName || "",
@@ -287,27 +245,20 @@ export default function ProfilePage() {
   });
 
   // Watch for profession changes to clear specialties
-  const currentProfession = form.watch("profession");
+  const currentProfessionId = form.watch("professionId");
   useEffect(() => {
-    form.setValue("specialties", []);
-  }, [currentProfession, form]);
+    form.setValue("specialtyIds", []);
+  }, [currentProfessionId, form]);
 
   useEffect(() => {
     if (user) {
       console.log("Setting form data with user:", user);
-      // When user data loads, set form values with specialties only if profession matches
-      const userProfession = user.profession || "Registered Nurse";
-      const userSpecialties = user.specialties?.map(s => ({
-        profession: userProfession,
-        specialty: s
-      })) || [];
-
       form.reset({
         username: user.username,
         email: user.email || "",
         fullName: user.fullName || "",
-        profession: userProfession as ProfessionType,
-        specialties: userProfession === form.getValues("profession") ? userSpecialties : [],
+        professionId: user.professionId || 5, // Default to RN if not set
+        specialtyIds: [], // Will be populated from API
         yearsOfExperience: user.yearsOfExperience || 0,
         certifications: user.certifications || [],
         defaultLocationName: user.defaultLocationName || "",
@@ -316,25 +267,45 @@ export default function ProfilePage() {
         currentPassword: "",
         newPassword: "",
       });
+
+      // Load user specialties separately
+      if (user.specialties && user.specialties.length > 0) {
+        // Convert specialty names to IDs using the API
+        fetchSpecialtyIds(user.specialties).then(specialtyIds => {
+          form.setValue("specialtyIds", specialtyIds);
+        });
+      }
     }
   }, [user, form]);
+
+  async function fetchSpecialtyIds(specialtyNames: string[]): Promise<number[]> {
+    try {
+      const response = await fetch('/api/specialties/ids', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ names: specialtyNames }),
+        credentials: 'include'
+      });
+
+      if (!response.ok) throw new Error('Failed to fetch specialty IDs');
+      const data = await response.json();
+      return data.specialtyIds;
+    } catch (error) {
+      console.error('Error fetching specialty IDs:', error);
+      return [];
+    }
+  }
 
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
       console.log("Submitting form values:", values);
-
-      // Update specialties to use the current profession
-      const specialties = values.specialties.map(s => ({
-        profession: values.profession,
-        specialty: s.specialty
-      }));
 
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...values,
-          specialties,
+          profession: PROFESSIONS[values.professionId as keyof typeof PROFESSIONS],
         }),
         credentials: "include",
       });
@@ -368,20 +339,11 @@ export default function ProfilePage() {
 
   const onSubmit = async (values: ProfileFormValues) => {
     try {
-      // Extract just the specialty names from the specialty objects and ensure proper profession association
-      const specialtiesForSubmission = values.specialties.map(s => ({
-        profession: values.profession,
-        specialty: s.specialty
-      }));
-
-      const dataToSubmit = {
+      console.log('Submitting profile data:', values);
+      await updateProfile.mutateAsync({
         ...values,
-        role: mapProfessionToRole(values.profession),
-        specialties: specialtiesForSubmission
-      };
-
-      console.log('Submitting profile data:', dataToSubmit);
-      await updateProfile.mutateAsync(dataToSubmit);
+        specialtyIds: Array.isArray(values.specialtyIds) ? values.specialtyIds : [],
+      });
     } catch (error) {
       console.error("Profile update error:", error);
     }
@@ -436,7 +398,7 @@ export default function ProfilePage() {
 
                     <FormField
                       control={form.control}
-                      name="profession"
+                      name="professionId"
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Profession</FormLabel>
@@ -458,14 +420,14 @@ export default function ProfilePage() {
                 <TabsContent value="specialties" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
-                    name="specialties"
+                    name="specialtyIds"
                     render={({ field }) => (
                       <FormItem>
                         <FormControl>
                           <SpecialtySelector
                             value={field.value}
                             onChange={field.onChange}
-                            selectedProfession={form.watch("profession")}
+                            selectedProfessionId={form.watch("professionId")}
                           />
                         </FormControl>
                         <FormMessage />
