@@ -19,12 +19,12 @@ export function NavigationControls({
   onNextRegion
 }: Pick<SearchControlsProps, 'onResetLocation' | 'onZoomIn' | 'onZoomOut' | 'onNextRegion'>) {
   return (
-    <div className="grid grid-cols-4 w-full gap-x-4">
+    <div className="flex w-full justify-between">
       <Button
         variant="secondary"
         size="sm"
         onClick={onZoomOut}
-        className="h-8 px-3 touch-manipulation"
+        className="h-8 px-4 touch-manipulation"
       >
         Zoom Out
       </Button>
@@ -32,7 +32,7 @@ export function NavigationControls({
         variant="secondary"
         size="sm"
         onClick={onZoomIn}
-        className="h-8 px-3 touch-manipulation"
+        className="h-8 px-4 touch-manipulation"
       >
         Zoom In
       </Button>
@@ -40,7 +40,7 @@ export function NavigationControls({
         variant="secondary" 
         size="sm"
         onClick={onResetLocation}
-        className="h-8 px-3 touch-manipulation"
+        className="h-8 px-4 touch-manipulation"
       >
         Default Region
       </Button>
@@ -48,7 +48,7 @@ export function NavigationControls({
         variant="secondary"
         size="sm"
         onClick={onNextRegion}
-        className="h-8 px-3 touch-manipulation"
+        className="h-8 px-4 touch-manipulation"
       >
         Next Region
       </Button>
@@ -80,7 +80,7 @@ export function RadiusControl({
 
 export default function SearchControls(props: SearchControlsProps) {
   return (
-    <div className="w-full px-2">
+    <div className="w-full">
       <NavigationControls 
         onResetLocation={props.onResetLocation}
         onZoomIn={props.onZoomIn}
