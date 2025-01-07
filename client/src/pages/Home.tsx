@@ -482,7 +482,7 @@ export default function Home() {
             <CardContent className="space-y-2 p-2 md:p-4">
               {!showStats && (
                 <>
-                  <div className="flex justify-between gap-2 w-full">
+                  <div className="flex justify-between gap-2 w-full px-2">
                     <NavigationControls
                       onResetLocation={handleResetToDefault}
                       onNextRegion={handleNextRegion}
