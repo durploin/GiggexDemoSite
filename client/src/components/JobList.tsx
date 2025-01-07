@@ -70,12 +70,10 @@ export default function JobList({
 
       onHospitalsFound?.(uniqueHospitals);
 
-      // Get unique specialties from jobs without adding "All Specialties"
-      const uniqueSpecialties = Array.from(
-        new Set(jobs.map(job => job.specialty))
-      ).sort();
-
-      onSpecialtiesFound?.(uniqueSpecialties);
+      // Get unique specialties from jobs and include "All Specialties" at the beginning
+      const jobSpecialties = Array.from(new Set(jobs.map(job => job.specialty))).sort();
+      const allSpecialties = ["All Specialties", ...jobSpecialties];
+      onSpecialtiesFound?.(allSpecialties);
     }
   }, [jobs, onHospitalsFound, onSpecialtiesFound]);
 
@@ -91,11 +89,13 @@ export default function JobList({
       // Match shift type
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
 
-      // Match specialties - if no specialties selected, show all jobs
-      const matchesSpecialty = specialties.length === 0 ||
-                             specialties.some(s => 
-                               job.specialty.toLowerCase().trim() === s.toLowerCase().trim()
-                             );
+      // For specialty matching:
+      // - If "All Specialties" is selected OR no specialties selected, show all jobs
+      // - Otherwise, check if the job's specialty matches any selected specialty
+      const showAllSpecialties = specialties.includes("All Specialties") || specialties.length === 0;
+      const matchesSpecialty = showAllSpecialties || specialties.some(s => 
+        job.specialty.toLowerCase().trim() === s.toLowerCase().trim()
+      );
 
       const isAvailable = !activeApplicationJobIds.has(job.id);
       const isVisible = !hiddenJobs.has(job.id);
