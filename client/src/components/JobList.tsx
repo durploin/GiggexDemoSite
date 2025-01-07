@@ -36,6 +36,7 @@ export default function JobList({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
+  const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
 
   // Construct the jobs query URL based on search parameters
   const jobsQueryKey = lat && lng
@@ -70,12 +71,11 @@ export default function JobList({
 
       onHospitalsFound?.(uniqueHospitals);
 
-      const uniqueSpecialties = Array.from(
-        new Set(jobs.map(job => job.specialty))
-      ).sort();
+      // Only include user's selected specialties and "All Specialties" option
+      const uniqueSpecialties = ["All Specialties", ...specialties];
       onSpecialtiesFound?.(uniqueSpecialties);
     }
-  }, [jobs, onHospitalsFound, onSpecialtiesFound]);
+  }, [jobs, onHospitalsFound, onSpecialtiesFound, specialties]);
 
   const activeApplicationJobIds = new Set(
     applications
@@ -89,12 +89,12 @@ export default function JobList({
       // Match shift type
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
 
-      // Get specialty names from the specialties array
-      const selectedSpecialtyNames = specialties.map(s => s.toLowerCase().trim());
-      const jobSpecialtyLower = job.specialty.toLowerCase().trim();
-
-      // Match specialties - if no specialties selected, show all jobs
-      const matchesSpecialty = selectedSpecialtyNames.length === 0 || selectedSpecialtyNames.includes(jobSpecialtyLower);
+      // If "All Specialties" is selected or no specialties are selected, show all jobs
+      const matchesSpecialty = selectedSpecialties.length === 0 || 
+                             selectedSpecialties.includes("All Specialties") ||
+                             selectedSpecialties.some(s => 
+                               job.specialty.toLowerCase().trim() === s.toLowerCase().trim()
+                             );
 
       const isAvailable = !activeApplicationJobIds.has(job.id);
       const isVisible = !hiddenJobs.has(job.id);
