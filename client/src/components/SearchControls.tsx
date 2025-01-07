@@ -9,7 +9,7 @@ interface SearchControlsProps {
   onZoomIn?: () => void;
   onZoomOut?: () => void;
   onNextRegion?: () => void;
-  viewType: 'map' | 'statistics'; // Make viewType required
+  viewType: 'map' | 'statistics';
 }
 
 export function NavigationControls({ 
@@ -19,13 +19,13 @@ export function NavigationControls({
   onNextRegion
 }: Pick<SearchControlsProps, 'onResetLocation' | 'onZoomIn' | 'onZoomOut' | 'onNextRegion'>) {
   return (
-    <div className="flex items-center justify-between gap-2">
-      <div className="flex items-center gap-2">
+    <div className="flex w-full">
+      <div className="flex-1 flex justify-start gap-2">
         <Button
           variant="secondary"
           size="sm"
           onClick={onZoomOut}
-          className="h-8 w-[110px] touch-manipulation"
+          className="flex-1 h-8 touch-manipulation"
         >
           Zoom Out
         </Button>
@@ -33,17 +33,17 @@ export function NavigationControls({
           variant="secondary"
           size="sm"
           onClick={onZoomIn}
-          className="h-8 w-[110px] touch-manipulation"
+          className="flex-1 h-8 touch-manipulation"
         >
           Zoom In
         </Button>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex-1 flex justify-end gap-2">
         <Button 
           variant="secondary" 
           size="sm"
           onClick={onResetLocation}
-          className="h-8 touch-manipulation w-[110px]"
+          className="flex-1 h-8 touch-manipulation"
         >
           Default Region
         </Button>
@@ -51,7 +51,7 @@ export function NavigationControls({
           variant="secondary"
           size="sm"
           onClick={onNextRegion}
-          className="h-8 touch-manipulation w-[110px]"
+          className="flex-1 h-8 touch-manipulation"
         >
           Next Region
         </Button>
@@ -84,7 +84,7 @@ export function RadiusControl({
 
 export default function SearchControls(props: SearchControlsProps) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 w-full">
       <NavigationControls 
         onResetLocation={props.onResetLocation}
         onZoomIn={props.onZoomIn}
