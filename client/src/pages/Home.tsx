@@ -482,12 +482,14 @@ export default function Home() {
             <CardContent className="space-y-2 p-2 md:p-4">
               {!showStats && (
                 <>
-                  <NavigationControls
-                    onResetLocation={handleResetToDefault}
-                    onNextRegion={handleNextRegion}
-                    onZoomIn={() => mapRef.current?.zoomIn()}
-                    onZoomOut={() => mapRef.current?.zoomOut()}
-                  />
+                  <div className="flex justify-between gap-2 w-full">
+                    <NavigationControls
+                      onResetLocation={handleResetToDefault}
+                      onNextRegion={handleNextRegion}
+                      onZoomIn={() => mapRef.current?.zoomIn()}
+                      onZoomOut={() => mapRef.current?.zoomOut()}
+                    />
+                  </div>
                   <div className="h-[250px] md:h-[400px] touch-manipulation">
                     <MapErrorBoundary>
                       <MapView
