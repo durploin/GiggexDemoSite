@@ -36,7 +36,6 @@ export default function JobList({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
-  const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
 
   // Construct the jobs query URL based on search parameters
   const jobsQueryKey = lat && lng
@@ -71,11 +70,10 @@ export default function JobList({
 
       onHospitalsFound?.(uniqueHospitals);
 
-      // Only include user's selected specialties and "All Specialties" option
-      const uniqueSpecialties = ["All Specialties", ...specialties];
-      onSpecialtiesFound?.(uniqueSpecialties);
+      // Only include "All Specialties" option
+      onSpecialtiesFound?.(["All Specialties"]);
     }
-  }, [jobs, onHospitalsFound, onSpecialtiesFound, specialties]);
+  }, [jobs, onHospitalsFound, onSpecialtiesFound]);
 
   const activeApplicationJobIds = new Set(
     applications
@@ -89,20 +87,13 @@ export default function JobList({
       // Match shift type
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
 
-      // If "All Specialties" is selected or no specialties are selected, show all jobs
-      const matchesSpecialty = selectedSpecialties.length === 0 || 
-                             selectedSpecialties.includes("All Specialties") ||
-                             selectedSpecialties.some(s => 
-                               job.specialty.toLowerCase().trim() === s.toLowerCase().trim()
-                             );
-
       const isAvailable = !activeApplicationJobIds.has(job.id);
       const isVisible = !hiddenJobs.has(job.id);
       const matchesHospital = !hospitalId || 
         hospitalId === "all" || 
         (job.hospital && job.hospital.id === parseInt(hospitalId.toString()));
 
-      return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
+      return matchesShift && isAvailable && isVisible && matchesHospital;
     })
     .sort((a: Job, b: Job) => {
       if (a.hospital?.distance !== undefined && b.hospital?.distance !== undefined) {
