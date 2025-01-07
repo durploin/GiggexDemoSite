@@ -19,43 +19,39 @@ export function NavigationControls({
   onNextRegion
 }: Pick<SearchControlsProps, 'onResetLocation' | 'onZoomIn' | 'onZoomOut' | 'onNextRegion'>) {
   return (
-    <div className="flex w-full gap-8">
-      <div className="flex flex-1 justify-start gap-4">
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={onZoomOut}
-          className="h-8 px-4 touch-manipulation"
-        >
-          Zoom Out
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={onZoomIn}
-          className="h-8 px-4 touch-manipulation"
-        >
-          Zoom In
-        </Button>
-      </div>
-      <div className="flex flex-1 justify-end gap-4">
-        <Button 
-          variant="secondary" 
-          size="sm"
-          onClick={onResetLocation}
-          className="h-8 px-4 touch-manipulation"
-        >
-          Default Region
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={onNextRegion}
-          className="h-8 px-4 touch-manipulation"
-        >
-          Next Region
-        </Button>
-      </div>
+    <div className="flex w-full justify-between gap-4">
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={onZoomOut}
+        className="h-8 px-4 touch-manipulation"
+      >
+        Zoom Out
+      </Button>
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={onZoomIn}
+        className="h-8 px-4 touch-manipulation"
+      >
+        Zoom In
+      </Button>
+      <Button 
+        variant="secondary" 
+        size="sm"
+        onClick={onResetLocation}
+        className="h-8 px-4 touch-manipulation"
+      >
+        Default Region
+      </Button>
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={onNextRegion}
+        className="h-8 px-4 touch-manipulation"
+      >
+        Next Region
+      </Button>
     </div>
   );
 }
