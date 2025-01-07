@@ -65,7 +65,9 @@ async function fetchUser(): Promise<SelectUser | null> {
     throw new Error(`${response.status}: ${await response.text()}`);
   }
 
-  return response.json();
+  const data = await response.json();
+  console.log("Fetched user data:", data);
+  return data;
 }
 
 export function useUser() {
@@ -74,7 +76,8 @@ export function useUser() {
   const { data: user, error, isLoading } = useQuery<SelectUser | null, Error>({
     queryKey: ['user'],
     queryFn: fetchUser,
-    staleTime: Infinity,
+    staleTime: 0, // Set staleTime to 0 to ensure we always get fresh data
+    cacheTime: Infinity,
     retry: false
   });
 
