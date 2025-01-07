@@ -46,15 +46,7 @@ export default function JobList({
     queryKey: jobsQueryKey,
     enabled: true,
     retry: 3,
-    staleTime: 30000,
-    onError: (error) => {
-      console.error('Error fetching jobs:', error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to load jobs. Please try again later.",
-      });
-    },
+    staleTime: 30000
   });
 
   const { data: applications = [] } = useQuery<{ jobId: number; status: string; id: number }[]>({
@@ -95,10 +87,9 @@ export default function JobList({
   const filteredJobs = jobs
     .filter((job: Job) => {
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
-      const matchesSpecialty = !specialties?.length ||
-        specialties.some(specialty =>
-          job.specialty.toLowerCase() === specialty.toLowerCase()
-        );
+      const matchesSpecialty = !specialties?.length || specialties.some(specialty =>
+        job.specialty.toLowerCase() === specialty.toLowerCase()
+      );
       const isAvailable = !activeApplicationJobIds.has(job.id);
       const isVisible = !hiddenJobs.has(job.id);
       const matchesHospital = !hospitalId || 
