@@ -466,8 +466,8 @@ export default function Home() {
 
           {/* Map Section */}
           <Card className="shadow-none border-0 md:border order-1 md:order-2">
-            <CardHeader className="px-2 py-2 md:px-4 md:py-3 flex-row justify-between items-center">
-              <div className="flex items-center justify-between">
+            <CardHeader className="px-2 py-2 md:px-4 md:py-3">
+              <div className="flex flex-col gap-2">
                 <CardTitle className="text-base font-medium">
                   {showStats ? "Job Statistics" : "Job Selection Map"}
                 </CardTitle>
