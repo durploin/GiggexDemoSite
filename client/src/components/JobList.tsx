@@ -70,12 +70,21 @@ export default function JobList({
 
       onHospitalsFound?.(uniqueHospitals);
 
-      // Get job specialties and ensure "All Specialties" only appears once
-      const jobSpecialties = Array.from(new Set(jobs.map(job => job.specialty)))
-        .filter(specialty => specialty !== "All Specialties") 
+      // Get unique specialties and filter out any existing "All Specialties"
+      const uniqueSpecialties = jobs
+        .map(job => job.specialty)
+        .filter((specialty, index, self) => 
+          specialty !== "All Specialties" && 
+          self.indexOf(specialty) === index
+        )
         .sort();
-      const allSpecialties = ["All Specialties", ...jobSpecialties];
-      onSpecialtiesFound?.(allSpecialties);
+
+      // Only add "All Specialties" at the beginning if it's not already there
+      if (!uniqueSpecialties.includes("All Specialties")) {
+        uniqueSpecialties.unshift("All Specialties");
+      }
+
+      onSpecialtiesFound?.(uniqueSpecialties);
     }
   }, [jobs, onHospitalsFound, onSpecialtiesFound]);
 
