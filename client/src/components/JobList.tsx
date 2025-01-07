@@ -68,13 +68,11 @@ export default function JobList({
 
       onHospitalsFound?.(uniqueHospitals);
 
-      // Simple and straightforward specialty handling
-      const uniqueSpecialties = ['All Specialties'];  // Start with All Specialties
-      const jobSpecialties = Array.from(new Set(jobs.map(job => job.specialty)))
-        .filter(s => s !== 'All Specialties')  // Remove any existing All Specialties
-        .sort();  // Sort the rest alphabetically
-
-      onSpecialtiesFound?.([...uniqueSpecialties, ...jobSpecialties]);
+      // Simple handling of specialties to prevent duplicates
+      const specialtiesSet = new Set(jobs.map(job => job.specialty));
+      specialtiesSet.delete('All Specialties'); // Remove if it exists
+      const sortedSpecialties = Array.from(specialtiesSet).sort();
+      onSpecialtiesFound?.(['All Specialties', ...sortedSpecialties]);
     }
   }, [jobs, onHospitalsFound, onSpecialtiesFound]);
 
