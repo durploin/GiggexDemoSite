@@ -86,10 +86,17 @@ export default function JobList({
   // Filter jobs based on current criteria
   const filteredJobs = jobs
     .filter((job: Job) => {
+      // Match shift type
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
-      const matchesSpecialty = !specialties?.length || specialties.some(specialty =>
-        job.specialty.toLowerCase() === specialty.toLowerCase()
-      );
+
+      // Match specialties - if no specialties selected, show all jobs
+      // Otherwise, check if job specialty matches any of the selected specialties
+      const matchesSpecialty = !specialties?.length || specialties.some(specialty => {
+        const jobSpecialtyLower = job.specialty.toLowerCase().trim();
+        const selectedSpecialtyLower = specialty.toLowerCase().trim();
+        return jobSpecialtyLower === selectedSpecialtyLower;
+      });
+
       const isAvailable = !activeApplicationJobIds.has(job.id);
       const isVisible = !hiddenJobs.has(job.id);
       const matchesHospital = !hospitalId || 
