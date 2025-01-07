@@ -71,7 +71,7 @@ export async function createTestUsers() {
         yearsOfExperience: 5,
         certifications: ['RN', 'CCRN']
       },
-      { 
+      {
         username: 'nurse2',
         password: hashedPassword,
         email: 'nurse2@example.com',
@@ -340,9 +340,10 @@ export function setupAuth(app: Express) {
       const updates = req.body;
       console.log('Profile update request:', updates);
 
-      // If profession is being updated, get or create the profession
-      let professionId = undefined;
+      // Handle profession update
+      let professionId = null;
       if (updates.profession) {
+        console.log('Looking up profession:', updates.profession);
         // Try to find existing profession
         let [profession] = await db
           .select()
@@ -351,20 +352,25 @@ export function setupAuth(app: Express) {
           .limit(1);
 
         if (!profession) {
+          console.log('Creating new profession:', updates.profession);
           // Create new profession if it doesn't exist
           [profession] = await db
             .insert(professions)
             .values({
-              name: updates.profession
+              name: updates.profession,
             })
             .returning();
-          console.log('Created new profession:', profession.name);
         }
-
         professionId = profession.id;
+        console.log('Using profession ID:', professionId);
       }
 
       // Update the user record
+      console.log('Updating user with data:', {
+        ...updates,
+        professionId,
+      });
+
       const [updatedUser] = await db
         .update(users)
         .set({
@@ -395,16 +401,13 @@ export function setupAuth(app: Express) {
         }
       }
 
-      console.log('Profile updated successfully:', {
-        ...updatedUser,
-        profession: professionName
-      });
-
-      // Return the updated user with profession name
-      res.json({
+      const response = {
         ...updatedUser,
         profession: professionName,
-      });
+      };
+
+      console.log('Profile updated successfully:', response);
+      res.json(response);
     } catch (error) {
       console.error('Profile update error:', error);
       res.status(500).send("Failed to update profile");

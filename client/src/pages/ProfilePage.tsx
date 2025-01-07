@@ -287,7 +287,6 @@ const AVAILABLE_CITIES = [
   { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
 ];
 
-
 const mapRoleToProfession = (role: string | undefined) => {
   switch (role?.toLowerCase()) {
     case 'nurse': return 'Registered Nurse';
@@ -326,7 +325,7 @@ export default function ProfilePage() {
       username: user?.username || "",
       email: user?.email || "",
       fullName: user?.fullName || "",
-      profession: user?.profession as ProfessionType || "Registered Nurse",
+      profession: (user?.profession || "Registered Nurse") as ProfessionType,
       specialties: user?.specialties?.map(s => ({
         profession: user?.profession || "",
         specialty: s
@@ -348,7 +347,7 @@ export default function ProfilePage() {
         username: user.username,
         email: user.email || "",
         fullName: user.fullName || "",
-        profession: user.profession as ProfessionType || "Registered Nurse",
+        profession: (user.profession || "Registered Nurse") as ProfessionType,
         specialties: user.specialties?.map(s => ({
           profession: user.profession || "",
           specialty: s
