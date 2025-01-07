@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useUser } from "@/hooks/use-user";
 import { useToast } from "@/hooks/use-toast";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -14,71 +14,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 
-// Update the SPECIALTIES_HIERARCHY constant to match the new profession name
-const SPECIALTIES_HIERARCHY = {
-  "Registered Nurse": [
-    "Cardiac", "Operating Room", "PACU", "Preoperative", "Step-down",
-    "Med-Surgical", "Emergency Department", "Telemetry", "OB/Labor",
-    "Pediatric", "ICU", "Home Health", "Psychiatric", "Oncology",
-    "Hospice", "NICU", "Cardiac Cath Lab", "Long-term Acute Care",
-    "Administration"
-  ],
-  "Medical Technologist": [
-    "Clinical Laboratory Scientist", "CT", "Nuclear Medicine", "Cath Lab",
-    "Dietician", "Mental Health", "Neurodiagnostic", "Pharmacy",
-    "Radiologic", "Sonography/Ultrasound", "Sterile Processing",
-    "Surgical", "Surgical Assistant", "Telemetry", "Medical Laboratory"
-  ],
-  "Allied Health": [
-    "Dietitian", "Nutritionist", "Occupational Therapist", "Physical Therapist",
-    "Speech Pathologist", "Audiologist", "Respiratory Therapist",
-    "Medical Assistant", "Certified Behavior Analyst", "Clinical Psychologist",
-    "Licensed Therapist", "Pharmacist", "Social Worker", "Genetic Counselor",
-    "Certified Case Manager", "Recreational Therapist", "Orthotist",
-    "Prosthetist", "Chiropractor"
-  ],
-  "Physician": [
-    "Allergy Medicine", "Anesthesiology", "Cardiology", "Child psychiatry",
-    "Dermatology", "Emergency medicine", "Endocrinology",
-    "Family and General Medicine", "Gastroenterology", "General Practice",
-    "General surgery", "Geriatrics", "Hospital Medicine", "Hematology",
-    "Immunology", "Infectious diseases", "Intensive Care Medicine",
-    "Internal medicine", "Nephrology", "Neuropsychiatry", "Neurology",
-    "Nuclear medicine", "Obstetrics and gynecology", "Occupational medicine",
-    "Oncology", "Ophthalmology", "Orthopedics", "Pediatrics", "Pathology",
-    "Physical medicine and rehabilitation", "Preventive medicine",
-    "Psychiatry", "Pulmonology", "Radiation Oncology", "Radiology",
-    "Rheumatology", "Tropical Medicine", "Sleep Medicine", "Pain Medicine",
-    "Aerospace Medicine", "Addiction Psychiatry"
-  ],
-  "Physician Assistant": [
-    "Family Medicine", "Internal Medicine", "Pediatrics", "Cardiology",
-    "Critical Care", "Endocrinology", "Gastroenterology", "Hematology",
-    "Oncology", "Infectious Disease", "Nephrology", "Neurology",
-    "Pulmonology", "Rheumatology", "Emergency Medicine", "Pediatrics",
-    "Cardiovascular", "Cardiothoracic Surgery", "Bariatric Surgery",
-    "Colorectal Surgery", "General surgery", "Neurosurgery",
-    "Oncology surgery", "Orthopedic surgery", "Otolaryngology",
-    "Pediatric surgery", "Plastic surgery", "Surgical subspecialties",
-    "Thoracic surgery", "Transplant surgery", "Trauma surgery",
-    "Urology", "Vascular surgery", "Addiction medicine",
-    "Allergy & immunology", "Anesthesiology", "Dermatology",
-    "Genetics", "Geriatrics", "Hospice & palliative care",
-    "Hospital medicine", "Nuclear medicine", "Obstetrics & Gynecology",
-    "Occupational medicine", "Ophthalmology", "Pain management",
-    "Pathology", "Physical medicine & rehab", "Preventive medicine",
-    "Psychiatry", "Public health", "Radiation oncology", "Radiology",
-    "Urgent care"
-  ],
-  "Nurse Practitioner": [
-    "Acute Care", "Adult-Gerontology", "Aesthetic/Cosmetic", "Cardiac",
-    "Emergency", "Family", "Oncology", "Orthopedic", "Neonatal",
-    "Pediatric", "Psychiatric Mental Health", "Women's Health"
-  ]
-} as const;
+type ProfessionType = "Registered Nurse" | "Medical Technologist" | "Allied Health" | "Physician" | "Physician Assistant" | "Nurse Practitioner";
 
-// Update the type to use the exact profession names
-type ProfessionType = keyof typeof SPECIALTIES_HIERARCHY;
 type SpecialtyType = {
   profession: ProfessionType;
   specialty: string;
@@ -90,17 +27,24 @@ interface SpecialtySelector {
   onChange: (specs: SpecialtyType[]) => void;
 }
 
-function SpecialtySelector({ value = [], onChange, selectedProfession }: {
-  value: SpecialtyType[],
-  onChange: (specs: SpecialtyType[]) => void,
-  selectedProfession: ProfessionType | null
-}) {
-  const specialties = selectedProfession ? SPECIALTIES_HIERARCHY[selectedProfession] : null;
+function SpecialtySelector({ value = [], onChange, selectedProfession }: SpecialtySelector) {
+  const { data: specialties = [], isLoading } = useQuery<string[]>({
+    queryKey: [`/api/professions/${selectedProfession}/specialties`],
+    enabled: !!selectedProfession,
+  });
 
-  if (!selectedProfession || !specialties) {
+  if (!selectedProfession) {
     return (
       <div className="p-4 text-center text-muted-foreground">
         Please select your profession in the Basic Info tab before adding specialties.
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="p-4 text-center">
+        <Loader2 className="h-6 w-6 animate-spin mx-auto" />
       </div>
     );
   }
@@ -116,11 +60,8 @@ function SpecialtySelector({ value = [], onChange, selectedProfession }: {
     onChange(newValue);
   };
 
-  const organizeIntoColumns = (specs: readonly string[]) => {
+  const organizeIntoColumns = (specs: string[]) => {
     if (!specs || specs.length === 0) return [];
-
-    // Filter out "All Specialties" if it exists in the input array
-    const filteredSpecs = specs.filter(s => s !== "All Specialties");
 
     const ranges = [
       { label: "A-E", start: "A", end: "E" },
@@ -132,7 +73,7 @@ function SpecialtySelector({ value = [], onChange, selectedProfession }: {
 
     const columns = ranges.map(range => ({
       label: range.label,
-      specialties: filteredSpecs.filter(specialty => {
+      specialties: specs.filter(specialty => {
         const firstLetter = specialty[0].toUpperCase();
         return firstLetter >= range.start && firstLetter <= range.end;
       }).sort()
@@ -245,7 +186,6 @@ function ButtonSelector({
 }
 
 
-// Update the profile schema to use the exact profession types
 const profileSchema = z.object({
   username: z.string(),
   email: z.string(),

@@ -19,6 +19,7 @@ import {
   credentialDocuments,
   cityJobs,
   hospitalJobs,
+  professions,
   type InsertHospital,
 } from "@db/schema";
 import { eq, sql, ne, and, desc, or, inArray } from "drizzle-orm";
@@ -39,6 +40,46 @@ const upload = multer({
 export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
+
+  // Get specialties for a profession
+  app.get("/api/professions/:professionName/specialties", async (req, res) => {
+    try {
+      const { professionName } = req.params;
+
+      if (!professionName) {
+        return res.status(400).json({ error: "Profession name is required" });
+      }
+
+      // Get specialties for the profession
+      const specialtiesList = await db.query.professions.findFirst({
+        where: eq(professions.name, professionName),
+        with: {
+          specialties: {
+            with: {
+              specialty: true
+            }
+          }
+        }
+      });
+
+      if (!specialtiesList) {
+        return res.status(404).json({ error: "Profession not found" });
+      }
+
+      // Extract and sort specialty names
+      const specialties = specialtiesList.specialties
+        .map(ps => ps.specialty.name)
+        .sort();
+
+      res.json(specialties);
+    } catch (error) {
+      console.error('Error fetching specialties:', error);
+      res.status(500).json({
+        error: "Failed to fetch specialties",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
 
   // Delete credential endpoint
   app.delete("/api/credentials/:credentialId", async (req, res) => {
@@ -997,7 +1038,8 @@ export function registerRoutes(app: Express): Server {
   // Document viewing endpoint with SAS URL
   app.get("/api/credentials/:credentialId/documents/:documentId/view", async (req, res) => {
     try {
-      if (!req.isAuthenticated()) {        return res.status(401).json({ error: "Not authenticated" });
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
       }
 
       const documentId = parseInt(req.params.documentId);
