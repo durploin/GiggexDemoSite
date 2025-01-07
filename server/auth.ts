@@ -353,7 +353,6 @@ export function setupAuth(app: Express) {
 
         if (!profession) {
           console.log('Creating new profession:', updates.profession);
-          // Create new profession if it doesn't exist
           [profession] = await db
             .insert(professions)
             .values({
@@ -365,10 +364,15 @@ export function setupAuth(app: Express) {
         console.log('Using profession ID:', professionId);
       }
 
+      // Format specialties to store only the specialty names
+      const specialties = updates.specialties?.map(s => s.specialty) || []; // Handle undefined specialties
+      console.log('Formatted specialties:', specialties);
+
       // Update the user record
       console.log('Updating user with data:', {
         ...updates,
         professionId,
+        specialties,
       });
 
       const [updatedUser] = await db
@@ -377,7 +381,7 @@ export function setupAuth(app: Express) {
           email: updates.email,
           fullName: updates.fullName,
           professionId: professionId,
-          specialties: updates.specialties,
+          specialties: specialties,
           yearsOfExperience: updates.yearsOfExperience,
           certifications: updates.certifications,
           defaultLocationName: updates.defaultLocationName,

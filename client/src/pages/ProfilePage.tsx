@@ -327,7 +327,7 @@ export default function ProfilePage() {
       fullName: user?.fullName || "",
       profession: (user?.profession || "Registered Nurse") as ProfessionType,
       specialties: user?.specialties?.map(s => ({
-        profession: user?.profession || "",
+        profession: user?.profession || "Registered Nurse",
         specialty: s
       })) || [],
       yearsOfExperience: user?.yearsOfExperience || 0,
@@ -349,7 +349,7 @@ export default function ProfilePage() {
         fullName: user.fullName || "",
         profession: (user.profession || "Registered Nurse") as ProfessionType,
         specialties: user.specialties?.map(s => ({
-          profession: user.profession || "",
+          profession: user.profession || "Registered Nurse",
           specialty: s
         })) || [],
         yearsOfExperience: user.yearsOfExperience || 0,
@@ -366,21 +366,19 @@ export default function ProfilePage() {
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
       console.log("Submitting form values:", values);
+
+      // Update specialties to use the current profession
+      const specialties = values.specialties.map(s => ({
+        profession: values.profession,
+        specialty: s.specialty
+      }));
+
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: values.email,
-          fullName: values.fullName,
-          profession: values.profession,
-          specialties: values.specialties.map(s => s.specialty),
-          yearsOfExperience: values.yearsOfExperience,
-          certifications: values.certifications,
-          defaultLocationName: values.defaultLocationName,
-          defaultRadius: values.defaultRadius,
-          preferredShiftType: values.preferredShiftType,
-          ...(values.currentPassword && { currentPassword: values.currentPassword }),
-          ...(values.newPassword && { newPassword: values.newPassword }),
+          ...values,
+          specialties,
         }),
         credentials: "include",
       });
