@@ -89,27 +89,18 @@ export default function JobList({
       // Match shift type
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
 
-      // Match specialties - if no specialties selected, show all jobs
-      // Otherwise, check if job specialty matches any of the selected specialties
+      // Get specialty names from the specialties array
+      const selectedSpecialtyNames = specialties.map(s => s.toLowerCase().trim());
       const jobSpecialtyLower = job.specialty.toLowerCase().trim();
-      console.log('Job specialty:', jobSpecialtyLower);
-      console.log('Selected specialties:', specialties);
 
-      const matchesSpecialty = !specialties?.length || specialties.some(specialty => {
-        const selectedSpecialtyLower = specialty.toLowerCase().trim();
-        console.log(`Comparing job specialty "${jobSpecialtyLower}" with selected specialty "${selectedSpecialtyLower}"`);
-        return jobSpecialtyLower === selectedSpecialtyLower;
-      });
+      // Match specialties - if no specialties selected, show all jobs
+      const matchesSpecialty = selectedSpecialtyNames.length === 0 || selectedSpecialtyNames.includes(jobSpecialtyLower);
 
       const isAvailable = !activeApplicationJobIds.has(job.id);
       const isVisible = !hiddenJobs.has(job.id);
       const matchesHospital = !hospitalId || 
         hospitalId === "all" || 
         (job.hospital && job.hospital.id === parseInt(hospitalId.toString()));
-
-      if (!matchesSpecialty) {
-        console.log(`Job ${job.id} filtered out due to specialty mismatch`);
-      }
 
       return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
     })

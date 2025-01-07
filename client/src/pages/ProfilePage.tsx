@@ -419,7 +419,15 @@ export default function ProfilePage() {
 
   const onSubmit = async (values: ProfileFormValues) => {
     try {
-      await updateProfile.mutateAsync(values);
+      // Extract just the specialty names from the specialty objects
+      const specialtiesForSubmission = values.specialties.map(s => s.specialty);
+
+      const dataToSubmit = {
+        ...values,
+        specialties: specialtiesForSubmission
+      };
+
+      await updateProfile.mutateAsync(dataToSubmit);
     } catch (error) {
       console.error("Profile update error:", error);
     }
