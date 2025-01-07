@@ -473,7 +473,7 @@ export default function Home() {
               <Button
                 variant="secondary"
                 size="sm"
-                className="h-8 touch-manipulation w-[110px]"
+                className="h-8 px-3 touch-manipulation"
                 onClick={toggleStats}
               >
                 {showStats ? "Show Map" : "Show Stats"}
