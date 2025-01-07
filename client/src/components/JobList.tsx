@@ -70,8 +70,12 @@ export default function JobList({
 
       onHospitalsFound?.(uniqueHospitals);
 
-      // Only include "All Specialties" option
-      onSpecialtiesFound?.(["All Specialties"]);
+      // Get unique specialties from jobs without adding "All Specialties"
+      const uniqueSpecialties = Array.from(
+        new Set(jobs.map(job => job.specialty))
+      ).sort();
+
+      onSpecialtiesFound?.(uniqueSpecialties);
     }
   }, [jobs, onHospitalsFound, onSpecialtiesFound]);
 
@@ -87,13 +91,19 @@ export default function JobList({
       // Match shift type
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
 
+      // Match specialties - if no specialties selected, show all jobs
+      const matchesSpecialty = specialties.length === 0 ||
+                             specialties.some(s => 
+                               job.specialty.toLowerCase().trim() === s.toLowerCase().trim()
+                             );
+
       const isAvailable = !activeApplicationJobIds.has(job.id);
       const isVisible = !hiddenJobs.has(job.id);
       const matchesHospital = !hospitalId || 
         hospitalId === "all" || 
         (job.hospital && job.hospital.id === parseInt(hospitalId.toString()));
 
-      return matchesShift && isAvailable && isVisible && matchesHospital;
+      return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
     })
     .sort((a: Job, b: Job) => {
       if (a.hospital?.distance !== undefined && b.hospital?.distance !== undefined) {
