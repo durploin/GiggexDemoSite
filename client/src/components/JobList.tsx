@@ -37,7 +37,6 @@ export default function JobList({
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
-  // Construct the jobs query URL based on search parameters
   const jobsQueryKey = lat && lng
     ? [`/api/jobs?lat=${lat}&lng=${lng}&radius=${radius}${hospitalId && hospitalId !== "all" ? `&hospitalId=${hospitalId}` : ''}`]
     : ['/api/jobs'];
@@ -54,7 +53,6 @@ export default function JobList({
     enabled: type === 'nurse',
   });
 
-  // Extract unique hospitals and specialties
   useEffect(() => {
     if (jobs.length > 0) {
       const uniqueHospitals = Array.from(
@@ -70,21 +68,12 @@ export default function JobList({
 
       onHospitalsFound?.(uniqueHospitals);
 
-      // Get unique specialties and filter out any existing "All Specialties"
-      const uniqueSpecialties = jobs
-        .map(job => job.specialty)
-        .filter((specialty, index, self) => 
-          specialty !== "All Specialties" && 
-          self.indexOf(specialty) === index
-        )
+      const uniqueSpecialties = Array.from(
+        new Set(jobs.map(job => job.specialty))
+      ).filter(specialty => specialty !== "All Specialties")
         .sort();
 
-      // Only add "All Specialties" at the beginning if it's not already there
-      if (!uniqueSpecialties.includes("All Specialties")) {
-        uniqueSpecialties.unshift("All Specialties");
-      }
-
-      onSpecialtiesFound?.(uniqueSpecialties);
+      onSpecialtiesFound?.(['All Specialties', ...uniqueSpecialties]);
     }
   }, [jobs, onHospitalsFound, onSpecialtiesFound]);
 
@@ -94,15 +83,10 @@ export default function JobList({
       .map(app => app.jobId)
   );
 
-  // Filter jobs based on current criteria
   const filteredJobs = jobs
     .filter((job: Job) => {
-      // Match shift type
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
 
-      // For specialty matching:
-      // - If "All Specialties" is selected OR no specialties selected, show all jobs
-      // - Otherwise, check if the job's specialty matches any selected specialty
       const showAllSpecialties = specialties.includes("All Specialties") || specialties.length === 0;
       const matchesSpecialty = showAllSpecialties || specialties.some(s =>
         job.specialty.toLowerCase().trim() === s.toLowerCase().trim()
@@ -118,17 +102,14 @@ export default function JobList({
     })
     .sort((a: Job, b: Job) => {
       if (a.hospital?.distance !== undefined && b.hospital?.distance !== undefined) {
-        // If distances are equal, sort by salary
         if (a.hospital.distance === b.hospital.distance) {
           return Number(b.salary) - Number(a.salary);
         }
         return a.hospital.distance - b.hospital.distance;
       }
-      // If no distances (shouldn't happen), sort by salary
       return Number(b.salary) - Number(a.salary);
     });
 
-  // Update job count when filtered results change
   useEffect(() => {
     onJobsUpdate?.(filteredJobs.length);
   }, [filteredJobs.length, onJobsUpdate]);

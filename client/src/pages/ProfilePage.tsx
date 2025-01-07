@@ -29,7 +29,7 @@ const SPECIALTIES_HIERARCHY = {
     "Radiologic", "Sonography/Ultrasound", "Sterile Processing",
     "Surgical", "Surgical Assistant", "Telemetry", "Medical Laboratory"
   ],
-  "Allied Health": [ // Updated from "Allied Health Professional"
+  "Allied Health": [
     "Dietitian", "Nutritionist", "Occupational Therapist", "Physical Therapist",
     "Speech Pathologist", "Audiologist", "Respiratory Therapist",
     "Medical Assistant", "Certified Behavior Analyst", "Clinical Psychologist",
@@ -84,6 +84,12 @@ type SpecialtyType = {
   specialty: string;
 };
 
+interface SpecialtySelector {
+  selectedProfession: ProfessionType | null;
+  value: SpecialtyType[];
+  onChange: (specs: SpecialtyType[]) => void;
+}
+
 function SpecialtySelector({ value = [], onChange, selectedProfession }: {
   value: SpecialtyType[],
   onChange: (specs: SpecialtyType[]) => void,
@@ -113,6 +119,9 @@ function SpecialtySelector({ value = [], onChange, selectedProfession }: {
   const organizeIntoColumns = (specs: readonly string[]) => {
     if (!specs || specs.length === 0) return [];
 
+    // Filter out "All Specialties" if it exists in the input array
+    const filteredSpecs = specs.filter(s => s !== "All Specialties");
+
     const ranges = [
       { label: "A-E", start: "A", end: "E" },
       { label: "F-I", start: "F", end: "I" },
@@ -123,7 +132,7 @@ function SpecialtySelector({ value = [], onChange, selectedProfession }: {
 
     const columns = ranges.map(range => ({
       label: range.label,
-      specialties: specs.filter(specialty => {
+      specialties: filteredSpecs.filter(specialty => {
         const firstLetter = specialty[0].toUpperCase();
         return firstLetter >= range.start && firstLetter <= range.end;
       }).sort()
