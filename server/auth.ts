@@ -4,7 +4,7 @@ import { type Express } from "express";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 import bcrypt from "bcrypt";
-import { users, professions, insertUserSchema, type SelectUser } from "@db/schema";
+import { users, hospitals, professions, insertUserSchema, type SelectUser } from "@db/schema";
 import { db } from "@db";
 import { eq } from "drizzle-orm";
 
@@ -183,6 +183,20 @@ export function setupAuth(app: Express) {
         .from(users)
         .where(eq(users.id, id))
         .limit(1);
+
+      // Add the profession name if professionId exists
+      if (user.professionId) {
+        const [profession] = await db
+          .select()
+          .from(professions)
+          .where(eq(professions.id, user.professionId))
+          .limit(1);
+
+        if (profession) {
+          (user as any).profession = profession.name;
+        }
+      }
+
       done(null, user);
     } catch (err) {
       done(err);
@@ -269,22 +283,32 @@ export function setupAuth(app: Express) {
         return res.status(400).send(info.message ?? "Login failed");
       }
 
-      req.logIn(user, (err) => {
+      req.logIn(user, async (err) => {
         if (err) {
           console.error('Session creation error:', err);
           return next(err);
+        }
+
+        // Add profession name if professionId exists
+        let professionName = null;
+        if (user.professionId) {
+          const [profession] = await db
+            .select()
+            .from(professions)
+            .where(eq(professions.id, user.professionId))
+            .limit(1);
+
+          if (profession) {
+            professionName = profession.name;
+          }
         }
 
         console.log('Login successful for user:', user.username);
         return res.json({
           message: "Login successful",
           user: {
-            id: user.id,
-            username: user.username,
-            email: user.email,
-            fullName: user.fullName,
-            role: user.role,
-            hospitalId: user.hospitalId
+            ...user,
+            profession: professionName,
           },
         });
       });
@@ -314,19 +338,30 @@ export function setupAuth(app: Express) {
     try {
       const userId = req.user.id;
       const updates = req.body;
+      console.log('Profile update request:', updates);
 
-      // If profession is being updated, get the profession ID
+      // If profession is being updated, get or create the profession
       let professionId = undefined;
       if (updates.profession) {
-        const [profession] = await db
+        // Try to find existing profession
+        let [profession] = await db
           .select()
           .from(professions)
           .where(eq(professions.name, updates.profession))
           .limit(1);
 
-        if (profession) {
-          professionId = profession.id;
+        if (!profession) {
+          // Create new profession if it doesn't exist
+          [profession] = await db
+            .insert(professions)
+            .values({
+              name: updates.profession
+            })
+            .returning();
+          console.log('Created new profession:', profession.name);
         }
+
+        professionId = profession.id;
       }
 
       // Update the user record
@@ -340,7 +375,6 @@ export function setupAuth(app: Express) {
           yearsOfExperience: updates.yearsOfExperience,
           certifications: updates.certifications,
           defaultLocationName: updates.defaultLocationName,
-          defaultLocation: updates.defaultLocation,
           defaultRadius: updates.defaultRadius,
           preferredShiftType: updates.preferredShiftType,
         })
@@ -360,6 +394,11 @@ export function setupAuth(app: Express) {
           professionName = profession.name;
         }
       }
+
+      console.log('Profile updated successfully:', {
+        ...updatedUser,
+        profession: professionName
+      });
 
       // Return the updated user with profession name
       res.json({
@@ -398,6 +437,11 @@ export function setupAuth(app: Express) {
           professionName = profession.name;
         }
       }
+
+      console.log('Returning user data:', {
+        ...user,
+        profession: professionName
+      });
 
       res.json({
         ...user,

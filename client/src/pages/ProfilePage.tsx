@@ -186,9 +186,9 @@ function ButtonSelector({
   multiSelect = false,
 }: {
   value: string | string[],
-  onChange: (value: string | string[]) => void,
-  options: Record<string, string>,
-  layout?: "grid" | "flex",
+  onChange: (value: string | string[]) => void;
+  options: Record<string, string>;
+  layout?: "grid" | "flex";
   multiSelect?: boolean
 }) {
   const handleClick = (key: string) => {
@@ -235,7 +235,8 @@ function ButtonSelector({
   );
 }
 
-// Remove validation requirements from schema
+
+// Update the profile schema to use the exact profession types
 const profileSchema = z.object({
   username: z.string(),
   email: z.string(),
@@ -247,7 +248,7 @@ const profileSchema = z.object({
     "Physician",
     "Physician Assistant",
     "Registered Nurse"
-  ]).optional(),
+  ]),
   specialties: z.array(z.object({
     profession: z.string(),
     specialty: z.string()
@@ -256,7 +257,7 @@ const profileSchema = z.object({
   certifications: z.array(z.string()).default([]),
   defaultLocationName: z.string().optional(),
   defaultRadius: z.coerce.number().default(50),
-  preferredShiftType: z.string().default("all"),
+  preferredShiftType: z.string().default('all'),
   currentPassword: z.string().optional(),
   newPassword: z.string().optional(),
 });
@@ -317,16 +318,17 @@ export default function ProfilePage() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("basic-info");
 
-  // Initialize form with user data
+  console.log("Current user data:", user);
+
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
       username: user?.username || "",
       email: user?.email || "",
       fullName: user?.fullName || "",
-      profession: mapRoleToProfession(user?.role),
+      profession: user?.profession as ProfessionType || "Registered Nurse",
       specialties: user?.specialties?.map(s => ({
-        profession: mapRoleToProfession(user?.role) || "",
+        profession: user?.profession || "",
         specialty: s
       })) || [],
       yearsOfExperience: user?.yearsOfExperience || 0,
@@ -339,18 +341,16 @@ export default function ProfilePage() {
     },
   });
 
-  // Update form when user data changes
   useEffect(() => {
     if (user) {
       console.log("Setting form data with user:", user);
-      const profession = mapRoleToProfession(user.role);
       form.reset({
         username: user.username,
         email: user.email || "",
         fullName: user.fullName || "",
-        profession,
+        profession: user.profession as ProfessionType || "Registered Nurse",
         specialties: user.specialties?.map(s => ({
-          profession: profession || "",
+          profession: user.profession || "",
           specialty: s
         })) || [],
         yearsOfExperience: user.yearsOfExperience || 0,
@@ -361,57 +361,41 @@ export default function ProfilePage() {
         currentPassword: "",
         newPassword: "",
       });
-      console.log("Form reset complete with profession:", profession);
     }
   }, [user, form]);
 
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
-      try {
-        console.log("Submitting form values:", values);
-        const selectedCity = AVAILABLE_CITIES.find(city => city.name === values.defaultLocationName);
-
-        const formattedData = {
+      console.log("Submitting form values:", values);
+      const response = await fetch("/api/user/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           email: values.email,
           fullName: values.fullName,
-          role: mapProfessionToRole(values.profession),
+          profession: values.profession,
           specialties: values.specialties.map(s => s.specialty),
           yearsOfExperience: values.yearsOfExperience,
           certifications: values.certifications,
           defaultLocationName: values.defaultLocationName,
-          defaultLocation: selectedCity?.coordinates,
           defaultRadius: values.defaultRadius,
           preferredShiftType: values.preferredShiftType,
           ...(values.currentPassword && { currentPassword: values.currentPassword }),
           ...(values.newPassword && { newPassword: values.newPassword }),
-        };
+        }),
+        credentials: "include",
+      });
 
-        console.log("Sending formatted data to server:", formattedData);
-
-        const response = await fetch("/api/user/profile", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formattedData),
-          credentials: "include",
-        });
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          throw new Error(errorText || "Failed to update profile");
-        }
-
-        const updatedUser = await response.json();
-        console.log("Server response:", updatedUser);
-        return updatedUser;
-      } catch (error) {
-        console.error("Profile update error:", error);
-        throw error;
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || "Failed to update profile");
       }
+
+      return response.json();
     },
     onSuccess: (data) => {
       queryClient.setQueryData(['/api/user'], data);
       queryClient.invalidateQueries({ queryKey: ["/api/jobs"] });
-
       toast({
         title: "Success",
         description: "Your profile has been successfully updated.",
@@ -483,6 +467,7 @@ export default function ProfilePage() {
                         </FormItem>
                       )}
                     />
+
                     <FormField
                       control={form.control}
                       name="profession"
