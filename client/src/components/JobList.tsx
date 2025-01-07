@@ -91,9 +91,13 @@ export default function JobList({
 
       // Match specialties - if no specialties selected, show all jobs
       // Otherwise, check if job specialty matches any of the selected specialties
+      const jobSpecialtyLower = job.specialty.toLowerCase().trim();
+      console.log('Job specialty:', jobSpecialtyLower);
+      console.log('Selected specialties:', specialties);
+
       const matchesSpecialty = !specialties?.length || specialties.some(specialty => {
-        const jobSpecialtyLower = job.specialty.toLowerCase().trim();
         const selectedSpecialtyLower = specialty.toLowerCase().trim();
+        console.log(`Comparing job specialty "${jobSpecialtyLower}" with selected specialty "${selectedSpecialtyLower}"`);
         return jobSpecialtyLower === selectedSpecialtyLower;
       });
 
@@ -102,6 +106,10 @@ export default function JobList({
       const matchesHospital = !hospitalId || 
         hospitalId === "all" || 
         (job.hospital && job.hospital.id === parseInt(hospitalId.toString()));
+
+      if (!matchesSpecialty) {
+        console.log(`Job ${job.id} filtered out due to specialty mismatch`);
+      }
 
       return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
     })
