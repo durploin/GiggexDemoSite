@@ -25,7 +25,6 @@ import {
   Stethoscope,
   Building,
   MapPin,
-  LayoutGrid,
   List,
   Loader2
 } from "lucide-react";
@@ -86,7 +85,6 @@ export default function Home() {
   const { user } = useUser();
   const { center, setCenter, radius, setRadius } = useLocation();
   const [showStats, setShowStats] = useState(false);
-  const [viewMode, setViewMode] = useState<'list' | 'table'>('list');
   const [jobCount, setJobCount] = useState(0);
   const [shiftType, setShiftType] = useState<string>(user?.preferredShiftType || "all");
   const [expandAll, setExpandAll] = useState(false);
@@ -363,26 +361,14 @@ export default function Home() {
                     )}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setViewMode(viewMode === 'list' ? 'table' : 'list')}
-                    className="h-8"
-                  >
-                    {viewMode === 'list' ? <LayoutGrid className="h-4 w-4" /> : <List className="h-4 w-4" />}
-                  </Button>
-                  {viewMode === 'list' && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setExpandAll(!expandAll)}
-                      className="h-8 w-[110px]"
-                    >
-                      {expandAll ? "Collapse All" : "Expand All"}
-                    </Button>
-                  )}
-                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setExpandAll(!expandAll)}
+                  className="h-8 w-[110px]"
+                >
+                  {expandAll ? "Collapse All" : "Expand All"}
+                </Button>
               </div>
             </CardHeader>
             <CardContent className="p-4 pt-0">
@@ -439,7 +425,7 @@ export default function Home() {
                       </div>
                     ))}
                   </div>
-                ) : viewMode === 'list' ? (
+                ) : (
                   <JobList
                     lat={center?.lat}
                     lng={center?.lng}
@@ -452,13 +438,6 @@ export default function Home() {
                     onHospitalsFound={handleHospitalsFound}
                     onSpecialtiesFound={handleSpecialtiesFound}
                   />
-                ) : (
-                  <div className="rounded-md border">
-                    <DataTable
-                      columns={columns}
-                      data={jobs}
-                    />
-                  </div>
                 )}
               </div>
             </CardContent>
