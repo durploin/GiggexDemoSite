@@ -466,18 +466,20 @@ export default function Home() {
 
           {/* Map Section */}
           <Card className="shadow-none border-0 md:border order-1 md:order-2">
-            <CardHeader className="px-2 py-2 md:px-4 md:py-3 flex-row justify-between items-center">
-              <CardTitle className="text-base font-medium">
-                {showStats ? "Job Statistics" : "Job Selection Map"}
-              </CardTitle>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="h-8 px-3 touch-manipulation"
-                onClick={toggleStats}
-              >
-                {showStats ? "Show Map" : "Show Stats"}
-              </Button>
+            <CardHeader className="px-2 py-2 md:px-4 md:py-3">
+              <div className="w-full px-2 flex items-center justify-between">
+                <CardTitle className="text-base font-medium">
+                  {showStats ? "Job Statistics" : "Job Selection Map"}
+                </CardTitle>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="h-8 px-3 touch-manipulation"
+                  onClick={toggleStats}
+                >
+                  {showStats ? "Show Map" : "Show Stats"}
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="space-y-2 p-2 md:p-4">
               {!showStats && (
