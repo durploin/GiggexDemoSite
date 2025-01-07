@@ -11,6 +11,7 @@ type RequestResult = {
 type ProfileUpdateData = {
   email?: string;
   fullName?: string;
+  profession?: string;
   specialties?: string[];
   yearsOfExperience?: number;
   certifications?: string[];
@@ -94,7 +95,6 @@ export function useUser() {
   const updateProfileMutation = useMutation<RequestResult, Error, ProfileUpdateData>({
     mutationFn: (profileData) => handleRequest('/api/user/profile', 'PUT', profileData),
     onSuccess: () => {
-      // Invalidate both user data and jobs data since they depend on user preferences
       queryClient.invalidateQueries({ queryKey: ['user'] });
       queryClient.invalidateQueries({ queryKey: ['/api/jobs'] });
     },

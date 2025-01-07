@@ -4,7 +4,7 @@ import { type Express } from "express";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 import bcrypt from "bcrypt";
-import { users, hospitals, insertUserSchema, type SelectUser } from "@db/schema";
+import { users, professions, insertUserSchema, type SelectUser } from "@db/schema";
 import { db } from "@db";
 import { eq } from "drizzle-orm";
 
@@ -306,11 +306,106 @@ export function setupAuth(app: Express) {
     });
   });
 
-  app.get("/api/user", (req, res) => {
-    if (req.isAuthenticated()) {
-      return res.json(req.user);
+  app.put("/api/user/profile", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).send("Not logged in");
     }
 
-    res.status(401).send("Not logged in");
+    try {
+      const userId = req.user.id;
+      const updates = req.body;
+
+      // If profession is being updated, get the profession ID
+      let professionId = undefined;
+      if (updates.profession) {
+        const [profession] = await db
+          .select()
+          .from(professions)
+          .where(eq(professions.name, updates.profession))
+          .limit(1);
+
+        if (profession) {
+          professionId = profession.id;
+        }
+      }
+
+      // Update the user record
+      const [updatedUser] = await db
+        .update(users)
+        .set({
+          email: updates.email,
+          fullName: updates.fullName,
+          professionId: professionId,
+          specialties: updates.specialties,
+          yearsOfExperience: updates.yearsOfExperience,
+          certifications: updates.certifications,
+          defaultLocationName: updates.defaultLocationName,
+          defaultLocation: updates.defaultLocation,
+          defaultRadius: updates.defaultRadius,
+          preferredShiftType: updates.preferredShiftType,
+        })
+        .where(eq(users.id, userId))
+        .returning();
+
+      // Get the profession name for the response
+      let professionName = null;
+      if (updatedUser.professionId) {
+        const [profession] = await db
+          .select()
+          .from(professions)
+          .where(eq(professions.id, updatedUser.professionId))
+          .limit(1);
+
+        if (profession) {
+          professionName = profession.name;
+        }
+      }
+
+      // Return the updated user with profession name
+      res.json({
+        ...updatedUser,
+        profession: professionName,
+      });
+    } catch (error) {
+      console.error('Profile update error:', error);
+      res.status(500).send("Failed to update profile");
+    }
+  });
+
+  app.get("/api/user", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).send("Not logged in");
+    }
+
+    try {
+      const userId = req.user.id;
+      const [user] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1);
+
+      // Get the profession name if professionId exists
+      let professionName = null;
+      if (user.professionId) {
+        const [profession] = await db
+          .select()
+          .from(professions)
+          .where(eq(professions.id, user.professionId))
+          .limit(1);
+
+        if (profession) {
+          professionName = profession.name;
+        }
+      }
+
+      res.json({
+        ...user,
+        profession: professionName,
+      });
+    } catch (error) {
+      console.error('Error fetching user:', error);
+      res.status(500).send("Failed to fetch user data");
+    }
   });
 }
