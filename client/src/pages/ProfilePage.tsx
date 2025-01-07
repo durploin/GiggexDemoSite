@@ -326,10 +326,7 @@ export default function ProfilePage() {
       email: user?.email || "",
       fullName: user?.fullName || "",
       profession: (user?.profession || "Registered Nurse") as ProfessionType,
-      specialties: user?.specialties?.map(s => ({
-        profession: user?.profession || "Registered Nurse",
-        specialty: s
-      })) || [],
+      specialties: [], // Start with empty specialties
       yearsOfExperience: user?.yearsOfExperience || 0,
       certifications: user?.certifications || [],
       defaultLocationName: user?.defaultLocationName || "",
@@ -340,18 +337,28 @@ export default function ProfilePage() {
     },
   });
 
+  // Watch for profession changes to clear specialties
+  const currentProfession = form.watch("profession");
+  useEffect(() => {
+    form.setValue("specialties", []);
+  }, [currentProfession, form]);
+
   useEffect(() => {
     if (user) {
       console.log("Setting form data with user:", user);
+      // When user data loads, set form values with specialties only if profession matches
+      const userProfession = user.profession || "Registered Nurse";
+      const userSpecialties = user.specialties?.map(s => ({
+        profession: userProfession,
+        specialty: s
+      })) || [];
+
       form.reset({
         username: user.username,
         email: user.email || "",
         fullName: user.fullName || "",
-        profession: (user.profession || "Registered Nurse") as ProfessionType,
-        specialties: user.specialties?.map(s => ({
-          profession: user.profession || "Registered Nurse",
-          specialty: s
-        })) || [],
+        profession: userProfession as ProfessionType,
+        specialties: userProfession === form.getValues("profession") ? userSpecialties : [],
         yearsOfExperience: user.yearsOfExperience || 0,
         certifications: user.certifications || [],
         defaultLocationName: user.defaultLocationName || "",
