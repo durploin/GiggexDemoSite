@@ -1013,35 +1013,20 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Get the full file path
-            const filePath = path.join(process.cwd(), document.blobPath);
+      const filePath = path.join(process.cwd(), document.blobPath);
       console.log('Attempting to serve file:', filePath);
 
       try {
         // Check if file exists
-        await fs.access(filePath);
+        await fs.promises.access(filePath);
+
+        // Generate SAS URL for the blob
+        const sasUrl = await generateSasUrl(document.blobPath);
+        res.json({ url: sasUrl });
       } catch (error) {
-        console.error('File not found at path:', filePath);
-        return res.status(404).json({ error: "Document file not found" });
+        console.error('Error serving document:', error);
+        res.status(404).json({ error: "Document file not found" });
       }
-
-      // Set response headers
-      res.setHeader('Content-Type', document.mimeType || 'application/octet-stream');
-      res.setHeader('Content-Disposition', `inline; filename="${document.fileName}"`);
-
-      // Stream the file
-      const fileStream = createReadStream(filePath);
-      fileStream.pipe(res);
-
-      // Handle streaming errors
-      fileStream.on('error', (error) => {
-        console.error('Error streaming file:', error);
-        if (!res.headersSent) {
-          res.status(500).json({
-            error: "Failed to stream document",
-            details: error.message
-          });
-        }
-      });
 
     } catch (error) {
       console.error('Error serving document:', error);
