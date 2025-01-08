@@ -37,6 +37,17 @@ const AVAILABLE_CITIES = [
   "Philadelphia", "Rochester", "San Francisco", "Seattle"
 ];
 
+// Add types for API responses
+interface Specialty {
+  id: number;
+  name: string;
+}
+
+interface UserSpecialty {
+  id: number;
+  name: string;
+}
+
 const profileSchema = z.object({
   username: z.string(),
   email: z.string().email(),
@@ -76,20 +87,20 @@ export default function ProfilePage() {
     }
   });
 
-  // Load user specialties
-  const { data: userSpecialties = [] } = useQuery({
+  // Load user specialties with proper typing
+  const { data: userSpecialties = [] } = useQuery<UserSpecialty[]>({
     queryKey: ['/api/user/specialties'],
     enabled: !!user?.id,
   });
 
   // Load specialties when profession changes
   const currentProfessionId = form.watch("professionId");
-  const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery({
+  const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
     queryKey: [`/api/professions/${currentProfessionId}/specialties`],
     enabled: !!currentProfessionId,
   });
 
-  // Reset specialtyIds when profession changes
+  // Clear specialties when profession changes
   useEffect(() => {
     form.setValue('specialtyIds', []);
   }, [currentProfessionId, form]);
@@ -112,10 +123,11 @@ export default function ProfilePage() {
     }
   }, [user, form]);
 
-  // Load user's specialties when component mounts
+  // Load user's specialties when component mounts or changes
   useEffect(() => {
     if (userSpecialties.length > 0) {
-      form.setValue('specialtyIds', userSpecialties.map(specialty => specialty.id));
+      const specialtyIds = userSpecialties.map(specialty => specialty.id);
+      form.setValue('specialtyIds', specialtyIds);
     }
   }, [userSpecialties, form]);
 
@@ -140,6 +152,7 @@ export default function ProfilePage() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(['/api/user'], data);
+      // Invalidate both user and specialties queries to ensure data consistency
       queryClient.invalidateQueries({ queryKey: ['/api/user/specialties'] });
       toast({
         title: "Success",
@@ -189,7 +202,11 @@ export default function ProfilePage() {
                               <button
                                 key={id}
                                 type="button"
-                                onClick={() => field.onChange(Number(id))}
+                                onClick={() => {
+                                  field.onChange(Number(id));
+                                  // Clear specialties when profession changes
+                                  form.setValue('specialtyIds', []);
+                                }}
                                 className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
                                   ${field.value === Number(id)
                                     ? "bg-primary/25 text-primary font-medium"
@@ -250,7 +267,7 @@ export default function ProfilePage() {
                                 <Loader2 className="h-6 w-6 animate-spin" />
                               </div>
                             ) : (
-                              specialties.map((specialty: { id: number; name: string }) => (
+                              specialties.map((specialty) => (
                                 <button
                                   key={specialty.id}
                                   type="button"

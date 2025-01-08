@@ -22,42 +22,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 // Update shift types to match database values
 const SHIFT_TYPES = ["all", "day", "night", "swing", "call", "rotating"] as const;
 
-// Ordered list of cities for geographical progression (East to West)
-const CITY_COORDINATES = [
-  // NYC and surrounding areas
-  { name: "New York", lat: 40.7128, lng: -74.0060 },
-  { name: "Long Island", lat: 40.7539, lng: -73.7147 },
-  { name: "Staten Island", lat: 40.5850, lng: -74.0847 },
-  { name: "Bronx", lat: 40.8807, lng: -73.8780 },
-  // East Coast Cities
-  { name: "Boston", lat: 42.3601, lng: -71.0589 },
-  { name: "Philadelphia", lat: 39.9526, lng: -75.1652 },
-  { name: "Baltimore", lat: 39.2904, lng: -76.6122 },
-  // Southeast
-  { name: "Miami", lat: 25.7617, lng: -80.1918 },
-  // Midwest & South
-  { name: "Cleveland", lat: 41.4993, lng: -81.6944 },
-  { name: "Chicago", lat: 41.8781, lng: -87.6298 },
-  { name: "Rochester", lat: 44.0121, lng: -92.4802 },
-  { name: "Nashville", lat: 36.1627, lng: -86.7816 },
-  { name: "Houston", lat: 29.7604, lng: -95.3698 },
-  // West
-  { name: "Denver", lat: 39.7392, lng: -104.9903 },
-  { name: "Seattle", lat: 47.6062, lng: -122.3321 },
-  { name: "San Francisco", lat: 37.7749, lng: -122.4194 },
-  { name: "Los Angeles", lat: 34.0522, lng: -118.2437 }
-];
-
-function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
-  const R = 3959; // Earth's radius in miles
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-    Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
+// Type for specialty from API
+interface UserSpecialty {
+  id: number;
+  name: string;
 }
 
 export default function Home() {
@@ -72,13 +40,13 @@ export default function Home() {
   const [availableHospitals, setAvailableHospitals] = useState<Array<{ id: number; name: string }>>([]);
   const mapRef = useRef<MapViewHandle>(null);
 
-  // Fetch user's specialties
-  const { data: userSpecialties = [] } = useQuery<string[]>({
+  // Fetch user's specialties with proper typing
+  const { data: userSpecialties = [], isLoading: specialtiesLoading } = useQuery<UserSpecialty[]>({
     queryKey: ['/api/user/specialties'],
     enabled: !!user?.id
   });
 
-  // Query jobs first before using them
+  // Query jobs
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery({
     queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : '/api/jobs'],
     enabled: true,
@@ -105,14 +73,14 @@ export default function Home() {
   useEffect(() => {
     if (center) {
       setSelectedHospital("all");
-      // Don't reset specialty here anymore since we want to keep user's specialty selection
+      // Don't reset specialty on location change to maintain user preferences
     }
   }, [center]);
 
   // Set initial specialty from user's specialties when they load
   useEffect(() => {
-    if (userSpecialties && userSpecialties.length > 0 && selectedSpecialty === "all") {
-      setSelectedSpecialty(userSpecialties[0]);
+    if (userSpecialties.length > 0 && selectedSpecialty === "all") {
+      setSelectedSpecialty(userSpecialties[0].name);
     }
   }, [userSpecialties]);
 
@@ -127,13 +95,13 @@ export default function Home() {
     }
     setRadius(user?.defaultRadius || 50);
     setSelectedHospital("all");
-    // Don't reset specialty on location reset
+    // Don't reset specialty to maintain user preferences
   };
 
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
     setSelectedHospital("all");
-    // Don't reset specialty on location change
+    // Don't reset specialty to maintain user preferences
   };
 
   const getLocationName = () => {
@@ -233,13 +201,13 @@ export default function Home() {
 
                 <Select value={selectedSpecialty} onValueChange={setSelectedSpecialty}>
                   <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder="Select specialty" />
+                    <SelectValue placeholder={specialtiesLoading ? "Loading..." : "Select specialty"} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Specialties</SelectItem>
                     {userSpecialties.map(specialty => (
-                      <SelectItem key={specialty} value={specialty}>
-                        {specialty}
+                      <SelectItem key={specialty.id} value={specialty.name}>
+                        {specialty.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -274,7 +242,9 @@ export default function Home() {
                     lat={center?.lat}
                     lng={center?.lng}
                     radius={radius}
-                    specialties={selectedSpecialty === "all" ? userSpecialties : [selectedSpecialty]}
+                    specialties={selectedSpecialty === "all" 
+                      ? userSpecialties.map(s => s.name)
+                      : [selectedSpecialty]}
                     shiftType={shiftType}
                     expandAll={expandAll}
                     hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
@@ -341,4 +311,40 @@ export default function Home() {
       </main>
     </div>
   );
+}
+const CITY_COORDINATES = [
+  // NYC and surrounding areas
+  { name: "New York", lat: 40.7128, lng: -74.0060 },
+  { name: "Long Island", lat: 40.7539, lng: -73.7147 },
+  { name: "Staten Island", lat: 40.5850, lng: -74.0847 },
+  { name: "Bronx", lat: 40.8807, lng: -73.8780 },
+  // East Coast Cities
+  { name: "Boston", lat: 42.3601, lng: -71.0589 },
+  { name: "Philadelphia", lat: 39.9526, lng: -75.1652 },
+  { name: "Baltimore", lat: 39.2904, lng: -76.6122 },
+  // Southeast
+  { name: "Miami", lat: 25.7617, lng: -80.1918 },
+  // Midwest & South
+  { name: "Cleveland", lat: 41.4993, lng: -81.6944 },
+  { name: "Chicago", lat: 41.8781, lng: -87.6298 },
+  { name: "Rochester", lat: 44.0121, lng: -92.4802 },
+  { name: "Nashville", lat: 36.1627, lng: -86.7816 },
+  { name: "Houston", lat: 29.7604, lng: -95.3698 },
+  // West
+  { name: "Denver", lat: 39.7392, lng: -104.9903 },
+  { name: "Seattle", lat: 47.6062, lng: -122.3321 },
+  { name: "San Francisco", lat: 37.7749, lng: -122.4194 },
+  { name: "Los Angeles", lat: 34.0522, lng: -118.2437 }
+];
+
+function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 3959; // Earth's radius in miles
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
 }
