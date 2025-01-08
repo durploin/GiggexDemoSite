@@ -523,40 +523,51 @@ export function registerRoutes(app: Express): Server {
 
           // Insert new specialties if provided
           if (specialtyIds && specialtyIds.length > 0) {
-            const specialtiesToInsert = specialtyIds.map(id => ({
+            const specialtiesToInsert = specialtyIds.map(specialtyId => ({
               userId,
-              specialtyId: Number(id),
+              specialtyId: Number(specialtyId),
               createdAt: new Date(),
               updatedAt: new Date()
             }));
 
-            console.log('Attempting to insert specialties:', specialtiesToInsert);
+            console.log('Attempting to insert specialties:', JSON.stringify(specialtiesToInsert, null, 2));
+
+            // Verify specialties exist before inserting
+            const existingSpecialties = await tx.select({ id: specialties.id })
+              .from(specialties)
+              .where(inArray(specialties.id, specialtyIds));
+
+            console.log('Found existing specialties:', existingSpecialties.map(s => s.id));
+
+            if (existingSpecialties.length !== specialtyIds.length) {
+              throw new Error(`Some specialty IDs don't exist. Found ${existingSpecialties.length} out of ${specialtyIds.length}`);
+            }
 
             const insertResult = await tx.insert(userSpecialties)
               .values(specialtiesToInsert)
               .returning();
 
-            console.log('Insert result:', insertResult);
+            console.log('Insert result:', JSON.stringify(insertResult, null, 2));
 
             if (insertResult.length !== specialtyIds.length) {
               throw new Error(`Failed to insert all specialties. Expected ${specialtyIds.length}, got ${insertResult.length}`);
             }
 
-            console.log(`Successfully inserted ${insertResult.length} specialties`);
+            // Verify inserts within transaction
+            const verifyResult = await tx.select()
+              .from(userSpecialties)
+              .where(eq(userSpecialties.userId, userId));
+
+            console.log('Verification result:', JSON.stringify(verifyResult, null, 2));
+
+            if (verifyResult.length !== specialtyIds.length) {
+              throw new Error(`Specialty count mismatch after insert. Expected ${specialtyIds.length}, got ${verifyResult.length}`);
+            }
+
+            return verifyResult;
           }
 
-          // Verify the changes within transaction
-          const verifyResult = await tx.select()
-            .from(userSpecialties)
-            .where(eq(userSpecialties.userId, userId));
-
-          console.log('Verification result:', verifyResult);
-
-          if (specialtyIds && verifyResult.length !== specialtyIds.length) {
-            throw new Error('Specialty count mismatch after insert');
-          }
-
-          return verifyResult;
+          return [];
         });
 
         // Get updated user data after successful transaction
@@ -988,7 +999,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       if (application.userId !== req.user!.id) {
-        return res.status(403).json({ error: "Not authorized to withdraw this application" });
+        return res.status.status(403).json({ error: "Not authorized to withdraw this application" });
       }
 
       // Update the application status to withdrawn
