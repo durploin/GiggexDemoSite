@@ -543,25 +543,45 @@ export function registerRoutes(app: Express): Server {
           }
 
           try {
-            // Insert all specialties in a single operation
+            // Insert all specialties in a single batch operation
             const insertResult = await db.insert(userSpecialties)
               .values(valuesToInsert)
               .returning();
 
             console.log('Successfully inserted specialties:', insertResult);
 
-            // Verify the insert count
+            // Verify the insert count matches the requested specialties
             if (insertResult.length !== specialtyIds.length) {
-              throw new Error(`Insert count mismatch. Expected ${specialtyIds.length}, got ${insertResult.length}`);
+              console.error('Insert count mismatch', {
+                expected: specialtyIds.length,
+                actual: insertResult.length,
+                insertResult
+              });
+              throw new Error(`Failed to insert all specialties. Expected ${specialtyIds.length}, got ${insertResult.length}`);
             }
+
+            // Double check what was actually inserted
+            const verifyResult = await db.select()
+              .from(userSpecialties)
+              .where(eq(userSpecialties.userId, userId));
+
+            if (verifyResult.length !== specialtyIds.length) {
+              console.error('Verification failed - count mismatch', {
+                expected: specialtyIds.length,
+                actual: verifyResult.length,
+                verifyResult
+              });
+              throw new Error('Verification failed - some specialties were not inserted');
+            }
+
           } catch (error) {
             console.error('Failed to insert specialties:', error);
-            throw error;
+            throw new Error('Failed to save specialties: ' + (error instanceof Error ? error.message : String(error)));
           }
         }
       }
 
-      // Get updated user data
+      // Get updated user data with newly inserted specialties
       const updatedUser = await db.query.users.findFirst({
         where: eq(users.id, userId),
         with: {
@@ -575,6 +595,11 @@ export function registerRoutes(app: Express): Server {
 
       if (!updatedUser) {
         throw new Error('Failed to fetch updated user data');
+      }
+
+      // Verify specialty count in response matches request
+      if (specialtyIds && updatedUser.specialties.length !== specialtyIds.length) {
+        throw new Error(`Specialty count mismatch in response. Expected ${specialtyIds?.length}, got ${updatedUser.specialties.length}`);
       }
 
       res.json({
