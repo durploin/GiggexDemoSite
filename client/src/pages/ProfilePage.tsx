@@ -12,31 +12,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
 
-// Simple mapping objects unchanged
-const PROFESSIONS = {
-  1: "Nurse Practitioner",
-  2: "Physician",
-  3: "Physician Assistant",
-  4: "Allied Health",
-  5: "Registered Nurse",
-  6: "Medical Technologist"
-} as const;
-
-const SHIFT_TYPES = {
-  "all": "All Types",
-  "day": "Day",
-  "night": "Night",
-  "on_call": "Call",
-  "rotating": "Rotating",
-  "swing": "Swing"
-} as const;
-
-const AVAILABLE_CITIES = [
-  "Baltimore", "Boston", "Chicago", "Cleveland", "Denver",
-  "Houston", "Los Angeles", "Miami", "Nashville", "New York",
-  "Philadelphia", "Rochester", "San Francisco", "Seattle"
-];
-
 // Add types for API responses
 interface Specialty {
   id: number;
@@ -179,80 +154,7 @@ export default function ProfilePage() {
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-6">
-                  <TabsTrigger value="basic-info">Basic Info</TabsTrigger>
-                  <TabsTrigger value="specialties">Specialties</TabsTrigger>
-                  <TabsTrigger value="work-preferences">Work Preferences</TabsTrigger>
-                  <TabsTrigger value="locations">Locations</TabsTrigger>
-                  <TabsTrigger value="credentials">Credentials</TabsTrigger>
-                  <TabsTrigger value="security">Security</TabsTrigger>
-                </TabsList>
-
-                {/* Basic Info Tab */}
-                <TabsContent value="basic-info" className="space-y-4 mt-4">
-                  <FormField
-                    control={form.control}
-                    name="professionId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Profession</FormLabel>
-                        <FormControl>
-                          <div className="grid grid-cols-3 gap-2">
-                            {Object.entries(PROFESSIONS).map(([id, name]) => (
-                              <button
-                                key={id}
-                                type="button"
-                                onClick={() => {
-                                  field.onChange(Number(id));
-                                  // Clear specialties when profession changes
-                                  form.setValue('specialtyIds', []);
-                                }}
-                                className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                                  ${field.value === Number(id)
-                                    ? "bg-primary/25 text-primary font-medium"
-                                    : "hover:bg-accent"
-                                  }`}
-                              >
-                                {name}
-                              </button>
-                            ))}
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="fullName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Full Name</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Email</FormLabel>
-                        <FormControl>
-                          <Input {...field} type="email" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </TabsContent>
-
-                {/* Specialties Tab */}
+                {/* Specialty Selection Tab Content */}
                 <TabsContent value="specialties" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -295,180 +197,19 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
-                {/* Work Preferences Tab */}
-                <TabsContent value="work-preferences" className="space-y-4 mt-4">
-                  <FormField
-                    control={form.control}
-                    name="preferredShiftType"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Preferred Shift Type</FormLabel>
-                        <FormControl>
-                          <div className="grid grid-cols-3 gap-2">
-                            {Object.entries(SHIFT_TYPES).map(([key, label]) => (
-                              <button
-                                key={key}
-                                type="button"
-                                onClick={() => field.onChange(key)}
-                                className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                                  ${field.value === key
-                                    ? "bg-primary/25 text-primary font-medium"
-                                    : "hover:bg-accent"
-                                  }`}
-                              >
-                                {label}
-                              </button>
-                            ))}
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                {/* Save Button */}
+                <div className="pt-6 space-x-2 flex justify-end">
+                  <Button
+                    type="submit"
+                    disabled={updateProfile.isPending}
+                  >
+                    {updateProfile.isPending && (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     )}
-                  />
-                </TabsContent>
-
-                {/* Locations Tab */}
-                <TabsContent value="locations" className="space-y-4 mt-4">
-                  <FormField
-                    control={form.control}
-                    name="defaultLocationName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Default City</FormLabel>
-                        <FormControl>
-                          <div className="grid grid-cols-3 gap-2">
-                            {AVAILABLE_CITIES.map((city) => (
-                              <button
-                                key={city}
-                                type="button"
-                                onClick={() => field.onChange(city)}
-                                className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                                  ${field.value === city
-                                    ? "bg-primary/25 text-primary font-medium"
-                                    : "hover:bg-accent"
-                                  }`}
-                              >
-                                {city}
-                              </button>
-                            ))}
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="defaultRadius"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Default Search Radius (miles)</FormLabel>
-                        <FormControl>
-                          <Input {...field} type="number" min="1" max="500" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </TabsContent>
-
-                {/* Credentials Tab */}
-                <TabsContent value="credentials" className="space-y-4 mt-4">
-                  <FormField
-                    control={form.control}
-                    name="yearsOfExperience"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Years of Experience</FormLabel>
-                        <FormControl>
-                          <Input {...field} type="number" min="0" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="certifications"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Certifications</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </TabsContent>
-
-                {/* Security Tab */}
-                <TabsContent value="security" className="space-y-4 mt-4">
-                  <FormField
-                    control={form.control}
-                    name="username"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Username</FormLabel>
-                        <FormControl>
-                          <Input {...field} disabled />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="currentPassword"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Current Password</FormLabel>
-                        <FormControl>
-                          <Input {...field} type="password" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="newPassword"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>New Password</FormLabel>
-                        <FormControl>
-                          <Input {...field} type="password" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </TabsContent>
+                    Save Changes
+                  </Button>
+                </div>
               </Tabs>
-
-              <div className="pt-6 space-x-2 flex justify-end">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => form.reset()}
-                  disabled={updateProfile.isPending}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={updateProfile.isPending}
-                >
-                  {updateProfile.isPending && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  )}
-                  Save Changes
-                </Button>
-              </div>
             </form>
           </Form>
         </CardContent>

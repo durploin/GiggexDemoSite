@@ -43,3 +43,97 @@ Mismatches with current form:
    - department
 
 Would you like me to propose the changes needed to align the form with this schema?
+
+# Database Schema for Specialty Management
+
+## Core Tables
+
+```typescript
+// Professions table - stores available professions
+export const professions = pgTable("professions", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Specialties table - stores all specialties
+export const specialties = pgTable("specialties", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Junction table linking professions to their available specialties
+export const professionSpecialties = pgTable("profession_specialties", {
+  id: serial("id").primaryKey(),
+  professionId: integer("profession_id").notNull().references(() => professions.id),
+  specialtyId: integer("specialty_id").notNull().references(() => specialties.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Junction table linking users to their selected specialties
+export const userSpecialties = pgTable("user_specialties", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  specialtyId: integer("specialty_id").notNull().references(() => specialties.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+```
+
+## Table Relations
+
+```typescript
+// Profession relations
+export const professionRelations = relations(professions, ({ many }) => ({
+  specialties: many(professionSpecialties),
+  users: many(users),
+}));
+
+// Specialty relations
+export const specialtyRelations = relations(specialties, ({ many }) => ({
+  professions: many(professionSpecialties),
+  users: many(userSpecialties),
+}));
+
+// User-Specialty relations
+export const userSpecialtiesRelations = relations(userSpecialties, ({ one }) => ({
+  user: one(users, {
+    fields: [userSpecialties.userId],
+    references: [users.id],
+  }),
+  specialty: one(specialties, {
+    fields: [userSpecialties.specialtyId],
+    references: [specialties.id],
+  }),
+}));
+```
+
+## Key API Routes Needed
+
+1. GET `/api/professions/:id/specialties` - Get all specialties for a profession
+2. GET `/api/user/specialties` - Get user's selected specialties
+3. PUT `/api/user/profile` - Update user profile including specialties
+
+## Flow of Data
+
+1. When a user selects a profession:
+   - Frontend calls `/api/professions/:id/specialties`
+   - Backend queries profession_specialties table to get available specialties
+   - Frontend displays available specialties as buttons
+
+2. When user selects specialties:
+   - Frontend accumulates selected specialty IDs in form state
+   - On save, sends array of specialty IDs to `/api/user/profile`
+   - Backend performs transaction:
+     a. Updates user record
+     b. Deletes existing user_specialties
+     c. Inserts new user_specialties
+
+3. When loading user specialties:
+   - Frontend calls `/api/user/specialties`
+   - Backend joins user_specialties with specialties table
+   - Returns array of {id, name} objects for selected specialties

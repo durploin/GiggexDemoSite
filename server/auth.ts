@@ -4,7 +4,7 @@ import { type Express } from "express";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 import bcrypt from "bcrypt";
-import { users, hospitals, professions, insertUserSchema, type SelectUser } from "@db/schema";
+import { users, hospitals, professions, insertUserSchema, type SelectUser, userSpecialties, specialties, professionSpecialties } from "@db/schema";
 import { db } from "@db";
 import { eq } from "drizzle-orm";
 
@@ -65,7 +65,6 @@ export async function createTestUsers() {
         fullName: 'Lindsey Thompson',
         role: 'nurse',
         specialties: ['Critical Care', 'Emergency'],
-        specialtyIds: [1, 2], // Add default specialty IDs
         yearsOfExperience: 5,
         certifications: ['RN', 'CCRN']
       },
@@ -76,7 +75,6 @@ export async function createTestUsers() {
         fullName: 'Jay Wilson',
         role: 'nurse',
         specialties: ['Surgery', 'Trauma'],
-        specialtyIds: [3, 4], // Add default specialty IDs
         yearsOfExperience: 3,
         certifications: ['RN', 'CNOR']
       }
@@ -339,48 +337,136 @@ export function setupAuth(app: Express) {
       const specialtyIds = updates.specialtyIds?.map(Number) || [];
       console.log('Formatted specialty IDs:', specialtyIds);
 
-      // Update the user record
-      const [updatedUser] = await db
-        .update(users)
-        .set({
-          email: updates.email,
-          fullName: updates.fullName,
-          professionId: updates.professionId,
-          specialtyIds: specialtyIds,
-          yearsOfExperience: updates.yearsOfExperience,
-          certifications: updates.certifications,
-          defaultLocationName: updates.defaultLocationName,
-          defaultRadius: updates.defaultRadius,
-          preferredShiftType: updates.preferredShiftType,
-        })
-        .where(eq(users.id, userId))
-        .returning();
+      // Start a transaction
+      await db.transaction(async (tx) => {
+        // First update the user record without specialties
+        const [updatedUser] = await tx
+          .update(users)
+          .set({
+            email: updates.email,
+            fullName: updates.fullName,
+            professionId: updates.professionId,
+            yearsOfExperience: updates.yearsOfExperience,
+            certifications: updates.certifications,
+            defaultLocationName: updates.defaultLocationName,
+            defaultRadius: updates.defaultRadius,
+            preferredShiftType: updates.preferredShiftType,
+          })
+          .where(eq(users.id, userId))
+          .returning();
 
-      // Get the profession name for the response
-      let professionName = null;
-      if (updatedUser.professionId) {
-        const [profession] = await db
-          .select()
-          .from(professions)
-          .where(eq(professions.id, updatedUser.professionId))
-          .limit(1);
+        // Delete existing user specialties
+        await tx
+          .delete(userSpecialties)
+          .where(eq(userSpecialties.userId, userId));
 
-        if (profession) {
-          professionName = profession.name;
+        // Insert new user specialties
+        if (specialtyIds.length > 0) {
+          await tx
+            .insert(userSpecialties)
+            .values(
+              specialtyIds.map(specialtyId => ({
+                userId,
+                specialtyId,
+                createdAt: new Date(),
+                updatedAt: new Date()
+              }))
+            );
         }
-      }
 
-      const response = {
-        ...updatedUser,
-        profession: professionName,
-        specialtyIds
-      };
+        // Get the profession name for the response
+        let professionName = null;
+        if (updatedUser.professionId) {
+          const [profession] = await tx
+            .select()
+            .from(professions)
+            .where(eq(professions.id, updatedUser.professionId))
+            .limit(1);
 
-      console.log('Profile updated successfully:', response);
-      res.json(response);
+          if (profession) {
+            professionName = profession.name;
+          }
+        }
+
+        // Get updated specialties for response
+        const updatedSpecialties = await tx
+          .select({
+            id: userSpecialties.specialtyId,
+            name: specialties.name,
+          })
+          .from(userSpecialties)
+          .innerJoin(
+            specialties,
+            eq(userSpecialties.specialtyId, specialties.id)
+          )
+          .where(eq(userSpecialties.userId, userId));
+
+        const response = {
+          ...updatedUser,
+          profession: professionName,
+          specialties: updatedSpecialties
+        };
+
+        console.log('Profile updated successfully:', response);
+        res.json(response);
+      });
     } catch (error) {
       console.error('Profile update error:', error);
       res.status(500).send("Failed to update profile");
+    }
+  });
+
+  // Add a specific endpoint for fetching user specialties
+  app.get("/api/user/specialties", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).send("Not logged in");
+    }
+
+    try {
+      const userId = req.user.id;
+
+      // Get user's specialties with names
+      const userSpecialtiesData = await db
+        .select({
+          id: userSpecialties.specialtyId,
+          name: specialties.name,
+        })
+        .from(userSpecialties)
+        .innerJoin(
+          specialties,
+          eq(userSpecialties.specialtyId, specialties.id)
+        )
+        .where(eq(userSpecialties.userId, userId));
+
+      res.json(userSpecialtiesData);
+    } catch (error) {
+      console.error('Error fetching user specialties:', error);
+      res.status(500).send("Failed to fetch specialties");
+    }
+  });
+
+  // Add endpoint to get specialties for a profession
+  app.get("/api/professions/:id/specialties", async (req, res) => {
+    try {
+      const professionId = parseInt(req.params.id);
+
+      // Get specialties for this profession
+      const professionSpecialtiesData = await db
+        .select({
+          id: specialties.id,
+          name: specialties.name,
+        })
+        .from(specialties)
+        .innerJoin(
+          professionSpecialties,
+          eq(specialties.id, professionSpecialties.specialtyId)
+        )
+        .where(eq(professionSpecialties.professionId, professionId));
+
+      res.json(professionSpecialtiesData);
+    } catch (error) {
+      console.error('Error fetching profession specialties:', error);
+      res.status(500).send("Failed to fetch specialties");
     }
   });
 
