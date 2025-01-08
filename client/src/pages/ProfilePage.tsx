@@ -104,7 +104,7 @@ export default function ProfilePage() {
   useEffect(() => {
     if (userSpecialties.length > 0) {
       const specialtyIds = userSpecialties.map(specialty => specialty.id);
-      form.setValue('specialtyIds', specialtyIds, { shouldValidate: true });
+      form.setValue('specialtyIds', specialtyIds);
     }
   }, [userSpecialties, form]);
 
@@ -261,25 +261,28 @@ export default function ProfilePage() {
                                 <Loader2 className="h-6 w-6 animate-spin" />
                               </div>
                             ) : (
-                              specialties.map((specialty) => (
-                                <button
-                                  key={specialty.id}
-                                  type="button"
-                                  onClick={() => {
-                                    const newValue = field.value.includes(specialty.id)
-                                      ? field.value.filter(id => id !== specialty.id)
-                                      : [...field.value, specialty.id];
-                                    field.onChange(newValue);
-                                  }}
-                                  className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                                    ${field.value.includes(specialty.id)
-                                      ? "bg-primary/25 text-primary font-medium"
-                                      : "hover:bg-accent"
-                                    }`}
-                                >
-                                  {specialty.name}
-                                </button>
-                              ))
+                              specialties.map((specialty) => {
+                                const isSelected = field.value?.includes(specialty.id);
+                                return (
+                                  <button
+                                    key={specialty.id}
+                                    type="button"
+                                    onClick={() => {
+                                      const newValue = isSelected
+                                        ? field.value.filter(id => id !== specialty.id)
+                                        : [...(field.value || []), specialty.id];
+                                      field.onChange(newValue);
+                                    }}
+                                    className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+                                      ${isSelected
+                                        ? "bg-primary/25 text-primary font-medium"
+                                        : "hover:bg-accent"
+                                      }`}
+                                  >
+                                    {specialty.name}
+                                  </button>
+                                );
+                              })
                             )}
                           </div>
                         </FormControl>
