@@ -53,7 +53,7 @@ const profileSchema = z.object({
   email: z.string().email(),
   fullName: z.string(),
   professionId: z.number(),
-  specialtyIds: z.array(z.number()),  // Remove default to ensure proper initialization
+  specialtyIds: z.array(z.number()),
   yearsOfExperience: z.number().default(0),
   certifications: z.array(z.string()).default([]),
   defaultLocationName: z.string().optional(),
@@ -78,7 +78,7 @@ export default function ProfilePage() {
       email: "",
       fullName: "",
       professionId: 5,
-      specialtyIds: [],  // Initialize empty array
+      specialtyIds: [],
       yearsOfExperience: 0,
       certifications: [],
       defaultLocationName: "",
@@ -104,7 +104,7 @@ export default function ProfilePage() {
   useEffect(() => {
     if (userSpecialties.length > 0) {
       const specialtyIds = userSpecialties.map(specialty => specialty.id);
-      form.setValue('specialtyIds', specialtyIds, { shouldDirty: true });
+      form.setValue('specialtyIds', specialtyIds);
     }
   }, [userSpecialties, form]);
 
@@ -116,7 +116,7 @@ export default function ProfilePage() {
         email: user.email || "",
         fullName: user.fullName || "",
         professionId: user.professionId || 5,
-        specialtyIds: userSpecialties.map(s => s.id),  // Set from userSpecialties
+        specialtyIds: [], // Reset specialties when profession changes
         yearsOfExperience: user.yearsOfExperience || 0,
         certifications: user.certifications || [],
         defaultLocationName: user.defaultLocationName || "",
@@ -124,7 +124,12 @@ export default function ProfilePage() {
         preferredShiftType: user.preferredShiftType || "all",
       });
     }
-  }, [user, form, userSpecialties]);  // Add userSpecialties as dependency
+  }, [user, form]);
+
+  // Reset specialties when profession changes
+  useEffect(() => {
+    form.setValue('specialtyIds', [], { shouldDirty: true });
+  }, [currentProfessionId, form]);
 
 
   const updateProfile = useMutation({
@@ -270,8 +275,6 @@ export default function ProfilePage() {
                                     const newValue = values.includes(specialty.id)
                                       ? values.filter(id => id !== specialty.id)
                                       : [...values, specialty.id];
-                                    console.log('Current values:', values);
-                                    console.log('New value:', newValue);
                                     field.onChange(newValue);
                                   }}
                                   className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors

@@ -465,11 +465,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const userId = req.user?.id;
-      if (!userId) {
-        return res.status(400).json({ error: "User ID not found" });
-      }
-
+      const userId = req.user!.id;
       const {
         email,
         fullName,
@@ -489,11 +485,31 @@ export function registerRoutes(app: Express): Server {
       // Handle all database operations in a transaction
       try {
         await db.transaction(async (tx) => {
-          // 1. Delete existing specialties first
+          // 1. Verify specialties belong to the selected profession
+          if (specialtyIds && Array.isArray(specialtyIds) && specialtyIds.length > 0) {
+            const validProfessionSpecialties = await tx
+              .select({ specialtyId: professionSpecialties.specialtyId })
+              .from(professionSpecialties)
+              .where(and(
+                eq(professionSpecialties.professionId, professionId),
+                inArray(
+                  professionSpecialties.specialtyId,
+                  specialtyIds.map(id => Number(id))
+                )
+              ));
+
+            const validSpecialtyIds = validProfessionSpecialties.map(ps => ps.specialtyId);
+
+            if (validSpecialtyIds.length !== specialtyIds.length) {
+              throw new Error('Some specialties do not belong to the selected profession');
+            }
+          }
+
+          // 2. Delete existing specialties first
           await tx.delete(userSpecialties)
             .where(eq(userSpecialties.userId, userId));
 
-          // 2. Update user profile including profession
+          // 3. Update user profile including profession
           await tx.update(users)
             .set({
               email,
@@ -509,9 +525,8 @@ export function registerRoutes(app: Express): Server {
             })
             .where(eq(users.id, userId));
 
-          // 3. Insert new specialties if there are any
+          // 4. Insert new specialties if there are any
           if (specialtyIds && Array.isArray(specialtyIds) && specialtyIds.length > 0) {
-            // Convert all IDs to numbers and prepare insert values
             const valuesToInsert = specialtyIds.map(id => ({
               userId,
               specialtyId: Number(id),
@@ -519,16 +534,6 @@ export function registerRoutes(app: Express): Server {
               updatedAt: new Date()
             }));
 
-            // Verify all specialties exist before inserting
-            const validSpecialties = await tx.select({ id: specialties.id })
-              .from(specialties)
-              .where(inArray(specialties.id, specialtyIds.map(id => Number(id))));
-
-            if (validSpecialties.length !== specialtyIds.length) {
-              throw new Error('Some specialty IDs are invalid');
-            }
-
-            // Insert new specialties
             await tx.insert(userSpecialties).values(valuesToInsert);
           }
         });
