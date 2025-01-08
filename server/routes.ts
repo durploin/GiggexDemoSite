@@ -506,12 +506,9 @@ export function registerRoutes(app: Express): Server {
 
       // Handle specialties update
       if (specialtyIds && Array.isArray(specialtyIds)) {
-        // Delete existing specialties
-        const deleteResult = await db.delete(userSpecialties)
-          .where(eq(userSpecialties.userId, userId))
-          .returning();
-
-        console.log('Deleted existing specialties:', deleteResult);
+        // Delete existing specialties first
+        await db.delete(userSpecialties)
+          .where(eq(userSpecialties.userId, userId));
 
         // Insert new specialties if there are any
         if (specialtyIds.length > 0) {
@@ -523,12 +520,10 @@ export function registerRoutes(app: Express): Server {
             updatedAt: new Date()
           }));
 
-          console.log('Attempting to insert specialties:', valuesToInsert);
-
-          // Verify all specialties exist
+          // Verify all specialties exist before inserting
           const validSpecialties = await db.select({ id: specialties.id })
             .from(specialties)
-            .where(inArray(specialties.id, specialtyIds));
+            .where(inArray(specialties.id, specialtyIds.map(id => Number(id))));
 
           if (validSpecialties.length !== specialtyIds.length) {
             console.error('Invalid specialty IDs detected', {
@@ -543,40 +538,27 @@ export function registerRoutes(app: Express): Server {
           }
 
           try {
-            // Insert all specialties in a single batch operation
-            const insertResult = await db.insert(userSpecialties)
-              .values(valuesToInsert)
-              .returning();
+            // Use direct SQL INSERT to ensure all rows are inserted
+            await db.execute(sql`
+              INSERT INTO user_specialties (user_id, specialty_id, created_at, updated_at)
+              SELECT ${userId}, specialty_id, NOW(), NOW()
+              FROM unnest(${sql.array(specialtyIds.map(id => Number(id)), 'int4')}) as specialty_id
+            `);
 
-            console.log('Successfully inserted specialties:', insertResult);
-
-            // Verify the insert count matches the requested specialties
-            if (insertResult.length !== specialtyIds.length) {
-              console.error('Insert count mismatch', {
-                expected: specialtyIds.length,
-                actual: insertResult.length,
-                insertResult
-              });
-              throw new Error(`Failed to insert all specialties. Expected ${specialtyIds.length}, got ${insertResult.length}`);
-            }
-
-            // Double check what was actually inserted
-            const verifyResult = await db.select()
+            // Verify the insertion
+            const insertedCount = await db.select({ count: sql<number>`count(*)` })
               .from(userSpecialties)
               .where(eq(userSpecialties.userId, userId));
 
-            if (verifyResult.length !== specialtyIds.length) {
-              console.error('Verification failed - count mismatch', {
-                expected: specialtyIds.length,
-                actual: verifyResult.length,
-                verifyResult
-              });
-              throw new Error('Verification failed - some specialties were not inserted');
+            if (insertedCount[0].count !== specialtyIds.length) {
+              throw new Error(`Failed to insert all specialties. Expected ${specialtyIds.length}, got ${insertedCount[0].count}`);
             }
-
           } catch (error) {
             console.error('Failed to insert specialties:', error);
-            throw new Error('Failed to save specialties: ' + (error instanceof Error ? error.message : String(error)));
+            return res.status(500).json({
+              error: "Failed to save specialties",
+              details: error instanceof Error ? error.message : String(error)
+            });
           }
         }
       }
@@ -594,12 +576,16 @@ export function registerRoutes(app: Express): Server {
       });
 
       if (!updatedUser) {
-        throw new Error('Failed to fetch updated user data');
+        return res.status(500).json({ error: "Failed to fetch updated user data" });
       }
 
       // Verify specialty count in response matches request
       if (specialtyIds && updatedUser.specialties.length !== specialtyIds.length) {
-        throw new Error(`Specialty count mismatch in response. Expected ${specialtyIds?.length}, got ${updatedUser.specialties.length}`);
+        return res.status(500).json({
+          error: "Failed to save all specialties",
+          expected: specialtyIds.length,
+          saved: updatedUser.specialties.length
+        });
       }
 
       res.json({
