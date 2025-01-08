@@ -86,7 +86,7 @@ export default function Home() {
   const { center, setCenter, radius, setRadius } = useLocation();
   const [showStats, setShowStats] = useState(false);
   const [jobCount, setJobCount] = useState(0);
-  const [shiftType, setShiftType] = useState<string>(user?.preferredShiftType || "all");
+  const [shiftType, setShiftType] = useState<string>("all");
   const [expandAll, setExpandAll] = useState(false);
   const [selectedHospital, setSelectedHospital] = useState<string>("all");
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>("all");
@@ -411,10 +411,12 @@ export default function Home() {
                     lat={center?.lat}
                     lng={center?.lng}
                     radius={radius}
-                    specialties={user?.specialties || []} // Use user's specialties
+                    specialties={selectedSpecialty === "all" ? [] : [selectedSpecialty]}
                     shiftType={shiftType}
                     expandAll={expandAll}
                     hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
+                    onHospitalsFound={handleHospitalsFound}
+                    onJobsUpdate={setJobCount}
                   />
                 )}
               </div>
