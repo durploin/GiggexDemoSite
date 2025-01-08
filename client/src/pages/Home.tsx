@@ -107,11 +107,6 @@ export default function Home() {
     // Only use specialties from user's profile
     const userSpecialties = user?.specialties || [];
     setAvailableSpecialties(userSpecialties);
-
-    // Reset selection to "all" if current specialty is no longer available
-    if (selectedSpecialty !== "all" && !userSpecialties.includes(selectedSpecialty)) {
-      setSelectedSpecialty("all");
-    }
   };
 
   // Jobs query with better error handling and loading states
@@ -120,9 +115,6 @@ export default function Home() {
     enabled: true,
     retry: 3,
     staleTime: 30000,
-    onError: (error) => {
-      console.error('Error fetching jobs:', error);
-    },
   });
 
   // Add table columns configuration
@@ -396,7 +388,7 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Specialties</SelectItem>
-                    {availableSpecialties.map(specialty => (
+                    {(user?.specialties || []).map(specialty => (
                       <SelectItem key={specialty} value={specialty}>
                         {specialty}
                       </SelectItem>
