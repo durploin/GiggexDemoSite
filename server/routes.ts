@@ -483,7 +483,8 @@ export function registerRoutes(app: Express): Server {
         preferredShiftType,
       } = req.body;
 
-      console.log("Updating profile with data:", {
+      console.log("Profile update request:", {
+        username: req.user?.username,
         email,
         fullName,
         professionId,
@@ -491,6 +492,14 @@ export function registerRoutes(app: Express): Server {
         defaultLocationName,
         preferredShiftType
       });
+
+      // Format specialty IDs - ensure they are numbers and unique
+      const formattedSpecialtyIds = specialtyIds
+        ? [...new Set(specialtyIds.map(Number))]
+          .filter(id => !isNaN(id))
+        : [];
+
+      console.log('Formatted specialty IDs:', formattedSpecialtyIds);
 
       // Begin transaction
       await db.transaction(async (tx) => {
@@ -513,16 +522,16 @@ export function registerRoutes(app: Express): Server {
           .returning();
 
         // Delete ALL existing user specialties for this user
-        await tx
+        console.log('Deleting existing specialties for user:', userId);
+        const deleteResult = await tx
           .delete(userSpecialties)
-          .where(eq(userSpecialties.userId, userId));
+          .where(eq(userSpecialties.userId, userId))
+          .returning();
+        console.log('Deleted specialties:', deleteResult);
 
         // Insert ALL new user specialties if any are selected
-        if (specialtyIds && specialtyIds.length > 0) {
-          // Convert all IDs to numbers and ensure they are unique
-          const uniqueSpecialtyIds = [...new Set(specialtyIds.map(Number))];
-
-          const specialtyEntries = uniqueSpecialtyIds.map(specialtyId => ({
+        if (formattedSpecialtyIds.length > 0) {
+          const specialtyEntries = formattedSpecialtyIds.map(specialtyId => ({
             userId,
             specialtyId,
             createdAt: new Date(),
@@ -537,7 +546,7 @@ export function registerRoutes(app: Express): Server {
             .values(specialtyEntries);
         }
 
-        // Fetch updated user with specialties to verify the changes
+        // Verify the changes by fetching updated user with specialties
         const userWithSpecialties = await tx.query.users.findFirst({
           where: eq(users.id, userId),
           with: {
@@ -556,7 +565,7 @@ export function registerRoutes(app: Express): Server {
 
         // Verify specialty count matches what was requested
         const savedSpecialtyCount = userWithSpecialties.specialties.length;
-        const requestedSpecialtyCount = specialtyIds?.length || 0;
+        const requestedSpecialtyCount = formattedSpecialtyIds.length;
 
         if (savedSpecialtyCount !== requestedSpecialtyCount) {
           console.warn(`Warning: Saved specialty count (${savedSpecialtyCount}) does not match requested count (${requestedSpecialtyCount})`);
