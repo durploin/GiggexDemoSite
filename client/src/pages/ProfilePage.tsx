@@ -11,105 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
-import { Separator } from "@/components/ui/separator";
 
-type ProfessionType = {
-  id: number;
-  name: string;
-};
-
-type SpecialtyType = {
-  id: number;
-  name: string;
-  professionId: number;
-};
-
-interface SpecialtySelector {
-  selectedProfessionId: number | null;
-  value: number[];
-  onChange: (specialtyIds: number[]) => void;
-}
-
-function SpecialtySelector({ value = [], onChange, selectedProfessionId }: SpecialtySelector) {
-  const { data: specialties = [], isLoading } = useQuery<SpecialtyType[]>({
-    queryKey: [`/api/professions/${selectedProfessionId}/specialties`],
-    enabled: !!selectedProfessionId,
-  });
-
-  if (!selectedProfessionId) {
-    return (
-      <div className="p-4 text-center text-muted-foreground">
-        Please select your profession in the Basic Info tab before adding specialties.
-      </div>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <div className="p-4 text-center">
-        <Loader2 className="h-6 w-6 animate-spin mx-auto" />
-      </div>
-    );
-  }
-
-  const isSelected = (specialtyId: number) => value.includes(specialtyId);
-
-  const handleToggle = (specialtyId: number) => {
-    const exists = isSelected(specialtyId);
-    const newValue = exists
-      ? value.filter(id => id !== specialtyId)
-      : [...value, specialtyId];
-    onChange(newValue);
-  };
-
-  const organizeIntoColumns = (specs: SpecialtyType[]) => {
-    if (!specs || specs.length === 0) return [];
-
-    const ranges = [
-      { label: "A-E", start: "A", end: "E" },
-      { label: "F-I", start: "F", end: "I" },
-      { label: "N-O", start: "N", end: "O" },
-      { label: "P-R", start: "P", end: "R" },
-      { label: "S-T", start: "S", end: "T" }
-    ];
-
-    const columns = ranges.map(range => ({
-      label: range.label,
-      specialties: specs.filter(specialty => {
-        const firstLetter = specialty.name[0].toUpperCase();
-        return firstLetter >= range.start && firstLetter <= range.end;
-      }).sort((a, b) => a.name.localeCompare(b.name))
-    }));
-
-    return columns.filter(col => col.specialties.length > 0);
-  };
-
-  return (
-    <div className="grid grid-cols-5 gap-4">
-      {organizeIntoColumns(specialties).map(({ label, specialties }) => (
-        <div key={label} className="space-y-1">
-          <div className="text-xs font-semibold text-muted-foreground">{label}</div>
-          {specialties.map(specialty => (
-            <button
-              key={specialty.id}
-              type="button"
-              onClick={() => handleToggle(specialty.id)}
-              data-specialty-id={specialty.id}
-              className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                ${isSelected(specialty.id)
-                  ? "bg-primary/25 text-primary font-medium"
-                  : "hover:bg-accent"
-                }`}
-            >
-              {specialty.name}
-            </button>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
+// Simple mapping objects
 const PROFESSIONS = {
   1: "Nurse Practitioner",
   2: "Physician",
@@ -128,78 +31,22 @@ const SHIFT_TYPES = {
   "swing": "Swing"
 } as const;
 
-const ButtonSelector = ({
-  value,
-  onChange,
-  options,
-  layout = "grid",
-  multiSelect = false,
-}: {
-  value: string | string[] | number | number[];
-  onChange: (value: string | string[] | number | number[]) => void;
-  options: Record<string | number, string>;
-  layout?: "grid" | "flex";
-  multiSelect?: boolean;
-}) => {
-  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    const button = event.currentTarget;
-    const key = button.dataset.id;
-    if (!key) return;
-
-    if (multiSelect) {
-      const currentValue = Array.isArray(value) ? value : [];
-      const newValue = currentValue.includes(key)
-        ? currentValue.filter(v => v !== key)
-        : [...currentValue, key];
-      onChange(newValue);
-    } else {
-      onChange(key);
-    }
-  };
-
-  const isSelected = (key: string | number) =>
-    multiSelect
-      ? Array.isArray(value) && value.includes(String(key))
-      : String(value) === String(key);
-
-  // Sort entries alphabetically by label
-  const sortedEntries = Object.entries(options).sort((a, b) => a[1].localeCompare(b[1]));
-
-  // Calculate optimal grid columns based on number of options
-  const numOptions = sortedEntries.length;
-  const optimalCols = Math.min(Math.ceil(Math.sqrt(numOptions) * 1.5), 6);
-
-  return (
-    <div className={`${layout === "grid" ? `grid grid-cols-${optimalCols}` : "flex flex-wrap"} gap-2`}>
-      {sortedEntries.map(([key, label]) => (
-        <button
-          key={key}
-          type="button"
-          onClick={handleClick}
-          data-id={key}
-          className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-            ${isSelected(key)
-              ? "bg-primary/25 text-primary font-medium"
-              : "hover:bg-accent"
-            }`}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-};
+const AVAILABLE_CITIES = [
+  "Baltimore", "Boston", "Chicago", "Cleveland", "Denver", 
+  "Houston", "Los Angeles", "Miami", "Nashville", "New York",
+  "Philadelphia", "Rochester", "San Francisco", "Seattle"
+];
 
 const profileSchema = z.object({
   username: z.string(),
-  email: z.string(),
+  email: z.string().email(),
   fullName: z.string(),
   professionId: z.number(),
   specialtyIds: z.array(z.number()).default([]),
-  yearsOfExperience: z.coerce.number().default(0),
+  yearsOfExperience: z.number().default(0),
   certifications: z.array(z.string()).default([]),
   defaultLocationName: z.string().optional(),
-  defaultRadius: z.coerce.number().default(50),
+  defaultRadius: z.number().default(50),
   preferredShiftType: z.string().default('all'),
   currentPassword: z.string().optional(),
   newPassword: z.string().optional(),
@@ -207,28 +54,11 @@ const profileSchema = z.object({
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
 
-const AVAILABLE_CITIES = [
-  { name: "Baltimore", coordinates: { lat: 39.2904, lng: -76.6122 } },
-  { name: "Boston", coordinates: { lat: 42.3601, lng: -71.0589 } },
-  { name: "Chicago", coordinates: { lat: 41.8781, lng: -87.6298 } },
-  { name: "Cleveland", coordinates: { lat: 41.4993, lng: -81.6944 } },
-  { name: "Denver", coordinates: { lat: 39.7392, lng: -104.9903 } },
-  { name: "Houston", coordinates: { lat: 29.7604, lng: -95.3698 } },
-  { name: "Los Angeles", coordinates: { lat: 34.0522, lng: -118.2437 } },
-  { name: "Miami", coordinates: { lat: 25.7617, lng: -80.1918 } },
-  { name: "Nashville", coordinates: { lat: 36.1627, lng: -86.7816 } },
-  { name: "New York", coordinates: { lat: 40.7128, lng: -74.0060 } },
-  { name: "Philadelphia", coordinates: { lat: 39.9526, lng: -75.1652 } },
-  { name: "Rochester", coordinates: { lat: 44.0121, lng: -92.4802 } },
-  { name: "San Francisco", coordinates: { lat: 37.7749, lng: -122.4194 } },
-  { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
-];
-
 export default function ProfilePage() {
+  const [activeTab, setActiveTab] = useState("basic-info");
   const { user } = useUser();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState("basic-info");
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
@@ -237,24 +67,23 @@ export default function ProfilePage() {
       email: user?.email || "",
       fullName: user?.fullName || "",
       professionId: user?.professionId || 5,
-      specialtyIds: [], // Start with empty specialties
+      specialtyIds: user?.specialtyIds || [],
       yearsOfExperience: user?.yearsOfExperience || 0,
       certifications: user?.certifications || [],
       defaultLocationName: user?.defaultLocationName || "",
       defaultRadius: user?.defaultRadius || 50,
       preferredShiftType: user?.preferredShiftType || "all",
-      currentPassword: "",
-      newPassword: "",
-    },
-    mode: "onChange"
+    }
   });
 
-  // Watch for profession changes to clear specialties
+  // Load specialties when profession changes
   const currentProfessionId = form.watch("professionId");
-  useEffect(() => {
-    form.setValue("specialtyIds", []);
-  }, [currentProfessionId, form]);
+  const { data: specialties = [] } = useQuery({
+    queryKey: [`/api/professions/${currentProfessionId}/specialties`],
+    enabled: !!currentProfessionId,
+  });
 
+  // Update form when user data changes
   useEffect(() => {
     if (user) {
       form.reset({
@@ -262,43 +91,15 @@ export default function ProfilePage() {
         email: user.email || "",
         fullName: user.fullName || "",
         professionId: user.professionId || 5,
-        specialtyIds: [], // Will be populated from API
+        specialtyIds: user.specialtyIds || [],
         yearsOfExperience: user.yearsOfExperience || 0,
         certifications: user.certifications || [],
         defaultLocationName: user.defaultLocationName || "",
         defaultRadius: user.defaultRadius || 50,
         preferredShiftType: user.preferredShiftType || "all",
-        currentPassword: "",
-        newPassword: "",
       });
-
-      if (user.specialties && user.specialties.length > 0) {
-        fetchSpecialtyIds(user.specialties).then(specialtyIds => {
-          if (specialtyIds.length > 0) {
-            form.setValue("specialtyIds", specialtyIds);
-          }
-        });
-      }
     }
   }, [user, form]);
-
-  async function fetchSpecialtyIds(specialtyNames: string[]): Promise<number[]> {
-    try {
-      const response = await fetch('/api/specialties/ids', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ names: specialtyNames }),
-        credentials: 'include'
-      });
-
-      if (!response.ok) throw new Error('Failed to fetch specialty IDs');
-      const data = await response.json();
-      return data.specialtyIds;
-    } catch (error) {
-      console.error('Error fetching specialty IDs:', error);
-      return [];
-    }
-  }
 
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
@@ -308,49 +109,35 @@ export default function ProfilePage() {
         body: JSON.stringify({
           ...values,
           professionId: Number(values.professionId),
-          specialtyIds: Array.isArray(values.specialtyIds)
-            ? values.specialtyIds.map(id => Number(id))
-            : []
+          specialtyIds: values.specialtyIds.map(id => Number(id))
         }),
         credentials: "include",
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || "Failed to update profile");
+        throw new Error(await response.text());
       }
 
       return response.json();
     },
     onSuccess: (data) => {
       queryClient.setQueryData(['/api/user'], data);
-      queryClient.invalidateQueries({ queryKey: ["/api/jobs"] });
       toast({
         title: "Success",
-        description: "Your profile has been successfully updated.",
+        description: "Profile updated successfully",
       });
     },
     onError: (error: Error) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to update profile",
+        description: error.message,
         variant: "destructive",
       });
     },
   });
 
   const onSubmit = async (values: ProfileFormValues) => {
-    try {
-      await updateProfile.mutateAsync({
-        ...values,
-        professionId: Number(values.professionId),
-        specialtyIds: Array.isArray(values.specialtyIds)
-          ? values.specialtyIds.map(id => Number(id))
-          : []
-      });
-    } catch (error) {
-      console.error("Profile update error:", error);
-    }
+    await updateProfile.mutateAsync(values);
   };
 
   return (
@@ -359,7 +146,7 @@ export default function ProfilePage() {
         <CardContent className="p-6">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <Tabs value={activeTab} onValueChange={setActiveTab}>
                 <TabsList className="grid w-full grid-cols-6">
                   <TabsTrigger value="basic-info">Basic Info</TabsTrigger>
                   <TabsTrigger value="specialties">Specialties</TabsTrigger>
@@ -371,65 +158,63 @@ export default function ProfilePage() {
 
                 {/* Basic Info Tab */}
                 <TabsContent value="basic-info" className="space-y-4 mt-4">
-                  <div className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="fullName"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Full Name</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  <FormField
+                    control={form.control}
+                    name="professionId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Profession</FormLabel>
+                        <FormControl>
+                          <div className="grid grid-cols-3 gap-2">
+                            {Object.entries(PROFESSIONS).map(([id, name]) => (
+                              <button
+                                key={id}
+                                type="button"
+                                data-profession-id={id}
+                                onClick={() => field.onChange(Number(id))}
+                                className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+                                  ${field.value === Number(id)
+                                    ? "bg-primary/25 text-primary font-medium"
+                                    : "hover:bg-accent"
+                                  }`}
+                              >
+                                {name}
+                              </button>
+                            ))}
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                    <FormField
-                      control={form.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Email</FormLabel>
-                          <FormControl>
-                            <Input {...field} type="email" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  <FormField
+                    control={form.control}
+                    name="fullName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Full Name</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                    <FormField
-                      control={form.control}
-                      name="professionId"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Profession</FormLabel>
-                          <FormControl>
-                            <div className="grid grid-cols-3 gap-2">
-                              {Object.entries(PROFESSIONS).map(([id, name]) => (
-                                <button
-                                  key={id}
-                                  type="button"
-                                  data-profession-id={id}
-                                  onClick={() => field.onChange(Number(id))}
-                                  className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                                    ${field.value === Number(id)
-                                      ? "bg-primary/25 text-primary font-medium"
-                                      : "hover:bg-accent"
-                                    }`}
-                                >
-                                  {name}
-                                </button>
-                              ))}
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email</FormLabel>
+                        <FormControl>
+                          <Input {...field} type="email" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </TabsContent>
 
                 {/* Specialties Tab */}
@@ -440,11 +225,28 @@ export default function ProfilePage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormControl>
-                          <SpecialtySelector
-                            value={field.value}
-                            onChange={field.onChange}
-                            selectedProfessionId={form.watch("professionId")}
-                          />
+                          <div className="grid grid-cols-4 gap-2">
+                            {specialties.map((specialty) => (
+                              <button
+                                key={specialty.id}
+                                type="button"
+                                data-specialty-id={specialty.id}
+                                onClick={() => {
+                                  const newValue = field.value.includes(specialty.id)
+                                    ? field.value.filter(id => id !== specialty.id)
+                                    : [...field.value, specialty.id];
+                                  field.onChange(newValue);
+                                }}
+                                className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+                                  ${field.value.includes(specialty.id)
+                                    ? "bg-primary/25 text-primary font-medium"
+                                    : "hover:bg-accent"
+                                  }`}
+                              >
+                                {specialty.name}
+                              </button>
+                            ))}
+                          </div>
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -461,11 +263,23 @@ export default function ProfilePage() {
                       <FormItem>
                         <FormLabel>Preferred Shift Type</FormLabel>
                         <FormControl>
-                          <ButtonSelector
-                            value={field.value}
-                            onChange={field.onChange}
-                            options={SHIFT_TYPES}
-                          />
+                          <div className="grid grid-cols-3 gap-2">
+                            {Object.entries(SHIFT_TYPES).map(([key, label]) => (
+                              <button
+                                key={key}
+                                type="button"
+                                data-shift-type={key}
+                                onClick={() => field.onChange(key)}
+                                className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+                                  ${field.value === key
+                                    ? "bg-primary/25 text-primary font-medium"
+                                    : "hover:bg-accent"
+                                  }`}
+                              >
+                                {label}
+                              </button>
+                            ))}
+                          </div>
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -482,14 +296,23 @@ export default function ProfilePage() {
                       <FormItem>
                         <FormLabel>Default City</FormLabel>
                         <FormControl>
-                          <ButtonSelector
-                            value={field.value || ""}
-                            onChange={field.onChange}
-                            options={Object.fromEntries(
-                              AVAILABLE_CITIES.map(city => [city.name, city.name])
-                            )}
-                            layout="grid"
-                          />
+                          <div className="grid grid-cols-3 gap-2">
+                            {AVAILABLE_CITIES.map((city) => (
+                              <button
+                                key={city}
+                                type="button"
+                                data-city={city}
+                                onClick={() => field.onChange(city)}
+                                className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+                                  ${field.value === city
+                                    ? "bg-primary/25 text-primary font-medium"
+                                    : "hover:bg-accent"
+                                  }`}
+                              >
+                                {city}
+                              </button>
+                            ))}
+                          </div>
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -526,6 +349,7 @@ export default function ProfilePage() {
                       </FormItem>
                     )}
                   />
+
                   <FormField
                     control={form.control}
                     name="certifications"
@@ -543,56 +367,50 @@ export default function ProfilePage() {
 
                 {/* Security Tab */}
                 <TabsContent value="security" className="space-y-4 mt-4">
-                  <div className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="username"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Username</FormLabel>
-                          <FormControl>
-                            <Input {...field} disabled />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  <FormField
+                    control={form.control}
+                    name="username"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Username</FormLabel>
+                        <FormControl>
+                          <Input {...field} disabled />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                    <div className="space-y-4">
-                      <h3 className="text-lg font-medium">Change Password</h3>
-                      <FormField
-                        control={form.control}
-                        name="currentPassword"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Current Password</FormLabel>
-                            <FormControl>
-                              <Input {...field} type="password" />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                  <FormField
+                    control={form.control}
+                    name="currentPassword"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Current Password</FormLabel>
+                        <FormControl>
+                          <Input {...field} type="password" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                      <FormField
-                        control={form.control}
-                        name="newPassword"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>New Password</FormLabel>
-                            <FormControl>
-                              <Input {...field} type="password" />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                  </div>
+                  <FormField
+                    control={form.control}
+                    name="newPassword"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>New Password</FormLabel>
+                        <FormControl>
+                          <Input {...field} type="password" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </TabsContent>
               </Tabs>
 
-              {/* Update the buttons section */}
               <div className="pt-6 space-x-2 flex justify-end">
                 <Button
                   type="button"
@@ -604,7 +422,6 @@ export default function ProfilePage() {
                 </Button>
                 <Button
                   type="submit"
-                  variant="default"
                   disabled={updateProfile.isPending}
                 >
                   {updateProfile.isPending && (
