@@ -8,15 +8,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { DataTable } from "@/components/ui/data-table";
-import MapView, { type MapViewHandle } from "@/components/MapView";
-import { MapErrorBoundary } from "@/components/MapErrorBoundary";
-import JobList from "@/components/JobList";
-import JobStats from "@/components/JobStats";
-import { NavigationControls, RadiusControl } from "@/components/SearchControls";
 import { useLocation } from "@/contexts/LocationContext";
 import { useUser } from "@/hooks/use-user";
 import { useQuery } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
+import JobList from "@/components/JobList";
+import MapView, { type MapViewHandle } from "@/components/MapView";
+import { MapErrorBoundary } from "@/components/MapErrorBoundary";
+import JobStats from "@/components/JobStats";
+import { NavigationControls, RadiusControl } from "@/components/SearchControls";
 import {
   Calendar,
   Clock,
@@ -26,14 +26,10 @@ import {
   Building,
   MapPin,
   List,
-  Loader2
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 
-// NYC coordinates
-const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
-const DEFAULT_RADIUS = 50;
 
 // Update shift types to match database values
 const SHIFT_TYPES = ["all", "day", "night", "swing", "call", "rotating"] as const;
@@ -76,11 +72,6 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
   return R * c;
 }
 
-function getShiftTypeLabel(type: string) {
-  if (type === "all") return "All Shifts";
-  return type.charAt(0).toUpperCase() + type.slice(1);
-}
-
 export default function Home() {
   const { user } = useUser();
   const { center, setCenter, radius, setRadius } = useLocation();
@@ -93,120 +84,122 @@ export default function Home() {
   const [availableHospitals, setAvailableHospitals] = useState<Array<{ id: number; name: string }>>([]);
   const mapRef = useRef<MapViewHandle>(null);
 
+
   // Handler function for JobList callbacks
   const handleHospitalsFound = (hospitals: Array<{ id: number; name: string }>) => {
     setAvailableHospitals(hospitals);
-    // Reset selection if current hospital is no longer available
     if (selectedHospital !== "all" && !hospitals.some(h => h.id.toString() === selectedHospital)) {
       setSelectedHospital("all");
     }
   };
 
-  const { data: jobs = [], isLoading, error } = useQuery({
+  // Get user's specialties from profile
+  const { data: specialties = [], isLoading: specialtiesLoading, error: specialtiesError } = useQuery({
+    queryKey: ['/api/professions/1/specialties'],
+    enabled: true
+  });
+
+  useEffect(() => {
+    if (specialtiesLoading && specialtiesError) {
+      console.error("Error fetching specialties:", specialtiesError); 
+    }
+  }, [specialtiesLoading, specialtiesError]);
+
+  const handleResetToDefault = () => {
+    if (user?.defaultLocation) {
+      setCenter({
+        lat: user.defaultLocation.lat,
+        lng: user.defaultLocation.lng
+      });
+    } else {
+      setCenter({ lat: 40.7128, lng: -73.9060 }); 
+    }
+    setRadius(user?.defaultRadius || 50); 
+    setSelectedHospital("all"); 
+    setSelectedSpecialty("all"); 
+  };
+
+  const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
+    setCenter(newCenter);
+    setSelectedHospital("all"); 
+    setSelectedSpecialty("all"); 
+  };
+
+  const handleNextRegion = () => {
+    if (!center) {
+      setCenter(CITY_COORDINATES[0]);
+      return;
+    }
+
+    const currentCity = CITY_COORDINATES.find(city =>
+      Math.abs(city.lat - center.lat) < 0.1 && Math.abs(city.lng - center.lng) < 0.1
+    );
+
+    if (!currentCity) {
+      const nextCity = CITY_COORDINATES.find(city => city.lng < center.lng) || CITY_COORDINATES[0];
+      setCenter({ lat: nextCity.lat, lng: nextCity.lng });
+    } else {
+      const currentIndex = CITY_COORDINATES.findIndex(city => city.name === currentCity.name);
+      const nextIndex = (currentIndex + 1) % CITY_COORDINATES.length;
+      setCenter({
+        lat: CITY_COORDINATES[nextIndex].lat,
+        lng: CITY_COORDINATES[nextIndex].lng
+      });
+    }
+  };
+
+  const getLocationName = () => {
+    if (!center) return "Select a Location";
+
+    const closestCity = CITY_COORDINATES.reduce((closest, city) => {
+      const distance = calculateDistance(center.lat, center.lng, city.lat, city.lng);
+      return distance < closest.distance ? { name: city.name, distance } : closest;
+    }, { name: "", distance: Infinity });
+
+    const cityName = closestCity.distance <= 25 ? closestCity.name : 'Selected Area';
+    return `Jobs in ${cityName} (${radius} mile radius)`;
+  };
+
+  const toggleStats = () => {
+    setShowStats(!showStats);
+  };
+
+  // Update jobs count when data changes
+  useEffect(() => {
+    if (!jobsLoading && jobs) {
+      setJobCount(jobs.length);
+    }
+  }, [jobs, jobsLoading]);
+
+  // Reset filters when changing location
+  useEffect(() => {
+    if (center) {
+      setSelectedHospital("all");
+      setSelectedSpecialty("all");
+    }
+  }, [center]);
+
+
+  const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery({
     queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : '/api/jobs'],
     enabled: true,
     retry: 3,
     staleTime: 30000,
   });
 
-  // Add table columns configuration
-  const columns = [
-    {
-      header: "Title",
-      accessorKey: "title",
-      cell: ({ row }) => {
-        if (!row?.original) return null;
-        return (
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <Briefcase className="h-4 w-4 text-muted-foreground" />
-              <span className="font-medium">{row.getValue("title")}</span>
-            </div>
-            {row.original.description && (
-              <div className="text-sm text-muted-foreground">{row.original.description}</div>
-            )}
-          </div>
-        );
-      },
-    },
-    {
-      header: "Hospital",
-      accessorKey: "hospital.name",
-      cell: ({ row }) => {
-        if (!row?.original) return null;
-        return (
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <Building className="h-4 w-4 text-muted-foreground" />
-              <span>{row.original.hospital?.name || 'Unknown Hospital'}</span>
-            </div>
-            {row.original.hospital?.location && (
-              <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                <MapPin className="h-3 w-3" />
-                <span>
-                  {row.original.hospital.location.lat.toFixed(2)}, {row.original.hospital.location.lng.toFixed(2)}
-                </span>
-              </div>
-            )}
-          </div>
-        );
-      },
-    },
-    {
-      header: "Specialty",
-      accessorKey: "specialty",
-      cell: ({ row }) => {
-        if (!row?.original) return null;
-        return (
-          <div className="flex items-center gap-1">
-            <Stethoscope className="h-4 w-4 text-muted-foreground" />
-            <Badge variant="outline">{row.getValue("specialty")}</Badge>
-          </div>
-        );
-      },
-    },
-    {
-      header: "Shift",
-      accessorKey: "shiftType",
-      cell: ({ row }) => {
-        if (!row?.original) return null;
-        return (
-          <div className="flex items-center gap-1">
-            <Clock className="h-4 w-4 text-muted-foreground" />
-            <Badge variant="secondary">
-              {row.getValue("shiftType") || "Not specified"}
-            </Badge>
-          </div>
-        );
-      },
-    },
-    {
-      header: "Salary",
-      accessorKey: "salary",
-      cell: ({ row }) => {
-        if (!row?.original) return null;
-        return (
-          <div className="flex items-center gap-1">
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-            <span>${Number(row.getValue("salary")).toLocaleString()}</span>
-          </div>
-        );
-      },
-    },
-    {
-      header: "Duration",
-      accessorKey: "duration",
-      cell: ({ row }) => {
-        if (!row?.original) return null;
-        return (
-          <div className="flex items-center gap-1">
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-            <span>{row.getValue("duration")}</span>
-          </div>
-        );
-      },
-    }
-  ];
+  if (jobsError) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Card className="w-full max-w-md mx-4">
+          <CardContent className="pt-6">
+            <p className="text-center text-destructive">
+              Error loading jobs. Please try again later.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const hospitalsWithJobs = Array.from(new Set(
     jobs.map((job: any) => job.hospital?.id)
@@ -221,103 +214,6 @@ export default function Home() {
     .sort((a, b) => a.name.localeCompare(b.name));
 
 
-  const handleResetToDefault = () => {
-    if (user?.defaultLocation) {
-      setCenter({
-        lat: user.defaultLocation.lat,
-        lng: user.defaultLocation.lng
-      });
-    } else {
-      setCenter(DEFAULT_CENTER);
-    }
-    setRadius(user?.defaultRadius || DEFAULT_RADIUS);
-    setSelectedHospital("all"); // Reset hospital selection
-    setSelectedSpecialty("all"); //Reset specialty selection
-  };
-
-  const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
-    setCenter(newCenter);
-    setSelectedHospital("all"); // Reset hospital selection on location change
-    setSelectedSpecialty("all"); //Reset specialty selection on location change
-  };
-
-  const handleNextRegion = () => {
-    if (!center) {
-      setCenter(CITY_COORDINATES[0]);
-      return;
-    }
-
-    // Find current city in the sequence
-    const currentCity = CITY_COORDINATES.find(city =>
-      Math.abs(city.lat - center.lat) < 0.1 && Math.abs(city.lng - center.lng) < 0.1
-    );
-
-    if (!currentCity) {
-      // If not at a known city, find the nearest city east of current position
-      const nextCity = CITY_COORDINATES.find(city => city.lng < center.lng) || CITY_COORDINATES[0];
-      setCenter({ lat: nextCity.lat, lng: nextCity.lng });
-    } else {
-      // Get current index and move to next city
-      const currentIndex = CITY_COORDINATES.findIndex(city => city.name === currentCity.name);
-      const nextIndex = (currentIndex + 1) % CITY_COORDINATES.length;
-      setCenter({
-        lat: CITY_COORDINATES[nextIndex].lat,
-        lng: CITY_COORDINATES[nextIndex].lng
-      });
-    }
-  };
-
-  const getLocationName = () => {
-    if (!center) return "Select a Location";
-
-    // Find the closest major city
-    const closestCity = CITY_COORDINATES.reduce((closest, city) => {
-      const distance = calculateDistance(center.lat, center.lng, city.lat, city.lng);
-      return distance < closest.distance ? { name: city.name, distance } : closest;
-    }, { name: "", distance: Infinity });
-
-    const cityName = closestCity.distance <= 25 ? closestCity.name : 'Selected Area';
-    return `Jobs in ${cityName} (${radius} mile radius)`;
-  };
-
-  const getSpecialtiesText = () => {
-    const specialties = user?.specialties || [];
-    if (specialties.length === 0) return "Critical Care, Emergency";
-    return specialties.join(", ");
-  };
-
-  const toggleStats = () => {
-    setShowStats(!showStats);
-  };
-
-  // Update jobs count when data changes
-  useEffect(() => {
-    if (!isLoading && jobs) {
-      setJobCount(jobs.length);
-    }
-  }, [jobs, isLoading]);
-
-  // Reset filters when changing location
-  useEffect(() => {
-    if (center) {
-      setSelectedHospital("all");
-      setSelectedSpecialty("all");
-    }
-  }, [center]);
-
-  if (error) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Card className="w-full max-w-md mx-4">
-          <CardContent className="pt-6">
-            <p className="text-center text-destructive">
-              Error loading jobs. Please try again later.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -332,13 +228,13 @@ export default function Home() {
                     {getLocationName()}
                   </CardTitle>
                   <p className="text-xs text-muted-foreground -mt-1">
-                    {isLoading ? (
+                    {jobsLoading ? (
                       <span className="flex items-center gap-2">
                         <Loader2 className="h-3 w-3 animate-spin" />
                         Loading jobs...
                       </span>
                     ) : (
-                      `${jobCount} Jobs in ${getSpecialtiesText()}`
+                      `${jobCount} Jobs Available`
                     )}
                   </p>
                 </div>
@@ -374,9 +270,9 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Specialties</SelectItem>
-                    {user?.specialties?.map(specialty => (
-                      <SelectItem key={specialty} value={specialty}>
-                        {specialty}
+                    {specialties.map(specialty => (
+                      <SelectItem key={specialty.id} value={specialty.name}>
+                        {specialty.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -389,20 +285,18 @@ export default function Home() {
                   <SelectContent>
                     {SHIFT_TYPES.map(type => (
                       <SelectItem key={type} value={type}>
-                        {getShiftTypeLabel(type)}
+                        {type === "all" ? "All Shifts" : type.charAt(0).toUpperCase() + type.slice(1)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain mt-4">
-                {isLoading ? (
+                {jobsLoading ? (
                   <div className="space-y-4">
                     {Array(3).fill(0).map((_, i) => (
                       <div key={i} className="p-4 rounded-lg border">
-                        <Skeleton className="h-6 w-3/4 mb-2" />
-                        <Skeleton className="h-4 w-1/2 mb-4" />
-                        <Skeleton className="h-20 w-full" />
+                        <Loader2 className="h-3 w-3 animate-spin" />
                       </div>
                     ))}
                   </div>
@@ -411,7 +305,7 @@ export default function Home() {
                     lat={center?.lat}
                     lng={center?.lng}
                     radius={radius}
-                    specialties={selectedSpecialty === "all" ? [] : [selectedSpecialty]}
+                    specialties={selectedSpecialty === "all" ? specialties.map(s => s.name) : [selectedSpecialty]}
                     shiftType={shiftType}
                     expandAll={expandAll}
                     hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
