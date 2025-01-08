@@ -36,7 +36,7 @@ export default function Home() {
   const [shiftType, setShiftType] = useState<string>("all");
   const [expandAll, setExpandAll] = useState(false);
   const [selectedHospital, setSelectedHospital] = useState<string>("all");
-  const [selectedSpecialty, setSelectedSpecialty] = useState<string>("all"); 
+  const [selectedSpecialty, setSelectedSpecialty] = useState<string>("all");
   const [availableHospitals, setAvailableHospitals] = useState<Array<{ id: number; name: string }>>([]);
   const mapRef = useRef<MapViewHandle>(null);
 
@@ -73,6 +73,7 @@ export default function Home() {
   useEffect(() => {
     if (center) {
       setSelectedHospital("all");
+      setSelectedSpecialty("all"); // Added to reset specialty as well
     }
   }, [center]);
 
@@ -88,11 +89,13 @@ export default function Home() {
     }
     setRadius(user?.defaultRadius || 50);
     setSelectedHospital("all");
+    setSelectedSpecialty("all"); // Added to reset specialty as well
   };
 
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
     setSelectedHospital("all");
+    setSelectedSpecialty("all"); // Added to reset specialty as well
   };
 
   const getLocationName = () => {

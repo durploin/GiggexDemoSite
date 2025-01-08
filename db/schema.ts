@@ -2,7 +2,7 @@ import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgE
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from 'drizzle-orm';
 
-// Keep all existing enums unchanged
+// Keep existing enums unchanged
 export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call', 'all']);
 export const credentialStatusEnum = pgEnum('credential_status', ['pending', 'active', 'expired', 'revoked', 'requires_renewal']);
 export const verificationStatusEnum = pgEnum('verification_status', ['pending', 'verified', 'rejected', 'requires_additional_info']);
@@ -97,7 +97,7 @@ export const userSpecialtiesRelations = relations(userSpecialties, ({ one }) => 
   }),
 }));
 
-// User relations updated to remove direct specialty fields
+// Consolidated userRelations - single definition with all relations
 export const userRelations = relations(users, ({ one, many }) => ({
   hospital: one(hospitals, {
     fields: [users.hospitalId],
@@ -114,6 +114,9 @@ export const userRelations = relations(users, ({ one, many }) => ({
     fields: [users.preferredCityId],
     references: [cities.id],
   }),
+  uploadedDocuments: many(credentialDocuments, { relationName: "uploader" }),
+  verifiedDocuments: many(credentialDocuments, { relationName: "verifier" }),
+  verifiedCredentials: many(credentials, { relationName: "verifier" })
 }));
 
 // Keep all existing tables and schemas below this line unchanged

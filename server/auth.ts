@@ -334,7 +334,7 @@ export function setupAuth(app: Express) {
       console.log('Profile update request:', updates);
 
       // Convert specialty IDs to numbers and ensure it's an array
-      const specialtyIds = Array.isArray(updates.specialtyIds) 
+      const specialtyIds = Array.isArray(updates.specialtyIds)
         ? updates.specialtyIds.map(Number).filter(id => !isNaN(id))
         : [];
       console.log('Formatted specialty IDs:', specialtyIds);
@@ -376,20 +376,6 @@ export function setupAuth(app: Express) {
             );
         }
 
-        // Get the profession name for the response
-        let professionName = null;
-        if (updatedUser.professionId) {
-          const [profession] = await tx
-            .select()
-            .from(professions)
-            .where(eq(professions.id, updatedUser.professionId))
-            .limit(1);
-
-          if (profession) {
-            professionName = profession.name;
-          }
-        }
-
         // Get updated specialties for response
         const updatedSpecialties = await tx
           .select({
@@ -405,7 +391,6 @@ export function setupAuth(app: Express) {
 
         const response = {
           ...updatedUser,
-          profession: professionName,
           specialties: updatedSpecialties,
           specialtyIds: updatedSpecialties.map(s => s.id)
         };
@@ -419,7 +404,6 @@ export function setupAuth(app: Express) {
     }
   });
 
-  // Add a specific endpoint for fetching user specialties
   app.get("/api/user/specialties", async (req, res) => {
     if (!req.isAuthenticated()) {
       return res.status(401).send("Not logged in");
@@ -448,7 +432,6 @@ export function setupAuth(app: Express) {
     }
   });
 
-  // Add endpoint to get specialties for a profession
   app.get("/api/professions/:id/specialties", async (req, res) => {
     try {
       const professionId = parseInt(req.params.id);
