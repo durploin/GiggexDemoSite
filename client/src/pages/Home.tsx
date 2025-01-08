@@ -30,7 +30,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 
-
 // Update shift types to match database values
 const SHIFT_TYPES = ["all", "day", "night", "swing", "call", "rotating"] as const;
 
@@ -84,6 +83,13 @@ export default function Home() {
   const [availableHospitals, setAvailableHospitals] = useState<Array<{ id: number; name: string }>>([]);
   const mapRef = useRef<MapViewHandle>(null);
 
+  // Query jobs first before using them
+  const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery({
+    queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : '/api/jobs'],
+    enabled: true,
+    retry: 3,
+    staleTime: 30000,
+  });
 
   // Handler function for JobList callbacks
   const handleHospitalsFound = (hospitals: Array<{ id: number; name: string }>) => {
@@ -93,17 +99,20 @@ export default function Home() {
     }
   };
 
-  // Get user's specialties from profile
-  const { data: specialties = [], isLoading: specialtiesLoading, error: specialtiesError } = useQuery({
-    queryKey: ['/api/professions/1/specialties'],
-    enabled: true
-  });
-
+  // Update jobs count when data changes
   useEffect(() => {
-    if (specialtiesLoading && specialtiesError) {
-      console.error("Error fetching specialties:", specialtiesError); 
+    if (!jobsLoading && jobs) {
+      setJobCount(jobs.length);
     }
-  }, [specialtiesLoading, specialtiesError]);
+  }, [jobs, jobsLoading]);
+
+  // Reset filters when changing location
+  useEffect(() => {
+    if (center) {
+      setSelectedHospital("all");
+      setSelectedSpecialty("all");
+    }
+  }, [center]);
 
   const handleResetToDefault = () => {
     if (user?.defaultLocation) {
@@ -125,67 +134,14 @@ export default function Home() {
     setSelectedSpecialty("all"); 
   };
 
-  const handleNextRegion = () => {
-    if (!center) {
-      setCenter(CITY_COORDINATES[0]);
-      return;
-    }
-
-    const currentCity = CITY_COORDINATES.find(city =>
-      Math.abs(city.lat - center.lat) < 0.1 && Math.abs(city.lng - center.lng) < 0.1
-    );
-
-    if (!currentCity) {
-      const nextCity = CITY_COORDINATES.find(city => city.lng < center.lng) || CITY_COORDINATES[0];
-      setCenter({ lat: nextCity.lat, lng: nextCity.lng });
-    } else {
-      const currentIndex = CITY_COORDINATES.findIndex(city => city.name === currentCity.name);
-      const nextIndex = (currentIndex + 1) % CITY_COORDINATES.length;
-      setCenter({
-        lat: CITY_COORDINATES[nextIndex].lat,
-        lng: CITY_COORDINATES[nextIndex].lng
-      });
-    }
-  };
-
   const getLocationName = () => {
     if (!center) return "Select a Location";
-
-    const closestCity = CITY_COORDINATES.reduce((closest, city) => {
-      const distance = calculateDistance(center.lat, center.lng, city.lat, city.lng);
-      return distance < closest.distance ? { name: city.name, distance } : closest;
-    }, { name: "", distance: Infinity });
-
-    const cityName = closestCity.distance <= 25 ? closestCity.name : 'Selected Area';
-    return `Jobs in ${cityName} (${radius} mile radius)`;
+    return `Jobs in Selected Area (${radius} mile radius)`;
   };
 
   const toggleStats = () => {
     setShowStats(!showStats);
   };
-
-  // Update jobs count when data changes
-  useEffect(() => {
-    if (!jobsLoading && jobs) {
-      setJobCount(jobs.length);
-    }
-  }, [jobs, jobsLoading]);
-
-  // Reset filters when changing location
-  useEffect(() => {
-    if (center) {
-      setSelectedHospital("all");
-      setSelectedSpecialty("all");
-    }
-  }, [center]);
-
-
-  const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery({
-    queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : '/api/jobs'],
-    enabled: true,
-    retry: 3,
-    staleTime: 30000,
-  });
 
   if (jobsError) {
     return (
@@ -200,20 +156,6 @@ export default function Home() {
       </div>
     );
   }
-
-  const hospitalsWithJobs = Array.from(new Set(
-    jobs.map((job: any) => job.hospital?.id)
-      .filter(Boolean)
-  )).map(hospitalId => {
-    const hospital = jobs.find((job: any) => job.hospital?.id === hospitalId)?.hospital;
-    return {
-      id: hospital?.id,
-      name: hospital?.name
-    };
-  }).filter(hospital => hospital.id && hospital.name)
-    .sort((a, b) => a.name.localeCompare(b.name));
-
-
 
   return (
     <div className="min-h-screen bg-background">
@@ -270,9 +212,9 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Specialties</SelectItem>
-                    {specialties.map(specialty => (
-                      <SelectItem key={specialty.id} value={specialty.name}>
-                        {specialty.name}
+                    {(user?.specialties || []).map(specialty => (
+                      <SelectItem key={specialty} value={specialty}>
+                        {specialty}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -305,7 +247,7 @@ export default function Home() {
                     lat={center?.lat}
                     lng={center?.lng}
                     radius={radius}
-                    specialties={selectedSpecialty === "all" ? specialties.map(s => s.name) : [selectedSpecialty]}
+                    specialties={selectedSpecialty === "all" ? user?.specialties || [] : [selectedSpecialty]}
                     shiftType={shiftType}
                     expandAll={expandAll}
                     hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
