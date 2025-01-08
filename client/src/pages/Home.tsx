@@ -91,10 +91,9 @@ export default function Home() {
   const [selectedHospital, setSelectedHospital] = useState<string>("all");
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>("all");
   const [availableHospitals, setAvailableHospitals] = useState<Array<{ id: number; name: string }>>([]);
-  const [availableSpecialties, setAvailableSpecialties] = useState<string[]>([]);
   const mapRef = useRef<MapViewHandle>(null);
 
-  // Handler functions for JobList callbacks
+  // Handler function for JobList callbacks
   const handleHospitalsFound = (hospitals: Array<{ id: number; name: string }>) => {
     setAvailableHospitals(hospitals);
     // Reset selection if current hospital is no longer available
@@ -103,13 +102,7 @@ export default function Home() {
     }
   };
 
-  const handleSpecialtiesFound = (specialties: string[]) => {
-    // Only use specialties from user's profile
-    const userSpecialties = user?.specialties || [];
-    setAvailableSpecialties(userSpecialties);
-  };
 
-  // Jobs query with better error handling and loading states
   const { data: jobs = [], isLoading, error } = useQuery({
     queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : '/api/jobs'],
     enabled: true,
@@ -228,11 +221,6 @@ export default function Home() {
   }).filter(hospital => hospital.id && hospital.name)
     .sort((a, b) => a.name.localeCompare(b.name));
 
-  // Get unique specialties from jobs
-  const specialtiesWithJobs = Array.from(new Set(
-    jobs.map((job: any) => job.specialty)
-      .filter(Boolean)
-  )).sort();
 
   const handleResetToDefault = () => {
     if (user?.defaultLocation) {
@@ -431,7 +419,6 @@ export default function Home() {
                     expandAll={expandAll}
                     hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
                     onHospitalsFound={handleHospitalsFound}
-                    onSpecialtiesFound={handleSpecialtiesFound}
                   />
                 )}
               </div>
