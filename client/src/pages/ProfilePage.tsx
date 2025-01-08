@@ -32,7 +32,7 @@ const SHIFT_TYPES = {
 } as const;
 
 const AVAILABLE_CITIES = [
-  "Baltimore", "Boston", "Chicago", "Cleveland", "Denver", 
+  "Baltimore", "Boston", "Chicago", "Cleveland", "Denver",
   "Houston", "Los Angeles", "Miami", "Nashville", "New York",
   "Philadelphia", "Rochester", "San Francisco", "Seattle"
 ];
@@ -82,6 +82,11 @@ export default function ProfilePage() {
     queryKey: [`/api/professions/${currentProfessionId}/specialties`],
     enabled: !!currentProfessionId,
   });
+
+  // Reset specialtyIds when profession changes
+  useEffect(() => {
+    form.setValue('specialtyIds', []);
+  }, [currentProfessionId, form]);
 
   // Update form when user data changes
   useEffect(() => {
@@ -170,8 +175,11 @@ export default function ProfilePage() {
                               <button
                                 key={id}
                                 type="button"
-                                data-profession-id={id}
-                                onClick={() => field.onChange(Number(id))}
+                                onClick={() => {
+                                  field.onChange(Number(id));
+                                  // Reset specialties when profession changes
+                                  form.setValue('specialtyIds', []);
+                                }}
                                 className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
                                   ${field.value === Number(id)
                                     ? "bg-primary/25 text-primary font-medium"
@@ -226,11 +234,10 @@ export default function ProfilePage() {
                       <FormItem>
                         <FormControl>
                           <div className="grid grid-cols-4 gap-2">
-                            {specialties.map((specialty) => (
+                            {(specialties as Array<{ id: number; name: string }>).map((specialty) => (
                               <button
                                 key={specialty.id}
                                 type="button"
-                                data-specialty-id={specialty.id}
                                 onClick={() => {
                                   const newValue = field.value.includes(specialty.id)
                                     ? field.value.filter(id => id !== specialty.id)
