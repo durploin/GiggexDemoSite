@@ -483,6 +483,11 @@ export function registerRoutes(app: Express): Server {
         preferredShiftType,
       } = req.body;
 
+      console.log('Updating profile with specialties:', {
+        userId,
+        specialtyIds
+      });
+
       // First update user profile
       await db.update(users)
         .set({
@@ -502,19 +507,57 @@ export function registerRoutes(app: Express): Server {
       // Handle specialties update
       if (specialtyIds && Array.isArray(specialtyIds)) {
         // Delete existing specialties
-        await db.delete(userSpecialties)
-          .where(eq(userSpecialties.userId, userId));
+        const deleteResult = await db.delete(userSpecialties)
+          .where(eq(userSpecialties.userId, userId))
+          .returning();
 
-        // Insert new specialties
+        console.log('Deleted existing specialties:', deleteResult);
+
+        // Insert new specialties if there are any
         if (specialtyIds.length > 0) {
-          await db.insert(userSpecialties).values(
-            specialtyIds.map(id => ({
-              userId,
-              specialtyId: id,
-              createdAt: new Date(),
-              updatedAt: new Date()
-            }))
-          );
+          // Convert all IDs to numbers and prepare insert values
+          const valuesToInsert = specialtyIds.map(id => ({
+            userId,
+            specialtyId: Number(id),
+            createdAt: new Date(),
+            updatedAt: new Date()
+          }));
+
+          console.log('Attempting to insert specialties:', valuesToInsert);
+
+          // Verify all specialties exist
+          const validSpecialties = await db.select({ id: specialties.id })
+            .from(specialties)
+            .where(inArray(specialties.id, specialtyIds));
+
+          if (validSpecialties.length !== specialtyIds.length) {
+            console.error('Invalid specialty IDs detected', {
+              requested: specialtyIds,
+              found: validSpecialties.map(s => s.id)
+            });
+            return res.status(400).json({
+              error: "Some specialty IDs are invalid",
+              requested: specialtyIds,
+              found: validSpecialties.map(s => s.id)
+            });
+          }
+
+          try {
+            // Insert all specialties in a single operation
+            const insertResult = await db.insert(userSpecialties)
+              .values(valuesToInsert)
+              .returning();
+
+            console.log('Successfully inserted specialties:', insertResult);
+
+            // Verify the insert count
+            if (insertResult.length !== specialtyIds.length) {
+              throw new Error(`Insert count mismatch. Expected ${specialtyIds.length}, got ${insertResult.length}`);
+            }
+          } catch (error) {
+            console.error('Failed to insert specialties:', error);
+            throw error;
+          }
         }
       }
 
@@ -966,7 +1009,7 @@ export function registerRoutes(app: Express): Server {
   // Document serving endpoint
   app.get("/api/credentials/:credentialId/documents/:documentId", async (req, res) => {
     try {
-            if(!req.isAuthenticated()) {
+      if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
@@ -997,7 +1040,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       if (document.credential.userId !== req.user!.id) {
-        return res.status(403).json({ error: "Not authorized to access this document"});
+        return res.status(403).json({ error: "Not authorized to access this document" });
       }
 
       // Check if blobPath exists
@@ -1006,7 +1049,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Generate SAS URL for the document
-      const sasUrl = awaitgenerateSasUrl(document.blobPath);
+      const sasUrl = await generateSasUrl(document.blobPath);
       if (!sasUrl) {
         return res.status(500).json({ error: "Failed to generate document access URL" });
       }
