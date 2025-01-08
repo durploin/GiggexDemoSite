@@ -167,7 +167,6 @@ export default function Home() {
   };
 
 
-  // Get user's specialties
   const { data: userProfile } = useQuery({
     queryKey: ['/api/profile'],
     enabled: true
