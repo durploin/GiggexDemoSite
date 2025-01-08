@@ -8,6 +8,9 @@ import multer from "multer";
 import { v4 as uuidv4 } from 'uuid';
 import { calculateDistance } from "./utils/distance";
 import {
+  specialties,
+  professions,
+  professionSpecialties,
   jobs,
   users,
   hospitals,
@@ -19,9 +22,8 @@ import {
   credentialDocuments,
   cityJobs,
   hospitalJobs,
-  professions,
+  userSpecialties,
   type InsertHospital,
-  userSpecialties
 } from "@db/schema";
 import { eq, sql, ne, and, desc, or, inArray } from "drizzle-orm";
 import { submitDocumentForProcessing } from "./services/documentProcessing";
@@ -564,12 +566,13 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Names must be an array" });
       }
 
-      const specialties = await db.query.specialties.findMany({
+      // Use the imported specialties table
+      const foundSpecialties = await db.query.specialties.findMany({
         where: inArray(specialties.name, names)
       });
 
       res.json({
-        specialtyIds: specialties.map(s => s.id)
+        specialtyIds: foundSpecialties.map(s => s.id)
       });
     } catch (error) {
       console.error("Error fetching specialty IDs:", error);
@@ -1002,41 +1005,44 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Document not found" });
       }
 
-      // Verify ownership
       if (document.credential.userId !== req.user!.id) {
         return res.status(403).json({ error: "Not authorized to access this document" });
       }
 
       // Check if blobPath exists
       if (!document.blobPath) {
-        console.error('Document has no blobPath:', document);
-        return res.status(404).json({ error: "Document file path not found" });
+        return res.status(404).json({ error: "Document file not found" });
       }
 
-      // Get the full file path
-      const filePath = path.join(process.cwd(), document.blobPath);
-      console.log('Attempting to serve file:', filePath);
-
-      try {
-        // Check if file exists
-        await fs.promises.access(filePath);
-
-        // Generate SAS URL for the blob
-        const sasUrl = await generateSasUrl(document.blobPath);
-        res.json({ url: sasUrl });
-      } catch (error) {
-        console.error('Error serving document:', error);
-        res.status(404).json({ error: "Document file not found" });
+      // Generate SAS URL for the document
+      const sasUrl = await generateSasUrl(document.blobPath);
+      if (!sasUrl) {
+        return res.status(500).json({ error: "Failed to generate document access URL" });
       }
 
+      res.json({ url: sasUrl });
     } catch (error) {
       console.error('Error serving document:', error);
-      if (!res.headersSent) {
-        res.status(500).json({
-          error: "Failed to serve document",
-          details: error instanceof Error ? error.message : String(error)
-        });
-      }
+      res.status(500).json({
+        error: "Failed to serve document",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add professions endpoint
+  app.get("/api/professions", async (req, res) => {
+    try {
+      const allProfessions = await db.query.professions.findMany({
+        orderBy: [professions.name]
+      });
+      res.json(allProfessions);
+    } catch (error) {
+      console.error('Error fetching professions:', error);
+      res.status(500).json({
+        error: "Failed to fetch professions",
+        details: error instanceof Error ? error.message : String(error)
+      });
     }
   });
 

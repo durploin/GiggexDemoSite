@@ -224,8 +224,6 @@ export default function ProfilePage() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("basic-info");
 
-  console.log("Current user data:", user);
-
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -242,6 +240,7 @@ export default function ProfilePage() {
       currentPassword: "",
       newPassword: "",
     },
+    mode: "onChange" // Enable real-time validation
   });
 
   // Watch for profession changes to clear specialties
@@ -252,12 +251,11 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (user) {
-      console.log("Setting form data with user:", user);
       form.reset({
         username: user.username,
         email: user.email || "",
         fullName: user.fullName || "",
-        professionId: user.professionId || 5, // Default to RN if not set
+        professionId: user.professionId || 5,
         specialtyIds: [], // Will be populated from API
         yearsOfExperience: user.yearsOfExperience || 0,
         certifications: user.certifications || [],
@@ -268,11 +266,11 @@ export default function ProfilePage() {
         newPassword: "",
       });
 
-      // Load user specialties separately
       if (user.specialties && user.specialties.length > 0) {
-        // Convert specialty names to IDs using the API
         fetchSpecialtyIds(user.specialties).then(specialtyIds => {
-          form.setValue("specialtyIds", specialtyIds);
+          if (specialtyIds.length > 0) {
+            form.setValue("specialtyIds", specialtyIds);
+          }
         });
       }
     }
@@ -298,14 +296,13 @@ export default function ProfilePage() {
 
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
-      console.log("Submitting form values:", values);
-
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...values,
           profession: PROFESSIONS[values.professionId as keyof typeof PROFESSIONS],
+          specialtyIds: Array.isArray(values.specialtyIds) ? values.specialtyIds : []
         }),
         credentials: "include",
       });
@@ -323,12 +320,9 @@ export default function ProfilePage() {
       toast({
         title: "Success",
         description: "Your profile has been successfully updated.",
-        variant: "success",
-        className: "bg-green-500 text-white",
       });
     },
     onError: (error: Error) => {
-      console.error("Profile update error:", error);
       toast({
         title: "Error",
         description: error.message || "Failed to update profile",
@@ -339,10 +333,9 @@ export default function ProfilePage() {
 
   const onSubmit = async (values: ProfileFormValues) => {
     try {
-      console.log('Submitting profile data:', values);
       await updateProfile.mutateAsync({
         ...values,
-        specialtyIds: Array.isArray(values.specialtyIds) ? values.specialtyIds : [],
+        specialtyIds: Array.isArray(values.specialtyIds) ? values.specialtyIds : []
       });
     } catch (error) {
       console.error("Profile update error:", error);
@@ -581,13 +574,14 @@ export default function ProfilePage() {
                   type="button"
                   variant="outline"
                   onClick={() => form.reset()}
+                  disabled={updateProfile.isPending}
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
                   variant="default"
-                  disabled={updateProfile.isPending}
+                  disabled={!form.formState.isDirty || updateProfile.isPending}
                 >
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
