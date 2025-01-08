@@ -72,8 +72,8 @@ export default function Home() {
   const [availableHospitals, setAvailableHospitals] = useState<Array<{ id: number; name: string }>>([]);
   const mapRef = useRef<MapViewHandle>(null);
 
-  const { data: userProfile } = useQuery({
-    queryKey: ['/api/profile'],
+  const { data: specialties = [] } = useQuery<string[]>({
+    queryKey: ['/api/user/specialties'],
     enabled: true
   });
 
@@ -109,15 +109,15 @@ export default function Home() {
   }, [center]);
 
   const handleResetToDefault = () => {
-    if (userProfile?.defaultLocation) {
+    if (user?.defaultLocation) {
       setCenter({
-        lat: userProfile.defaultLocation.lat,
-        lng: userProfile.defaultLocation.lng
+        lat: user.defaultLocation.lat,
+        lng: user.defaultLocation.lng
       });
     } else {
       setCenter({ lat: 40.7128, lng: -74.006 }); 
     }
-    setRadius(userProfile?.defaultRadius || 50); 
+    setRadius(user?.defaultRadius || 50); 
     setSelectedHospital("all"); 
     setSelectedSpecialty("all"); 
   };
@@ -229,7 +229,7 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Specialties</SelectItem>
-                    {(userProfile?.specialties || []).map(specialty => (
+                    {specialties.map(specialty => (
                       <SelectItem key={specialty} value={specialty}>
                         {specialty}
                       </SelectItem>
@@ -266,7 +266,7 @@ export default function Home() {
                     lat={center?.lat}
                     lng={center?.lng}
                     radius={radius}
-                    specialties={selectedSpecialty === "all" ? userProfile?.specialties || [] : [selectedSpecialty]}
+                    specialties={selectedSpecialty === "all" ? specialties : [selectedSpecialty]}
                     shiftType={shiftType}
                     expandAll={expandAll}
                     hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
