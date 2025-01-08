@@ -488,116 +488,64 @@ export function registerRoutes(app: Express): Server {
         specialtyIds: specialtyIds ? JSON.stringify(specialtyIds) : 'none provided'
       });
 
-      // Validate specialtyIds
-      if (specialtyIds && (!Array.isArray(specialtyIds) || specialtyIds.some(id => typeof id !== 'number'))) {
-        return res.status(400).json({ error: "specialtyIds must be an array of numbers" });
+      // First update user profile
+      await db.update(users)
+        .set({
+          email,
+          fullName,
+          professionId,
+          yearsOfExperience,
+          certifications,
+          defaultLocationName,
+          defaultLocation,
+          defaultRadius,
+          preferredShiftType,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, userId));
+
+      // Handle specialties update
+      if (specialtyIds && Array.isArray(specialtyIds)) {
+        // Delete existing specialties
+        await db.delete(userSpecialties)
+          .where(eq(userSpecialties.userId, userId));
+
+        // Prepare specialty records
+        const specialtiesToInsert = specialtyIds.map(specialtyId => ({
+          userId,
+          specialtyId: Number(specialtyId),
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }));
+
+        console.log('Inserting specialties:', JSON.stringify(specialtiesToInsert, null, 2));
+
+        // Direct insert of new specialties
+        await db.insert(userSpecialties)
+          .values(specialtiesToInsert);
       }
 
-      try {
-        // Start transaction
-        const result = await db.transaction(async (tx) => {
-          // First update user profile
-          await tx.update(users)
-            .set({
-              email,
-              fullName,
-              professionId,
-              yearsOfExperience,
-              certifications,
-              defaultLocationName,
-              defaultLocation,
-              defaultRadius,
-              preferredShiftType,
-              updatedAt: new Date(),
-            })
-            .where(eq(users.id, userId));
-
-          console.log('User profile updated');
-
-          // Delete existing specialties
-          const deleteResult = await tx.delete(userSpecialties)
-            .where(eq(userSpecialties.userId, userId))
-            .returning();
-
-          console.log(`Deleted ${deleteResult.length} existing specialties`);
-
-          // Insert new specialties if provided
-          if (specialtyIds && specialtyIds.length > 0) {
-            const specialtiesToInsert = specialtyIds.map(specialtyId => ({
-              userId,
-              specialtyId: Number(specialtyId),
-              createdAt: new Date(),
-              updatedAt: new Date()
-            }));
-
-            console.log('Attempting to insert specialties:', JSON.stringify(specialtiesToInsert, null, 2));
-
-            // Verify specialties exist before inserting
-            const existingSpecialties = await tx.select({ id: specialties.id })
-              .from(specialties)
-              .where(inArray(specialties.id, specialtyIds));
-
-            console.log('Found existing specialties:', existingSpecialties.map(s => s.id));
-
-            if (existingSpecialties.length !== specialtyIds.length) {
-              throw new Error(`Some specialty IDs don't exist. Found ${existingSpecialties.length} out of ${specialtyIds.length}`);
-            }
-
-            const insertResult = await tx.insert(userSpecialties)
-              .values(specialtiesToInsert)
-              .returning();
-
-            console.log('Insert result:', JSON.stringify(insertResult, null, 2));
-
-            if (insertResult.length !== specialtyIds.length) {
-              throw new Error(`Failed to insert all specialties. Expected ${specialtyIds.length}, got ${insertResult.length}`);
-            }
-
-            // Verify inserts within transaction
-            const verifyResult = await tx.select()
-              .from(userSpecialties)
-              .where(eq(userSpecialties.userId, userId));
-
-            console.log('Verification result:', JSON.stringify(verifyResult, null, 2));
-
-            if (verifyResult.length !== specialtyIds.length) {
-              throw new Error(`Specialty count mismatch after insert. Expected ${specialtyIds.length}, got ${verifyResult.length}`);
-            }
-
-            return verifyResult;
-          }
-
-          return [];
-        });
-
-        // Get updated user data after successful transaction
-        const updatedUser = await db.query.users.findFirst({
-          where: eq(users.id, userId),
-          with: {
-            specialties: {
-              with: {
-                specialty: true
-              }
+      // Get updated user data
+      const updatedUser = await db.query.users.findFirst({
+        where: eq(users.id, userId),
+        with: {
+          specialties: {
+            with: {
+              specialty: true
             }
           }
-        });
-
-        if (!updatedUser) {
-          throw new Error('Failed to fetch updated user data');
         }
+      });
 
-        console.log('Final specialties:', updatedUser.specialties.map(us => us.specialty.id));
-
-        res.json({
-          ...updatedUser,
-          specialtyIds: updatedUser.specialties.map(us => us.specialty.id),
-          specialties: updatedUser.specialties.map(us => us.specialty.name)
-        });
-
-      } catch (dbError) {
-        console.error('Database operation failed:', dbError);
-        throw dbError;
+      if (!updatedUser) {
+        throw new Error('Failed to fetch updated user data');
       }
+
+      res.json({
+        ...updatedUser,
+        specialtyIds: updatedUser.specialties.map(us => us.specialty.id),
+        specialties: updatedUser.specialties.map(us => us.specialty.name)
+      });
 
     } catch (error) {
       console.error("Error updating profile:", error);
