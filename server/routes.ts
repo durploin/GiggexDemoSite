@@ -512,23 +512,25 @@ export function registerRoutes(app: Express): Server {
           .where(eq(users.id, userId))
           .returning();
 
-        // Delete existing user specialties
+        // Delete ALL existing user specialties for this user
         await tx
           .delete(userSpecialties)
           .where(eq(userSpecialties.userId, userId));
 
-        // Insert new user specialties
+        // Insert ALL new user specialties if any are selected
         if (specialtyIds && specialtyIds.length > 0) {
+          const specialtyEntries = specialtyIds.map(specialtyId => ({
+            userId,
+            specialtyId: Number(specialtyId),
+            createdAt: new Date(),
+            updatedAt: new Date()
+          }));
+
+          console.log('Inserting specialty entries:', specialtyEntries);
+
           await tx
             .insert(userSpecialties)
-            .values(
-              specialtyIds.map(specialtyId => ({
-                userId,
-                specialtyId,
-                createdAt: new Date(),
-                updatedAt: new Date()
-              }))
-            );
+            .values(specialtyEntries);
         }
 
         // Fetch updated user with specialties
@@ -544,10 +546,18 @@ export function registerRoutes(app: Express): Server {
           }
         });
 
-        res.json({
+        if (!userWithSpecialties) {
+          throw new Error('Failed to fetch updated user data');
+        }
+
+        const response = {
           ...userWithSpecialties,
-          specialties: userWithSpecialties.specialties.map(us => us.specialty.name)
-        });
+          specialties: userWithSpecialties.specialties.map(us => us.specialty.name),
+          specialtyIds: userWithSpecialties.specialties.map(us => us.specialty.id)
+        };
+
+        console.log('Profile updated successfully:', response);
+        res.json(response);
       });
     } catch (error) {
       console.error("Error updating profile:", error);
