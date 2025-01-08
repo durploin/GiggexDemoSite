@@ -786,7 +786,7 @@ export function registerRoutes(app: Express): Server {
         await db.insert(cityJobs).values(cityJobEntries);
       }
 
-      res.status(201).json(newJob);
+      res.json(newJob);
     } catch (error) {
       console.error('Error creating job:', error);
       res.status(500).json({
@@ -1006,7 +1006,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       if (document.credential.userId !== req.user!.id) {
-        return res.status(403).json({ error: "Not authorized to access this document" });
+        return res.status(403).json({ error: "Not authorized to access this document"});
       }
 
       // Check if blobPath exists
