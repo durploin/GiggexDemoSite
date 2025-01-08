@@ -494,7 +494,7 @@ export function registerRoutes(app: Express): Server {
 
       // Begin transaction
       await db.transaction(async (tx) => {
-        // Update user profile
+        // Update user profile (excluding specialties)
         const [updatedUser] = await tx
           .update(users)
           .set({
@@ -552,8 +552,8 @@ export function registerRoutes(app: Express): Server {
 
         const response = {
           ...userWithSpecialties,
-          specialties: userWithSpecialties.specialties.map(us => us.specialty.name),
-          specialtyIds: userWithSpecialties.specialties.map(us => us.specialty.id)
+          specialtyIds: userWithSpecialties.specialties.map(us => us.specialty.id),
+          specialties: userWithSpecialties.specialties.map(us => us.specialty.name)
         };
 
         console.log('Profile updated successfully:', response);
