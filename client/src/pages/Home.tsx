@@ -143,6 +143,30 @@ export default function Home() {
     setShowStats(!showStats);
   };
 
+  const handleNextRegion = () => {
+    if (!center) {
+      setCenter(CITY_COORDINATES[0]);
+      return;
+    }
+
+    const currentCity = CITY_COORDINATES.find(city =>
+      Math.abs(city.lat - center.lat) < 0.1 && Math.abs(city.lng - center.lng) < 0.1
+    );
+
+    if (!currentCity) {
+      const nextCity = CITY_COORDINATES.find(city => city.lng < center.lng) || CITY_COORDINATES[0];
+      setCenter({ lat: nextCity.lat, lng: nextCity.lng });
+    } else {
+      const currentIndex = CITY_COORDINATES.findIndex(city => city.name === currentCity.name);
+      const nextIndex = (currentIndex + 1) % CITY_COORDINATES.length;
+      setCenter({
+        lat: CITY_COORDINATES[nextIndex].lat,
+        lng: CITY_COORDINATES[nextIndex].lng
+      });
+    }
+  };
+
+
   if (jobsError) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
