@@ -94,6 +94,7 @@ function SpecialtySelector({ value = [], onChange, selectedProfessionId }: Speci
               key={specialty.id}
               type="button"
               onClick={() => handleToggle(specialty.id)}
+              data-specialty-id={specialty.id}
               className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
                 ${isSelected(specialty.id)
                   ? "bg-primary/25 text-primary font-medium"
@@ -140,7 +141,11 @@ const ButtonSelector = ({
   layout?: "grid" | "flex";
   multiSelect?: boolean;
 }) => {
-  const handleClick = (key: string | number) => {
+  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const button = event.currentTarget;
+    const key = button.dataset.id;
+    if (!key) return;
+
     if (multiSelect) {
       const currentValue = Array.isArray(value) ? value : [];
       const newValue = currentValue.includes(key)
@@ -154,8 +159,8 @@ const ButtonSelector = ({
 
   const isSelected = (key: string | number) =>
     multiSelect
-      ? Array.isArray(value) && value.includes(key)
-      : value === key;
+      ? Array.isArray(value) && value.includes(String(key))
+      : String(value) === String(key);
 
   // Sort entries alphabetically by label
   const sortedEntries = Object.entries(options).sort((a, b) => a[1].localeCompare(b[1]));
@@ -170,7 +175,8 @@ const ButtonSelector = ({
         <button
           key={key}
           type="button"
-          onClick={() => handleClick(key)}
+          onClick={handleClick}
+          data-id={key}
           className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
             ${isSelected(key)
               ? "bg-primary/25 text-primary font-medium"
@@ -230,7 +236,7 @@ export default function ProfilePage() {
       username: user?.username || "",
       email: user?.email || "",
       fullName: user?.fullName || "",
-      professionId: user?.professionId || 5, // Default to RN
+      professionId: user?.professionId || 5,
       specialtyIds: [], // Start with empty specialties
       yearsOfExperience: user?.yearsOfExperience || 0,
       certifications: user?.certifications || [],
@@ -240,7 +246,7 @@ export default function ProfilePage() {
       currentPassword: "",
       newPassword: "",
     },
-    mode: "onChange" // Enable real-time validation
+    mode: "onChange"
   });
 
   // Watch for profession changes to clear specialties
@@ -301,8 +307,10 @@ export default function ProfilePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...values,
-          profession: PROFESSIONS[values.professionId as keyof typeof PROFESSIONS],
-          specialtyIds: Array.isArray(values.specialtyIds) ? values.specialtyIds : []
+          professionId: Number(values.professionId),
+          specialtyIds: Array.isArray(values.specialtyIds) 
+            ? values.specialtyIds.map(id => Number(id))
+            : []
         }),
         credentials: "include",
       });
@@ -335,7 +343,10 @@ export default function ProfilePage() {
     try {
       await updateProfile.mutateAsync({
         ...values,
-        specialtyIds: Array.isArray(values.specialtyIds) ? values.specialtyIds : []
+        professionId: Number(values.professionId),
+        specialtyIds: Array.isArray(values.specialtyIds) 
+          ? values.specialtyIds.map(id => Number(id))
+          : []
       });
     } catch (error) {
       console.error("Profile update error:", error);
