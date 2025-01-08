@@ -531,12 +531,13 @@ export function registerRoutes(app: Express): Server {
 
           console.log('Inserting specialty entries:', specialtyEntries);
 
+          // Insert all specialties at once
           await tx
             .insert(userSpecialties)
             .values(specialtyEntries);
         }
 
-        // Fetch updated user with specialties
+        // Fetch updated user with specialties to verify the changes
         const userWithSpecialties = await tx.query.users.findFirst({
           where: eq(users.id, userId),
           with: {
@@ -551,6 +552,14 @@ export function registerRoutes(app: Express): Server {
 
         if (!userWithSpecialties) {
           throw new Error('Failed to fetch updated user data');
+        }
+
+        // Verify specialty count matches what was requested
+        const savedSpecialtyCount = userWithSpecialties.specialties.length;
+        const requestedSpecialtyCount = specialtyIds?.length || 0;
+
+        if (savedSpecialtyCount !== requestedSpecialtyCount) {
+          console.warn(`Warning: Saved specialty count (${savedSpecialtyCount}) does not match requested count (${requestedSpecialtyCount})`);
         }
 
         const response = {
