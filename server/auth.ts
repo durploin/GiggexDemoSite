@@ -340,38 +340,13 @@ export function setupAuth(app: Express) {
       const updates = req.body;
       console.log('Profile update request:', updates);
 
-      // Handle profession update
-      let professionId = null;
-      if (updates.profession) {
-        console.log('Looking up profession:', updates.profession);
-        // Try to find existing profession
-        let [profession] = await db
-          .select()
-          .from(professions)
-          .where(eq(professions.name, updates.profession))
-          .limit(1);
-
-        if (!profession) {
-          console.log('Creating new profession:', updates.profession);
-          [profession] = await db
-            .insert(professions)
-            .values({
-              name: updates.profession,
-            })
-            .returning();
-        }
-        professionId = profession.id;
-        console.log('Using profession ID:', professionId);
-      }
-
-      // Format specialties to store only the specialty names
-      const specialties = updates.specialties?.map(s => s.specialty) || []; // Handle undefined specialties
+      // Format specialties array if it exists
+      const specialties = updates.specialtyIds?.map(id => String(id)) || [];
       console.log('Formatted specialties:', specialties);
 
       // Update the user record
       console.log('Updating user with data:', {
         ...updates,
-        professionId,
         specialties,
       });
 
@@ -380,7 +355,7 @@ export function setupAuth(app: Express) {
         .set({
           email: updates.email,
           fullName: updates.fullName,
-          professionId: professionId,
+          professionId: updates.professionId,
           specialties: specialties,
           yearsOfExperience: updates.yearsOfExperience,
           certifications: updates.certifications,
