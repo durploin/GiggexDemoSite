@@ -80,7 +80,7 @@ export default function JobList({
 
       // Show all jobs if specialties array has "all" as its only item
       const showAllSpecialties = specialties.length === 1 && specialties[0] === "all";
-      const matchesSpecialty = showAllSpecialties || specialties.includes(job.specialty);
+      const matchesSpecialty = showAllSpecialties || (job.specialty && specialties.includes(job.specialty));
 
       const isAvailable = !activeApplicationJobIds.has(job.id);
       const isVisible = !hiddenJobs.has(job.id);
