@@ -483,11 +483,20 @@ export function registerRoutes(app: Express): Server {
         preferredShiftType,
       } = req.body;
 
-      // Begin transaction
-      await db.transaction(async (tx) => {
-        // Update user profile
-        await tx
-          .update(users)
+      // Log incoming data
+      console.log('Profile update request:', {
+        userId,
+        specialtyIds: specialtyIds ? JSON.stringify(specialtyIds) : 'none provided'
+      });
+
+      // Validate specialtyIds
+      if (specialtyIds && (!Array.isArray(specialtyIds) || specialtyIds.some(id => typeof id !== 'number'))) {
+        return res.status(400).json({ error: "specialtyIds must be an array of numbers" });
+      }
+
+      try {
+        // First update user profile
+        await db.update(users)
           .set({
             email,
             fullName,
@@ -502,16 +511,18 @@ export function registerRoutes(app: Express): Server {
           })
           .where(eq(users.id, userId));
 
-        // Delete existing specialties
-        await tx
-          .delete(userSpecialties)
-          .where(eq(userSpecialties.userId, userId));
+        console.log('User profile updated');
 
-        // Insert new specialties if any provided
+        // Delete existing specialties
+        const deleteResult = await db.delete(userSpecialties)
+          .where(eq(userSpecialties.userId, userId))
+          .returning();
+
+        console.log(`Deleted ${deleteResult.length} existing specialties`);
+
+        // Insert new specialties if provided
         if (specialtyIds && specialtyIds.length > 0) {
-          // Simple insert, no validation
-          await tx
-            .insert(userSpecialties)
+          const insertResult = await db.insert(userSpecialties)
             .values(
               specialtyIds.map(id => ({
                 userId,
@@ -519,31 +530,49 @@ export function registerRoutes(app: Express): Server {
                 createdAt: new Date(),
                 updatedAt: new Date()
               }))
-            );
-        }
-      });
+            )
+            .returning();
 
-      // Get updated user data after transaction
-      const updatedUser = await db.query.users.findFirst({
-        where: eq(users.id, userId),
-        with: {
-          specialties: {
-            with: {
-              specialty: true
+          console.log(`Inserted ${insertResult.length} new specialties`);
+        }
+
+        // Verify the changes by getting current specialties
+        const currentSpecialties = await db
+          .select({
+            userId: userSpecialties.userId,
+            specialtyId: userSpecialties.specialtyId
+          })
+          .from(userSpecialties)
+          .where(eq(userSpecialties.userId, userId));
+
+        console.log('Current specialties after update:', currentSpecialties);
+
+        // Get updated user data
+        const updatedUser = await db.query.users.findFirst({
+          where: eq(users.id, userId),
+          with: {
+            specialties: {
+              with: {
+                specialty: true
+              }
             }
           }
+        });
+
+        if (!updatedUser) {
+          throw new Error('Failed to fetch updated user data');
         }
-      });
 
-      if (!updatedUser) {
-        return res.status(500).json({ error: "Failed to fetch updated user data" });
+        res.json({
+          ...updatedUser,
+          specialtyIds: updatedUser.specialties.map(us => us.specialty.id),
+          specialties: updatedUser.specialties.map(us => us.specialty.name)
+        });
+
+      } catch (dbError) {
+        console.error('Database operation failed:', dbError);
+        throw dbError;
       }
-
-      res.json({
-        ...updatedUser,
-        specialtyIds: updatedUser.specialties.map(us => us.specialty.id),
-        specialties: updatedUser.specialties.map(us => us.specialty.name)
-      });
 
     } catch (error) {
       console.error("Error updating profile:", error);
@@ -1010,7 +1039,6 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Document file not found" });
       }
 
-      
       // Generate SAS URL for the document
       const sasUrl = await generateSasUrl(document.blobPath);
       if (!sasUrl) {
