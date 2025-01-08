@@ -102,7 +102,6 @@ export default function Home() {
     }
   };
 
-
   const { data: jobs = [], isLoading, error } = useQuery({
     queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : '/api/jobs'],
     enabled: true,
@@ -306,7 +305,6 @@ export default function Home() {
     }
   }, [center]);
 
-
   if (error) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -376,7 +374,7 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Specialties</SelectItem>
-                    {(user?.specialties || []).map(specialty => (
+                    {user?.specialties?.map(specialty => (
                       <SelectItem key={specialty} value={specialty}>
                         {specialty}
                       </SelectItem>
@@ -413,12 +411,10 @@ export default function Home() {
                     lat={center?.lat}
                     lng={center?.lng}
                     radius={radius}
-                    specialties={selectedSpecialty === "all" ? [] : [selectedSpecialty]}
-                    onJobsUpdate={setJobCount}
+                    specialties={user?.specialties || []} // Use user's specialties
                     shiftType={shiftType}
                     expandAll={expandAll}
                     hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
-                    onHospitalsFound={handleHospitalsFound}
                   />
                 )}
               </div>

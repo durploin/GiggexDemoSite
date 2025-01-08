@@ -17,7 +17,6 @@ interface JobListProps {
   type?: ViewType;
   hospitalId?: number | "all";
   onHospitalsFound?: (hospitals: Array<{ id: number; name: string }>) => void;
-  onSpecialtiesFound?: (specialties: string[]) => void;
 }
 
 export default function JobList({
@@ -31,7 +30,6 @@ export default function JobList({
   type = 'nurse',
   hospitalId,
   onHospitalsFound,
-  onSpecialtiesFound
 }: JobListProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -67,14 +65,8 @@ export default function JobList({
         .sort((a, b) => a.name.localeCompare(b.name));
 
       onHospitalsFound?.(uniqueHospitals);
-
-      // Simple handling of specialties to prevent duplicates
-      const specialtiesSet = new Set(jobs.map(job => job.specialty));
-      specialtiesSet.delete('All Specialties'); // Remove if it exists
-      const sortedSpecialties = Array.from(specialtiesSet).sort();
-      onSpecialtiesFound?.(['All Specialties', ...sortedSpecialties]);
     }
-  }, [jobs, onHospitalsFound, onSpecialtiesFound]);
+  }, [jobs, onHospitalsFound]);
 
   const activeApplicationJobIds = new Set(
     applications
@@ -86,9 +78,8 @@ export default function JobList({
     .filter((job: Job) => {
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
 
-      // If no specialty selected or specialties array is empty, show all jobs for user's specialties
-      const showAllUserSpecialties = specialties.length === 0;
-      const matchesSpecialty = showAllUserSpecialties || specialties.some(s =>
+      // If specialty is "all" or no specialties selected, show all jobs
+      const matchesSpecialty = specialties.length === 0 || specialties.some(s =>
         job.specialty.toLowerCase().trim() === s.toLowerCase().trim()
       );
 
