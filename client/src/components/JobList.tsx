@@ -78,8 +78,9 @@ export default function JobList({
     .filter((job: Job) => {
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
 
-      // If specialty is "all" (empty specialties array), show all jobs for this user's specialties
-      const matchesSpecialty = specialties.length === 0 || specialties.includes(job.specialty);
+      // Show all jobs if specialties array has "all" as its only item
+      const showAllSpecialties = specialties.length === 1 && specialties[0] === "all";
+      const matchesSpecialty = showAllSpecialties || specialties.includes(job.specialty);
 
       const isAvailable = !activeApplicationJobIds.has(job.id);
       const isVisible = !hiddenJobs.has(job.id);

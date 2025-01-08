@@ -237,7 +237,7 @@ export default function Home() {
                     lng={center?.lng}
                     radius={radius}
                     specialties={selectedSpecialty === "all" 
-                      ? userSpecialties.map(s => s.name)
+                      ? ["all"]  // Pass ["all"] instead of userSpecialties.map(s => s.name)
                       : [selectedSpecialty]}
                     shiftType={shiftType}
                     expandAll={expandAll}
