@@ -340,23 +340,18 @@ export function setupAuth(app: Express) {
       const updates = req.body;
       console.log('Profile update request:', updates);
 
-      // Format specialties array if it exists
-      const specialties = updates.specialtyIds?.map(id => String(id)) || [];
-      console.log('Formatted specialties:', specialties);
+      // Convert specialty IDs to numbers and store them directly
+      const specialtyIds = updates.specialtyIds?.map(Number) || [];
+      console.log('Formatted specialty IDs:', specialtyIds);
 
       // Update the user record
-      console.log('Updating user with data:', {
-        ...updates,
-        specialties,
-      });
-
       const [updatedUser] = await db
         .update(users)
         .set({
           email: updates.email,
           fullName: updates.fullName,
           professionId: updates.professionId,
-          specialties: specialties,
+          specialtyIds: specialtyIds, // Store as number array
           yearsOfExperience: updates.yearsOfExperience,
           certifications: updates.certifications,
           defaultLocationName: updates.defaultLocationName,
@@ -383,6 +378,7 @@ export function setupAuth(app: Express) {
       const response = {
         ...updatedUser,
         profession: professionName,
+        specialtyIds // Include specialty IDs in response
       };
 
       console.log('Profile updated successfully:', response);
@@ -420,15 +416,14 @@ export function setupAuth(app: Express) {
         }
       }
 
-      console.log('Returning user data:', {
-        ...user,
-        profession: professionName
-      });
-
-      res.json({
+      const response = {
         ...user,
         profession: professionName,
-      });
+        specialtyIds: user.specialtyIds || [] // Ensure we always return an array
+      };
+
+      console.log('Returning user data:', response);
+      res.json(response);
     } catch (error) {
       console.error('Error fetching user:', error);
       res.status(500).send("Failed to fetch user data");
