@@ -1006,7 +1006,7 @@ export function registerRoutes(app: Express): Server {
   // Document serving endpoint
   app.get("/api/credentials/:credentialId/documents/:documentId", async (req, res) => {
     try {
-      if (!req.isAuthenticated()) {
+      if(!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
