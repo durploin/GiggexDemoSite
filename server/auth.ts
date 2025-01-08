@@ -333,8 +333,10 @@ export function setupAuth(app: Express) {
       const updates = req.body;
       console.log('Profile update request:', updates);
 
-      // Convert specialty IDs to numbers
-      const specialtyIds = updates.specialtyIds?.map(Number) || [];
+      // Convert specialty IDs to numbers and ensure it's an array
+      const specialtyIds = Array.isArray(updates.specialtyIds) 
+        ? updates.specialtyIds.map(Number).filter(id => !isNaN(id))
+        : [];
       console.log('Formatted specialty IDs:', specialtyIds);
 
       // Start a transaction
@@ -347,7 +349,7 @@ export function setupAuth(app: Express) {
             fullName: updates.fullName,
             professionId: updates.professionId,
             yearsOfExperience: updates.yearsOfExperience,
-            certifications: updates.certifications,
+            certifications: updates.certifications || [],
             defaultLocationName: updates.defaultLocationName,
             defaultRadius: updates.defaultRadius,
             preferredShiftType: updates.preferredShiftType,
@@ -391,7 +393,7 @@ export function setupAuth(app: Express) {
         // Get updated specialties for response
         const updatedSpecialties = await tx
           .select({
-            id: userSpecialties.specialtyId,
+            id: specialties.id,
             name: specialties.name,
           })
           .from(userSpecialties)
@@ -404,7 +406,8 @@ export function setupAuth(app: Express) {
         const response = {
           ...updatedUser,
           profession: professionName,
-          specialties: updatedSpecialties
+          specialties: updatedSpecialties,
+          specialtyIds: updatedSpecialties.map(s => s.id)
         };
 
         console.log('Profile updated successfully:', response);

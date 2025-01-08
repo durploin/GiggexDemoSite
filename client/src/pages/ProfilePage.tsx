@@ -100,10 +100,13 @@ export default function ProfilePage() {
     enabled: !!currentProfessionId,
   });
 
-  // Clear specialties when profession changes
+  // Update specialtyIds when userSpecialties changes
   useEffect(() => {
-    form.setValue('specialtyIds', []);
-  }, [currentProfessionId, form]);
+    if (userSpecialties.length > 0) {
+      const specialtyIds = userSpecialties.map(specialty => specialty.id);
+      form.setValue('specialtyIds', specialtyIds, { shouldValidate: true });
+    }
+  }, [userSpecialties, form]);
 
   // Update form when user data changes
   useEffect(() => {
@@ -123,13 +126,6 @@ export default function ProfilePage() {
     }
   }, [user, form]);
 
-  // Load user's specialties when component mounts or changes
-  useEffect(() => {
-    if (userSpecialties.length > 0) {
-      const specialtyIds = userSpecialties.map(specialty => specialty.id);
-      form.setValue('specialtyIds', specialtyIds);
-    }
-  }, [userSpecialties, form]);
 
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
