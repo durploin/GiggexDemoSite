@@ -261,29 +261,28 @@ export default function ProfilePage() {
                                 <Loader2 className="h-6 w-6 animate-spin" />
                               </div>
                             ) : (
-                              specialties.map((specialty) => {
-                                const isSelected = (field.value || []).includes(specialty.id);
-                                return (
-                                  <button
-                                    key={specialty.id}
-                                    type="button"
-                                    onClick={() => {
-                                      const currentValues = field.value || [];
-                                      const newValue = isSelected
-                                        ? currentValues.filter(id => id !== specialty.id)
-                                        : [...currentValues, specialty.id];
-                                      field.onChange(newValue);
-                                    }}
-                                    className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                                      ${isSelected
-                                        ? "bg-primary/25 text-primary font-medium"
-                                        : "hover:bg-accent"
-                                      }`}
-                                  >
-                                    {specialty.name}
-                                  </button>
-                                );
-                              })
+                              specialties.map((specialty) => (
+                                <button
+                                  key={specialty.id}
+                                  type="button"
+                                  onClick={() => {
+                                    const values = Array.isArray(field.value) ? field.value : [];
+                                    const newValue = values.includes(specialty.id)
+                                      ? values.filter(id => id !== specialty.id)
+                                      : [...values, specialty.id];
+                                    console.log('Current values:', values);
+                                    console.log('New value:', newValue);
+                                    field.onChange(newValue);
+                                  }}
+                                  className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+                                    ${Array.isArray(field.value) && field.value.includes(specialty.id)
+                                      ? "bg-primary/25 text-primary font-medium"
+                                      : "hover:bg-accent"
+                                    }`}
+                                >
+                                  {specialty.name}
+                                </button>
+                              ))
                             )}
                           </div>
                         </FormControl>
