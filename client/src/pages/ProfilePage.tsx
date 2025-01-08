@@ -308,7 +308,7 @@ export default function ProfilePage() {
         body: JSON.stringify({
           ...values,
           professionId: Number(values.professionId),
-          specialtyIds: Array.isArray(values.specialtyIds) 
+          specialtyIds: Array.isArray(values.specialtyIds)
             ? values.specialtyIds.map(id => Number(id))
             : []
         }),
@@ -344,7 +344,7 @@ export default function ProfilePage() {
       await updateProfile.mutateAsync({
         ...values,
         professionId: Number(values.professionId),
-        specialtyIds: Array.isArray(values.specialtyIds) 
+        specialtyIds: Array.isArray(values.specialtyIds)
           ? values.specialtyIds.map(id => Number(id))
           : []
       });
@@ -407,11 +407,23 @@ export default function ProfilePage() {
                         <FormItem>
                           <FormLabel>Profession</FormLabel>
                           <FormControl>
-                            <ButtonSelector
-                              value={field.value}
-                              onChange={field.onChange}
-                              options={PROFESSIONS}
-                            />
+                            <div className="grid grid-cols-3 gap-2">
+                              {Object.entries(PROFESSIONS).map(([id, name]) => (
+                                <button
+                                  key={id}
+                                  type="button"
+                                  data-profession-id={id}
+                                  onClick={() => field.onChange(Number(id))}
+                                  className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+                                    ${field.value === Number(id)
+                                      ? "bg-primary/25 text-primary font-medium"
+                                      : "hover:bg-accent"
+                                    }`}
+                                >
+                                  {name}
+                                </button>
+                              ))}
+                            </div>
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -580,6 +592,7 @@ export default function ProfilePage() {
                 </TabsContent>
               </Tabs>
 
+              {/* Update the buttons section */}
               <div className="pt-6 space-x-2 flex justify-end">
                 <Button
                   type="button"
@@ -592,7 +605,7 @@ export default function ProfilePage() {
                 <Button
                   type="submit"
                   variant="default"
-                  disabled={!form.formState.isDirty || updateProfile.isPending}
+                  disabled={updateProfile.isPending}
                 >
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
