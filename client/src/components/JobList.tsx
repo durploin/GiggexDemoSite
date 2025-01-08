@@ -86,8 +86,9 @@ export default function JobList({
     .filter((job: Job) => {
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
 
-      const showAllSpecialties = specialties.includes("All Specialties") || specialties.length === 0;
-      const matchesSpecialty = showAllSpecialties || specialties.some(s =>
+      // If no specialty selected or specialties array is empty, show all jobs for user's specialties
+      const showAllUserSpecialties = specialties.length === 0;
+      const matchesSpecialty = showAllUserSpecialties || specialties.some(s =>
         job.specialty.toLowerCase().trim() === s.toLowerCase().trim()
       );
 

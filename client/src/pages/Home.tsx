@@ -104,13 +104,12 @@ export default function Home() {
   };
 
   const handleSpecialtiesFound = (specialties: string[]) => {
-    // Filter specialties to only include those from user's profile
+    // Only use specialties from user's profile
     const userSpecialties = user?.specialties || [];
-    const filteredSpecialties = ['All Specialties', ...userSpecialties];
-    setAvailableSpecialties(filteredSpecialties);
+    setAvailableSpecialties(userSpecialties);
 
     // Reset selection if current specialty is no longer available
-    if (selectedSpecialty !== "all" && !filteredSpecialties.includes(selectedSpecialty)) {
+    if (selectedSpecialty !== "all" && !userSpecialties.includes(selectedSpecialty)) {
       setSelectedSpecialty("all");
     }
   };
@@ -396,7 +395,6 @@ export default function Home() {
                     <SelectValue placeholder="Select specialty" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Specialties</SelectItem>
                     {availableSpecialties.map(specialty => (
                       <SelectItem key={specialty} value={specialty}>
                         {specialty}
@@ -434,7 +432,7 @@ export default function Home() {
                     lat={center?.lat}
                     lng={center?.lng}
                     radius={radius}
-                    specialties={selectedSpecialty === "all" ? (user?.specialties || []) : [selectedSpecialty]}
+                    specialties={selectedSpecialty === "all" ? [] : [selectedSpecialty]}
                     onJobsUpdate={setJobCount}
                     shiftType={shiftType}
                     expandAll={expandAll}
