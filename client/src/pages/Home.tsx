@@ -108,7 +108,7 @@ export default function Home() {
     const userSpecialties = user?.specialties || [];
     setAvailableSpecialties(userSpecialties);
 
-    // Reset selection if current specialty is no longer available
+    // Reset selection to "all" if current specialty is no longer available
     if (selectedSpecialty !== "all" && !userSpecialties.includes(selectedSpecialty)) {
       setSelectedSpecialty("all");
     }
@@ -395,6 +395,7 @@ export default function Home() {
                     <SelectValue placeholder="Select specialty" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="all">All Specialties</SelectItem>
                     {availableSpecialties.map(specialty => (
                       <SelectItem key={specialty} value={specialty}>
                         {specialty}
