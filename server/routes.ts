@@ -483,11 +483,6 @@ export function registerRoutes(app: Express): Server {
         preferredShiftType,
       } = req.body;
 
-      console.log('Profile update request:', {
-        userId,
-        specialtyIds: specialtyIds ? JSON.stringify(specialtyIds) : 'none provided'
-      });
-
       // First update user profile
       await db.update(users)
         .set({
@@ -510,19 +505,17 @@ export function registerRoutes(app: Express): Server {
         await db.delete(userSpecialties)
           .where(eq(userSpecialties.userId, userId));
 
-        // Prepare specialty records
-        const specialtiesToInsert = specialtyIds.map(specialtyId => ({
-          userId,
-          specialtyId: Number(specialtyId),
-          createdAt: new Date(),
-          updatedAt: new Date()
-        }));
-
-        console.log('Inserting specialties:', JSON.stringify(specialtiesToInsert, null, 2));
-
-        // Direct insert of new specialties
-        await db.insert(userSpecialties)
-          .values(specialtiesToInsert);
+        // Insert new specialties
+        if (specialtyIds.length > 0) {
+          await db.insert(userSpecialties).values(
+            specialtyIds.map(id => ({
+              userId,
+              specialtyId: id,
+              createdAt: new Date(),
+              updatedAt: new Date()
+            }))
+          );
+        }
       }
 
       // Get updated user data
@@ -947,7 +940,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       if (application.userId !== req.user!.id) {
-        return res.status.status(403).json({ error: "Not authorized to withdraw this application" });
+        return res.status(403).json({ error: "Not authorized to withdraw this application" });
       }
 
       // Update the application status to withdrawn
@@ -1013,7 +1006,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Generate SAS URL for the document
-      const sasUrl = await generateSasUrl(document.blobPath);
+      const sasUrl = awaitgenerateSasUrl(document.blobPath);
       if (!sasUrl) {
         return res.status(500).json({ error: "Failed to generate document access URL" });
       }
