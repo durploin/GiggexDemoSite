@@ -53,7 +53,7 @@ const profileSchema = z.object({
   email: z.string().email(),
   fullName: z.string(),
   professionId: z.number(),
-  specialtyIds: z.array(z.number()).default([]),
+  specialtyIds: z.array(z.number()),  // Remove default to ensure proper initialization
   yearsOfExperience: z.number().default(0),
   certifications: z.array(z.string()).default([]),
   defaultLocationName: z.string().optional(),
@@ -78,7 +78,7 @@ export default function ProfilePage() {
       email: "",
       fullName: "",
       professionId: 5,
-      specialtyIds: [],
+      specialtyIds: [],  // Initialize empty array
       yearsOfExperience: 0,
       certifications: [],
       defaultLocationName: "",
@@ -87,24 +87,24 @@ export default function ProfilePage() {
     }
   });
 
-  // Load user specialties with proper typing
+  // Load user specialties
   const { data: userSpecialties = [] } = useQuery<UserSpecialty[]>({
     queryKey: ['/api/user/specialties'],
     enabled: !!user?.id,
   });
 
-  // Load specialties when profession changes
+  // Load available specialties when profession changes
   const currentProfessionId = form.watch("professionId");
   const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
     queryKey: [`/api/professions/${currentProfessionId}/specialties`],
     enabled: !!currentProfessionId,
   });
 
-  // Update specialtyIds when userSpecialties changes
+  // Update specialtyIds when userSpecialties loads
   useEffect(() => {
     if (userSpecialties.length > 0) {
       const specialtyIds = userSpecialties.map(specialty => specialty.id);
-      form.setValue('specialtyIds', specialtyIds);
+      form.setValue('specialtyIds', specialtyIds, { shouldDirty: true });
     }
   }, [userSpecialties, form]);
 
@@ -116,7 +116,7 @@ export default function ProfilePage() {
         email: user.email || "",
         fullName: user.fullName || "",
         professionId: user.professionId || 5,
-        specialtyIds: user.specialtyIds || [],
+        specialtyIds: userSpecialties.map(s => s.id),  // Set from userSpecialties
         yearsOfExperience: user.yearsOfExperience || 0,
         certifications: user.certifications || [],
         defaultLocationName: user.defaultLocationName || "",
@@ -124,7 +124,7 @@ export default function ProfilePage() {
         preferredShiftType: user.preferredShiftType || "all",
       });
     }
-  }, [user, form]);
+  }, [user, form, userSpecialties]);  // Add userSpecialties as dependency
 
 
   const updateProfile = useMutation({
@@ -262,15 +262,16 @@ export default function ProfilePage() {
                               </div>
                             ) : (
                               specialties.map((specialty) => {
-                                const isSelected = field.value?.includes(specialty.id);
+                                const isSelected = (field.value || []).includes(specialty.id);
                                 return (
                                   <button
                                     key={specialty.id}
                                     type="button"
                                     onClick={() => {
+                                      const currentValues = field.value || [];
                                       const newValue = isSelected
-                                        ? field.value.filter(id => id !== specialty.id)
-                                        : [...(field.value || []), specialty.id];
+                                        ? currentValues.filter(id => id !== specialty.id)
+                                        : [...currentValues, specialty.id];
                                       field.onChange(newValue);
                                     }}
                                     className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
