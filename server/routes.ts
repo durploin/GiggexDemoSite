@@ -483,7 +483,6 @@ export function registerRoutes(app: Express): Server {
         preferredShiftType,
       } = req.body;
 
-      // Log incoming data
       console.log('Profile update request:', {
         userId,
         specialtyIds: specialtyIds ? JSON.stringify(specialtyIds) : 'none provided'
@@ -495,59 +494,72 @@ export function registerRoutes(app: Express): Server {
       }
 
       try {
-        // First update user profile
-        await db.update(users)
-          .set({
-            email,
-            fullName,
-            professionId,
-            yearsOfExperience,
-            certifications,
-            defaultLocationName,
-            defaultLocation,
-            defaultRadius,
-            preferredShiftType,
-            updatedAt: new Date(),
-          })
-          .where(eq(users.id, userId));
+        // Start transaction
+        const result = await db.transaction(async (tx) => {
+          // First update user profile
+          await tx.update(users)
+            .set({
+              email,
+              fullName,
+              professionId,
+              yearsOfExperience,
+              certifications,
+              defaultLocationName,
+              defaultLocation,
+              defaultRadius,
+              preferredShiftType,
+              updatedAt: new Date(),
+            })
+            .where(eq(users.id, userId));
 
-        console.log('User profile updated');
+          console.log('User profile updated');
 
-        // Delete existing specialties
-        const deleteResult = await db.delete(userSpecialties)
-          .where(eq(userSpecialties.userId, userId))
-          .returning();
-
-        console.log(`Deleted ${deleteResult.length} existing specialties`);
-
-        // Insert new specialties if provided
-        if (specialtyIds && specialtyIds.length > 0) {
-          const insertResult = await db.insert(userSpecialties)
-            .values(
-              specialtyIds.map(id => ({
-                userId,
-                specialtyId: Number(id),
-                createdAt: new Date(),
-                updatedAt: new Date()
-              }))
-            )
+          // Delete existing specialties
+          const deleteResult = await tx.delete(userSpecialties)
+            .where(eq(userSpecialties.userId, userId))
             .returning();
 
-          console.log(`Inserted ${insertResult.length} new specialties`);
-        }
+          console.log(`Deleted ${deleteResult.length} existing specialties`);
 
-        // Verify the changes by getting current specialties
-        const currentSpecialties = await db
-          .select({
-            userId: userSpecialties.userId,
-            specialtyId: userSpecialties.specialtyId
-          })
-          .from(userSpecialties)
-          .where(eq(userSpecialties.userId, userId));
+          // Insert new specialties if provided
+          if (specialtyIds && specialtyIds.length > 0) {
+            const specialtiesToInsert = specialtyIds.map(id => ({
+              userId,
+              specialtyId: Number(id),
+              createdAt: new Date(),
+              updatedAt: new Date()
+            }));
 
-        console.log('Current specialties after update:', currentSpecialties);
+            console.log('Attempting to insert specialties:', specialtiesToInsert);
 
-        // Get updated user data
+            const insertResult = await tx.insert(userSpecialties)
+              .values(specialtiesToInsert)
+              .returning();
+
+            console.log('Insert result:', insertResult);
+
+            if (insertResult.length !== specialtyIds.length) {
+              throw new Error(`Failed to insert all specialties. Expected ${specialtyIds.length}, got ${insertResult.length}`);
+            }
+
+            console.log(`Successfully inserted ${insertResult.length} specialties`);
+          }
+
+          // Verify the changes within transaction
+          const verifyResult = await tx.select()
+            .from(userSpecialties)
+            .where(eq(userSpecialties.userId, userId));
+
+          console.log('Verification result:', verifyResult);
+
+          if (specialtyIds && verifyResult.length !== specialtyIds.length) {
+            throw new Error('Specialty count mismatch after insert');
+          }
+
+          return verifyResult;
+        });
+
+        // Get updated user data after successful transaction
         const updatedUser = await db.query.users.findFirst({
           where: eq(users.id, userId),
           with: {
@@ -562,6 +574,8 @@ export function registerRoutes(app: Express): Server {
         if (!updatedUser) {
           throw new Error('Failed to fetch updated user data');
         }
+
+        console.log('Final specialties:', updatedUser.specialties.map(us => us.specialty.id));
 
         res.json({
           ...updatedUser,
