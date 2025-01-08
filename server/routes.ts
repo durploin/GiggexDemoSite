@@ -458,7 +458,7 @@ export function registerRoutes(app: Express): Server {
   });
 
 
-  // Update profile endpoint - NEW IMPLEMENTATION
+  // Update profile endpoint
   app.put("/api/user/profile", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -483,28 +483,10 @@ export function registerRoutes(app: Express): Server {
         preferredShiftType,
       } = req.body;
 
-      console.log("Profile update request:", {
-        username: req.user?.username,
-        email,
-        fullName,
-        professionId,
-        specialtyIds,
-        defaultLocationName,
-        preferredShiftType
-      });
-
-      // Format specialty IDs - ensure they are numbers and unique
-      const formattedSpecialtyIds = specialtyIds
-        ? [...new Set(specialtyIds.map(Number))]
-          .filter(id => !isNaN(id))
-        : [];
-
-      console.log('Formatted specialty IDs:', formattedSpecialtyIds);
-
       // Begin transaction
       await db.transaction(async (tx) => {
-        // Update user profile (excluding specialties)
-        const [updatedUser] = await tx
+        // Update user profile
+        await tx
           .update(users)
           .set({
             email,
@@ -518,68 +500,51 @@ export function registerRoutes(app: Express): Server {
             preferredShiftType,
             updatedAt: new Date(),
           })
-          .where(eq(users.id, userId))
-          .returning();
+          .where(eq(users.id, userId));
 
-        // Delete ALL existing user specialties for this user
-        console.log('Deleting existing specialties for user:', userId);
-        const deleteResult = await tx
+        // Delete existing specialties
+        await tx
           .delete(userSpecialties)
-          .where(eq(userSpecialties.userId, userId))
-          .returning();
-        console.log('Deleted specialties:', deleteResult);
+          .where(eq(userSpecialties.userId, userId));
 
-        // Insert ALL new user specialties if any are selected
-        if (formattedSpecialtyIds.length > 0) {
-          const specialtyEntries = formattedSpecialtyIds.map(specialtyId => ({
-            userId,
-            specialtyId,
-            createdAt: new Date(),
-            updatedAt: new Date()
-          }));
-
-          console.log('Inserting specialty entries:', specialtyEntries);
-
-          // Insert all specialties at once
+        // Insert new specialties if any provided
+        if (specialtyIds && specialtyIds.length > 0) {
+          // Simple insert, no validation
           await tx
             .insert(userSpecialties)
-            .values(specialtyEntries);
+            .values(
+              specialtyIds.map(id => ({
+                userId,
+                specialtyId: Number(id),
+                createdAt: new Date(),
+                updatedAt: new Date()
+              }))
+            );
         }
-
-        // Verify the changes by fetching updated user with specialties
-        const userWithSpecialties = await tx.query.users.findFirst({
-          where: eq(users.id, userId),
-          with: {
-            specialties: {
-              with: {
-                specialty: true
-              }
-            },
-            profession: true
-          }
-        });
-
-        if (!userWithSpecialties) {
-          throw new Error('Failed to fetch updated user data');
-        }
-
-        // Verify specialty count matches what was requested
-        const savedSpecialtyCount = userWithSpecialties.specialties.length;
-        const requestedSpecialtyCount = formattedSpecialtyIds.length;
-
-        if (savedSpecialtyCount !== requestedSpecialtyCount) {
-          console.warn(`Warning: Saved specialty count (${savedSpecialtyCount}) does not match requested count (${requestedSpecialtyCount})`);
-        }
-
-        const response = {
-          ...userWithSpecialties,
-          specialtyIds: userWithSpecialties.specialties.map(us => us.specialty.id),
-          specialties: userWithSpecialties.specialties.map(us => us.specialty.name)
-        };
-
-        console.log('Profile updated successfully:', response);
-        res.json(response);
       });
+
+      // Get updated user data after transaction
+      const updatedUser = await db.query.users.findFirst({
+        where: eq(users.id, userId),
+        with: {
+          specialties: {
+            with: {
+              specialty: true
+            }
+          }
+        }
+      });
+
+      if (!updatedUser) {
+        return res.status(500).json({ error: "Failed to fetch updated user data" });
+      }
+
+      res.json({
+        ...updatedUser,
+        specialtyIds: updatedUser.specialties.map(us => us.specialty.id),
+        specialties: updatedUser.specialties.map(us => us.specialty.name)
+      });
+
     } catch (error) {
       console.error("Error updating profile:", error);
       res.status(500).json({
@@ -1006,7 +971,7 @@ export function registerRoutes(app: Express): Server {
   // Document serving endpoint
   app.get("/api/credentials/:credentialId/documents/:documentId", async (req, res) => {
     try {
-      if(!req.isAuthenticated()) {
+            if(!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
@@ -1045,6 +1010,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Document file not found" });
       }
 
+      
       // Generate SAS URL for the document
       const sasUrl = await generateSasUrl(document.blobPath);
       if (!sasUrl) {
