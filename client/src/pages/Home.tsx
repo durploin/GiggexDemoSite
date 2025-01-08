@@ -72,9 +72,10 @@ export default function Home() {
   const [availableHospitals, setAvailableHospitals] = useState<Array<{ id: number; name: string }>>([]);
   const mapRef = useRef<MapViewHandle>(null);
 
-  const { data: specialties = [] } = useQuery<string[]>({
+  // Fetch user's specialties
+  const { data: userSpecialties = [] } = useQuery<string[]>({
     queryKey: ['/api/user/specialties'],
-    enabled: true
+    enabled: !!user?.id
   });
 
   // Query jobs first before using them
@@ -104,9 +105,16 @@ export default function Home() {
   useEffect(() => {
     if (center) {
       setSelectedHospital("all");
-      setSelectedSpecialty("all");
+      // Don't reset specialty here anymore since we want to keep user's specialty selection
     }
   }, [center]);
+
+  // Set initial specialty from user's specialties when they load
+  useEffect(() => {
+    if (userSpecialties && userSpecialties.length > 0 && selectedSpecialty === "all") {
+      setSelectedSpecialty(userSpecialties[0]);
+    }
+  }, [userSpecialties]);
 
   const handleResetToDefault = () => {
     if (user?.defaultLocation) {
@@ -117,15 +125,15 @@ export default function Home() {
     } else {
       setCenter({ lat: 40.7128, lng: -74.006 }); 
     }
-    setRadius(user?.defaultRadius || 50); 
-    setSelectedHospital("all"); 
-    setSelectedSpecialty("all"); 
+    setRadius(user?.defaultRadius || 50);
+    setSelectedHospital("all");
+    // Don't reset specialty on location reset
   };
 
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
-    setSelectedHospital("all"); 
-    setSelectedSpecialty("all"); 
+    setSelectedHospital("all");
+    // Don't reset specialty on location change
   };
 
   const getLocationName = () => {
@@ -229,7 +237,7 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Specialties</SelectItem>
-                    {specialties.map(specialty => (
+                    {userSpecialties.map(specialty => (
                       <SelectItem key={specialty} value={specialty}>
                         {specialty}
                       </SelectItem>
@@ -266,7 +274,7 @@ export default function Home() {
                     lat={center?.lat}
                     lng={center?.lng}
                     radius={radius}
-                    specialties={selectedSpecialty === "all" ? specialties : [selectedSpecialty]}
+                    specialties={selectedSpecialty === "all" ? userSpecialties : [selectedSpecialty]}
                     shiftType={shiftType}
                     expandAll={expandAll}
                     hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}

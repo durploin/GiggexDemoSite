@@ -12,7 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
 
-// Simple mapping objects
+// Simple mapping objects unchanged
 const PROFESSIONS = {
   1: "Nurse Practitioner",
   2: "Physician",
@@ -63,22 +63,28 @@ export default function ProfilePage() {
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
-      username: user?.username || "",
-      email: user?.email || "",
-      fullName: user?.fullName || "",
-      professionId: user?.professionId || 5,
-      specialtyIds: user?.specialtyIds || [],
-      yearsOfExperience: user?.yearsOfExperience || 0,
-      certifications: user?.certifications || [],
-      defaultLocationName: user?.defaultLocationName || "",
-      defaultRadius: user?.defaultRadius || 50,
-      preferredShiftType: user?.preferredShiftType || "all",
+      username: "",
+      email: "",
+      fullName: "",
+      professionId: 5,
+      specialtyIds: [],
+      yearsOfExperience: 0,
+      certifications: [],
+      defaultLocationName: "",
+      defaultRadius: 50,
+      preferredShiftType: "all",
     }
+  });
+
+  // Load user specialties
+  const { data: userSpecialties = [] } = useQuery({
+    queryKey: ['/api/user/specialties'],
+    enabled: !!user?.id,
   });
 
   // Load specialties when profession changes
   const currentProfessionId = form.watch("professionId");
-  const { data: specialties = [] } = useQuery({
+  const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery({
     queryKey: [`/api/professions/${currentProfessionId}/specialties`],
     enabled: !!currentProfessionId,
   });
@@ -92,7 +98,7 @@ export default function ProfilePage() {
   useEffect(() => {
     if (user) {
       form.reset({
-        username: user.username,
+        username: user.username || "",
         email: user.email || "",
         fullName: user.fullName || "",
         professionId: user.professionId || 5,
@@ -105,6 +111,13 @@ export default function ProfilePage() {
       });
     }
   }, [user, form]);
+
+  // Load user's specialties when component mounts
+  useEffect(() => {
+    if (userSpecialties.length > 0) {
+      form.setValue('specialtyIds', userSpecialties.map(specialty => specialty.id));
+    }
+  }, [userSpecialties, form]);
 
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
@@ -127,6 +140,7 @@ export default function ProfilePage() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(['/api/user'], data);
+      queryClient.invalidateQueries({ queryKey: ['/api/user/specialties'] });
       toast({
         title: "Success",
         description: "Profile updated successfully",
@@ -175,11 +189,7 @@ export default function ProfilePage() {
                               <button
                                 key={id}
                                 type="button"
-                                onClick={() => {
-                                  field.onChange(Number(id));
-                                  // Reset specialties when profession changes
-                                  form.setValue('specialtyIds', []);
-                                }}
+                                onClick={() => field.onChange(Number(id))}
                                 className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
                                   ${field.value === Number(id)
                                     ? "bg-primary/25 text-primary font-medium"
@@ -232,27 +242,34 @@ export default function ProfilePage() {
                     name="specialtyIds"
                     render={({ field }) => (
                       <FormItem>
+                        <FormLabel>Select Specialties</FormLabel>
                         <FormControl>
                           <div className="grid grid-cols-4 gap-2">
-                            {(specialties as Array<{ id: number; name: string }>).map((specialty) => (
-                              <button
-                                key={specialty.id}
-                                type="button"
-                                onClick={() => {
-                                  const newValue = field.value.includes(specialty.id)
-                                    ? field.value.filter(id => id !== specialty.id)
-                                    : [...field.value, specialty.id];
-                                  field.onChange(newValue);
-                                }}
-                                className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                                  ${field.value.includes(specialty.id)
-                                    ? "bg-primary/25 text-primary font-medium"
-                                    : "hover:bg-accent"
-                                  }`}
-                              >
-                                {specialty.name}
-                              </button>
-                            ))}
+                            {isLoadingSpecialties ? (
+                              <div className="col-span-4 flex justify-center py-4">
+                                <Loader2 className="h-6 w-6 animate-spin" />
+                              </div>
+                            ) : (
+                              specialties.map((specialty: { id: number; name: string }) => (
+                                <button
+                                  key={specialty.id}
+                                  type="button"
+                                  onClick={() => {
+                                    const newValue = field.value.includes(specialty.id)
+                                      ? field.value.filter(id => id !== specialty.id)
+                                      : [...field.value, specialty.id];
+                                    field.onChange(newValue);
+                                  }}
+                                  className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+                                    ${field.value.includes(specialty.id)
+                                      ? "bg-primary/25 text-primary font-medium"
+                                      : "hover:bg-accent"
+                                    }`}
+                                >
+                                  {specialty.name}
+                                </button>
+                              ))
+                            )}
                           </div>
                         </FormControl>
                         <FormMessage />
@@ -275,7 +292,6 @@ export default function ProfilePage() {
                               <button
                                 key={key}
                                 type="button"
-                                data-shift-type={key}
                                 onClick={() => field.onChange(key)}
                                 className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
                                   ${field.value === key
@@ -308,7 +324,6 @@ export default function ProfilePage() {
                               <button
                                 key={city}
                                 type="button"
-                                data-city={city}
                                 onClick={() => field.onChange(city)}
                                 className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
                                   ${field.value === city
@@ -364,7 +379,7 @@ export default function ProfilePage() {
                       <FormItem>
                         <FormLabel>Certifications</FormLabel>
                         <FormControl>
-                          <Input {...field} type="text" />
+                          <Input {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
