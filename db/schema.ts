@@ -31,7 +31,7 @@ export const professionSpecialties = pgTable("profession_specialties", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Add profession_id to users table
+// Users table - removed specialty arrays since we use user_specialties table
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").unique().notNull(),
@@ -39,9 +39,7 @@ export const users = pgTable("users", {
   email: text("email").notNull().default(''),
   fullName: text("full_name").notNull().default(''),
   role: text("role").notNull().default('nurse'),
-  professionId: integer("profession_id").references(() => professions.id), // New column
-  specialties: text("specialties").array().notNull().default([]), // Keep existing for backward compatibility
-  specialtyIds: integer("specialty_ids").array().notNull().default([]), // Add proper integer array column
+  professionId: integer("profession_id").references(() => professions.id),
   yearsOfExperience: integer("years_of_experience").notNull().default(0),
   certifications: text("certifications").array().notNull().default([]),
   hospitalId: integer("hospital_id").references(() => hospitals.id),
@@ -99,7 +97,7 @@ export const userSpecialtiesRelations = relations(userSpecialties, ({ one }) => 
   }),
 }));
 
-// Consolidated userRelations - single declaration with all relations
+// User relations updated to remove direct specialty fields
 export const userRelations = relations(users, ({ one, many }) => ({
   hospital: one(hospitals, {
     fields: [users.hospitalId],

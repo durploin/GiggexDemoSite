@@ -519,9 +519,12 @@ export function registerRoutes(app: Express): Server {
 
         // Insert ALL new user specialties if any are selected
         if (specialtyIds && specialtyIds.length > 0) {
-          const specialtyEntries = specialtyIds.map(specialtyId => ({
+          // Convert all IDs to numbers and ensure they are unique
+          const uniqueSpecialtyIds = [...new Set(specialtyIds.map(Number))];
+
+          const specialtyEntries = uniqueSpecialtyIds.map(specialtyId => ({
             userId,
-            specialtyId: Number(specialtyId),
+            specialtyId,
             createdAt: new Date(),
             updatedAt: new Date()
           }));
