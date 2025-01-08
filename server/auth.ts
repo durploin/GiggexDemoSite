@@ -20,7 +20,6 @@ declare global {
 export async function createTestUsers() {
   try {
     console.log('Starting test users creation...');
-    // Hash password '1234' for test users
     const hashedPassword = await bcrypt.hash('1234', SALT_ROUNDS);
 
     // Check for existing hospital
@@ -28,7 +27,6 @@ export async function createTestUsers() {
       where: eq(hospitals.name, 'SF General Hospital')
     });
 
-    // Create hospital if it doesn't exist
     if (!sfGeneral) {
       [sfGeneral] = await db.insert(hospitals).values({
         name: 'SF General Hospital',
@@ -39,7 +37,6 @@ export async function createTestUsers() {
       console.log('Created SF General Hospital');
     }
 
-    // Create test users with proper roles
     const testUsers = [
       {
         username: 'admin',
@@ -68,6 +65,7 @@ export async function createTestUsers() {
         fullName: 'Lindsey Thompson',
         role: 'nurse',
         specialties: ['Critical Care', 'Emergency'],
+        specialtyIds: [1, 2], // Add default specialty IDs
         yearsOfExperience: 5,
         certifications: ['RN', 'CCRN']
       },
@@ -78,27 +76,24 @@ export async function createTestUsers() {
         fullName: 'Jay Wilson',
         role: 'nurse',
         specialties: ['Surgery', 'Trauma'],
+        specialtyIds: [3, 4], // Add default specialty IDs
         yearsOfExperience: 3,
         certifications: ['RN', 'CNOR']
       }
     ];
 
-    // Create or update each test user
     for (const userData of testUsers) {
-      // Check if user exists
       const existingUser = await db.query.users.findFirst({
         where: eq(users.username, userData.username)
       });
 
       if (existingUser) {
-        // Update existing user
         await db
           .update(users)
           .set(userData)
           .where(eq(users.id, existingUser.id));
         console.log(`Updated existing user: ${userData.username}`);
       } else {
-        // Create new user
         await db.insert(users).values(userData);
         console.log(`Created new user: ${userData.username}`);
       }
@@ -340,7 +335,7 @@ export function setupAuth(app: Express) {
       const updates = req.body;
       console.log('Profile update request:', updates);
 
-      // Convert specialty IDs to numbers and store them directly
+      // Convert specialty IDs to numbers
       const specialtyIds = updates.specialtyIds?.map(Number) || [];
       console.log('Formatted specialty IDs:', specialtyIds);
 
@@ -351,7 +346,7 @@ export function setupAuth(app: Express) {
           email: updates.email,
           fullName: updates.fullName,
           professionId: updates.professionId,
-          specialtyIds: specialtyIds, // Store as number array
+          specialtyIds: specialtyIds,
           yearsOfExperience: updates.yearsOfExperience,
           certifications: updates.certifications,
           defaultLocationName: updates.defaultLocationName,
@@ -378,7 +373,7 @@ export function setupAuth(app: Express) {
       const response = {
         ...updatedUser,
         profession: professionName,
-        specialtyIds // Include specialty IDs in response
+        specialtyIds
       };
 
       console.log('Profile updated successfully:', response);
@@ -419,7 +414,7 @@ export function setupAuth(app: Express) {
       const response = {
         ...user,
         profession: professionName,
-        specialtyIds: user.specialtyIds || [] // Ensure we always return an array
+        specialtyIds: user.specialtyIds || []
       };
 
       console.log('Returning user data:', response);

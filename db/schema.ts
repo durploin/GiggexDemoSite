@@ -41,6 +41,7 @@ export const users = pgTable("users", {
   role: text("role").notNull().default('nurse'),
   professionId: integer("profession_id").references(() => professions.id), // New column
   specialties: text("specialties").array().notNull().default([]), // Keep existing for backward compatibility
+  specialtyIds: integer("specialty_ids").array().notNull().default([]), // Add proper integer array column
   yearsOfExperience: integer("years_of_experience").notNull().default(0),
   certifications: text("certifications").array().notNull().default([]),
   hospitalId: integer("hospital_id").references(() => hospitals.id),
