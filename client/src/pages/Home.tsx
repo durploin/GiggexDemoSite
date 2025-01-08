@@ -167,6 +167,12 @@ export default function Home() {
   };
 
 
+  // Get user's specialties
+  const { data: userProfile } = useQuery({
+    queryKey: ['/api/profile'],
+    enabled: true
+  });
+
   if (jobsError) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -236,7 +242,7 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Specialties</SelectItem>
-                    {(user?.specialties || []).map(specialty => (
+                    {(userProfile?.specialties || []).map(specialty => (
                       <SelectItem key={specialty} value={specialty}>
                         {specialty}
                       </SelectItem>
@@ -271,7 +277,7 @@ export default function Home() {
                     lat={center?.lat}
                     lng={center?.lng}
                     radius={radius}
-                    specialties={selectedSpecialty === "all" ? user?.specialties || [] : [selectedSpecialty]}
+                    specialties={selectedSpecialty === "all" ? userProfile?.specialties || [] : [selectedSpecialty]}
                     shiftType={shiftType}
                     expandAll={expandAll}
                     hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
