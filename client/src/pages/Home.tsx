@@ -104,9 +104,13 @@ export default function Home() {
   };
 
   const handleSpecialtiesFound = (specialties: string[]) => {
-    setAvailableSpecialties(specialties);
+    // Filter specialties to only include those from user's profile
+    const userSpecialties = user?.specialties || [];
+    const filteredSpecialties = ['All Specialties', ...userSpecialties];
+    setAvailableSpecialties(filteredSpecialties);
+
     // Reset selection if current specialty is no longer available
-    if (selectedSpecialty !== "all" && !specialties.includes(selectedSpecialty)) {
+    if (selectedSpecialty !== "all" && !filteredSpecialties.includes(selectedSpecialty)) {
       setSelectedSpecialty("all");
     }
   };
