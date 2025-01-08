@@ -43,17 +43,17 @@ export function registerRoutes(app: Express): Server {
   setupAuth(app);
 
   // Get specialties for a profession
-  app.get("/api/professions/:professionName/specialties", async (req, res) => {
+  app.get("/api/professions/:professionId/specialties", async (req, res) => {
     try {
-      const { professionName } = req.params;
+      const professionId = parseInt(req.params.professionId);
 
-      if (!professionName) {
-        return res.status(400).json({ error: "Profession name is required" });
+      if (isNaN(professionId)) {
+        return res.status(400).json({ error: "Invalid profession ID" });
       }
 
-      // Get specialties for the profession
-      const specialtiesList = await db.query.professions.findFirst({
-        where: eq(professions.name, professionName),
+      // Get specialties for the profession with nested relations
+      const professionData = await db.query.professions.findFirst({
+        where: eq(professions.id, professionId),
         with: {
           specialties: {
             with: {
@@ -63,16 +63,17 @@ export function registerRoutes(app: Express): Server {
         }
       });
 
-      if (!specialtiesList) {
+      if (!professionData) {
         return res.status(404).json({ error: "Profession not found" });
       }
 
-      // Extract and sort specialty names
-      const specialties = specialtiesList.specialties
-        .map(ps => ps.specialty.name)
-        .sort();
+      // Map the data to a simpler format
+      const formattedSpecialties = professionData.specialties.map(ps => ({
+        id: ps.specialty.id,
+        name: ps.specialty.name
+      }));
 
-      res.json(specialties);
+      res.json(formattedSpecialties);
     } catch (error) {
       console.error('Error fetching specialties:', error);
       res.status(500).json({
