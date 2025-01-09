@@ -201,22 +201,23 @@ export default function ProfilePage() {
                         <FormLabel>Profession</FormLabel>
                         <FormControl>
                           <div className="grid grid-cols-3 gap-2">
-                            {Object.entries(PROFESSIONS).map(([id, name]) => (
-                              <button
-                                key={id}
-                                type="button"
-                                onClick={() => {
-                                  field.onChange(Number(id));
-                                }}
-                                className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                                  ${field.value === Number(id)
-                                    ? "bg-primary/25 text-primary font-medium"
-                                    : "hover:bg-accent"
-                                  }`}
-                              >
-                                {name}
-                              </button>
-                            ))}
+                            {Object.entries(PROFESSIONS).map(([id, name]) => {
+                              const profId = Number(id);
+                              return (
+                                <button
+                                  key={id}
+                                  type="button"
+                                  onClick={() => field.onChange(profId)}
+                                  className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+                                    ${field.value === profId
+                                      ? "bg-primary/25 text-primary font-medium"
+                                      : "hover:bg-accent"
+                                    }`}
+                                >
+                                  {name}
+                                </button>
+                              );
+                            })}
                           </div>
                         </FormControl>
                         <FormMessage />
