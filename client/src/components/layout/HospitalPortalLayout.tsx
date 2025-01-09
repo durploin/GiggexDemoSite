@@ -110,7 +110,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
               </SheetContent>
             </Sheet>
             <span className="ml-4 text-sm font-medium">
-              {hospital ? `Job Listings for ${hospital.name}` : 'Job Listings'}
+              Hospital Admin Portal - {hospital?.name}
             </span>
           </div>
 
