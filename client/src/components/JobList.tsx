@@ -91,13 +91,15 @@ export default function JobList({
       return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
     })
     .sort((a: Job, b: Job) => {
+      // Primary sort by salary (highest first)
+      const salaryDiff = Number(b.salary) - Number(a.salary);
+      if (salaryDiff !== 0) return salaryDiff;
+
+      // Secondary sort by distance if available
       if (a.hospital?.distance !== undefined && b.hospital?.distance !== undefined) {
-        if (a.hospital.distance === b.hospital.distance) {
-          return Number(b.salary) - Number(a.salary);
-        }
         return a.hospital.distance - b.hospital.distance;
       }
-      return Number(b.salary) - Number(a.salary);
+      return 0;
     });
 
   useEffect(() => {
