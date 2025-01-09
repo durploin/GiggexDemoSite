@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -84,7 +84,7 @@ export default function ProfilePage() {
   const queryClient = useQueryClient();
 
   // Load user data
-  const { data: user } = useQuery<User>({
+  const { data: user, isLoading: isLoadingUser } = useQuery<User>({
     queryKey: ['/api/user'],
   });
 
@@ -113,7 +113,7 @@ export default function ProfilePage() {
   });
 
   // Initialize form with user data
-  useState(() => {
+  useEffect(() => {
     if (user) {
       form.reset({
         username: user.username,
@@ -164,6 +164,14 @@ export default function ProfilePage() {
   const onSubmit = async (values: ProfileFormValues) => {
     await updateProfile.mutateAsync(values);
   };
+
+  if (isLoadingUser) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-border" />
+      </div>
+    );
+  }
 
   return (
     <div className="container max-w-4xl mx-auto py-8 px-4">
