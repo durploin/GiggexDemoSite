@@ -8,10 +8,12 @@ import {
   Briefcase,
   Stethoscope,
   Building,
-  MapPin
+  MapPin,
+  Loader2
 } from "lucide-react";
 import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardHeader, CardContent } from "@/components/ui/card";
 
 type Job = {
   id: number;
@@ -24,6 +26,10 @@ type Job = {
   description?: string;
   requirements?: string;
   postedAt: string;
+  applications?: Array<{
+    id: number;
+    status: string;
+  }>;
   hospital?: {
     id: number;
     name: string;
@@ -39,126 +45,83 @@ export function JobListings() {
     queryKey: ['/api/jobs'],
   });
 
-  console.log('Jobs data:', jobs);
-
-  const columns = [
-    {
-      header: "Title",
-      accessorKey: "title",
-      cell: ({ row }) => {
-        if (!row?.original) return null;
-        return (
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <Briefcase className="h-4 w-4 text-muted-foreground" />
-              <span className="font-medium">{row.getValue("title")}</span>
-            </div>
-            {row.original.description && (
-              <div className="text-sm text-muted-foreground">{row.original.description}</div>
-            )}
-          </div>
-        );
-      },
-    },
-    {
-      header: "Hospital",
-      accessorKey: "hospital.name",
-      cell: ({ row }) => {
-        if (!row?.original) return null;
-        return (
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <Building className="h-4 w-4 text-muted-foreground" />
-              <span>{row.original.hospital?.name || 'Unknown Hospital'}</span>
-            </div>
-            {row.original.hospital?.location && (
-              <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                <MapPin className="h-3 w-3" />
-                <span>
-                  {row.original.hospital.location.lat.toFixed(2)}, {row.original.hospital.location.lng.toFixed(2)}
-                </span>
-              </div>
-            )}
-          </div>
-        );
-      },
-    },
-    {
-      header: "Specialty",
-      accessorKey: "specialty",
-      cell: ({ row }) => {
-        if (!row?.original) return null;
-        return (
-          <div className="flex items-center gap-1">
-            <Stethoscope className="h-4 w-4 text-muted-foreground" />
-            <Badge variant="outline">{row.getValue("specialty")}</Badge>
-          </div>
-        );
-      },
-    },
-    {
-      header: "Shift",
-      accessorKey: "shiftType",
-      cell: ({ row }) => {
-        if (!row?.original) return null;
-        return (
-          <div className="flex items-center gap-1">
-            <Clock className="h-4 w-4 text-muted-foreground" />
-            <Badge variant="secondary">
-              {row.getValue("shiftType") || "Not specified"}
-            </Badge>
-          </div>
-        );
-      },
-    },
-    {
-      header: "Salary",
-      accessorKey: "salary",
-      cell: ({ row }) => {
-        if (!row?.original) return null;
-        return (
-          <div className="flex items-center gap-1">
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-            <span>${Number(row.getValue("salary")).toLocaleString()}</span>
-          </div>
-        );
-      },
-    },
-    {
-      header: "Duration",
-      accessorKey: "duration",
-      cell: ({ row }) => {
-        if (!row?.original) return null;
-        return (
-          <div className="flex items-center gap-1">
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-            <span>{row.getValue("duration")}</span>
-          </div>
-        );
-      },
-    }
-  ];
+  const activeApplicationsCount = jobs.reduce((count, job) => {
+    const activeApps = job.applications?.filter(app => app.status !== 'withdrawn') || [];
+    return count + activeApps.length;
+  }, 0);
 
   if (isLoading) {
     return (
       <div className="container mx-auto p-8">
-        <div className="animate-pulse space-y-4">
-          <div className="h-8 w-48 bg-muted rounded"></div>
-          <div className="h-96 bg-muted rounded"></div>
-        </div>
+        <Card>
+          <CardContent className="p-8">
+            <div className="flex items-center justify-center">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
   return (
     <div className="container mx-auto p-8">
-      <h1 className="text-2xl font-bold mb-6">Available Jobs ({jobs.length})</h1>
-      <div className="rounded-md border">
-        <DataTable
-          columns={columns}
-          data={jobs}
-        />
-      </div>
+      <Card>
+        <CardHeader className="px-6">
+          <div className="flex justify-between items-center">
+            <h1 className="text-2xl font-bold">All Applications ({activeApplicationsCount})</h1>
+          </div>
+        </CardHeader>
+        <CardContent className="p-6">
+          {activeApplicationsCount === 0 ? (
+            <div className="text-center text-muted-foreground py-8">
+              No active applications found for any job listings.
+            </div>
+          ) : (
+            <div className="rounded-md border">
+              <DataTable
+                columns={[
+                  {
+                    header: "Title",
+                    accessorKey: "title",
+                    cell: ({ row }) => {
+                      const job = row.original;
+                      if (!job) return null;
+                      return (
+                        <div className="flex flex-col gap-1">
+                          <div className="flex items-center gap-2">
+                            <Briefcase className="h-4 w-4 text-muted-foreground" />
+                            <span className="font-medium">{job.title}</span>
+                          </div>
+                          {job.description && (
+                            <div className="text-sm text-muted-foreground">{job.description}</div>
+                          )}
+                        </div>
+                      );
+                    },
+                  },
+                  {
+                    header: "Applications",
+                    accessorFn: (job) => job.applications?.filter(app => app.status !== 'withdrawn').length || 0,
+                    cell: ({ row }) => {
+                      const count = row.original.applications?.filter(app => app.status !== 'withdrawn').length || 0;
+                      return (
+                        <Badge variant="secondary" className="bg-blue-100 text-blue-800">
+                          {count} {count === 1 ? 'Application' : 'Applications'}
+                        </Badge>
+                      );
+                    },
+                  }
+                ]}
+                data={jobs.filter(job => {
+                  const activeApps = job.applications?.filter(app => app.status !== 'withdrawn') || [];
+                  return activeApps.length > 0;
+                })}
+              />
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
