@@ -112,11 +112,6 @@ export default function ApplicationsPage() {
   const jobDetails = applicants[0]?.job;
   const jobTitle = jobDetails?.title || 'Unknown Job';
 
-  const formatShiftType = (type?: string) => {
-    if (!type) return '';
-    return type.charAt(0).toUpperCase() + type.slice(1).replace('_', ' ');
-  };
-
   return (
     <div className="container mx-auto py-4">
       <Card>
@@ -124,9 +119,9 @@ export default function ApplicationsPage() {
           <CardTitle className="text-lg font-medium text-foreground">
             {jobId ? `Applicants for "${jobTitle}"` : 'All Applications'}
           </CardTitle>
-          {jobDetails && jobDetails.shiftType && (
+          {jobDetails && (
             <p className="text-sm text-muted-foreground -mt-1">
-              {formatShiftType(jobDetails.shiftType)} • {' '}
+              {jobDetails.shiftType.charAt(0).toUpperCase() + jobDetails.shiftType.slice(1)} • {' '}
               {jobDetails.duration} • {' '}
               ${parseInt(jobDetails.salary).toLocaleString()}/week • {' '}
               {new Date(jobDetails.postedAt).toLocaleDateString()}
