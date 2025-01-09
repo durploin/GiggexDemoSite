@@ -66,7 +66,6 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
     if (item.href === '/hospital/applications' && location.startsWith('/hospital/jobs/') && location.endsWith('/applicants')) return true;
     return false;
   });
-  //const currentPage = `Job Listings for ${hospitalInfo?.name || 'Loading...'}`;
 
   const handleNavigation = (href: string) => {
     setIsOpen(false);
@@ -91,7 +90,6 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
                   variant="secondary"
                   size="icon"
                   className="h-8 w-8 bg-primary hover:bg-primary/90 text-primary-foreground"
-                  data-menu-trigger
                 >
                   <MenuIcon className="h-4 w-4" />
                 </Button>
@@ -129,12 +127,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
               </SheetContent>
             </Sheet>
             <div className="ml-4">
-              <h2 className="text-sm font-medium">Job Listings</h2>
-              {hospitalInfo && (
-                <p className="text-xs text-muted-foreground -mt-0.5">
-                  {hospitalInfo.name}
-                </p>
-              )}
+              <h2 className="text-sm font-medium">Job Listings for {hospitalInfo?.name || 'Loading...'}</h2>
             </div>
           </div>
 
@@ -153,19 +146,9 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
 
           {/* Right section: User info and menu */}
           <div className="flex flex-1 items-center justify-end gap-3">
-            <div className="hidden md:flex flex-col items-end">
-              {user?.fullName && (
-                <div className="flex flex-col items-end text-right">
-                  <span className="text-sm font-medium leading-none">
-                    {user.fullName}
-                  </span>
-                  {hospitalInfo && (
-                    <span className="text-xs text-muted-foreground mt-1">
-                      {hospitalInfo.name}
-                    </span>
-                  )}
-                </div>
-              )}
+            <div className="hidden md:block text-right">
+              <div className="text-sm font-medium">{user.fullName}</div>
+              <div className="text-xs text-muted-foreground">{hospitalInfo?.name}</div>
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
