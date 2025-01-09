@@ -109,8 +109,8 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
                 </nav>
               </SheetContent>
             </Sheet>
-            <span className="ml-4 text-sm font-medium">
-              Hospital Admin Portal - {hospital?.name}
+            <span className="ml-4 text-sm font-medium text-primary"> {/* Added styling */}
+              Job Listings for <span className="font-bold">{hospital?.name}</span> {/* Added styling */}
             </span>
           </div>
 
@@ -127,8 +127,8 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
           <div className="flex flex-1 items-center justify-end gap-3">
             {user?.fullName && (
               <span className="text-sm text-muted-foreground hidden md:inline-block">
-                {user.fullName}
-                {hospital && <div className="text-xs">{hospital.name}</div>}
+                <div className="font-semibold">{user.fullName}</div>
+                {hospital && <div className="text-xs font-normal">{hospital.name}</div>}
               </span>
             )}
             <DropdownMenu>
