@@ -100,15 +100,7 @@ export default function ProfilePage() {
     enabled: !!currentProfessionId,
   });
 
-  // Update specialtyIds when userSpecialties loads
-  useEffect(() => {
-    if (userSpecialties.length > 0) {
-      const specialtyIds = userSpecialties.map(specialty => specialty.id);
-      form.setValue('specialtyIds', specialtyIds);
-    }
-  }, [userSpecialties, form]);
-
-  // Update form when user data changes
+  // Update form when user data changes, including specialties
   useEffect(() => {
     if (user) {
       form.reset({
@@ -116,7 +108,7 @@ export default function ProfilePage() {
         email: user.email || "",
         fullName: user.fullName || "",
         professionId: user.professionId || 5,
-        specialtyIds: [], // Reset specialties when profession changes
+        specialtyIds: userSpecialties.map(s => s.id), // Set specialties from userSpecialties
         yearsOfExperience: user.yearsOfExperience || 0,
         certifications: user.certifications || [],
         defaultLocationName: user.defaultLocationName || "",
@@ -124,11 +116,13 @@ export default function ProfilePage() {
         preferredShiftType: user.preferredShiftType || "all",
       });
     }
-  }, [user, form]);
+  }, [user, form, userSpecialties]); // Include userSpecialties in dependencies
 
-  // Reset specialties when profession changes
+  // Reset specialties only when profession changes
   useEffect(() => {
-    form.setValue('specialtyIds', [], { shouldDirty: true });
+    if (form.getValues().professionId !== currentProfessionId) {
+      form.setValue('specialtyIds', [], { shouldDirty: true });
+    }
   }, [currentProfessionId, form]);
 
 
@@ -153,7 +147,6 @@ export default function ProfilePage() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(['/api/user'], data);
-      // Invalidate both user and specialties queries to ensure data consistency
       queryClient.invalidateQueries({ queryKey: ['/api/user/specialties'] });
       toast({
         title: "Success",
