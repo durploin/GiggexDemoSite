@@ -99,7 +99,15 @@ export default function Home() {
 
   const getLocationName = () => {
     if (!center) return "Select a Location";
-    return `Jobs in Selected Area (${radius} mile radius)`;
+
+    // Find the closest city based on coordinates
+    const currentCity = CITY_COORDINATES.find(city =>
+      Math.abs(city.lat - center.lat) < 0.1 && Math.abs(city.lng - center.lng) < 0.1
+    );
+
+    return currentCity 
+      ? `Jobs in ${currentCity.name} (${radius} mile radius)`
+      : `Jobs in Selected Area (${radius} mile radius)`;
   };
 
   const toggleStats = () => {
@@ -235,7 +243,7 @@ export default function Home() {
                     lat={center?.lat}
                     lng={center?.lng}
                     radius={radius}
-                    specialties={selectedSpecialty === "all" 
+                    specialties={selectedSpecialty === "all"
                       ? userProfile?.specialties?.map((s: UserSpecialty) => s.name) || ["all"]
                       : [selectedSpecialty]}
                     shiftType={shiftType}
