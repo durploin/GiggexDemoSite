@@ -16,12 +16,9 @@ import {
   hospitals,
   jobApplications,
   cities,
-  cityHospitals,
   credentials,
   credentialCategories,
   credentialDocuments,
-  cityJobs,
-  hospitalJobs,
   userSpecialties,
   type InsertHospital,
 } from "@db/schema";
@@ -136,6 +133,265 @@ export function registerRoutes(app: Express): Server {
       console.error('Error deleting credential:', error);
       res.status(500).json({
         error: "Failed to delete credential",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get available cities
+  app.get("/api/cities", async (req, res) => {
+    try {
+      const availableCities = await db.query.cities.findMany({
+        orderBy: [cities.name]
+      });
+
+      res.json(availableCities);
+    } catch (error) {
+      console.error('Error fetching cities:', error);
+      res.status(500).json({
+        error: "Failed to fetch cities",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get jobs with location-based filtering
+  app.get("/api/jobs", async (req, res) => {
+    try {
+      const { lat, lng, radius = 50, hospitalId } = req.query;
+
+      // If only hospitalId is provided, get jobs from that hospital
+      if (hospitalId && hospitalId !== "all") {
+        const hospitalJobs = await db.query.jobs.findMany({
+          where: and(
+            eq(jobs.status, 'open'),
+            eq(jobs.hospitalId, parseInt(hospitalId as string))
+          ),
+          with: {
+            hospital: true,
+            applications: true
+          },
+          orderBy: [desc(jobs.postedAt)]
+        });
+
+        return res.json(hospitalJobs);
+      }
+
+      // If coordinates are provided, search by distance
+      if (lat && lng) {
+        const latFloat = parseFloat(lat as string);
+        const lngFloat = parseFloat(lng as string);
+        const searchRadius = parseFloat(radius as string) || 50;
+
+        console.log('Searching jobs with coordinates:', { lat: latFloat, lng: lngFloat, searchRadius });
+
+        // Calculate bounding box
+        const latDegrees = searchRadius / 69;
+        const lngDegrees = searchRadius / (69 * Math.cos(latFloat * Math.PI / 180));
+
+        const minLat = latFloat - latDegrees;
+        const maxLat = latFloat + latDegrees;
+        const minLng = lngFloat - lngDegrees;
+        const maxLng = lngFloat + lngDegrees;
+
+        // Get hospitals within the bounding box
+        const nearbyHospitals = await db.query.hospitals.findMany({
+          where: and(
+            sql`(${hospitals.location}->>'lat')::float >= ${minLat}`,
+            sql`(${hospitals.location}->>'lat')::float <= ${maxLat}`,
+            sql`(${hospitals.location}->>'lng')::float >= ${minLng}`,
+            sql`(${hospitals.location}->>'lng')::float <= ${maxLng}`,
+            hospitalId && hospitalId !== "all"
+              ? eq(hospitals.id, parseInt(hospitalId as string))
+              : undefined
+          )
+        });
+
+        console.log('Found hospitals in bounding box:', nearbyHospitals.length);
+
+        // Calculate exact distances and filter hospitals within exact radius
+        const hospitalsInRange = nearbyHospitals
+          .map(hospital => ({
+            ...hospital,
+            distance: calculateDistance(
+              latFloat,
+              lngFloat,
+              hospital.location.lat,
+              hospital.location.lng
+            )
+          }))
+          .filter(hospital => hospital.distance <= searchRadius);
+
+        const hospitalIds = hospitalsInRange.map(h => h.id);
+        console.log('Hospitals within exact radius:', hospitalIds.length);
+
+        if (hospitalIds.length === 0) {
+          return res.json([]);
+        }
+
+        // Get jobs from hospitals in range
+        const availableJobs = await db.query.jobs.findMany({
+          where: and(
+            eq(jobs.status, 'open'),
+            inArray(jobs.hospitalId, hospitalIds)
+          ),
+          with: {
+            hospital: true
+          },
+          orderBy: [desc(jobs.postedAt)]
+        });
+
+        // Add distance to each job's hospital
+        const jobsWithDistances = availableJobs.map(job => {
+          const hospital = hospitalsInRange.find(h => h.id === job.hospitalId);
+          return {
+            ...job,
+            hospital: {
+              ...job.hospital,
+              distance: hospital?.distance
+            }
+          };
+        });
+
+        // Sort by hospital distance, then by posted date
+        const sortedJobs = jobsWithDistances.sort((a, b) => {
+          const distA = a.hospital?.distance ?? Infinity;
+          const distB = b.hospital?.distance ?? Infinity;
+          if (distA === distB) {
+            return new Date(b.postedAt).getTime() - new Date(a.postedAt).getTime();
+          }
+          return distA - distB;
+        });
+
+        console.log('Total jobs found:', sortedJobs.length);
+        return res.json(sortedJobs);
+      }
+
+      // Default: return all open jobs if no search parameters
+      console.log('Fetching all open jobs without location filter');
+      const allJobs = await db.query.jobs.findMany({
+        where: eq(jobs.status, 'open'),
+        with: {
+          hospital: true,
+          applications: true
+        },
+        orderBy: [desc(jobs.postedAt)]
+      });
+
+      return res.json(allJobs);
+
+    } catch (error) {
+      console.error('Error in GET /api/jobs:', error);
+      res.status(500).json({
+        error: "Failed to fetch jobs",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Create a new job with hospital association
+  app.post("/api/jobs", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized to manage jobs" });
+      }
+
+      const { title, description, salary, duration, specialty, requirements } = req.body;
+
+      // Create the job
+      const [newJob] = await db.insert(jobs)
+        .values({
+          title,
+          description,
+          salary,
+          duration,
+          specialty,
+          requirements,
+          hospitalId: req.user.hospitalId!,
+          postedBy: req.user.id,
+          status: 'open',
+          postedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
+      res.json(newJob);
+    } catch (error) {
+      console.error('Error creating job:', error);
+      res.status(500).json({
+        error: "Failed to create job",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add job application endpoint
+  app.post("/api/jobs/:jobId/apply", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const jobId = parseInt(req.params.jobId);
+      if (isNaN(jobId)) {
+        return res.status(400).json({ error: "Invalid job ID" });
+      }
+
+      // Check if job exists and is open
+      const job = await db.query.jobs.findFirst({
+        where: eq(jobs.id, jobId),
+      });
+
+      if (!job) {
+        return res.status(404).json({ error: "Job not found" });
+      }
+
+      if (job.status !== 'open') {
+        return res.status(400).json({ error: "This job is no longer accepting applications" });
+      }
+
+      // Check if user has already applied
+      const existingApplication = await db.query.jobApplications.findFirst({
+        where: and(
+          eq(jobApplications.jobId, jobId),
+          eq(jobApplications.userId, req.user!.id),
+          ne(jobApplications.status, 'withdrawn')
+        ),
+      });
+
+      if (existingApplication) {
+        return res.status(400).json({ error: "You have already applied for this job" });
+      }
+
+      // Create new application
+      const { coverLetter, startDate } = req.body;
+      const [application] = await db.insert(jobApplications)
+        .values({
+          jobId,
+          userId: req.user!.id,
+          status: 'pending',
+          coverLetter,
+          startDate: startDate ? new Date(startDate) : null,
+          appliedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
+      res.json({
+        success: true,
+        message: "Application submitted successfully",
+        application
+      });
+
+    } catch (error) {
+      console.error('Error submitting application:', error);
+      res.status(500).json({
+        success: false,
+        error: "Failed to submit application",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -712,21 +968,21 @@ export function registerRoutes(app: Express): Server {
           const hospital = hospitalsInRange.find(h => h.id === job.hospitalId);
           return {
             ...job,
-            hospital: hospital ? {
+            hospital: {
               ...job.hospital,
-              distance: hospital.distance
-            } : job.hospital
+              distance: hospital?.distance
+            }
           };
         });
 
         // Sort by hospital distance, then by posted date
         const sortedJobs = jobsWithDistances.sort((a, b) => {
-          const distA = a.hospital?.distance || Infinity;
-          const distB = b.hospital?.distance || Infinity;
+          const distA = a.hospital?.distance ?? Infinity;
+          const distB = b.hospital?.distance ?? Infinity;
           if (distA === distB) {
             return new Date(b.postedAt).getTime() - new Date(a.postedAt).getTime();
           }
-          return distA - distB;
+          return distA- distB;
         });
 
         console.log('Total jobs found:', sortedJobs.length);
@@ -755,7 +1011,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Create a new job with city associations
+  // Create a new job with hospital association
   app.post("/api/jobs", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -784,30 +1040,6 @@ export function registerRoutes(app: Express): Server {
           updatedAt: new Date(),
         })
         .returning();
-
-      // Get hospital location
-      const hospital = await db.query.hospitals.findFirst({
-        where: eq(hospitals.id, req.user.hospitalId!)
-      });
-
-      if (hospital && hospital.location) {
-        // Find nearby cities and create city_jobs entries
-        const cities = await db.query.cities.findMany();
-        const cityJobEntries = cities.map(city => ({
-          cityId: city.id,
-          jobId: newJob.id,
-          distance: sql`${calculateDistance(
-            hospital.location.lat,
-            hospital.location.lng,
-            city.location.lat,
-            city.location.lng
-          )}::numeric`,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        }));
-
-        await db.insert(cityJobs).values(cityJobEntries);
-      }
 
       res.json(newJob);
     } catch (error) {
@@ -858,12 +1090,15 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Create new application
+      const { coverLetter, startDate } = req.body;
       const [application] = await db.insert(jobApplications)
         .values({
           jobId,
           userId: req.user!.id,
-          status: 'applied',
-          createdAt: new Date(),
+          status: 'pending',
+          coverLetter,
+          startDate: startDate ? new Date(startDate) : null,
+          appliedAt: new Date(),
           updatedAt: new Date(),
         })
         .returning();
@@ -947,25 +1182,6 @@ export function registerRoutes(app: Express): Server {
             .returning();
 
           newJobs.push({ ...job, hospital: hospital });
-
-          // Create city-job relationships
-          if (hospital.location) {
-            const cities = await db.query.cities.findMany();
-            const cityJobEntries = cities.map(city => ({
-              cityId: city.id,
-              jobId: job.id,
-              distance: calculateDistance(
-                hospital.location.lat,
-                hospital.location.lng,
-                city.location.lat,
-                city.location.lng
-              ),
-              createdAt: new Date(),
-              updatedAt: new Date()
-            }));
-
-            await db.insert(cityJobs).values(cityJobEntries);
-          }
         }
       }
 
