@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useUser } from "@/hooks/use-user";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -67,7 +66,6 @@ type ProfileFormValues = z.infer<typeof profileSchema>;
 
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState("basic-info");
-  const { user } = useUser();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -92,7 +90,7 @@ export default function ProfilePage() {
   // Load user specialties
   const { data: userSpecialties = [] } = useQuery<UserSpecialty[]>({
     queryKey: ['/api/user/specialties'],
-    enabled: !!user?.id,
+    enabled: !!currentProfessionId,
   });
 
   // Load available specialties for current profession
@@ -103,22 +101,11 @@ export default function ProfilePage() {
 
   // Update form when user data changes
   useEffect(() => {
-    if (user) {
-      const formValues = {
-        username: user.username || "",
-        email: user.email || "",
-        fullName: user.fullName || "",
-        professionId: user.professionId || 5,
-        specialtyIds: userSpecialties.map(s => s.id),
-        yearsOfExperience: user.yearsOfExperience || 0,
-        certifications: user.certifications || [],
-        defaultLocationName: user.defaultLocationName || "",
-        defaultRadius: user.defaultRadius || 50,
-        preferredShiftType: user.preferredShiftType || "all",
-      };
-      form.reset(formValues);
+    if (userSpecialties.length > 0) {
+      const specialtyIds = userSpecialties.map(s => s.id);
+      form.setValue("specialtyIds", specialtyIds, { shouldDirty: true });
     }
-  }, [user, userSpecialties, form]);
+  }, [userSpecialties, form]);
 
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
@@ -141,6 +128,9 @@ export default function ProfilePage() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(['/api/user'], data);
+      queryClient.invalidateQueries({
+        queryKey: ['/api/user/specialties']
+      });
       toast({
         title: "Success",
         description: "Profile updated successfully",
@@ -190,6 +180,9 @@ export default function ProfilePage() {
                               onClick={() => {
                                 form.setValue("professionId", profId, { shouldDirty: true });
                                 form.setValue("specialtyIds", [], { shouldDirty: true });
+                                queryClient.invalidateQueries({
+                                  queryKey: [`/api/professions/${profId}/specialties`]
+                                });
                               }}
                               className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
                                 ${currentProfessionId === profId
@@ -258,7 +251,7 @@ export default function ProfilePage() {
                                     const newValue = values.includes(specialty.id)
                                       ? values.filter(id => id !== specialty.id)
                                       : [...values, specialty.id];
-                                    field.onChange(newValue);
+                                    form.setValue("specialtyIds", newValue, { shouldDirty: true });
                                   }}
                                   className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
                                     ${(field.value || []).includes(specialty.id)
