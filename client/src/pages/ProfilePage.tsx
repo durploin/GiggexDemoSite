@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -47,6 +47,20 @@ interface UserSpecialty {
   name: string;
 }
 
+interface User {
+  id: number;
+  username: string;
+  email: string;
+  fullName: string;
+  professionId: number;
+  specialtyIds: number[];
+  yearsOfExperience: number;
+  certifications: string[];
+  defaultLocationName?: string;
+  defaultRadius: number;
+  preferredShiftType: string;
+}
+
 const profileSchema = z.object({
   username: z.string(),
   email: z.string().email(),
@@ -69,6 +83,11 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Load user data
+  const { data: user } = useQuery<User>({
+    queryKey: ['/api/user'],
+  });
+
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -87,36 +106,36 @@ export default function ProfilePage() {
 
   const currentProfessionId = form.watch("professionId");
 
-  // Load user specialties
-  const { data: userSpecialties = [] } = useQuery<UserSpecialty[]>({
-    queryKey: ['/api/user/specialties'],
-    enabled: !!currentProfessionId,
-  });
-
-  // Load available specialties for current profession
+  // Load specialties for current profession
   const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
     queryKey: [`/api/professions/${currentProfessionId}/specialties`],
     enabled: !!currentProfessionId,
   });
 
-  // Update form when user data changes
-  useEffect(() => {
-    if (userSpecialties.length > 0) {
-      const specialtyIds = userSpecialties.map(s => s.id);
-      form.setValue("specialtyIds", specialtyIds, { shouldDirty: true });
+  // Initialize form with user data
+  useState(() => {
+    if (user) {
+      form.reset({
+        username: user.username,
+        email: user.email,
+        fullName: user.fullName,
+        professionId: user.professionId,
+        specialtyIds: user.specialtyIds,
+        yearsOfExperience: user.yearsOfExperience,
+        certifications: user.certifications,
+        defaultLocationName: user.defaultLocationName,
+        defaultRadius: user.defaultRadius,
+        preferredShiftType: user.preferredShiftType,
+      });
     }
-  }, [userSpecialties, form]);
+  }, [user, form]);
 
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...values,
-          professionId: Number(values.professionId),
-          specialtyIds: values.specialtyIds
-        }),
+        body: JSON.stringify(values),
         credentials: "include",
       });
 
@@ -128,9 +147,6 @@ export default function ProfilePage() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(['/api/user'], data);
-      queryClient.invalidateQueries({
-        queryKey: ['/api/user/specialties']
-      });
       toast({
         title: "Success",
         description: "Profile updated successfully",
@@ -180,9 +196,6 @@ export default function ProfilePage() {
                               onClick={() => {
                                 form.setValue("professionId", profId, { shouldDirty: true });
                                 form.setValue("specialtyIds", [], { shouldDirty: true });
-                                queryClient.invalidateQueries({
-                                  queryKey: [`/api/professions/${profId}/specialties`]
-                                });
                               }}
                               className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
                                 ${currentProfessionId === profId
