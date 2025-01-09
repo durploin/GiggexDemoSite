@@ -104,7 +104,7 @@ export default function ProfilePage() {
   // Update form when user data changes
   useEffect(() => {
     if (user) {
-      const formValues = {
+      form.reset({
         username: user.username || "",
         email: user.email || "",
         fullName: user.fullName || "",
@@ -115,34 +115,25 @@ export default function ProfilePage() {
         defaultLocationName: user.defaultLocationName || "",
         defaultRadius: user.defaultRadius || 50,
         preferredShiftType: user.preferredShiftType || "all",
-      };
-
-      form.reset(formValues);
+      });
     }
   }, [user, userSpecialties, form]);
 
-  // Reset specialties when profession changes
-  useEffect(() => {
-    const prevProfessionId = form.getValues().professionId;
-    if (prevProfessionId !== currentProfessionId) {
-      form.setValue('specialtyIds', []);
-      // Invalidate specialties query when profession changes
-      queryClient.invalidateQueries({
-        queryKey: ['/api/user/specialties']
-      });
-    }
-  }, [currentProfessionId, form, queryClient]);
+  // Handle profession change
+  const handleProfessionChange = (profId: number) => {
+    form.setValue('professionId', profId);
+    form.setValue('specialtyIds', []);
+    queryClient.invalidateQueries({
+      queryKey: ['/api/user/specialties']
+    });
+  };
 
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...values,
-          professionId: Number(values.professionId),
-          specialtyIds: values.specialtyIds.map(id => Number(id))
-        }),
+        body: JSON.stringify(values),
         credentials: "include",
       });
 
@@ -207,7 +198,7 @@ export default function ProfilePage() {
                                 <button
                                   key={id}
                                   type="button"
-                                  onClick={() => field.onChange(profId)}
+                                  onClick={() => handleProfessionChange(profId)}
                                   className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
                                     ${field.value === profId
                                       ? "bg-primary/25 text-primary font-medium"
