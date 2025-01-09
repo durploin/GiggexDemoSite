@@ -520,7 +520,7 @@ export default function JobManagementPage() {
     <div className="container mx-auto py-2">
       <Card>
         <CardHeader className="px-4 py-1">
-          <div className="flex justify-between items-center gap-2">
+          <div className="flex justify-end items-center gap-2"> {/* Changed justify-between to justify-end */}
             <div className="flex items-center gap-2">
               <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
                 <DialogTrigger asChild>
