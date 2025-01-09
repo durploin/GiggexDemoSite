@@ -40,9 +40,9 @@ export default function Home() {
   const [availableHospitals, setAvailableHospitals] = useState<Array<{ id: number; name: string }>>([]);
   const mapRef = useRef<MapViewHandle>(null);
 
-  // Fetch user's specialties with proper typing
-  const { data: userSpecialties = [], isLoading: specialtiesLoading } = useQuery<UserSpecialty[]>({
-    queryKey: ['/api/user/specialties'],
+  // Fetch user's specialties from profile
+  const { data: userProfile } = useQuery({
+    queryKey: ['/api/user'],
     enabled: !!user?.id
   });
 
@@ -73,29 +73,28 @@ export default function Home() {
   useEffect(() => {
     if (center) {
       setSelectedHospital("all");
-      setSelectedSpecialty("all"); // Added to reset specialty as well
+      setSelectedSpecialty("all");
     }
   }, [center]);
 
-
   const handleResetToDefault = () => {
-    if (user?.defaultLocation) {
+    if (userProfile?.defaultLocation) {
       setCenter({
-        lat: user.defaultLocation.lat,
-        lng: user.defaultLocation.lng
+        lat: userProfile.defaultLocation.lat,
+        lng: userProfile.defaultLocation.lng
       });
     } else {
-      setCenter({ lat: 40.7128, lng: -74.006 }); 
+      setCenter({ lat: 40.7128, lng: -74.006 });
     }
-    setRadius(user?.defaultRadius || 50);
+    setRadius(userProfile?.defaultRadius || 50);
     setSelectedHospital("all");
-    setSelectedSpecialty("all"); // Added to reset specialty as well
+    setSelectedSpecialty("all");
   };
 
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
     setSelectedHospital("all");
-    setSelectedSpecialty("all"); // Added to reset specialty as well
+    setSelectedSpecialty("all");
   };
 
   const getLocationName = () => {
@@ -195,11 +194,11 @@ export default function Home() {
 
                 <Select value={selectedSpecialty} onValueChange={setSelectedSpecialty}>
                   <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder={specialtiesLoading ? "Loading..." : "Select specialty"} />
+                    <SelectValue placeholder="Select specialty" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Specialties</SelectItem>
-                    {userSpecialties.map(specialty => (
+                    {userProfile?.specialties?.map((specialty: UserSpecialty) => (
                       <SelectItem key={specialty.id} value={specialty.name}>
                         {specialty.name}
                       </SelectItem>
@@ -237,7 +236,7 @@ export default function Home() {
                     lng={center?.lng}
                     radius={radius}
                     specialties={selectedSpecialty === "all" 
-                      ? ["all"]  // Pass ["all"] instead of userSpecialties.map(s => s.name)
+                      ? userProfile?.specialties?.map((s: UserSpecialty) => s.name) || ["all"]
                       : [selectedSpecialty]}
                     shiftType={shiftType}
                     expandAll={expandAll}
@@ -306,6 +305,7 @@ export default function Home() {
     </div>
   );
 }
+
 const CITY_COORDINATES = [
   // NYC and surrounding areas
   { name: "New York", lat: 40.7128, lng: -74.0060 },
@@ -330,15 +330,3 @@ const CITY_COORDINATES = [
   { name: "San Francisco", lat: 37.7749, lng: -122.4194 },
   { name: "Los Angeles", lat: 34.0522, lng: -118.2437 }
 ];
-
-function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
-  const R = 3959; // Earth's radius in miles
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-    Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-}
