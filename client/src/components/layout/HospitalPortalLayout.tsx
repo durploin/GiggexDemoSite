@@ -35,16 +35,8 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
   const [isOpen, setIsOpen] = React.useState(false);
 
   const { data: hospital } = useQuery({
-    queryKey: ['/api/hospitals', user?.hospitalId],
-    queryFn: async () => {
-      const response = await fetch(`/api/hospitals/${user?.hospitalId}`);
-      if (!response.ok) {
-        console.error('Failed to fetch hospital data');
-        return null;
-      }
-      return response.json();
-    },
-    enabled: !!user?.hospitalId
+    queryKey: [`/api/hospitals/${user?.hospitalId}`],
+    enabled: !!user?.hospitalId,
   });
 
   if (!user) {
@@ -109,8 +101,8 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
                 </nav>
               </SheetContent>
             </Sheet>
-            <span className="ml-4 text-sm font-medium text-primary"> {/* Added styling */}
-              Job Listings for <span className="font-bold">{hospital?.name}</span> {/* Added styling */}
+            <span className="ml-4 text-sm font-medium text-primary"> 
+              Job Listings for <span className="font-bold">SF General</span>
             </span>
           </div>
 
@@ -128,7 +120,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
             {user?.fullName && (
               <span className="text-sm text-muted-foreground hidden md:inline-block">
                 <div className="font-semibold">{user.fullName}</div>
-                {hospital && <div className="text-xs font-normal">{hospital.name}</div>}
+                <div className="text-xs font-normal">SF General</div>
               </span>
             )}
             <DropdownMenu>
