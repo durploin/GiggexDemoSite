@@ -89,9 +89,9 @@ export default function ProfilePage() {
 
   const currentProfessionId = form.watch("professionId");
 
-  // Load user specialties with profession dependency
+  // Load user specialties
   const { data: userSpecialties = [] } = useQuery<UserSpecialty[]>({
-    queryKey: ['/api/user/specialties', currentProfessionId],
+    queryKey: ['/api/user/specialties'],
     enabled: !!user?.id,
   });
 
@@ -175,71 +175,61 @@ export default function ProfilePage() {
 
                 {/* Basic Info Tab */}
                 <TabsContent value="basic-info" className="space-y-4 mt-4">
-                  <FormField
-                    control={form.control}
-                    name="professionId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Profession</FormLabel>
-                        <FormControl>
-                          <div className="grid grid-cols-3 gap-2">
-                            {Object.entries(PROFESSIONS).map(([id, name]) => {
-                              const profId = Number(id);
-                              return (
-                                <button
-                                  key={id}
-                                  type="button"
-                                  onClick={() => {
-                                    form.setValue('professionId', profId);
-                                    form.setValue('specialtyIds', []);
-                                    queryClient.invalidateQueries({
-                                      queryKey: ['/api/user/specialties']
-                                    });
-                                  }}
-                                  className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                                    ${field.value === profId
-                                      ? "bg-primary/25 text-primary font-medium"
-                                      : "hover:bg-accent"
-                                    }`}
-                                >
-                                  {name}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div className="space-y-4">
+                    <div>
+                      <FormLabel>Profession</FormLabel>
+                      <div className="grid grid-cols-3 gap-2">
+                        {Object.entries(PROFESSIONS).map(([id, name]) => {
+                          const profId = Number(id);
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              onClick={() => {
+                                form.setValue("professionId", profId);
+                                form.setValue("specialtyIds", []);
+                              }}
+                              className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+                                ${form.getValues("professionId") === profId
+                                  ? "bg-primary/25 text-primary font-medium"
+                                  : "hover:bg-accent"
+                                }`}
+                            >
+                              {name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
 
-                  <FormField
-                    control={form.control}
-                    name="fullName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Full Name</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                    <FormField
+                      control={form.control}
+                      name="fullName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Full Name</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Email</FormLabel>
-                        <FormControl>
-                          <Input {...field} type="email" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email</FormLabel>
+                          <FormControl>
+                            <Input {...field} type="email" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
                 </TabsContent>
 
                 {/* Specialties Tab */}
