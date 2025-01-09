@@ -24,11 +24,6 @@ import {
 import { cn } from "@/lib/utils";
 import React from "react";
 
-type Hospital = {
-  id: number;
-  name: string;
-};
-
 const menuItems = {
   hospital_recruiter: [
     { label: "Job Listings", icon: Briefcase, href: "/hospital/jobs/manage" },
@@ -41,19 +36,8 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
   const [location, setLocation] = useLocation();
   const [isOpen, setIsOpen] = React.useState(false);
 
-  // Fetch hospital information
-  const { data: hospitalInfo } = useQuery<Hospital>({
+  const { data: hospitalInfo } = useQuery({
     queryKey: ['/api/hospitals', user?.hospitalId],
-    queryFn: async () => {
-      if (!user?.hospitalId) return null;
-      const response = await fetch(`/api/hospitals/${user.hospitalId}`, {
-        credentials: 'include'
-      });
-      if (!response.ok) {
-        throw new Error(`Failed to fetch hospital info: ${response.status}`);
-      }
-      return response.json();
-    },
     enabled: !!user?.hospitalId
   });
 
@@ -62,11 +46,9 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
     return null;
   }
 
-  // For testing purposes, force the role to be hospital_recruiter
   const role = 'hospital_recruiter';
   const currentMenuItems = menuItems[role] || [];
   const currentItem = currentMenuItems.find(item => {
-    // Handle both exact matches and applicant detail pages
     if (location === item.href) return true;
     if (item.href === '/hospital/applications' && location.startsWith('/hospital/jobs/') && location.endsWith('/applicants')) return true;
     return false;
@@ -84,10 +66,8 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Header */}
       <header className="border-b sticky top-0 bg-background z-50">
         <div className="flex h-14 items-center px-2 md:px-4">
-          {/* Left section: Hamburger menu and current page title */}
           <div className="flex flex-1 items-center">
             <Sheet open={isOpen} onOpenChange={setIsOpen}>
               <SheetTrigger asChild>
@@ -131,29 +111,25 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
                 </nav>
               </SheetContent>
             </Sheet>
-            <div className="ml-4">
-              <h2 className="text-sm font-medium">Job Listings for {hospitalInfo?.name || 'Loading...'}</h2>
-            </div>
+            <span className="ml-4 text-sm font-medium">
+              Job Listings for {hospitalInfo?.name}
+            </span>
           </div>
 
-          {/* Center: Logo */}
           <div className="flex-1 flex justify-center">
             <Link href="/hospital/jobs/manage">
-              <span className="flex items-center cursor-pointer">
-                <img
-                  src="/giggex-logo.png"
-                  alt="Giggex"
-                  className="h-10 md:h-[54px] w-auto"
-                />
-              </span>
+              <img
+                src="/giggex-logo.png"
+                alt="Giggex"
+                className="h-10 md:h-[54px] w-auto"
+              />
             </Link>
           </div>
 
-          {/* Right section: User info and menu */}
           <div className="flex flex-1 items-center justify-end gap-3">
             <div className="hidden md:block text-right">
-              <div className="text-sm font-medium">{user?.fullName}</div>
-              <div className="text-xs text-muted-foreground">{hospitalInfo?.name}</div>
+              <span className="text-sm font-medium">{user?.fullName}</span>
+              <span className="text-xs text-muted-foreground block">{hospitalInfo?.name}</span>
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -180,7 +156,6 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
         </div>
       </header>
 
-      {/* Main content */}
       <main className="flex-1 overflow-y-auto">
         <div className="p-4 min-h-full">
           {children}
