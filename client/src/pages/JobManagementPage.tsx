@@ -520,7 +520,6 @@ export default function JobManagementPage() {
     <div className="container mx-auto py-2">
       <Card>
         <CardHeader className="px-4 py-1">
-          {/* Add the hospital name title */}
           <div className="flex justify-between items-center gap-2">
             <h1 className="text-lg font-semibold text-foreground">
               Job Listings for {hospital?.name || 'Loading...'}
