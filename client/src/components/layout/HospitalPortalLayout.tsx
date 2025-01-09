@@ -24,12 +24,10 @@ import {
 import { cn } from "@/lib/utils";
 import React from "react";
 
-const menuItems = {
-  hospital_recruiter: [
-    { label: "Job Listings", icon: Briefcase, href: "/hospital/jobs/manage" },
-    { label: "Applications", icon: ClipboardList, href: "/hospital/applications" },
-  ],
-};
+const menuItems = [
+  { label: "Job Listings", icon: Briefcase, href: "/hospital/jobs/manage" },
+  { label: "Applications", icon: ClipboardList, href: "/hospital/applications" },
+];
 
 export function HospitalPortalLayout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useUser();
@@ -39,9 +37,11 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
   const { data: hospital } = useQuery({
     queryKey: ['/api/hospitals', user?.hospitalId],
     queryFn: async () => {
-      if (!user?.hospitalId) return null;
-      const response = await fetch(`/api/hospitals/${user.hospitalId}`);
-      if (!response.ok) throw new Error('Failed to fetch hospital');
+      const response = await fetch(`/api/hospitals/${user?.hospitalId}`);
+      if (!response.ok) {
+        console.error('Failed to fetch hospital data');
+        return null;
+      }
       return response.json();
     },
     enabled: !!user?.hospitalId
@@ -51,9 +51,6 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
     setLocation("/login");
     return null;
   }
-
-  const role = 'hospital_recruiter';
-  const currentMenuItems = menuItems[role] || [];
 
   const handleNavigation = (href: string) => {
     setIsOpen(false);
@@ -89,7 +86,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
                   />
                 </div>
                 <nav className="flex flex-col p-2">
-                  {currentMenuItems.map((item) => (
+                  {menuItems.map((item) => (
                     <Link
                       key={item.href}
                       href={item.href}
@@ -113,7 +110,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
               </SheetContent>
             </Sheet>
             <span className="ml-4 text-sm font-medium">
-              Job Listings for {hospital?.name}
+              Job Listings for {hospital?.name || 'Loading...'}
             </span>
           </div>
 
@@ -128,10 +125,11 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
           </div>
 
           <div className="flex flex-1 items-center justify-end gap-3">
-            <div className="hidden md:block text-right">
-              <span className="text-sm font-medium">{user?.fullName}</span>
-              <span className="text-xs text-muted-foreground block">{hospital?.name}</span>
-            </div>
+            {user?.fullName && (
+              <span className="text-sm text-muted-foreground hidden md:inline-block">
+                {user.fullName} - {hospital?.name}
+              </span>
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
