@@ -95,7 +95,7 @@ export default function ProfilePage() {
     enabled: !!user?.id,
   });
 
-  // Load available specialties when profession changes
+  // Load available specialties for current profession
   const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
     queryKey: [`/api/professions/${currentProfessionId}/specialties`],
     enabled: !!currentProfessionId,
@@ -118,15 +118,6 @@ export default function ProfilePage() {
       });
     }
   }, [user, userSpecialties, form]);
-
-  // Handle profession change
-  const handleProfessionChange = (profId: number) => {
-    form.setValue('professionId', profId);
-    form.setValue('specialtyIds', []);
-    queryClient.invalidateQueries({
-      queryKey: ['/api/user/specialties']
-    });
-  };
 
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
@@ -198,7 +189,13 @@ export default function ProfilePage() {
                                 <button
                                   key={id}
                                   type="button"
-                                  onClick={() => handleProfessionChange(profId)}
+                                  onClick={() => {
+                                    form.setValue('professionId', profId);
+                                    form.setValue('specialtyIds', []);
+                                    queryClient.invalidateQueries({
+                                      queryKey: ['/api/user/specialties']
+                                    });
+                                  }}
                                   className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
                                     ${field.value === profId
                                       ? "bg-primary/25 text-primary font-medium"
