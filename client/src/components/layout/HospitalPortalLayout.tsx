@@ -36,13 +36,10 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
 
   const { data: hospital } = useQuery({
     queryKey: ['/api/hospitals', user?.hospitalId],
-    queryFn: async ({ queryKey }) => {
-      const [_, hospitalId] = queryKey;
-      if (!hospitalId) return null;
-
-      const response = await fetch(`/api/hospitals/${hospitalId}`);
+    queryFn: async () => {
+      const response = await fetch(`/api/hospitals/${user?.hospitalId}`);
       if (!response.ok) {
-        console.error('Failed to fetch hospital data:', await response.text());
+        console.error('Failed to fetch hospital data');
         return null;
       }
       return response.json();
@@ -113,11 +110,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
               </SheetContent>
             </Sheet>
             <span className="ml-4 text-sm font-medium">
-              {user?.hospitalId 
-                ? (hospital 
-                    ? `Job Listings for ${hospital.name}` 
-                    : 'Loading hospital information...')
-                : 'Job Listings'}
+              {hospital ? `Job Listings for ${hospital.name}` : 'Job Listings'}
             </span>
           </div>
 
@@ -132,14 +125,10 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
           </div>
 
           <div className="flex flex-1 items-center justify-end gap-3">
-            {user && (
+            {user?.fullName && (
               <span className="text-sm text-muted-foreground hidden md:inline-block">
                 {user.fullName}
-                {user.hospitalId && (
-                  <div className="text-xs">
-                    {hospital ? hospital.name : 'Loading hospital...'}
-                  </div>
-                )}
+                {hospital && <div className="text-xs">{hospital.name}</div>}
               </span>
             )}
             <DropdownMenu>
