@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronDown, ChevronUp, MapPin, Calendar, DollarSign, Briefcase } from "lucide-react";
+import { ChevronDown, ChevronUp, MapPin, Calendar, DollarSign, Briefcase, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useParams } from "wouter";
@@ -91,7 +91,7 @@ function ApplicantCard({ applicant }: { applicant: Applicant }) {
               </div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <MapPin className="h-3.5 w-3.5" />
-                <span>{applicant.job.hospital.name}</span>
+                <span>SF General</span>
               </div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <DollarSign className="h-3.5 w-3.5" />
@@ -123,7 +123,7 @@ export default function JobApplicantsPage() {
         <Card>
           <CardContent className="py-4">
             <div className="flex items-center justify-center">
-              <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
           </CardContent>
         </Card>
@@ -133,14 +133,14 @@ export default function JobApplicantsPage() {
 
   // Get job details from the first applicant's job info
   const jobDetails = applicants[0]?.job;
-  const jobTitle = jobDetails?.title || 'Unknown Job';
+  const jobTitle = jobDetails?.title || 'All Job Listings';
 
   return (
     <div className="container mx-auto py-4">
       <Card>
         <CardHeader className="pb-1 pt-3">
           <CardTitle className="text-lg font-medium text-foreground">
-            {jobId ? `Applicants for "${jobTitle}"` : 'All Applications'}
+            {jobId ? `Applicants for "${jobTitle}"` : 'All Applications'} - SF General
           </CardTitle>
           {jobDetails && (
             <p className="text-sm text-muted-foreground -mt-1">
@@ -154,7 +154,10 @@ export default function JobApplicantsPage() {
         <CardContent className="p-4">
           {applicants.length === 0 ? (
             <div className="text-center py-4 text-muted-foreground">
-              No applicants yet.
+              {jobId ? 
+                `No applicants yet for this position at SF General.` :
+                `No applications found for any positions at SF General.`
+              }
             </div>
           ) : (
             <div className="space-y-2">
