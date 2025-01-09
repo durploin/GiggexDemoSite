@@ -46,6 +46,13 @@ export default function Home() {
     enabled: !!user?.id
   });
 
+  // Update initial preferences when user profile loads
+  useEffect(() => {
+    if (userProfile?.preferredShiftType) {
+      setShiftType(userProfile.preferredShiftType);
+    }
+  }, [userProfile]);
+
   // Query jobs
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery({
     queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : '/api/jobs'],
