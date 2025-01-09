@@ -24,6 +24,11 @@ import {
 import { cn } from "@/lib/utils";
 import React from "react";
 
+type Hospital = {
+  id: number;
+  name: string;
+};
+
 const menuItems = {
   hospital_recruiter: [
     { label: "Job Listings", icon: Briefcase, href: "/hospital/jobs/manage" },
@@ -37,7 +42,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
   const [isOpen, setIsOpen] = React.useState(false);
 
   // Fetch hospital information
-  const { data: hospitalInfo } = useQuery({
+  const { data: hospitalInfo } = useQuery<Hospital>({
     queryKey: ['/api/hospitals', user?.hospitalId],
     queryFn: async () => {
       if (!user?.hospitalId) return null;
@@ -147,7 +152,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
           {/* Right section: User info and menu */}
           <div className="flex flex-1 items-center justify-end gap-3">
             <div className="hidden md:block text-right">
-              <div className="text-sm font-medium">{user.fullName}</div>
+              <div className="text-sm font-medium">{user?.fullName}</div>
               <div className="text-xs text-muted-foreground">{hospitalInfo?.name}</div>
             </div>
             <DropdownMenu>
