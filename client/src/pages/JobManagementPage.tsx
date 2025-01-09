@@ -189,7 +189,7 @@ export default function JobManagementPage() {
   });
 
   const { data: jobs, isLoading } = useQuery<Job[]>({
-    queryKey: ["/api/jobs"],
+    queryKey: [user?.hospitalId ? `/api/jobs?hospitalId=${user.hospitalId}` : "/api/jobs"],
   });
 
   const handleSort = (field: SortField) => {
@@ -496,7 +496,24 @@ export default function JobManagementPage() {
   }
 
   if (isLoading) {
-    return <div>Loading...</div>;
+    return (
+      <div className="container mx-auto py-2">
+        <Card>
+          <CardHeader className="px-4 py-1">
+            <div className="flex justify-between items-center gap-2">
+              <h1 className="text-lg font-semibold text-foreground">
+                Loading Job Listings...
+              </h1>
+            </div>
+          </CardHeader>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-center h-40">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (

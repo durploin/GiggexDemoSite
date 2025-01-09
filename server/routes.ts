@@ -626,6 +626,23 @@ export function registerRoutes(app: Express): Server {
     try {
       const { lat, lng, radius = 50, hospitalId } = req.query;
 
+      // If only hospitalId is provided, get jobs from that hospital
+      if (hospitalId && hospitalId !== "all") {
+        const hospitalJobs = await db.query.jobs.findMany({
+          where: and(
+            eq(jobs.status, 'open'),
+            eq(jobs.hospitalId, parseInt(hospitalId as string))
+          ),
+          with: {
+            hospital: true,
+            applications: true
+          },
+          orderBy: [desc(jobs.postedAt)]
+        });
+
+        return res.json(hospitalJobs);
+      }
+
       // If coordinates are provided, search by distance
       if (lat && lng) {
         const latFloat = parseFloat(lat as string);
@@ -716,28 +733,13 @@ export function registerRoutes(app: Express): Server {
         return res.json(sortedJobs);
       }
 
-      // If only hospitalId is provided, get jobs from that hospital
-      if (hospitalId && hospitalId !== "all") {
-        const hospitalJobs = await db.query.jobs.findMany({
-          where: and(
-            eq(jobs.status, 'open'),
-            eq(jobs.hospitalId, parseInt(hospitalId as string))
-          ),
-          with: {
-            hospital: true
-          },
-          orderBy: [desc(jobs.postedAt)]
-        });
-
-        return res.json(hospitalJobs);
-      }
-
       // Default: return all open jobs if no search parameters
       console.log('Fetching all open jobs without location filter');
       const allJobs = await db.query.jobs.findMany({
         where: eq(jobs.status, 'open'),
         with: {
-          hospital: true
+          hospital: true,
+          applications: true
         },
         orderBy: [desc(jobs.postedAt)]
       });
@@ -866,7 +868,7 @@ export function registerRoutes(app: Express): Server {
         })
         .returning();
 
-      res.status(201).json({
+      res.json({
         success: true,
         message: "Application submitted successfully",
         application
@@ -1004,7 +1006,7 @@ export function registerRoutes(app: Express): Server {
 
       res.json(applications);
     } catch (error) {
-      consoleerror('Error fetching applications:', error);
+      console.error('Error fetching applications:', error);
       res.status(500).json({
         error: "Failed to fetch applications",
         details: error instanceof Error ? error.message : String(error)
