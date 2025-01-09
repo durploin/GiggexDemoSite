@@ -70,7 +70,6 @@ export default function ProfilePage() {
   const { user } = useUser();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const currentProfessionId = form.watch("professionId");
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
@@ -87,6 +86,8 @@ export default function ProfilePage() {
       preferredShiftType: "all",
     }
   });
+
+  const currentProfessionId = form.watch("professionId");
 
   // Load user specialties with profession dependency
   const { data: userSpecialties = [] } = useQuery<UserSpecialty[]>({
@@ -126,7 +127,7 @@ export default function ProfilePage() {
     if (prevProfessionId !== currentProfessionId) {
       form.setValue('specialtyIds', []);
       // Invalidate specialties query when profession changes
-      queryClient.invalidateQueries({ 
+      queryClient.invalidateQueries({
         queryKey: ['/api/user/specialties']
       });
     }
@@ -153,7 +154,7 @@ export default function ProfilePage() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(['/api/user'], data);
-      queryClient.invalidateQueries({ 
+      queryClient.invalidateQueries({
         queryKey: ['/api/user/specialties']
       });
       toast({
