@@ -1,6 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { createServer } from "http";
 
 const app = express();
 
@@ -39,10 +40,14 @@ app.use((req, res, next) => {
   next();
 });
 
-// Start the server
+// Start the server with port retry logic
 (async () => {
   try {
-    const server = registerRoutes(app);
+    const server = createServer(app);
+    const basePort = 5000;
+    let currentPort = basePort;
+    let maxRetries = 10;
+    let started = false;
 
     // Global error handler
     app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
@@ -53,18 +58,48 @@ app.use((req, res, next) => {
       res.status(status).json({ message });
     });
 
+    // Register routes and setup Vite/static serving
+    registerRoutes(app);
     if (app.get("env") === "development") {
       await setupVite(app, server);
     } else {
       serveStatic(app);
     }
 
-    const PORT = 5000;
-    server.listen(PORT, "0.0.0.0", () => {
-      log(`Server started successfully on port ${PORT}`);
-    });
+    // Try starting the server with port retry
+    while (!started && maxRetries > 0) {
+      try {
+        await new Promise<void>((resolve, reject) => {
+          server.once('error', (err: any) => {
+            if (err.code === 'EADDRINUSE') {
+              log(`Port ${currentPort} in use, trying next port`);
+              currentPort++;
+              maxRetries--;
+              resolve();
+            } else {
+              reject(err);
+            }
+          });
+
+          server.listen(currentPort, "0.0.0.0", () => {
+            log(`Server started successfully on port ${currentPort}`);
+            started = true;
+            resolve();
+          });
+        });
+      } catch (err) {
+        console.error('Server startup error:', err);
+        if (maxRetries <= 0) {
+          throw new Error('Failed to find available port after maximum retries');
+        }
+      }
+    }
+
+    if (!started) {
+      throw new Error('Failed to start server after maximum retries');
+    }
   } catch (err) {
-    console.error('Failed to start server:', err);
+    console.error('Fatal server error:', err);
     process.exit(1);
   }
 })();
