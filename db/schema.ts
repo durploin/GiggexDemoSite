@@ -97,6 +97,168 @@ export const userSpecialtiesRelations = relations(userSpecialties, ({ one }) => 
   }),
 }));
 
+// New tables for application management
+export const applicationStatusEnum = pgEnum('application_status', [
+  'pending',
+  'reviewing',
+  'shortlisted',
+  'interviewing',
+  'reference_check',
+  'offer_pending',
+  'offered',
+  'accepted',
+  'rejected',
+  'withdrawn',
+  'expired'
+]);
+
+export const applications = pgTable("applications", {
+  id: serial("id").primaryKey(),
+  // Core application data
+  status: applicationStatusEnum("status").notNull().default('pending'),
+  startDate: timestamp("start_date"),
+  desiredSalary: numeric("desired_salary"),
+  coverLetter: text("cover_letter"),
+  additionalNotes: text("additional_notes"),
+  // Metadata
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  submittedAt: timestamp("submitted_at"),
+  lastInteractionAt: timestamp("last_interaction_at"),
+  // Flags
+  isActive: boolean("is_active").default(true),
+  isComplete: boolean("is_complete").default(false),
+  hasCredentialsVerified: boolean("has_credentials_verified").default(false),
+  requiresBackgroundCheck: boolean("requires_background_check").default(false),
+  // References
+  jobId: integer("job_id").notNull().references(() => jobs.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
+  // Optional references for future expansion
+  contractId: integer("contract_id"),
+  backgroundCheckId: integer("background_check_id"),
+  interviewScheduleId: integer("interview_schedule_id"),
+});
+
+// Track application status changes
+export const applicationStatusHistory = pgTable("application_status_history", {
+  id: serial("id").primaryKey(),
+  applicationId: integer("application_id").notNull().references(() => applications.id),
+  previousStatus: applicationStatusEnum("previous_status"),
+  newStatus: applicationStatusEnum("new_status").notNull(),
+  changedAt: timestamp("changed_at").defaultNow().notNull(),
+  changedBy: integer("changed_by").references(() => users.id),
+  reason: text("reason"),
+  notes: text("notes"),
+});
+
+// Track required credentials for applications
+export const applicationRequiredCredentials = pgTable("application_required_credentials", {
+  id: serial("id").primaryKey(),
+  applicationId: integer("application_id").notNull().references(() => applications.id),
+  credentialCategoryId: integer("credential_category_id").notNull().references(() => credentialCategories.id),
+  isRequired: boolean("is_required").default(true),
+  isVerified: boolean("is_verified").default(false),
+  verifiedAt: timestamp("verified_at"),
+  verifiedBy: integer("verified_by").references(() => users.id),
+  notes: text("notes"),
+});
+
+// Track application interviews
+export const applicationInterviews = pgTable("application_interviews", {
+  id: serial("id").primaryKey(),
+  applicationId: integer("application_id").notNull().references(() => applications.id),
+  scheduledFor: timestamp("scheduled_for").notNull(),
+  completedAt: timestamp("completed_at"),
+  interviewType: text("interview_type").notNull(), // phone, video, onsite
+  interviewerId: integer("interviewer_id").references(() => users.id),
+  location: text("location"),
+  notes: text("notes"),
+  outcome: text("outcome"), // pending, passed, failed
+  feedback: text("feedback"),
+});
+
+// Relations
+export const applicationRelations = relations(applications, ({ one, many }) => ({
+  job: one(jobs, {
+    fields: [applications.jobId],
+    references: [jobs.id],
+  }),
+  user: one(users, {
+    fields: [applications.userId],
+    references: [users.id],
+  }),
+  hospital: one(hospitals, {
+    fields: [applications.hospitalId],
+    references: [hospitals.id],
+  }),
+  statusHistory: many(applicationStatusHistory),
+  requiredCredentials: many(applicationRequiredCredentials),
+  interviews: many(applicationInterviews),
+}));
+
+export const applicationStatusHistoryRelations = relations(applicationStatusHistory, ({ one }) => ({
+  application: one(applications, {
+    fields: [applicationStatusHistory.applicationId],
+    references: [applications.id],
+  }),
+  changedByUser: one(users, {
+    fields: [applicationStatusHistory.changedBy],
+    references: [users.id],
+  }),
+}));
+
+export const applicationRequiredCredentialsRelations = relations(applicationRequiredCredentials, ({ one }) => ({
+  application: one(applications, {
+    fields: [applicationRequiredCredentials.applicationId],
+    references: [applications.id],
+  }),
+  credentialCategory: one(credentialCategories, {
+    fields: [applicationRequiredCredentials.credentialCategoryId],
+    references: [credentialCategories.id],
+  }),
+  verifier: one(users, {
+    fields: [applicationRequiredCredentials.verifiedBy],
+    references: [users.id],
+  }),
+}));
+
+export const applicationInterviewsRelations = relations(applicationInterviews, ({ one }) => ({
+  application: one(applications, {
+    fields: [applicationInterviews.applicationId],
+    references: [applications.id],
+  }),
+  interviewer: one(users, {
+    fields: [applicationInterviews.interviewerId],
+    references: [users.id],
+  }),
+}));
+
+// Update existing relations to include applications
+export const jobsRelations = relations(jobs, ({ one, many }) => ({
+  hospital: one(hospitals, {
+    fields: [jobs.hospitalId],
+    references: [hospitals.id],
+  }),
+  applications: many(applications)
+}));
+
+export const userRelations = relations(users, ({ one, many }) => ({
+  hospital: one(hospitals, {
+    fields: [users.hospitalId],
+    references: [hospitals.id],
+  }),
+  applications: many(applications),
+  conductedInterviews: many(applicationInterviews, { relationName: "interviewer" }),
+  verifiedCredentials: many(applicationRequiredCredentials, { relationName: "verifier" }),
+}));
+
+export const hospitalsRelations = relations(hospitals, ({ many }) => ({
+  jobs: many(jobs),
+  applications: many(applications),
+  staff: many(users)
+}));
+
 // Consolidated userRelations - single definition with all relations
 export const userRelations = relations(users, ({ one, many }) => ({
   hospital: one(hospitals, {
@@ -108,7 +270,7 @@ export const userRelations = relations(users, ({ one, many }) => ({
     references: [professions.id],
   }),
   specialties: many(userSpecialties),
-  jobApplications: many(jobApplications),
+  jobApplications: many(applications), //Updated
   credentials: many(credentials),
   preferredCity: one(cities, {
     fields: [users.preferredCityId],
@@ -118,6 +280,7 @@ export const userRelations = relations(users, ({ one, many }) => ({
   verifiedDocuments: many(credentialDocuments, { relationName: "verifier" }),
   verifiedCredentials: many(credentials, { relationName: "verifier" })
 }));
+
 
 // Keep all existing tables and schemas below this line unchanged
 export const cities = pgTable("cities", {
@@ -246,7 +409,7 @@ export const credentials = pgTable("credentials", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const jobApplications = pgTable("job_applications", {
+export const jobApplications = pgTable("job_applications", { //Renamed to applications
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
   jobId: integer("job_id").notNull().references(() => jobs.id),
@@ -261,7 +424,7 @@ export const jobsRelations = relations(jobs, ({ one, many }) => ({
     fields: [jobs.hospitalId],
     references: [hospitals.id],
   }),
-  applications: many(jobApplications)
+  applications: many(applications)
 }));
 
 export const hospitalsRelations = relations(hospitals, ({ many }) => ({
@@ -322,7 +485,6 @@ export const credentialDocumentRelations = relations(credentialDocuments, ({ one
     references: [users.id],
   }),
 }));
-
 
 export const citiesRelations = relations(cities, ({ many }) => ({
   hospitals: many(cityHospitals),
@@ -389,3 +551,24 @@ export const insertHospitalJobSchema = createInsertSchema(hospitalJobs);
 export const selectHospitalJobSchema = createSelectSchema(hospitalJobs);
 export type InsertHospitalJob = typeof hospitalJobs.$inferInsert;
 export type SelectHospitalJob = typeof hospitalJobs.$inferSelect;
+
+// Schema validation
+export const insertApplicationSchema = createInsertSchema(applications);
+export const selectApplicationSchema = createSelectSchema(applications);
+export type InsertApplication = typeof applications.$inferInsert;
+export type SelectApplication = typeof applications.$inferSelect;
+
+export const insertApplicationStatusHistorySchema = createInsertSchema(applicationStatusHistory);
+export const selectApplicationStatusHistorySchema = createSelectSchema(applicationStatusHistory);
+export type InsertApplicationStatusHistory = typeof applicationStatusHistory.$inferInsert;
+export type SelectApplicationStatusHistory = typeof applicationStatusHistory.$inferSelect;
+
+export const insertApplicationRequiredCredentialsSchema = createInsertSchema(applicationRequiredCredentials);
+export const selectApplicationRequiredCredentialsSchema = createSelectSchema(applicationRequiredCredentials);
+export type InsertApplicationRequiredCredentials = typeof applicationRequiredCredentials.$inferInsert;
+export type SelectApplicationRequiredCredentials = typeof applicationRequiredCredentials.$inferSelect;
+
+export const insertApplicationInterviewsSchema = createInsertSchema(applicationInterviews);
+export const selectApplicationInterviewsSchema = createSelectSchema(applicationInterviews);
+export type InsertApplicationInterview = typeof applicationInterviews.$inferInsert;
+export type SelectApplicationInterview = typeof applicationInterviews.$inferSelect;
