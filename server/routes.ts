@@ -817,6 +817,70 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add job application endpoint
+  app.post("/api/jobs/:jobId/apply", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const jobId = parseInt(req.params.jobId);
+      if (isNaN(jobId)) {
+        return res.status(400).json({ error: "Invalid job ID" });
+      }
+
+      // Check if job exists and is open
+      const job = await db.query.jobs.findFirst({
+        where: eq(jobs.id, jobId),
+      });
+
+      if (!job) {
+        return res.status(404).json({ error: "Job not found" });
+      }
+
+      if (job.status !== 'open') {
+        return res.status(400).json({ error: "This job is no longer accepting applications" });
+      }
+
+      // Check if user has already applied
+      const existingApplication = await db.query.jobApplications.findFirst({
+        where: and(
+          eq(jobApplications.jobId, jobId),
+          eq(jobApplications.userId, req.user!.id),
+          ne(jobApplications.status, 'withdrawn')
+        ),
+      });
+
+      if (existingApplication) {
+        return res.status(400).json({ error: "You have already applied for this job" });
+      }
+
+      // Create new application
+      const [application] = await db.insert(jobApplications)
+        .values({
+          jobId,
+          userId: req.user!.id,
+          status: 'applied',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
+      res.status(201).json({
+        success: true,
+        message: "Application submitted successfully",
+        application
+      });
+
+    } catch (error) {
+      console.error('Error submitting application:', error);
+      res.status(500).json({
+        success: false,
+        error: "Failed to submit application",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
 
   // Add test jobs endpoint with proper typing
   app.post("/api/test/add-jobs", async (req, res) => {
@@ -940,7 +1004,7 @@ export function registerRoutes(app: Express): Server {
 
       res.json(applications);
     } catch (error) {
-      console.error('Error fetching applications:', error);
+      consoleerror('Error fetching applications:', error);
       res.status(500).json({
         error: "Failed to fetch applications",
         details: error instanceof Error ? error.message : String(error)
