@@ -36,8 +36,14 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
   const [location, setLocation] = useLocation();
   const [isOpen, setIsOpen] = React.useState(false);
 
-  const { data: hospitalInfo } = useQuery({
+  const { data: hospital } = useQuery({
     queryKey: ['/api/hospitals', user?.hospitalId],
+    queryFn: async () => {
+      if (!user?.hospitalId) return null;
+      const response = await fetch(`/api/hospitals/${user.hospitalId}`);
+      if (!response.ok) throw new Error('Failed to fetch hospital');
+      return response.json();
+    },
     enabled: !!user?.hospitalId
   });
 
@@ -48,11 +54,6 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
 
   const role = 'hospital_recruiter';
   const currentMenuItems = menuItems[role] || [];
-  const currentItem = currentMenuItems.find(item => {
-    if (location === item.href) return true;
-    if (item.href === '/hospital/applications' && location.startsWith('/hospital/jobs/') && location.endsWith('/applicants')) return true;
-    return false;
-  });
 
   const handleNavigation = (href: string) => {
     setIsOpen(false);
@@ -112,7 +113,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
               </SheetContent>
             </Sheet>
             <span className="ml-4 text-sm font-medium">
-              Job Listings for {hospitalInfo?.name}
+              Job Listings for {hospital?.name}
             </span>
           </div>
 
@@ -129,7 +130,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
           <div className="flex flex-1 items-center justify-end gap-3">
             <div className="hidden md:block text-right">
               <span className="text-sm font-medium">{user?.fullName}</span>
-              <span className="text-xs text-muted-foreground block">{hospitalInfo?.name}</span>
+              <span className="text-xs text-muted-foreground block">{hospital?.name}</span>
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
