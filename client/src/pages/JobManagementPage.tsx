@@ -521,9 +521,6 @@ export default function JobManagementPage() {
       <Card>
         <CardHeader className="px-4 py-1">
           <div className="flex justify-between items-center gap-2">
-            <h1 className="text-lg font-semibold text-foreground">
-              Job Listings for {hospital?.name || 'Loading...'}
-            </h1>
             <div className="flex items-center gap-2">
               <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
                 <DialogTrigger asChild>
