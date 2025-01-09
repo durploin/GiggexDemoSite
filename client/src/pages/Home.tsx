@@ -105,7 +105,7 @@ export default function Home() {
       Math.abs(city.lat - center.lat) < 0.1 && Math.abs(city.lng - center.lng) < 0.1
     );
 
-    return currentCity 
+    return currentCity
       ? `Jobs in ${currentCity.name} (${radius} mile radius)`
       : `Jobs in Selected Area (${radius} mile radius)`;
   };
@@ -244,7 +244,7 @@ export default function Home() {
                     lng={center?.lng}
                     radius={radius}
                     specialties={selectedSpecialty === "all"
-                      ? userProfile?.specialties?.map((s: UserSpecialty) => s.name) || ["all"]
+                      ? ["all"]  // Pass ["all"] to show all jobs
                       : [selectedSpecialty]}
                     shiftType={shiftType}
                     expandAll={expandAll}
