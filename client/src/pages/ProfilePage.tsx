@@ -70,6 +70,7 @@ export default function ProfilePage() {
   const { user } = useUser();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const currentProfessionId = form.watch("professionId");
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
@@ -87,44 +88,49 @@ export default function ProfilePage() {
     }
   });
 
-  // Load user specialties
+  // Load user specialties with profession dependency
   const { data: userSpecialties = [] } = useQuery<UserSpecialty[]>({
-    queryKey: ['/api/user/specialties'],
+    queryKey: ['/api/user/specialties', currentProfessionId],
     enabled: !!user?.id,
   });
 
   // Load available specialties when profession changes
-  const currentProfessionId = form.watch("professionId");
   const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
     queryKey: [`/api/professions/${currentProfessionId}/specialties`],
     enabled: !!currentProfessionId,
   });
 
-  // Update form when user data changes, including specialties
+  // Update form when user data changes
   useEffect(() => {
     if (user) {
-      form.reset({
+      const formValues = {
         username: user.username || "",
         email: user.email || "",
         fullName: user.fullName || "",
         professionId: user.professionId || 5,
-        specialtyIds: userSpecialties.map(s => s.id), // Set specialties from userSpecialties
+        specialtyIds: userSpecialties.map(s => s.id),
         yearsOfExperience: user.yearsOfExperience || 0,
         certifications: user.certifications || [],
         defaultLocationName: user.defaultLocationName || "",
         defaultRadius: user.defaultRadius || 50,
         preferredShiftType: user.preferredShiftType || "all",
+      };
+
+      form.reset(formValues);
+    }
+  }, [user, userSpecialties, form]);
+
+  // Reset specialties when profession changes
+  useEffect(() => {
+    const prevProfessionId = form.getValues().professionId;
+    if (prevProfessionId !== currentProfessionId) {
+      form.setValue('specialtyIds', []);
+      // Invalidate specialties query when profession changes
+      queryClient.invalidateQueries({ 
+        queryKey: ['/api/user/specialties']
       });
     }
-  }, [user, form, userSpecialties]); // Include userSpecialties in dependencies
-
-  // Reset specialties only when profession changes
-  useEffect(() => {
-    if (form.getValues().professionId !== currentProfessionId) {
-      form.setValue('specialtyIds', [], { shouldDirty: true });
-    }
-  }, [currentProfessionId, form]);
-
+  }, [currentProfessionId, form, queryClient]);
 
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
@@ -147,7 +153,9 @@ export default function ProfilePage() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(['/api/user'], data);
-      queryClient.invalidateQueries({ queryKey: ['/api/user/specialties'] });
+      queryClient.invalidateQueries({ 
+        queryKey: ['/api/user/specialties']
+      });
       toast({
         title: "Success",
         description: "Profile updated successfully",
