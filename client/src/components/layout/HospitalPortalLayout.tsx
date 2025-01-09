@@ -66,7 +66,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
     if (item.href === '/hospital/applications' && location.startsWith('/hospital/jobs/') && location.endsWith('/applicants')) return true;
     return false;
   });
-  const currentPage = `Job Listings for ${hospitalInfo?.name || 'Loading...'}`;
+  //const currentPage = `Job Listings for ${hospitalInfo?.name || 'Loading...'}`;
 
   const handleNavigation = (href: string) => {
     setIsOpen(false);
@@ -91,6 +91,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
                   variant="secondary"
                   size="icon"
                   className="h-8 w-8 bg-primary hover:bg-primary/90 text-primary-foreground"
+                  data-menu-trigger
                 >
                   <MenuIcon className="h-4 w-4" />
                 </Button>
@@ -102,40 +103,39 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
                     alt="Giggex"
                     className="h-8 w-auto"
                   />
-                  {hospitalInfo && (
-                    <p className="text-sm text-muted-foreground mt-2">
-                      {hospitalInfo.name}
-                    </p>
-                  )}
                 </div>
                 <nav className="flex flex-col p-2">
-                  {currentMenuItems.map((item) => {
-                    const isActive = currentItem?.href === item.href;
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => handleNavigation(item.href)}
+                  {currentMenuItems.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => handleNavigation(item.href)}
+                    >
+                      <span
+                        className={cn(
+                          "flex items-center px-4 py-3 text-sm font-medium rounded-md transition-colors cursor-pointer",
+                          "hover:bg-secondary hover:text-secondary-foreground",
+                          location === item.href
+                            ? "bg-secondary text-secondary-foreground"
+                            : "text-muted-foreground"
+                        )}
                       >
-                        <span
-                          className={cn(
-                            "flex items-center px-4 py-3 text-sm font-medium rounded-md transition-colors cursor-pointer",
-                            "hover:bg-secondary hover:text-secondary-foreground",
-                            isActive
-                              ? "bg-secondary text-secondary-foreground"
-                              : "text-muted-foreground"
-                          )}
-                        >
-                          <item.icon className="mr-2 h-4 w-4" />
-                          {item.label}
-                        </span>
-                      </Link>
-                    );
-                  })}
+                        <item.icon className="mr-2 h-4 w-4" />
+                        {item.label}
+                      </span>
+                    </Link>
+                  ))}
                 </nav>
               </SheetContent>
             </Sheet>
-            <span className="ml-4 text-sm font-medium">{currentPage}</span>
+            <div className="ml-4">
+              <h2 className="text-sm font-medium">Job Listings</h2>
+              {hospitalInfo && (
+                <p className="text-xs text-muted-foreground -mt-0.5">
+                  {hospitalInfo.name}
+                </p>
+              )}
+            </div>
           </div>
 
           {/* Center: Logo */}
@@ -155,12 +155,12 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
           <div className="flex flex-1 items-center justify-end gap-3">
             <div className="hidden md:flex flex-col items-end">
               {user?.fullName && (
-                <div className="flex flex-col items-end">
-                  <span className="text-sm font-medium">
+                <div className="flex flex-col items-end text-right">
+                  <span className="text-sm font-medium leading-none">
                     {user.fullName}
                   </span>
                   {hospitalInfo && (
-                    <span className="text-sm text-muted-foreground -mt-0.5">
+                    <span className="text-xs text-muted-foreground mt-1">
                       {hospitalInfo.name}
                     </span>
                   )}
