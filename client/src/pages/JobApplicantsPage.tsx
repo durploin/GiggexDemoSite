@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronDown, ChevronUp, MapPin, Calendar, DollarSign } from "lucide-react";
+import { ChevronDown, ChevronUp, MapPin, Calendar, DollarSign, Briefcase } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useParams } from "wouter";
-import { 
+import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
@@ -23,6 +23,10 @@ type Applicant = {
     duration: string;
     shiftType: string;
     postedAt: string;
+    hospital: {
+      id: number;
+      name: string;
+    };
   };
   user: {
     fullName: string;
@@ -31,8 +35,22 @@ type Applicant = {
   };
 };
 
+function getStatusColor(status: string) {
+  switch (status.toLowerCase()) {
+    case 'pending':
+      return 'bg-yellow-50 text-yellow-600';
+    case 'accepted':
+      return 'bg-green-50 text-green-600';
+    case 'rejected':
+      return 'bg-red-50 text-red-600';
+    default:
+      return 'bg-blue-50 text-blue-600';
+  }
+}
+
 function ApplicantCard({ applicant }: { applicant: Applicant }) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const statusColor = getStatusColor(applicant.status);
 
   return (
     <div 
@@ -52,11 +70,12 @@ function ApplicantCard({ applicant }: { applicant: Applicant }) {
         <div className="flex flex-col items-end gap-1">
           <Badge
             variant="secondary"
-            className="bg-blue-50 text-blue-600 px-2.5 py-0.5 text-xs font-medium"
+            className={`px-2.5 py-0.5 text-xs font-medium ${statusColor}`}
           >
             {applicant.status}
           </Badge>
-          <span className="px-2.5 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
+          <span className="px-2.5 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600 flex items-center gap-1">
+            <Calendar className="h-3 w-3" />
             {new Date(applicant.startDate).toLocaleDateString()}
           </span>
         </div>
@@ -67,8 +86,12 @@ function ApplicantCard({ applicant }: { applicant: Applicant }) {
           <div className="space-y-3 pt-2">
             <div className="grid gap-2">
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <MapPin className="h-3.5 w-3.5" />
+                <Briefcase className="h-3.5 w-3.5" />
                 <span>{applicant.job.title}</span>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <MapPin className="h-3.5 w-3.5" />
+                <span>{applicant.job.hospital.name}</span>
               </div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <DollarSign className="h-3.5 w-3.5" />
@@ -86,7 +109,7 @@ function ApplicantCard({ applicant }: { applicant: Applicant }) {
   );
 }
 
-export default function ApplicationsPage() {
+export default function JobApplicantsPage() {
   const params = useParams();
   const jobId = params.jobId ? parseInt(params.jobId) : undefined;
 

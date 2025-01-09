@@ -66,7 +66,7 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
     if (item.href === '/hospital/applications' && location.startsWith('/hospital/jobs/') && location.endsWith('/applicants')) return true;
     return false;
   });
-  const currentPage = currentItem?.label || "Job Listings";
+  const currentPage = `Job Listings for ${hospitalInfo?.name || 'Loading...'}`;
 
   const handleNavigation = (href: string) => {
     setIsOpen(false);
@@ -155,14 +155,16 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
           <div className="flex flex-1 items-center justify-end gap-3">
             <div className="hidden md:flex flex-col items-end">
               {user?.fullName && (
-                <span className="text-sm font-medium">
-                  {user.fullName}
-                </span>
-              )}
-              {hospitalInfo && (
-                <span className="text-sm text-muted-foreground">
-                  {hospitalInfo.name}
-                </span>
+                <div className="flex flex-col items-end">
+                  <span className="text-sm font-medium">
+                    {user.fullName}
+                  </span>
+                  {hospitalInfo && (
+                    <span className="text-sm text-muted-foreground -mt-0.5">
+                      {hospitalInfo.name}
+                    </span>
+                  )}
+                </div>
               )}
             </div>
             <DropdownMenu>
