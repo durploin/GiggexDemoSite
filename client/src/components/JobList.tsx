@@ -110,15 +110,23 @@ export default function JobList({
     mutationFn: async (jobId: number) => {
       const res = await fetch(`/api/jobs/${jobId}/apply`, {
         method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
         credentials: 'include',
       });
 
       if (!res.ok) {
-        const error = await res.text();
-        throw new Error(error);
+        const errorText = await res.text();
+        throw new Error(errorText);
       }
 
-      return res.json();
+      const data = await res.json();
+      if (!data.success) {
+        throw new Error(data.message || 'Failed to submit application');
+      }
+
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/applications/current'] });
