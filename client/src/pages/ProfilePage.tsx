@@ -104,7 +104,7 @@ export default function ProfilePage() {
   // Update form when user data changes
   useEffect(() => {
     if (user) {
-      form.reset({
+      const formValues = {
         username: user.username || "",
         email: user.email || "",
         fullName: user.fullName || "",
@@ -115,7 +115,8 @@ export default function ProfilePage() {
         defaultLocationName: user.defaultLocationName || "",
         defaultRadius: user.defaultRadius || 50,
         preferredShiftType: user.preferredShiftType || "all",
-      });
+      };
+      form.reset(formValues);
     }
   }, [user, userSpecialties, form]);
 
@@ -124,7 +125,11 @@ export default function ProfilePage() {
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({
+          ...values,
+          professionId: Number(values.professionId),
+          specialtyIds: values.specialtyIds
+        }),
         credentials: "include",
       });
 
@@ -136,9 +141,6 @@ export default function ProfilePage() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(['/api/user'], data);
-      queryClient.invalidateQueries({
-        queryKey: ['/api/user/specialties']
-      });
       toast({
         title: "Success",
         description: "Profile updated successfully",
@@ -186,11 +188,11 @@ export default function ProfilePage() {
                               key={id}
                               type="button"
                               onClick={() => {
-                                form.setValue("professionId", profId);
-                                form.setValue("specialtyIds", []);
+                                form.setValue("professionId", profId, { shouldDirty: true });
+                                form.setValue("specialtyIds", [], { shouldDirty: true });
                               }}
                               className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                                ${form.getValues("professionId") === profId
+                                ${currentProfessionId === profId
                                   ? "bg-primary/25 text-primary font-medium"
                                   : "hover:bg-accent"
                                 }`}
@@ -252,14 +254,14 @@ export default function ProfilePage() {
                                   key={specialty.id}
                                   type="button"
                                   onClick={() => {
-                                    const values = Array.isArray(field.value) ? field.value : [];
+                                    const values = field.value || [];
                                     const newValue = values.includes(specialty.id)
                                       ? values.filter(id => id !== specialty.id)
                                       : [...values, specialty.id];
                                     field.onChange(newValue);
                                   }}
                                   className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                                    ${Array.isArray(field.value) && field.value.includes(specialty.id)
+                                    ${(field.value || []).includes(specialty.id)
                                       ? "bg-primary/25 text-primary font-medium"
                                       : "hover:bg-accent"
                                     }`}
