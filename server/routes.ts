@@ -165,7 +165,6 @@ export function registerRoutes(app: Express): Server {
       if (hospitalId && hospitalId !== "all") {
         const hospitalJobs = await db.query.jobListings.findMany({
           where: and(
-            eq(jobListings.status, 'open'),
             eq(jobListings.hospitalId, parseInt(hospitalId as string))
           ),
           with: {
@@ -176,7 +175,10 @@ export function registerRoutes(app: Express): Server {
                   columns: {
                     id: true,
                     fullName: true,
-                    email: true
+                    email: true,
+                    specialties: true,
+                    yearsOfExperience: true,
+                    certifications: true
                   }
                 }
               }
@@ -188,10 +190,9 @@ export function registerRoutes(app: Express): Server {
         return res.json(hospitalJobs);
       }
 
-      // Default: return all open jobs if no search parameters
-      console.log('Fetching all open jobs without location filter');
+      // Default: return all jobs with applications if no search parameters
+      console.log('Fetching all jobs with applications');
       const allJobs = await db.query.jobListings.findMany({
-        where: eq(jobListings.status, 'open'),
         with: {
           hospital: true,
           applications: {
@@ -200,7 +201,10 @@ export function registerRoutes(app: Express): Server {
                 columns: {
                   id: true,
                   fullName: true,
-                  email: true
+                  email: true,
+                  specialties: true,
+                  yearsOfExperience: true,
+                  certifications: true
                 }
               }
             }
@@ -645,7 +649,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-
   // Update profile endpoint
   app.put("/api/user/profile", async (req, res) => {
     try {
@@ -808,7 +811,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
 
   // Add test jobs endpoint with proper typing
   app.post("/api/test/add-jobs", async (req, res) => {
@@ -1015,6 +1017,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       res.json({ url: sasUrl });
+
     } catch (error) {
       console.error('Error serving document:', error);
       res.status(500).json({
