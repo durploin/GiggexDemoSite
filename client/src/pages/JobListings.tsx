@@ -50,7 +50,13 @@ export function JobListings() {
     queryKey: ['/api/jobs'],
   });
 
-  const activeApplicationsCount = jobs.reduce((count, job) => {
+  // Filter jobs to only those with active applications
+  const jobsWithApplications = jobs.filter(job => {
+    const activeApps = job.applications?.filter(app => app.status !== 'withdrawn') || [];
+    return activeApps.length > 0;
+  });
+
+  const activeApplicationsCount = jobsWithApplications.reduce((count, job) => {
     const activeApps = job.applications?.filter(app => app.status !== 'withdrawn') || [];
     return count + activeApps.length;
   }, 0);
@@ -134,10 +140,7 @@ export function JobListings() {
                     },
                   }
                 ]}
-                data={jobs.filter(job => {
-                  const activeApps = job.applications?.filter(app => app.status !== 'withdrawn') || [];
-                  return activeApps.length > 0;
-                })}
+                data={jobsWithApplications}
               />
             </div>
           )}
