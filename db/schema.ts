@@ -151,6 +151,18 @@ export const credentialDocuments = pgTable("credential_documents", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+export const jobApplications = pgTable("job_applications", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  jobId: integer("job_id").notNull().references(() => jobs.id),
+  status: applicationStatusEnum("status").notNull().default('pending'),
+  coverLetter: text("cover_letter"),
+  notes: text("notes"),
+  startDate: timestamp("start_date"),
+  appliedAt: timestamp("applied_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Define junction tables
 export const professionSpecialties = pgTable("profession_specialties", {
   id: serial("id").primaryKey(),
@@ -168,17 +180,6 @@ export const userSpecialties = pgTable("user_specialties", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const jobApplications = pgTable("job_applications", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  jobId: integer("job_id").notNull().references(() => jobs.id),
-  status: applicationStatusEnum("status").notNull().default('pending'),
-  coverLetter: text("cover_letter"),
-  notes: text("notes"),
-  startDate: timestamp("start_date"),
-  appliedAt: timestamp("applied_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
 
 // Define relations
 export const userRelations = relations(users, ({ one, many }) => ({
