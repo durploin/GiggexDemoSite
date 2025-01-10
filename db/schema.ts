@@ -167,10 +167,11 @@ export const credentialDocuments = pgTable("credential_documents", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Update jobApplications table to reference jobListings instead of jobs
 export const jobApplications = pgTable("job_applications", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
-  jobId: integer("job_id").notNull().references(() => jobs.id),
+  jobId: integer("job_id").notNull().references(() => jobListings.id),
   status: applicationStatusEnum("status").notNull().default('pending'),
   coverLetter: text("cover_letter"),
   notes: text("notes"),
@@ -239,12 +240,16 @@ export const jobsRelations = relations(jobs, ({ one, many }) => ({
   applications: many(jobApplications),
 }));
 
+// Update jobListingsRelations to include applications
 export const jobListingsRelations = relations(jobListings, ({ one, many }) => ({
   hospital: one(hospitals, {
     fields: [jobListings.hospitalId],
     references: [hospitals.id],
   }),
-  applications: many(jobApplications),
+  applications: many(jobApplications, {
+    fields: [jobListings.id],
+    references: [jobApplications.jobId],
+  }),
 }));
 
 export const hospitalsRelations = relations(hospitals, ({ many }) => ({
@@ -285,14 +290,15 @@ export const userSpecialtiesRelations = relations(userSpecialties, ({ one }) => 
   }),
 }));
 
+// Update jobApplicationsRelations
 export const jobApplicationsRelations = relations(jobApplications, ({ one }) => ({
   user: one(users, {
     fields: [jobApplications.userId],
     references: [users.id],
   }),
-  job: one(jobs, {
+  jobListing: one(jobListings, {
     fields: [jobApplications.jobId],
-    references: [jobs.id],
+    references: [jobListings.id],
   }),
 }));
 
