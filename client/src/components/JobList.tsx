@@ -52,12 +52,16 @@ export default function JobList({
   });
 
   useEffect(() => {
-    if (jobs.length > 0) {
-      // Get unique hospitals from jobs that have hospital data
+    if (jobs.length > 0 && lat && lng) {
+      // Get unique hospitals from jobs that are within the radius
       const uniqueHospitals = Array.from(
         new Set(
           jobs
-            .filter(job => job.hospital)
+            .filter(job => 
+              job.hospital && 
+              job.hospital.distance !== undefined && 
+              job.hospital.distance <= radius
+            )
             .map(job => job.hospital?.id)
         )
       )
@@ -72,21 +76,14 @@ export default function JobList({
       .filter((hospital): hospital is { id: number; name: string; distance: number } => 
         hospital !== null
       )
-      .sort((a, b) => {
-        // If both have distance, sort by distance
-        if (a.distance && b.distance) {
-          return a.distance - b.distance;
-        }
-        // If only one has distance, put the one with distance first
-        if (a.distance) return -1;
-        if (b.distance) return 1;
-        // If neither has distance, sort by name
-        return a.name.localeCompare(b.name);
-      });
+      .sort((a, b) => a.distance - b.distance);  // Sort by distance
 
       onHospitalsFound?.(uniqueHospitals);
+    } else {
+      // If no location is selected or no jobs, reset hospitals list
+      onHospitalsFound?.([]);
     }
-  }, [jobs, onHospitalsFound]);
+  }, [jobs, onHospitalsFound, lat, lng, radius]);
 
   const activeApplicationJobIds = new Set(
     applications
@@ -108,7 +105,11 @@ export default function JobList({
         hospitalId === "all" ||
         (job.hospital && job.hospital.id === parseInt(hospitalId.toString()));
 
-      return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
+      // Check if job is within radius if location is selected
+      const isWithinRadius = !lat || !lng || 
+        (job.hospital?.distance !== undefined && job.hospital.distance <= radius);
+
+      return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital && isWithinRadius;
     })
     .sort((a: Job, b: Job) => {
       // Primary sort by salary (highest first)
