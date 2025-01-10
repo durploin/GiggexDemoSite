@@ -28,6 +28,13 @@ interface UserSpecialty {
   name: string;
 }
 
+// Update hospital state type to include distance
+interface Hospital {
+  id: number;
+  name: string;
+  distance: number;
+}
+
 export default function Home() {
   const { user } = useUser();
   const { center, setCenter, radius, setRadius } = useLocation();
@@ -37,7 +44,7 @@ export default function Home() {
   const [expandAll, setExpandAll] = useState(false);
   const [selectedHospital, setSelectedHospital] = useState<string>("all");
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>("all");
-  const [availableHospitals, setAvailableHospitals] = useState<Array<{ id: number; name: string }>>([]);
+  const [availableHospitals, setAvailableHospitals] = useState<Array<Hospital>>([]);
   const mapRef = useRef<MapViewHandle>(null);
 
   // Fetch user's specialties from profile
@@ -62,7 +69,7 @@ export default function Home() {
   });
 
   // Handler function for JobList callbacks
-  const handleHospitalsFound = (hospitals: Array<{ id: number; name: string }>) => {
+  const handleHospitalsFound = (hospitals: Array<{ id: number; name: string; distance: number }>) => {
     setAvailableHospitals(hospitals);
     if (selectedHospital !== "all" && !hospitals.some(h => h.id.toString() === selectedHospital)) {
       setSelectedHospital("all");
@@ -201,7 +208,7 @@ export default function Home() {
                     <SelectItem value="all">All Hospitals</SelectItem>
                     {availableHospitals.map(hospital => (
                       <SelectItem key={hospital.id} value={hospital.id.toString()}>
-                        {hospital.name}
+                        {hospital.name} ({Math.round(hospital.distance)}mi)
                       </SelectItem>
                     ))}
                   </SelectContent>

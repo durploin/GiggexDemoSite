@@ -16,7 +16,7 @@ interface JobListProps {
   expandAll: boolean;
   type?: ViewType;
   hospitalId?: number | "all";
-  onHospitalsFound?: (hospitals: Array<{ id: number; name: string }>) => void;
+  onHospitalsFound?: (hospitals: Array<{ id: number; name: string; distance: number }>) => void;
 }
 
 export default function JobList({
@@ -53,20 +53,33 @@ export default function JobList({
 
   useEffect(() => {
     if (jobs.length > 0) {
+      // Only include hospitals that have jobs and are within the current radius
       const uniqueHospitals = Array.from(
-        new Set(jobs.map(job => job.hospital?.id))
-      ).map(hospitalId => {
+        new Set(
+          jobs
+            .filter(job => 
+              job.hospital?.distance !== undefined && 
+              job.hospital.distance <= radius
+            )
+            .map(job => job.hospital?.id)
+        )
+      )
+      .map(hospitalId => {
         const hospital = jobs.find(job => job.hospital?.id === hospitalId)?.hospital;
         return hospital ? {
           id: hospital.id,
-          name: hospital.name
+          name: hospital.name,
+          distance: hospital.distance
         } : null;
-      }).filter((hospital): hospital is { id: number; name: string } => hospital !== null)
-        .sort((a, b) => a.name.localeCompare(b.name));
+      })
+      .filter((hospital): hospital is { id: number; name: string; distance: number } => 
+        hospital !== null
+      )
+      .sort((a, b) => a.distance - b.distance);  // Sort by distance
 
       onHospitalsFound?.(uniqueHospitals);
     }
-  }, [jobs, onHospitalsFound]);
+  }, [jobs, onHospitalsFound, radius]);
 
   const activeApplicationJobIds = new Set(
     applications
