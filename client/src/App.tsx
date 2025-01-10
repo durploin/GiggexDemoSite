@@ -29,43 +29,45 @@ function App() {
     );
   }
 
+  // If there's no user, show the auth page
   if (!user) {
     return <AuthPage />;
   }
 
-  if (user.role === 'nurse') {
-    return (
-      <LocationProvider initialCenter={DEFAULT_CENTER} initialRadius={DEFAULT_RADIUS}>
-        <NursePortalLayout>
+  // If user is authenticated, show appropriate layout based on role
+  return (
+    <>
+      {user.role === 'nurse' ? (
+        <LocationProvider initialCenter={DEFAULT_CENTER} initialRadius={DEFAULT_RADIUS}>
+          <NursePortalLayout>
+            <ScrollToTop />
+            <Switch>
+              <Route path="/applications" component={ApplicationsPage} />
+              <Route path="/profile" component={ProfilePage} />
+              <Route path="/credentials" component={MyCredentialsPage} />
+              <Route path="/" component={Home} />
+              <Route>
+                <Redirect to="/" />
+              </Route>
+            </Switch>
+          </NursePortalLayout>
+        </LocationProvider>
+      ) : (
+        <HospitalPortalLayout>
           <ScrollToTop />
           <Switch>
-            <Route path="/applications" component={ApplicationsPage} />
+            <Route path="/hospital/jobs/manage" component={JobManagementPage} />
+            <Route path="/hospital/jobs/:jobId/applicants" component={JobApplicantsPage} />
+            <Route path="/hospital/applications" component={JobApplicantsPage} />
             <Route path="/profile" component={ProfilePage} />
-            <Route path="/credentials" component={MyCredentialsPage} />
-            <Route path="/" component={Home} />
-            <Route>
-              <Redirect to="/" />
+            <Route path="/">
+              <Redirect to="/hospital/jobs/manage" />
             </Route>
+            <Route component={NotFound} />
           </Switch>
-        </NursePortalLayout>
-      </LocationProvider>
-    );
-  }
-
-  return (
-    <HospitalPortalLayout>
-      <ScrollToTop />
-      <Switch>
-        <Route path="/hospital/jobs/manage" component={JobManagementPage} />
-        <Route path="/hospital/jobs/:jobId/applicants" component={JobApplicantsPage} />
-        <Route path="/hospital/applications" component={JobApplicantsPage} />
-        <Route path="/profile" component={ProfilePage} />
-        <Route path="/">
-          <Redirect to="/hospital/jobs/manage" />
-        </Route>
-        <Route component={NotFound} />
-      </Switch>
-    </HospitalPortalLayout>
+        </HospitalPortalLayout>
+      )}
+    </>
   );
 }
 
