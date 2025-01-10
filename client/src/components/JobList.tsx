@@ -53,14 +53,11 @@ export default function JobList({
 
   useEffect(() => {
     if (jobs.length > 0) {
-      // Only include hospitals that have jobs and are within the current radius
+      // Get unique hospitals from jobs that have hospital data
       const uniqueHospitals = Array.from(
         new Set(
           jobs
-            .filter(job => 
-              job.hospital?.distance !== undefined && 
-              job.hospital.distance <= radius
-            )
+            .filter(job => job.hospital)
             .map(job => job.hospital?.id)
         )
       )
@@ -69,17 +66,27 @@ export default function JobList({
         return hospital ? {
           id: hospital.id,
           name: hospital.name,
-          distance: hospital.distance
+          distance: hospital.distance || 0
         } : null;
       })
       .filter((hospital): hospital is { id: number; name: string; distance: number } => 
         hospital !== null
       )
-      .sort((a, b) => a.distance - b.distance);  // Sort by distance
+      .sort((a, b) => {
+        // If both have distance, sort by distance
+        if (a.distance && b.distance) {
+          return a.distance - b.distance;
+        }
+        // If only one has distance, put the one with distance first
+        if (a.distance) return -1;
+        if (b.distance) return 1;
+        // If neither has distance, sort by name
+        return a.name.localeCompare(b.name);
+      });
 
       onHospitalsFound?.(uniqueHospitals);
     }
-  }, [jobs, onHospitalsFound, radius]);
+  }, [jobs, onHospitalsFound]);
 
   const activeApplicationJobIds = new Set(
     applications
