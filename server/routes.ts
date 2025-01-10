@@ -356,10 +356,15 @@ export function registerRoutes(app: Express): Server {
         job: app.jobListing ? {
           id: app.jobListing.id,
           title: app.jobListing.title,
+          description: app.jobListing.description,
           salary: app.jobListing.salary,
           duration: app.jobListing.duration,
           specialty: app.jobListing.specialty,
+          requirements: app.jobListing.requirements,
+          status: app.jobListing.status,
           shiftType: app.jobListing.shiftType,
+          postedAt: app.jobListing.postedAt,
+          updatedAt: app.jobListing.updatedAt,
           hospital: app.jobListing.hospital
         } : null
       }));
