@@ -194,6 +194,21 @@ export const userRelations = relations(users, ({ one, many }) => ({
   specialties: many(userSpecialties),
   jobApplications: many(jobApplications),
   credentials: many(credentials),
+  credentialsVerified: many(credentials, {
+    relationName: 'verifier',
+    fields: [users.id],
+    references: [credentials.verifiedBy],
+  }),
+  documentsUploaded: many(credentialDocuments, {
+    relationName: 'uploader',
+    fields: [users.id],
+    references: [credentialDocuments.uploadedBy],
+  }),
+  documentsVerified: many(credentialDocuments, {
+    relationName: 'verifier',
+    fields: [users.id],
+    references: [credentialDocuments.verifiedBy],
+  }),
   preferredCity: one(cities, {
     fields: [users.preferredCityId],
     references: [cities.id],
