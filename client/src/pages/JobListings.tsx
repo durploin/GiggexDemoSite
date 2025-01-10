@@ -91,7 +91,6 @@ export function JobListings() {
                     accessorKey: "title",
                     cell: ({ row }) => {
                       const job = row.original;
-                      if (!job) return null;
                       return (
                         <div className="flex flex-col gap-1">
                           <div className="flex items-center gap-2">
@@ -117,12 +116,18 @@ export function JobListings() {
                             {activeApps.length} {activeApps.length === 1 ? 'Application' : 'Applications'}
                           </Badge>
                           <div className="space-y-1">
-                            {activeApps.map(app => (
-                              <div key={app.id} className="text-sm">
-                                <span className="font-medium">{app.user?.fullName}</span>
-                                <span className="text-muted-foreground"> - {app.status}</span>
+                            {activeApps.length > 0 ? (
+                              activeApps.map(app => (
+                                <div key={app.id} className="text-sm">
+                                  <span className="font-medium">{app.user?.fullName}</span>
+                                  <span className="text-muted-foreground"> - {app.status}</span>
+                                </div>
+                              ))
+                            ) : (
+                              <div className="text-sm text-muted-foreground">
+                                No applicants yet
                               </div>
-                            ))}
+                            )}
                           </div>
                         </div>
                       );
