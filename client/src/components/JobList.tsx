@@ -109,6 +109,7 @@ export default function JobList({
       const showAllSpecialties = specialties.length === 1 && specialties[0] === "all";
       const matchesSpecialty = showAllSpecialties || (job.specialty && specialties.includes(job.specialty));
 
+      // Remove jobs that have been applied to
       const isAvailable = !activeApplicationJobIds.has(job.id);
       const isVisible = !hiddenJobs.has(job.id);
       const matchesHospital = !hospitalId ||
@@ -198,6 +199,8 @@ export default function JobList({
   const handleApply = async (jobId: number) => {
     try {
       await applyMutation.mutateAsync(jobId);
+      // After successful application, refresh the jobs list
+      queryClient.invalidateQueries({ queryKey: jobsQueryKey });
     } catch (error) {
       console.error('Failed to apply:', error);
     }
