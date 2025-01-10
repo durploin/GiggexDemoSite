@@ -21,6 +21,7 @@ const DEFAULT_RADIUS = 50;
 function App() {
   const { user, isLoading } = useUser();
 
+  // Show loading spinner while checking auth state
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -29,12 +30,12 @@ function App() {
     );
   }
 
-  // If there's no user, show the auth page
+  // If there's no authenticated user, show auth page
   if (!user) {
     return <AuthPage />;
   }
 
-  // If user is authenticated, show appropriate layout based on role
+  // Show appropriate layout based on user role
   return (
     <>
       {user.role === 'nurse' ? (
