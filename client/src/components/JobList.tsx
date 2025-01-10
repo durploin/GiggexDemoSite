@@ -169,6 +169,7 @@ export default function JobList({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/applications/current'] });
+      queryClient.invalidateQueries({ queryKey: jobsQueryKey });
       toast({
         title: "Application Submitted",
         description: "Your application has been successfully submitted.",
@@ -199,8 +200,6 @@ export default function JobList({
   const handleApply = async (jobId: number) => {
     try {
       await applyMutation.mutateAsync(jobId);
-      // After successful application, refresh the jobs list
-      queryClient.invalidateQueries({ queryKey: jobsQueryKey });
     } catch (error) {
       console.error('Failed to apply:', error);
     }
