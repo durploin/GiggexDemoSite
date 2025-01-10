@@ -26,9 +26,14 @@ type Job = {
   description?: string;
   requirements?: string;
   postedAt: string;
-  applications?: Array<{
+  applications: Array<{
     id: number;
     status: string;
+    user?: {
+      id: number;
+      fullName: string;
+      email: string;
+    };
   }>;
   hospital?: {
     id: number;
@@ -104,11 +109,22 @@ export function JobListings() {
                     header: "Applications",
                     accessorFn: (job) => job.applications?.filter(app => app.status !== 'withdrawn').length || 0,
                     cell: ({ row }) => {
-                      const count = row.original.applications?.filter(app => app.status !== 'withdrawn').length || 0;
+                      const job = row.original;
+                      const activeApps = job.applications?.filter(app => app.status !== 'withdrawn') || [];
                       return (
-                        <Badge variant="secondary" className="bg-blue-100 text-blue-800">
-                          {count} {count === 1 ? 'Application' : 'Applications'}
-                        </Badge>
+                        <div className="space-y-2">
+                          <Badge variant="secondary" className="bg-blue-100 text-blue-800">
+                            {activeApps.length} {activeApps.length === 1 ? 'Application' : 'Applications'}
+                          </Badge>
+                          <div className="space-y-1">
+                            {activeApps.map(app => (
+                              <div key={app.id} className="text-sm">
+                                <span className="font-medium">{app.user?.fullName}</span>
+                                <span className="text-muted-foreground"> - {app.status}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
                       );
                     },
                   }

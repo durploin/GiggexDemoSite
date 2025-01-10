@@ -170,7 +170,17 @@ export function registerRoutes(app: Express): Server {
           ),
           with: {
             hospital: true,
-            applications: true
+            applications: {
+              with: {
+                user: {
+                  columns: {
+                    id: true,
+                    fullName: true,
+                    email: true
+                  }
+                }
+              }
+            }
           },
           orderBy: [desc(jobListings.postedAt)]
         });
@@ -210,7 +220,6 @@ export function registerRoutes(app: Express): Server {
 
         console.log('Found hospitals in bounding box:', nearbyHospitals.length);
 
-        // Calculate exact distances and filter hospitals within exact radius
         const hospitalsInRange = nearbyHospitals
           .map(hospital => ({
             ...hospital,
@@ -224,7 +233,6 @@ export function registerRoutes(app: Express): Server {
           .filter(hospital => hospital.distance <= searchRadius);
 
         const hospitalIds = hospitalsInRange.map(h => h.id);
-        console.log('Hospitals within exact radius:', hospitalIds.length);
 
         if (hospitalIds.length === 0) {
           return res.json([]);
@@ -237,7 +245,18 @@ export function registerRoutes(app: Express): Server {
             inArray(jobListings.hospitalId, hospitalIds)
           ),
           with: {
-            hospital: true
+            hospital: true,
+            applications: {
+              with: {
+                user: {
+                  columns: {
+                    id: true,
+                    fullName: true,
+                    email: true
+                  }
+                }
+              }
+            }
           },
           orderBy: [desc(jobListings.postedAt)]
         });
@@ -264,7 +283,6 @@ export function registerRoutes(app: Express): Server {
           return distA - distB;
         });
 
-        console.log('Total jobs found:', sortedJobs.length);
         return res.json(sortedJobs);
       }
 
@@ -274,7 +292,17 @@ export function registerRoutes(app: Express): Server {
         where: eq(jobListings.status, 'open'),
         with: {
           hospital: true,
-          applications: true
+          applications: {
+            with: {
+              user: {
+                columns: {
+                  id: true,
+                  fullName: true,
+                  email: true
+                }
+              }
+            }
+          }
         },
         orderBy: [desc(jobListings.postedAt)]
       });
