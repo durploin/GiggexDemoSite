@@ -19,6 +19,11 @@ interface JobListProps {
   onHospitalsFound?: (hospitals: Array<{ id: number; name: string; distance: number }>) => void;
 }
 
+// Function to check if coordinates are within the same city region
+const isSameCity = (lat1: number, lng1: number, lat2: number, lng2: number) => {
+  return Math.abs(lat1 - lat2) < 0.1 && Math.abs(lng1 - lng2) < 0.1;
+};
+
 export default function JobList({
   lat,
   lng,
@@ -53,14 +58,19 @@ export default function JobList({
 
   useEffect(() => {
     if (jobs.length > 0 && lat && lng) {
-      // Get unique hospitals from jobs that are within the radius
+      // Filter hospitals to only include those in the current city region
       const uniqueHospitals = Array.from(
         new Set(
           jobs
             .filter(job => 
               job.hospital && 
-              job.hospital.distance !== undefined && 
-              job.hospital.distance <= radius
+              job.hospital.location && // Ensure hospital has location data
+              isSameCity(
+                lat,
+                lng,
+                job.hospital.location.lat,
+                job.hospital.location.lng
+              )
             )
             .map(job => job.hospital?.id)
         )
@@ -76,14 +86,14 @@ export default function JobList({
       .filter((hospital): hospital is { id: number; name: string; distance: number } => 
         hospital !== null
       )
-      .sort((a, b) => a.distance - b.distance);  // Sort by distance
+      .sort((a, b) => a.distance - b.distance);
 
       onHospitalsFound?.(uniqueHospitals);
     } else {
       // If no location is selected or no jobs, reset hospitals list
       onHospitalsFound?.([]);
     }
-  }, [jobs, onHospitalsFound, lat, lng, radius]);
+  }, [jobs, onHospitalsFound, lat, lng]);
 
   const activeApplicationJobIds = new Set(
     applications
@@ -105,11 +115,18 @@ export default function JobList({
         hospitalId === "all" ||
         (job.hospital && job.hospital.id === parseInt(hospitalId.toString()));
 
-      // Check if job is within radius if location is selected
-      const isWithinRadius = !lat || !lng || 
-        (job.hospital?.distance !== undefined && job.hospital.distance <= radius);
+      // Check if job is in the same city region
+      const isInSelectedCity = !lat || !lng || (
+        job.hospital?.location &&
+        isSameCity(
+          lat,
+          lng,
+          job.hospital.location.lat,
+          job.hospital.location.lng
+        )
+      );
 
-      return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital && isWithinRadius;
+      return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital && isInSelectedCity;
     })
     .sort((a: Job, b: Job) => {
       // Primary sort by salary (highest first)
