@@ -96,6 +96,22 @@ export const jobs = pgTable("jobs", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+export const jobListings = pgTable("job_listings", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  salary: numeric("salary").notNull(),
+  duration: text("duration").notNull(),
+  specialty: text("specialty").notNull(),
+  requirements: text("requirements").notNull(),
+  status: text("status").notNull().default('open'),
+  shiftType: shiftTypeEnum("shift_type").notNull().default('day'),
+  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
+  postedBy: integer("posted_by").references(() => users.id),
+  postedAt: timestamp("posted_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 export const credentials = pgTable("credentials", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
@@ -223,8 +239,17 @@ export const jobsRelations = relations(jobs, ({ one, many }) => ({
   applications: many(jobApplications),
 }));
 
+export const jobListingsRelations = relations(jobListings, ({ one, many }) => ({
+  hospital: one(hospitals, {
+    fields: [jobListings.hospitalId],
+    references: [hospitals.id],
+  }),
+  applications: many(jobApplications),
+}));
+
 export const hospitalsRelations = relations(hospitals, ({ many }) => ({
   jobs: many(jobs),
+  jobListings: many(jobListings),
   staff: many(users),
 }));
 
@@ -352,3 +377,8 @@ export const insertCredentialDocumentSchema = createInsertSchema(credentialDocum
 export const selectCredentialDocumentSchema = createSelectSchema(credentialDocuments);
 export type InsertCredentialDocument = typeof credentialDocuments.$inferInsert;
 export type SelectCredentialDocument = typeof credentialDocuments.$inferSelect;
+
+export const insertJobListingSchema = createInsertSchema(jobListings);
+export const selectJobListingSchema = createSelectSchema(jobListings);
+export type InsertJobListing = typeof jobListings.$inferInsert;
+export type SelectJobListing = typeof jobListings.$inferSelect;
