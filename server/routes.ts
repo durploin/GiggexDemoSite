@@ -344,7 +344,27 @@ export function registerRoutes(app: Express): Server {
         orderBy: [desc(jobApplications.updatedAt)]
       });
 
-      res.json(applications);
+      // Format response to include complete job information
+      const formattedApplications = applications.map(app => ({
+        id: app.id,
+        status: app.status,
+        appliedAt: app.appliedAt,
+        updatedAt: app.updatedAt,
+        coverLetter: app.coverLetter,
+        startDate: app.startDate,
+        jobId: app.jobId,
+        job: app.jobListing ? {
+          id: app.jobListing.id,
+          title: app.jobListing.title,
+          salary: app.jobListing.salary,
+          duration: app.jobListing.duration,
+          specialty: app.jobListing.specialty,
+          shiftType: app.jobListing.shiftType,
+          hospital: app.jobListing.hospital
+        } : null
+      }));
+
+      res.json(formattedApplications);
     } catch (error) {
       console.error('Error fetching applications:', error);
       res.status(500).json({
@@ -353,8 +373,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
-  // Document deletion endpoint - REMOVED DUPLICATE ENDPOINT
 
   // Add withdrawal endpoint for applications - ADDED NEW ENDPOINT
   app.post("/api/applications/:applicationId/withdraw", async (req, res) => {

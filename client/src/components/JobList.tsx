@@ -40,6 +40,7 @@ export default function JobList({
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
+  // Update the jobsQueryKey construction to include all query parameters
   const jobsQueryKey = lat && lng
     ? [`/api/jobs?lat=${lat}&lng=${lng}&radius=${radius}${hospitalId && hospitalId !== "all" ? `&hospitalId=${hospitalId}` : ''}`]
     : ['/api/jobs'];
@@ -51,6 +52,7 @@ export default function JobList({
     staleTime: 30000
   });
 
+  // Get current user's applications
   const { data: applications = [] } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
     enabled: type === 'nurse',
@@ -62,8 +64,8 @@ export default function JobList({
       const uniqueHospitals = Array.from(
         new Set(
           jobs
-            .filter(job => 
-              job.hospital && 
+            .filter(job =>
+              job.hospital &&
               job.hospital.location && // Ensure hospital has location data
               isSameCity(
                 lat,
@@ -75,18 +77,18 @@ export default function JobList({
             .map(job => job.hospital?.id)
         )
       )
-      .map(hospitalId => {
-        const hospital = jobs.find(job => job.hospital?.id === hospitalId)?.hospital;
-        return hospital ? {
-          id: hospital.id,
-          name: hospital.name,
-          distance: hospital.distance || 0
-        } : null;
-      })
-      .filter((hospital): hospital is { id: number; name: string; distance: number } => 
-        hospital !== null
-      )
-      .sort((a, b) => a.distance - b.distance);
+        .map(hospitalId => {
+          const hospital = jobs.find(job => job.hospital?.id === hospitalId)?.hospital;
+          return hospital ? {
+            id: hospital.id,
+            name: hospital.name,
+            distance: hospital.distance || 0
+          } : null;
+        })
+        .filter((hospital): hospital is { id: number; name: string; distance: number } =>
+          hospital !== null
+        )
+        .sort((a, b) => a.distance - b.distance);
 
       onHospitalsFound?.(uniqueHospitals);
     } else {
@@ -95,17 +97,17 @@ export default function JobList({
     }
   }, [jobs, onHospitalsFound, lat, lng]);
 
+  // Create a set of all job IDs that have active applications
   const activeApplicationJobIds = new Set(
     applications
       .filter(app => app.status !== 'withdrawn')
       .map(app => app.jobId)
   );
 
+  // Filter the jobs
   const filteredJobs = jobs
     .filter((job: Job) => {
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
-
-      // Show all jobs if specialties array has "all" as its only item
       const showAllSpecialties = specialties.length === 1 && specialties[0] === "all";
       const matchesSpecialty = showAllSpecialties || (job.specialty && specialties.includes(job.specialty));
 
@@ -116,29 +118,15 @@ export default function JobList({
         hospitalId === "all" ||
         (job.hospital && job.hospital.id === parseInt(hospitalId.toString()));
 
-      // Check if job is in the same city region
-      const isInSelectedCity = !lat || !lng || (
-        job.hospital?.location &&
-        isSameCity(
-          lat,
-          lng,
-          job.hospital.location.lat,
-          job.hospital.location.lng
-        )
-      );
-
-      return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital && isInSelectedCity;
+      return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
     })
     .sort((a: Job, b: Job) => {
       // Primary sort by salary (highest first)
       const salaryDiff = Number(b.salary) - Number(a.salary);
       if (salaryDiff !== 0) return salaryDiff;
 
-      // Secondary sort by distance if available
-      if (a.hospital?.distance !== undefined && b.hospital?.distance !== undefined) {
-        return a.hospital.distance - b.hospital.distance;
-      }
-      return 0;
+      // Secondary sort by posted date (newest first)
+      return new Date(b.postedAt).getTime() - new Date(a.postedAt).getTime();
     });
 
   useEffect(() => {
