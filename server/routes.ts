@@ -194,12 +194,18 @@ export function registerRoutes(app: Express): Server {
       const userLng = lng ? parseFloat(lng as string) : null;
       const searchRadius = parseInt(radius as string);
 
+      console.log('Specialty filter:', specialty);
+
       // Build the where conditions
       const whereConditions = [
         ne(jobListings.status, 'closed'),
         hospitalId && hospitalId !== "all" ? eq(jobListings.hospitalId, parseInt(hospitalId as string)) : undefined,
-        specialty && specialty !== "all" ? eq(jobListings.specialty_id, parseInt(specialty as string)) : undefined,
       ].filter(Boolean);
+
+      // Add specialty filter if provided
+      if (specialty && specialty !== "all") {
+        whereConditions.push(eq(jobListings.specialtyId, parseInt(specialty as string)));
+      }
 
       let jobsQuery = await db.query.jobListings.findMany({
         where: and(...whereConditions),
@@ -224,6 +230,7 @@ export function registerRoutes(app: Express): Server {
       });
 
       console.log(`GET /api/jobs: Found ${jobsQuery.length} jobs before location filtering`);
+      console.log('Sample job before transform:', jobsQuery[0]);
 
       // Filter jobs by location if coordinates are provided
       if (userLat && userLng) {
@@ -252,7 +259,7 @@ export function registerRoutes(app: Express): Server {
       const transformedJobs = jobsQuery.map(job => ({
         ...job,
         specialty: job.specialty?.name || null,
-        specialty_id: job.specialty?.id || null,
+        specialtyId: job.specialty?.id || null,
         hospital: {
           ...job.hospital,
           specialties: job.hospital?.specialties || []
@@ -265,7 +272,7 @@ export function registerRoutes(app: Express): Server {
         }))
       }));
 
-      console.log('Sample job with specialty:', transformedJobs[0]?.specialty, transformedJobs[0]?.specialty_id);
+      console.log('Sample job with specialty:', transformedJobs[0]?.specialty, transformedJobs[0]?.specialtyId);
       return res.json(transformedJobs);
 
     } catch (error) {
