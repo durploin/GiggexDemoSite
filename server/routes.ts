@@ -408,12 +408,12 @@ export function registerRoutes(app: Express): Server {
         )
         .leftJoin(
           specialties,
-          eq(jobListings.specialtyId, specialties.id)
+          eq(jobListings.specialty_id, specialties.id)
         )
         .where(
           isAdmin
-            ? eq(jobListings.hospitalId, req.user.hospitalId!) // For admin: show applications for their hospital
-            : eq(jobApplications.userId, req.user.id)           // For users: show their own applications
+            ? eq(jobListings.hospitalId, req.user.hospitalId)
+            : eq(jobApplications.userId, req.user.id)
         )
         .orderBy(desc(jobApplications.updatedAt));
 
