@@ -194,7 +194,7 @@ export function registerRoutes(app: Express): Server {
       const userLng = lng ? parseFloat(lng as string) : null;
       const searchRadius = parseInt(radius as string);
 
-      console.log('Specialty filter:', specialty);
+      console.log('Query params:', { lat, lng, radius, hospitalId, specialty });
 
       // Build the where conditions
       const whereConditions = [
@@ -206,18 +206,21 @@ export function registerRoutes(app: Express): Server {
       if (specialty && specialty !== "all") {
         const specialtyId = parseInt(specialty as string);
         if (!isNaN(specialtyId)) {
-          console.log(`Applying specialty filter with ID: ${specialtyId}`);
-          whereConditions.push(
-            or(
-              eq(jobListings.specialty_id, specialtyId),
-              eq(jobListings.specialty, "Emergency") // Fallback for legacy data
-            )
-          );
+          console.log(`Filtering for specialty ID: ${specialtyId}`);
+          whereConditions.push(eq(jobListings.specialty_id, specialtyId));
         }
       }
 
+      // Log the constructed where conditions
+      console.log('Where conditions:', whereConditions);
+
+      // Execute the query with proper joins
       const jobsQuery = await db
-        .select()
+        .select({
+          job_listings: jobListings,
+          specialties: specialties,
+          hospitals: hospitals,
+        })
         .from(jobListings)
         .leftJoin(specialties, eq(jobListings.specialty_id, specialties.id))
         .leftJoin(hospitals, eq(jobListings.hospitalId, hospitals.id))
@@ -272,8 +275,9 @@ export function registerRoutes(app: Express): Server {
         distance: (job as any).distance
       }));
 
+      // Log sample job for debugging
       if (transformedJobs.length > 0) {
-        console.log('Sample job:', {
+        console.log('Sample transformed job:', {
           id: transformedJobs[0].id,
           specialty: transformedJobs[0].specialty,
           specialty_id: transformedJobs[0].specialty_id
