@@ -103,11 +103,11 @@ export default function Home() {
     }
   }, [jobs, jobsLoading]);
 
-  // Reset filters when changing location
+  // Remove the reset of filters when changing location
   useEffect(() => {
     if (center) {
+      // Only reset hospital filter when location changes
       setSelectedHospital("all");
-      setSelectedSpecialty("all");
     }
   }, [center]);
 
@@ -127,8 +127,8 @@ export default function Home() {
 
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
+    // Only reset hospital selection when changing location
     setSelectedHospital("all");
-    setSelectedSpecialty("all");
   };
 
   const getLocationName = () => {

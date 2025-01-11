@@ -185,7 +185,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update the GET /api/jobs route to use specialtyId
+  // Update the GET /api/jobs route to handle specialties properly
   app.get("/api/jobs", async (req, res) => {
     try {
       console.log('GET /api/jobs: Starting to fetch jobs');
@@ -194,16 +194,15 @@ export function registerRoutes(app: Express): Server {
       const userLng = lng ? parseFloat(lng as string) : null;
       const searchRadius = parseInt(radius as string);
 
+      // Build the where conditions
+      const whereConditions = [
+        ne(jobListings.status, 'closed'),
+        hospitalId && hospitalId !== "all" ? eq(jobListings.hospitalId, parseInt(hospitalId as string)) : undefined,
+        specialty && specialty !== "all" ? eq(jobListings.specialty_id, parseInt(specialty as string)) : undefined,
+      ].filter(Boolean);
+
       let jobsQuery = await db.query.jobListings.findMany({
-        where: and(
-          hospitalId && hospitalId !== "all"
-            ? eq(jobListings.hospitalId, parseInt(hospitalId as string))
-            : undefined,
-          specialty && specialty !== "all"
-            ? eq(jobListings.specialty_id, parseInt(specialty as string))
-            : undefined,
-          ne(jobListings.status, 'closed')
-        ),
+        where: and(...whereConditions),
         with: {
           hospital: true,
           specialty: true,
@@ -253,7 +252,7 @@ export function registerRoutes(app: Express): Server {
       const transformedJobs = jobsQuery.map(job => ({
         ...job,
         specialty: job.specialty?.name || null,
-        specialty_id: job.specialty_id,
+        specialty_id: job.specialty?.id || null,
         hospital: {
           ...job.hospital,
           specialties: job.hospital?.specialties || []
@@ -273,6 +272,89 @@ export function registerRoutes(app: Express): Server {
       console.error('Error in GET /api/jobs:', error);
       res.status(500).json({
         error: "Failed to fetch jobs",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Fix the SQL error in the applications query
+  app.get("/api/applications/current", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const isAdmin = req.user.role === 'admin' || req.user.role === 'hospital_recruiter';
+
+      const applications = await db
+        .select({
+          applicationId: jobApplications.id,
+          userId: jobApplications.userId,
+          jobId: jobApplications.jobId,
+          status: jobApplications.status,
+          appliedAt: jobApplications.appliedAt,
+          updatedAt: jobApplications.updatedAt,
+          coverLetter: jobApplications.coverLetter,
+          hospitalId: jobListings.hospitalId,
+          jobTitle: jobListings.title,
+          jobDescription: jobListings.description,
+          specialty: specialties.name,
+        })
+        .from(jobApplications)
+        .innerJoin(
+          jobListings,
+          eq(jobApplications.jobId, jobListings.id)
+        )
+        .leftJoin(
+          specialties,
+          eq(jobListings.specialty_id, specialties.id)
+        )
+        .where(
+          isAdmin
+            ? eq(jobListings.hospitalId, req.user.hospitalId)
+            : eq(jobApplications.userId, req.user.id)
+        )
+        .orderBy(desc(jobApplications.updatedAt));
+
+      // Include applicant details for admin view
+      const applicationsWithUsers = await Promise.all(
+        applications.map(async (app) => {
+          const [user] = await db
+            .select({
+              id: users.id,
+              username: users.username,
+              role: users.role
+            })
+            .from(users)
+            .where(eq(users.id, app.userId))
+            .limit(1);
+
+          return {
+            id: app.applicationId,
+            status: app.status,
+            appliedAt: app.appliedAt,
+            updatedAt: app.updatedAt,
+            coverLetter: app.coverLetter,
+            jobId: app.jobId,
+            applicant: isAdmin ? user : undefined,
+            job: {
+              id: app.jobId,
+              title: app.jobTitle,
+              description: app.jobDescription,
+              specialty: app.specialty,
+              hospital: {
+                id: app.hospitalId
+              }
+            }
+          };
+        })
+      );
+
+      res.json(applicationsWithUsers);
+    } catch (error) {
+      console.error('Error fetching applications:', error);
+      res.status(500).json({
+        error: "Failed to fetch applications",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -413,7 +495,7 @@ export function registerRoutes(app: Express): Server {
         )
         .leftJoin(
           specialties,
-          eq(jobListings.specialtyId, specialties.id)
+          eq(jobListings.specialty_id, specialties.id)
         )
         .where(
           isAdmin
