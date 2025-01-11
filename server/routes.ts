@@ -10,7 +10,7 @@ import {
   hospitals,
   jobApplications
 } from "@db/schema";
-import { eq, sql, ne, and, desc, or, inArray } from "drizzle-orm";
+import { eq, and, ne, desc } from "drizzle-orm";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -47,40 +47,47 @@ export function registerRoutes(app: Express): Server {
   // Update the GET /api/jobs route
   app.get("/api/jobs", async (req, res) => {
     try {
+      console.log('GET /api/jobs: Starting to fetch jobs');
       const { lat, lng, radius = 50, hospitalId } = req.query;
-      console.log('Fetching jobs with params:', { lat, lng, radius, hospitalId });
 
-      let jobsQuery;
-      if (hospitalId && hospitalId !== "all") {
-        console.log('Fetching jobs for specific hospital:', hospitalId);
-        jobsQuery = await db.query.jobListings.findMany({
-          where: eq(jobListings.hospitalId, parseInt(hospitalId as string)),
-          with: {
-            hospital: true,
-          }
-        });
-      } else {
-        console.log('Fetching all jobs');
-        jobsQuery = await db.query.jobListings.findMany({
-          with: {
-            hospital: true,
-          }
-        });
-      }
+      // Query jobs based on hospital ID if provided
+      let query = hospitalId && hospitalId !== "all"
+        ? await db.query.jobListings.findMany({
+            where: eq(jobListings.hospitalId, parseInt(hospitalId as string)),
+            with: {
+              hospital: true,
+            }
+          })
+        : await db.query.jobListings.findMany({
+            with: {
+              hospital: true,
+            }
+          });
 
-      // Fetch applications separately to avoid relation issues
+      console.log(`GET /api/jobs: Found ${query.length} jobs`);
+
+      // Fetch all applications in a single query
       const applications = await db.query.jobApplications.findMany({
         with: {
-          user: true,
+          user: {
+            columns: {
+              id: true,
+              username: true,
+              role: true
+            }
+          }
         }
       });
 
-      // Manually combine jobs with their applications
-      const jobsWithApplications = jobsQuery.map(job => ({
+      console.log(`GET /api/jobs: Found ${applications.length} applications`);
+
+      // Combine jobs with their applications
+      const jobsWithApplications = query.map(job => ({
         ...job,
         applications: applications.filter(app => app.jobId === job.id)
       }));
 
+      console.log('GET /api/jobs: Successfully processed jobs with applications');
       return res.json(jobsWithApplications);
 
     } catch (error) {
@@ -92,7 +99,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update POST /api/jobs to use jobListings
+  // Create new job listing
   app.post("/api/jobs", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -145,16 +152,13 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid job ID" });
       }
 
-      // Check if job exists and is open
+      // Check if job exists
       const job = await db.query.jobListings.findFirst({
-        where: and(
-          eq(jobListings.id, jobId),
-          eq(jobListings.status, 'open')
-        ),
+        where: eq(jobListings.id, jobId),
       });
 
       if (!job) {
-        return res.status(404).json({ error: "Job not found or not open" });
+        return res.status(404).json({ error: "Job not found" });
       }
 
       // Check if user has already applied
