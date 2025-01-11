@@ -215,24 +215,46 @@ export function registerRoutes(app: Express): Server {
       const searchRadius = parseInt(radius as string);
 
       // Query jobs based on hospital ID if provided
-      let query = hospitalId && hospitalId !== "all"
+      let jobsQuery = hospitalId && hospitalId !== "all"
         ? await db.query.jobListings.findMany({
             where: eq(jobListings.hospitalId, parseInt(hospitalId as string)),
             with: {
               hospital: true,
+              applications: {
+                with: {
+                  user: {
+                    columns: {
+                      id: true,
+                      username: true,
+                      role: true
+                    }
+                  }
+                }
+              }
             }
           })
         : await db.query.jobListings.findMany({
             with: {
               hospital: true,
+              applications: {
+                with: {
+                  user: {
+                    columns: {
+                      id: true,
+                      username: true,
+                      role: true
+                    }
+                  }
+                }
+              }
             }
           });
 
-      console.log(`GET /api/jobs: Found ${query.length} jobs before location filtering`);
+      console.log(`GET /api/jobs: Found ${jobsQuery.length} jobs before location filtering`);
 
       // Filter jobs by location if coordinates are provided
       if (userLat && userLng) {
-        query = query.filter(job => {
+        jobsQuery = jobsQuery.filter(job => {
           if (!job.hospital?.location) return false;
 
           const distance = calculateDistance(
@@ -248,34 +270,12 @@ export function registerRoutes(app: Express): Server {
         });
 
         // Sort by distance
-        query.sort((a, b) => (a as any).distance - (b as any).distance);
+        jobsQuery.sort((a, b) => (a as any).distance - (b as any).distance);
       }
 
-      console.log(`GET /api/jobs: ${query.length} jobs after location filtering`);
+      console.log(`GET /api/jobs: ${jobsQuery.length} jobs after location filtering`);
 
-      // Fetch all applications in a single query
-      const applications = await db.query.jobApplications.findMany({
-        with: {
-          user: {
-            columns: {
-              id: true,
-              username: true,
-              role: true
-            }
-          }
-        }
-      });
-
-      console.log(`GET /api/jobs: Found ${applications.length} applications`);
-
-      // Combine jobs with their applications
-      const jobsWithApplications = query.map(job => ({
-        ...job,
-        applications: applications.filter(app => app.jobId === job.id)
-      }));
-
-      console.log('GET /api/jobs: Successfully processed jobs with applications');
-      return res.json(jobsWithApplications);
+      return res.json(jobsQuery);
 
     } catch (error) {
       console.error('Error in GET /api/jobs:', error);
