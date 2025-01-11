@@ -17,16 +17,61 @@ async function migrateJobSpecialties() {
     // Get all job listings
     const jobs = await db.select().from(jobListings);
 
+    // Create a mapping of job titles to specialty names
+    const titleToSpecialtyMap = new Map([
+      ['or nurse', 'Operating Room'],
+      ['operating room nurse', 'Operating Room'],
+      ['icu nurse', 'ICU'],
+      ['intensive care nurse', 'ICU'],
+      ['er nurse', 'Emergency Department'],
+      ['emergency nurse', 'Emergency Department'],
+      ['emergency room nurse', 'Emergency Department'],
+      ['oncology nurse', 'Oncology'],
+      ['pediatric nurse', 'Pediatrics'],
+      ['neurology nurse', 'Neurology'],
+      ['cardiac nurse', 'Cardiac'],
+      ['psychiatric nurse', 'Psychiatric'],
+      ['telemetry nurse', 'Telemetry'],
+      ['med-surg nurse', 'Med-Surgical'],
+      ['medical surgical nurse', 'Med-Surgical'],
+      ['pacu nurse', 'PACU'],
+      ['nicu nurse', 'NICU'],
+      ['labor nurse', 'OB/Labor'],
+      ['ob nurse', 'OB/Labor'],
+      ['home health nurse', 'Home Health'],
+      ['hospice nurse', 'Hospice'],
+      ['cath lab nurse', 'Cardiac Cath Lab']
+    ]);
+
     // Update each job with matching specialty ID
     for (const job of jobs) {
-      const specialtyName = job.specialty.toLowerCase();
-      const specialtyId = specialtyMap.get(specialtyName);
-      
-      if (specialtyId) {
-        await db
-          .update(jobListings)
-          .set({ specialtyId })
-          .where(sql`id = ${job.id}`);
+      const jobTitle = job.title.toLowerCase();
+      let specialtyName = null;
+
+      // Try to find a matching specialty from the job title
+      for (const [titlePattern, mappedSpecialty] of titleToSpecialtyMap.entries()) {
+        if (jobTitle.includes(titlePattern)) {
+          specialtyName = mappedSpecialty;
+          break;
+        }
+      }
+
+      // If no match found from title mapping, try using the existing specialty field
+      if (!specialtyName && job.specialty) {
+        specialtyName = job.specialty;
+      }
+
+      if (specialtyName) {
+        const specialtyId = specialtyMap.get(specialtyName.toLowerCase());
+
+        if (specialtyId) {
+          await db
+            .update(jobListings)
+            .set({ specialtyId })
+            .where(sql`id = ${job.id}`);
+
+          console.log(`Updated job ${job.id} (${job.title}) with specialty ${specialtyName} (${specialtyId})`);
+        }
       }
     }
 
