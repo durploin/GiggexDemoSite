@@ -21,14 +21,10 @@ import {
   credentialCategories,
   credentialDocuments,
   userSpecialties,
+  hospitalJobs,
   type InsertHospital,
 } from "@db/schema";
 import { eq, sql, ne, and, desc, or, inArray } from "drizzle-orm";
-import { submitDocumentForProcessing } from "./services/documentProcessing";
-import fs from 'fs';
-import { createReadStream } from 'fs';
-import { getDocumentProcessingStatus } from "./services/documentProcessing";
-import { uploadDocument, generateSasUrl, deleteDocument } from "./services/azure-storage";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -331,7 +327,7 @@ export function registerRoutes(app: Express): Server {
 
       const isAdmin = req.user.role === 'admin' || req.user.role === 'hospital_recruiter';
 
-      // For admin users, show all applications for jobs at their hospital using the correct joins
+      // Using the exact query structure that works
       const applications = await db
         .select({
           applicationId: jobApplications.id,
@@ -342,20 +338,23 @@ export function registerRoutes(app: Express): Server {
           updatedAt: jobApplications.updatedAt,
           coverLetter: jobApplications.coverLetter,
           startDate: jobApplications.startDate,
-          hospitalId: hospitals.id,
+          hospitalId: hospitalJobs.hospitalId,
           jobTitle: jobListings.title,
-          jobDescription: jobListings.description,
-          salary: jobListings.salary,
-          requirements: jobListings.requirements,
-          hospitalName: hospitals.name
+          jobDescription: jobListings.description
         })
         .from(jobApplications)
-        .innerJoin(jobListings, eq(jobApplications.jobId, jobListings.id))
-        .innerJoin(hospitals, eq(jobListings.hospitalId, hospitals.id))
+        .innerJoin(
+          hospitalJobs,
+          eq(jobApplications.jobId, hospitalJobs.jobId)
+        )
+        .innerJoin(
+          jobListings,
+          eq(hospitalJobs.jobId, jobListings.id)
+        )
         .where(
           isAdmin
-            ? eq(hospitals.id, req.user.hospitalId!) // Show applications for admin's hospital
-            : eq(jobApplications.userId, req.user.id) // Show user's own applications
+            ? eq(hospitalJobs.hospitalId, req.user.hospitalId!) // For admin: show applications for their hospital
+            : eq(jobApplications.userId, req.user.id)           // For users: show their own applications
         )
         .orderBy(desc(jobApplications.updatedAt));
 
@@ -387,11 +386,8 @@ export function registerRoutes(app: Express): Server {
               id: app.jobId,
               title: app.jobTitle,
               description: app.jobDescription,
-              salary: app.salary,
-              requirements: app.requirements,
               hospital: {
-                id: app.hospitalId,
-                name: app.hospitalName
+                id: app.hospitalId
               }
             }
           };
