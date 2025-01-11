@@ -311,6 +311,9 @@ export function registerRoutes(app: Express): Server {
         distance: (row as any).distance
       }));
 
+      // Log job IDs being returned for debugging
+      console.log('Returning job IDs:', transformedJobs.map(job => job.id));
+
       return res.json(transformedJobs);
 
     } catch (error) {
@@ -425,6 +428,8 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid job ID" });
       }
 
+      console.log(`Attempting to apply for job ID: ${jobId}`);
+
       // Check if job exists and is open
       const job = await db.select()
         .from(jobListings)
@@ -435,7 +440,11 @@ export function registerRoutes(app: Express): Server {
         .limit(1);
 
       if (!job || job.length === 0) {
-        return res.status(404).json({ error: "Job not found or no longer available" });
+        console.log(`Job not found or not available: ${jobId}`);
+        return res.status(404).json({
+          error: "Job not found or no longer available",
+          details: `Job ID ${jobId} does not exist or is not open for applications`
+        });
       }
 
       // Check if user has already applied
@@ -464,6 +473,8 @@ export function registerRoutes(app: Express): Server {
           updatedAt: new Date(),
         })
         .returning();
+
+      console.log(`Successfully created application for job ${jobId}`);
 
       res.json({
         success: true,
