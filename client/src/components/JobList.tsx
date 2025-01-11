@@ -24,7 +24,7 @@ const isSameCity = (lat1: number, lng1: number, lat2: number, lng2: number) => {
   return Math.abs(lat1 - lat2) < 0.1 && Math.abs(lng1 - lng2) < 0.1;
 };
 
-export default function JobList({
+const JobList = ({
   lat,
   lng,
   radius = 50,
@@ -35,7 +35,7 @@ export default function JobList({
   type = 'nurse',
   hospitalId,
   onHospitalsFound,
-}: JobListProps) {
+}: JobListProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
@@ -52,50 +52,12 @@ export default function JobList({
     staleTime: 30000
   });
 
-  // Get current user's applications
-  const { data: applications = [] } = useQuery<{ jobId: number; status: string; id: number }[]>({
+  // Get current user's applications - always enabled for nurses to ensure proper filtering
+  const { data: applications = [], isLoading: applicationsLoading } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
-    enabled: type === 'nurse',
+    enabled: true, //Always enabled for nurses
+    staleTime: 30000,
   });
-
-  useEffect(() => {
-    if (jobs.length > 0 && lat && lng) {
-      // Filter hospitals to only include those in the current city region
-      const uniqueHospitals = Array.from(
-        new Set(
-          jobs
-            .filter(job =>
-              job.hospital &&
-              job.hospital.location && // Ensure hospital has location data
-              isSameCity(
-                lat,
-                lng,
-                job.hospital.location.lat,
-                job.hospital.location.lng
-              )
-            )
-            .map(job => job.hospital?.id)
-        )
-      )
-        .map(hospitalId => {
-          const hospital = jobs.find(job => job.hospital?.id === hospitalId)?.hospital;
-          return hospital ? {
-            id: hospital.id,
-            name: hospital.name,
-            distance: hospital.distance || 0
-          } : null;
-        })
-        .filter((hospital): hospital is { id: number; name: string; distance: number } =>
-          hospital !== null
-        )
-        .sort((a, b) => a.distance - b.distance);
-
-      onHospitalsFound?.(uniqueHospitals);
-    } else {
-      // If no location is selected or no jobs, reset hospitals list
-      onHospitalsFound?.([]);
-    }
-  }, [jobs, onHospitalsFound, lat, lng]);
 
   // Create a set of all job IDs that have active applications
   const activeApplicationJobIds = new Set(
@@ -109,13 +71,13 @@ export default function JobList({
     .filter((job: Job) => {
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
       const showAllSpecialties = specialties.length === 1 && specialties[0] === "all";
-      const matchesSpecialty = showAllSpecialties || (job.specialty_id && specialties.includes(job.specialty_id.toString()));
+      const matchesSpecialty = showAllSpecialties || specialties.includes(job.specialty);
 
       // Remove jobs that have been applied to
       const isAvailable = !activeApplicationJobIds.has(job.id);
       const isVisible = !hiddenJobs.has(job.id);
-      const matchesHospital = !hospitalId ||
-        hospitalId === "all" ||
+      const matchesHospital = !hospitalId || 
+        hospitalId === "all" || 
         (job.hospital && job.hospital.id === parseInt(hospitalId.toString()));
 
       return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
@@ -135,6 +97,11 @@ export default function JobList({
 
   const applyMutation = useMutation({
     mutationFn: async (jobId: number) => {
+      // Check if already applied before making the API call
+      if (activeApplicationJobIds.has(jobId)) {
+        throw new Error("You have already applied for this job");
+      }
+
       const res = await fetch(`/api/jobs/${jobId}/apply`, {
         method: 'POST',
         headers: {
@@ -165,9 +132,6 @@ export default function JobList({
     },
     onError: (error) => {
       let errorMessage = error instanceof Error ? error.message : "Failed to submit application";
-      if (errorMessage.includes("Already applied")) {
-        errorMessage = "You have already applied for this job";
-      }
 
       toast({
         variant: "destructive",
@@ -249,4 +213,6 @@ export default function JobList({
       )}
     </div>
   );
-}
+};
+
+export default JobList;
