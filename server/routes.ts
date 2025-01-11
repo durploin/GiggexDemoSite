@@ -204,57 +204,38 @@ export function registerRoutes(app: Express): Server {
 
       // Add specialty filter if provided
       if (specialty && specialty !== "all") {
-        // Log the specialty filter being applied
-        console.log(`Applying specialty filter: ${specialty}`);
-        whereConditions.push(
-          or(
-            eq(jobListings.specialty_id, parseInt(specialty as string)),
-            // Also match on the text specialty field for backward compatibility
-            eq(jobListings.specialty, 'Emergency')
-          )
-        );
+        const specialtyId = parseInt(specialty as string);
+        if (!isNaN(specialtyId)) {
+          console.log(`Applying specialty filter with ID: ${specialtyId}`);
+          whereConditions.push(
+            or(
+              eq(jobListings.specialty_id, specialtyId),
+              eq(jobListings.specialty, "Emergency") // Fallback for legacy data
+            )
+          );
+        }
       }
 
-      let jobsQuery = await db.query.jobListings.findMany({
-        where: and(...whereConditions),
-        with: {
-          hospital: true,
-          specialty: true,
-          applications: {
-            where: req.isAuthenticated()
-              ? eq(jobApplications.userId, req.user!.id)
-              : undefined,
-            with: {
-              user: {
-                columns: {
-                  id: true,
-                  username: true,
-                  role: true
-                }
-              }
-            }
-          }
-        }
-      });
+      const jobsQuery = await db
+        .select()
+        .from(jobListings)
+        .leftJoin(specialties, eq(jobListings.specialty_id, specialties.id))
+        .leftJoin(hospitals, eq(jobListings.hospitalId, hospitals.id))
+        .where(and(...whereConditions));
 
       console.log(`GET /api/jobs: Found ${jobsQuery.length} jobs before location filtering`);
-      if (jobsQuery.length > 0) {
-        console.log('Sample job specialty info:', {
-          specialty_id: jobsQuery[0].specialty_id,
-          specialty_name: jobsQuery[0].specialty?.name,
-        });
-      }
 
       // Filter jobs by location if coordinates are provided
+      let filteredJobs = jobsQuery;
       if (userLat && userLng) {
-        jobsQuery = jobsQuery.filter(job => {
-          if (!job.hospital?.location) return false;
+        filteredJobs = jobsQuery.filter(job => {
+          if (!job.hospitals?.location) return false;
 
           const distance = calculateDistance(
             userLat,
             userLng,
-            job.hospital.location.lat,
-            job.hospital.location.lng
+            job.hospitals.location.lat,
+            job.hospitals.location.lng
           );
 
           // Add distance to the job object for sorting/display
@@ -263,29 +244,42 @@ export function registerRoutes(app: Express): Server {
         });
 
         // Sort by distance
-        jobsQuery.sort((a, b) => (a as any).distance - (b as any).distance);
+        filteredJobs.sort((a, b) => (a as any).distance - (b as any).distance);
       }
 
-      console.log(`GET /api/jobs: ${jobsQuery.length} jobs after location filtering`);
+      console.log(`GET /api/jobs: ${filteredJobs.length} jobs after location filtering`);
 
       // Transform the response to include specialty information
-      const transformedJobs = jobsQuery.map(job => ({
-        ...job,
-        specialty: job.specialty?.name || job.specialty || null,
-        specialty_id: job.specialty?.id || job.specialty_id || null,
-        hospital: {
-          ...job.hospital,
-          specialties: job.hospital?.specialties || []
-        },
-        applications: job.applications.map(app => ({
-          id: app.id,
-          status: app.status,
-          userId: app.userId,
-          user: app.user
-        }))
+      const transformedJobs = filteredJobs.map(job => ({
+        id: job.job_listings.id,
+        title: job.job_listings.title,
+        description: job.job_listings.description,
+        salary: job.job_listings.salary,
+        duration: job.job_listings.duration,
+        specialty: job.specialties?.name || job.job_listings.specialty,
+        specialty_id: job.specialties?.id || job.job_listings.specialty_id,
+        requirements: job.job_listings.requirements,
+        status: job.job_listings.status,
+        shiftType: job.job_listings.shiftType,
+        postedAt: job.job_listings.postedAt,
+        updatedAt: job.job_listings.updatedAt,
+        hospital: job.hospitals ? {
+          id: job.hospitals.id,
+          name: job.hospitals.name,
+          location: job.hospitals.location,
+          specialties: job.hospitals.specialties || []
+        } : null,
+        distance: (job as any).distance
       }));
 
-      console.log('Sample job with specialty:', transformedJobs[0]?.specialty, transformedJobs[0]?.specialty_id);
+      if (transformedJobs.length > 0) {
+        console.log('Sample job:', {
+          id: transformedJobs[0].id,
+          specialty: transformedJobs[0].specialty,
+          specialty_id: transformedJobs[0].specialty_id
+        });
+      }
+
       return res.json(transformedJobs);
 
     } catch (error) {
@@ -484,9 +478,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
-  // Get current user's applications  This is a duplicate route, removing the second one.
-  //app.get("/api/applications/current", async (req, res) => { ... });
 
 
   // Create the HTTP server
