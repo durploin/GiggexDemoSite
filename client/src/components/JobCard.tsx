@@ -88,6 +88,9 @@ export default function JobCard({
   const formattedStatus = applicationStatus?.charAt(0).toUpperCase() + applicationStatus?.slice(1);
   const showStatus = hasApplied && applicationStatus && applicationStatus !== 'applied';
 
+  // Get the specialty name safely, handling both string and object cases
+  const specialtyName = typeof job.specialty === 'string' ? job.specialty : job.specialty?.name || 'Unknown Specialty';
+
   return (
     <>
       <motion.div
@@ -136,11 +139,11 @@ export default function JobCard({
             </div>
             <div className="flex flex-col items-end gap-1">
               <span className={`px-2.5 py-0.5 text-xs rounded-full ${
-                job.specialty === 'Critical Care'
+                specialtyName === 'Critical Care'
                   ? 'bg-blue-50 text-blue-600'
                   : 'bg-green-50 text-green-600'
               }`}>
-                {job.specialty}
+                {specialtyName}
               </span>
               <span className="px-2.5 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
                 {formattedShiftType}
@@ -175,10 +178,12 @@ export default function JobCard({
 
                   <div className="space-y-2">
                     <p className="text-sm text-muted-foreground">{job.description}</p>
-                    <div>
-                      <h4 className="text-sm font-medium mb-1">Requirements:</h4>
-                      <p className="text-xs text-muted-foreground">{job.requirements}</p>
-                    </div>
+                    {job.requirements && (
+                      <div>
+                        <h4 className="text-sm font-medium mb-1">Requirements:</h4>
+                        <p className="text-xs text-muted-foreground">{job.requirements}</p>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-2">
