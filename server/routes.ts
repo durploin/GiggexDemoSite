@@ -51,53 +51,37 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/jobs", async (req, res) => {
     try {
       const { lat, lng, radius = 50, hospitalId } = req.query;
+      console.log('Fetching jobs with params:', { lat, lng, radius, hospitalId });
 
       // If only hospitalId is provided, get jobs from that hospital
       if (hospitalId && hospitalId !== "all") {
+        console.log('Fetching jobs for hospital:', hospitalId);
         const hospitalJobs = await db.query.jobListings.findMany({
-          where: and(
-            eq(jobListings.hospitalId, parseInt(hospitalId as string)),
-            eq(jobListings.status, 'open')
-          ),
+          where: eq(jobListings.hospitalId, parseInt(hospitalId as string)),
           with: {
             hospital: true,
             applications: {
               with: {
-                user: {
-                  columns: {
-                    id: true,
-                    username: true,
-                    role: true
-                  }
-                }
+                user: true
               }
             }
-          },
-          orderBy: [desc(jobListings.postedAt)]
+          }
         });
 
         return res.json(hospitalJobs);
       }
 
-      // Default: return all jobs with applications if no search parameters
-      console.log('Fetching all jobs with applications');
+      // Default: return all jobs with applications
+      console.log('Fetching all jobs');
       const allJobs = await db.query.jobListings.findMany({
-        where: eq(jobListings.status, 'open'),
         with: {
           hospital: true,
           applications: {
             with: {
-              user: {
-                columns: {
-                  id: true,
-                  username: true,
-                  role: true
-                }
-              }
+              user: true
             }
           }
-        },
-        orderBy: [desc(jobListings.postedAt)]
+        }
       });
 
       return res.json(allJobs);
