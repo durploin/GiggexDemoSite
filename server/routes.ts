@@ -204,7 +204,7 @@ export function registerRoutes(app: Express): Server {
 
       // Add specialty filter if provided
       if (specialty && specialty !== "all") {
-        whereConditions.push(eq(jobListings.specialtyId, parseInt(specialty as string)));
+        whereConditions.push(eq(jobListings.specialty_id, parseInt(specialty as string)));
       }
 
       let jobsQuery = await db.query.jobListings.findMany({
@@ -259,7 +259,7 @@ export function registerRoutes(app: Express): Server {
       const transformedJobs = jobsQuery.map(job => ({
         ...job,
         specialty: job.specialty?.name || null,
-        specialtyId: job.specialty?.id || null,
+        specialty_id: job.specialty?.id || null,
         hospital: {
           ...job.hospital,
           specialties: job.hospital?.specialties || []
@@ -272,7 +272,7 @@ export function registerRoutes(app: Express): Server {
         }))
       }));
 
-      console.log('Sample job with specialty:', transformedJobs[0]?.specialty, transformedJobs[0]?.specialtyId);
+      console.log('Sample job with specialty:', transformedJobs[0]?.specialty, transformedJobs[0]?.specialty_id);
       return res.json(transformedJobs);
 
     } catch (error) {
@@ -472,88 +472,9 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get current user's applications
-  app.get("/api/applications/current", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
+  // Get current user's applications  This is a duplicate route, removing the second one.
+  //app.get("/api/applications/current", async (req, res) => { ... });
 
-      const isAdmin = req.user.role === 'admin' || req.user.role === 'hospital_recruiter';
-
-      const applications = await db
-        .select({
-          applicationId: jobApplications.id,
-          userId: jobApplications.userId,
-          jobId: jobApplications.jobId,
-          status: jobApplications.status,
-          appliedAt: jobApplications.appliedAt,
-          updatedAt: jobApplications.updatedAt,
-          coverLetter: jobApplications.coverLetter,
-          hospitalId: jobListings.hospitalId,
-          jobTitle: jobListings.title,
-          jobDescription: jobListings.description,
-          specialty: specialties.name,
-        })
-        .from(jobApplications)
-        .innerJoin(
-          jobListings,
-          eq(jobApplications.jobId, jobListings.id)
-        )
-        .leftJoin(
-          specialties,
-          eq(jobListings.specialty_id, specialties.id)
-        )
-        .where(
-          isAdmin
-            ? eq(jobListings.hospitalId, req.user.hospitalId)
-            : eq(jobApplications.userId, req.user.id)
-        )
-        .orderBy(desc(jobApplications.updatedAt));
-
-      // Include applicant details for admin view
-      const applicationsWithUsers = await Promise.all(
-        applications.map(async (app) => {
-          const [user] = await db
-            .select({
-              id: users.id,
-              username: users.username,
-              role: users.role
-            })
-            .from(users)
-            .where(eq(users.id, app.userId))
-            .limit(1);
-
-          return {
-            id: app.applicationId,
-            status: app.status,
-            appliedAt: app.appliedAt,
-            updatedAt: app.updatedAt,
-            coverLetter: app.coverLetter,
-            jobId: app.jobId,
-            applicant: isAdmin ? user : undefined,
-            job: {
-              id: app.jobId,
-              title: app.jobTitle,
-              description: app.jobDescription,
-              specialty: app.specialty,
-              hospital: {
-                id: app.hospitalId
-              }
-            }
-          };
-        })
-      );
-
-      res.json(applicationsWithUsers);
-    } catch (error) {
-      console.error('Error fetching applications:', error);
-      res.status(500).json({
-        error: "Failed to fetch applications",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
 
   // Create the HTTP server
   const httpServer = createServer(app);
