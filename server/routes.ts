@@ -200,7 +200,7 @@ export function registerRoutes(app: Express): Server {
             ? eq(jobListings.hospitalId, parseInt(hospitalId as string))
             : undefined,
           specialty && specialty !== "all"
-            ? eq(jobListings.specialtyId, parseInt(specialty as string))
+            ? eq(jobListings.specialty_id, parseInt(specialty as string))
             : undefined,
           ne(jobListings.status, 'closed')
         ),
@@ -208,8 +208,8 @@ export function registerRoutes(app: Express): Server {
           hospital: true,
           specialty: true,
           applications: {
-            where: specialty && specialty !== "all"
-              ? eq(jobApplications.status, 'pending')
+            where: req.isAuthenticated()
+              ? eq(jobApplications.userId, req.user!.id)
               : undefined,
             with: {
               user: {
@@ -252,8 +252,8 @@ export function registerRoutes(app: Express): Server {
       // Transform the response to include specialty information
       const transformedJobs = jobsQuery.map(job => ({
         ...job,
-        specialty: job.specialty?.name || job.specialty,
-        specialtyId: job.specialtyId,
+        specialty: job.specialty?.name || null,
+        specialtyId: job.specialty_id,
         applications: job.applications.map(app => ({
           id: app.id,
           status: app.status,

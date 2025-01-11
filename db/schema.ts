@@ -69,8 +69,6 @@ export const jobListings = pgTable("job_listings", {
   description: text("description").notNull(),
   salary: numeric("salary").notNull(),
   duration: text("duration").notNull(),
-  specialty: text("specialty").notNull(),
-  specialtyId: integer("specialty_id").references(() => specialties.id),
   requirements: text("requirements").notNull(),
   status: text("status").notNull().default('open'),
   shiftType: shiftTypeEnum("shift_type").notNull().default('day'),
@@ -80,6 +78,7 @@ export const jobListings = pgTable("job_listings", {
   postedBy: integer("posted_by").references(() => users.id),
   postedAt: timestamp("posted_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  specialty_id: integer("specialty_id").references(() => specialties.id),
 });
 
 // Job applications table
@@ -110,7 +109,7 @@ export const jobListingsRelations = relations(jobListings, ({ one, many }) => ({
     references: [hospitals.id],
   }),
   specialty: one(specialties, {
-    fields: [jobListings.specialtyId],
+    fields: [jobListings.specialty_id],
     references: [specialties.id],
   }),
   applications: many(jobApplications, { relationName: "jobListingsToApplications" }),
