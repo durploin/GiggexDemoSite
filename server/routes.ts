@@ -196,12 +196,32 @@ export function registerRoutes(app: Express): Server {
 
       console.log('Query params:', { lat, lng, radius, hospitalId, specialty });
 
-      // Basic query to get all jobs with their specialties and hospitals
+      // Basic query to get all jobs with their hospitals and specialties
       let query = db
         .select({
-          job: jobListings,
-          specialty: specialties,
-          hospital: hospitals,
+          job: {
+            id: jobListings.id,
+            title: jobListings.title,
+            description: jobListings.description,
+            salary: jobListings.salary,
+            duration: jobListings.duration,
+            requirements: jobListings.requirements,
+            status: jobListings.status,
+            shiftType: jobListings.shiftType,
+            postedAt: jobListings.postedAt,
+            updatedAt: jobListings.updatedAt,
+            specialty_id: jobListings.specialty_id
+          },
+          specialty: {
+            id: specialties.id,
+            name: specialties.name
+          },
+          hospital: {
+            id: hospitals.id,
+            name: hospitals.name,
+            location: hospitals.location,
+            specialties: hospitals.specialties
+          }
         })
         .from(jobListings)
         .leftJoin(specialties, eq(jobListings.specialty_id, specialties.id))
@@ -222,7 +242,7 @@ export function registerRoutes(app: Express): Server {
         }
       }
 
-      // Execute query
+      // Execute query and log results for debugging
       const results = await query;
       console.log(`Found ${results.length} jobs before location filtering`);
 
@@ -257,13 +277,13 @@ export function registerRoutes(app: Express): Server {
         description: row.job.description,
         salary: row.job.salary,
         duration: row.job.duration,
-        specialty: row.specialty?.name ?? 'Unknown',
-        specialty_id: row.job.specialty_id,
         requirements: row.job.requirements,
         status: row.job.status,
         shiftType: row.job.shiftType,
         postedAt: row.job.postedAt,
         updatedAt: row.job.updatedAt,
+        specialty: row.specialty?.name ?? 'Unknown',
+        specialty_id: row.job.specialty_id,
         hospital: row.hospital ? {
           id: row.hospital.id,
           name: row.hospital.name,
