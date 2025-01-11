@@ -384,15 +384,21 @@ export function registerRoutes(app: Express): Server {
           appliedAt: jobApplications.appliedAt,
           updatedAt: jobApplications.updatedAt,
           coverLetter: jobApplications.coverLetter,
-          hospitalId: jobListings.hospitalId,
           jobTitle: jobListings.title,
           jobDescription: jobListings.description,
+          salary: jobListings.salary,
+          shiftType: jobListings.shiftType,
+          hospitalName: hospitals.name,
           specialty: specialties.name,
         })
         .from(jobApplications)
         .innerJoin(
           jobListings,
           eq(jobApplications.jobId, jobListings.id)
+        )
+        .leftJoin(
+          hospitals,
+          eq(jobListings.hospitalId, hospitals.id)
         )
         .leftJoin(
           specialties,
