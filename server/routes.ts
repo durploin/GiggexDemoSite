@@ -200,7 +200,7 @@ export function registerRoutes(app: Express): Server {
             ? eq(jobListings.hospitalId, parseInt(hospitalId as string))
             : undefined,
           specialty && specialty !== "all"
-            ? eq(jobListings.specialty_id, parseInt(specialty as string))
+            ? eq(jobListings.specialtyId, parseInt(specialty as string))
             : undefined,
           ne(jobListings.status, 'closed')
         ),
@@ -253,7 +253,11 @@ export function registerRoutes(app: Express): Server {
       const transformedJobs = jobsQuery.map(job => ({
         ...job,
         specialty: job.specialty?.name || null,
-        specialtyId: job.specialty_id,
+        specialtyId: job.specialtyId,
+        hospital: {
+          ...job.hospital,
+          specialties: job.hospital?.specialties || []
+        },
         applications: job.applications.map(app => ({
           id: app.id,
           status: app.status,
@@ -262,6 +266,7 @@ export function registerRoutes(app: Express): Server {
         }))
       }));
 
+      console.log('Sample job with specialty:', transformedJobs[0]?.specialty, transformedJobs[0]?.specialtyId);
       return res.json(transformedJobs);
 
     } catch (error) {
@@ -408,7 +413,7 @@ export function registerRoutes(app: Express): Server {
         )
         .leftJoin(
           specialties,
-          eq(jobListings.specialty_id, specialties.id)
+          eq(jobListings.specialtyId, specialties.id)
         )
         .where(
           isAdmin
