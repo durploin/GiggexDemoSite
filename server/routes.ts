@@ -335,7 +335,7 @@ export function registerRoutes(app: Express): Server {
       // For regular users, show only their own applications
       const applications = await db.query.jobApplications.findMany({
         where: isAdmin
-          ? eq(jobListings.hospitalId, req.user.hospitalId)  // Show all applications for admin's hospital
+          ? eq(jobListings.hospitalId, req.user.hospitalId!)  // Show all applications for admin's hospital
           : eq(jobApplications.userId, req.user.id),         // Show only user's own applications
         with: {
           jobListing: {
@@ -348,6 +348,7 @@ export function registerRoutes(app: Express): Server {
               id: true,
               fullName: true,
               email: true,
+              specialties: true,
               yearsOfExperience: true,
               certifications: true
             }
