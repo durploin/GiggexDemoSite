@@ -225,7 +225,7 @@ export function registerRoutes(app: Express): Server {
           },
           specialty: {
             id: specialties.id,
-            name: specialties.name
+            name: specialties.name,
           },
           hospital: {
             id: hospitals.id,
@@ -402,7 +402,7 @@ export function registerRoutes(app: Express): Server {
         )
         .orderBy(desc(jobApplications.updatedAt));
 
-    res.json(applications);
+      res.json(applications);
 
     } catch (error) {
       console.error('Error fetching applications:', error);
