@@ -70,6 +70,7 @@ export const jobListings = pgTable("job_listings", {
   salary: numeric("salary").notNull(),
   duration: text("duration").notNull(),
   specialty: text("specialty").notNull(),
+  specialtyId: integer("specialty_id").references(() => specialties.id),
   requirements: text("requirements").notNull(),
   status: text("status").notNull().default('open'),
   shiftType: shiftTypeEnum("shift_type").notNull().default('day'),
@@ -107,6 +108,10 @@ export const jobListingsRelations = relations(jobListings, ({ one, many }) => ({
   hospital: one(hospitals, {
     fields: [jobListings.hospitalId],
     references: [hospitals.id],
+  }),
+  specialty: one(specialties, {
+    fields: [jobListings.specialtyId],
+    references: [specialties.id],
   }),
   applications: many(jobApplications, { relationName: "jobListingsToApplications" }),
 }));

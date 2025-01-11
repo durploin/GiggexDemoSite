@@ -14,7 +14,7 @@ import {
   specialties,
   userSpecialties
 } from "@db/schema";
-import { eq, and, ne, desc, inArray } from "drizzle-orm";
+import { eq, and, ne, desc, inArray, or } from "drizzle-orm";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -185,70 +185,43 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get available cities
-  app.get("/api/cities", async (req, res) => {
-    try {
-      // Since we removed the cities table, return a static list of cities
-      const availableCities = [
-        { id: 1, name: 'San Francisco', location: { lat: 37.7749, lng: -122.4194 } },
-        { id: 2, name: 'Los Angeles', location: { lat: 34.0522, lng: -118.2437 } },
-        { id: 3, name: 'New York', location: { lat: 40.7128, lng: -74.0060 } }
-      ];
-
-      res.json(availableCities);
-    } catch (error) {
-      console.error('Error fetching cities:', error);
-      res.status(500).json({
-        error: "Failed to fetch cities",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Update the GET /api/jobs route
+  // Update the GET /api/jobs route to use specialtyId
   app.get("/api/jobs", async (req, res) => {
     try {
       console.log('GET /api/jobs: Starting to fetch jobs');
-      const { lat, lng, radius = 50, hospitalId } = req.query;
+      const { lat, lng, radius = 50, hospitalId, specialty } = req.query;
       const userLat = lat ? parseFloat(lat as string) : null;
       const userLng = lng ? parseFloat(lng as string) : null;
       const searchRadius = parseInt(radius as string);
 
-      // Query jobs based on hospital ID if provided
-      let jobsQuery = hospitalId && hospitalId !== "all"
-        ? await db.query.jobListings.findMany({
-            where: eq(jobListings.hospitalId, parseInt(hospitalId as string)),
+      let jobsQuery = await db.query.jobListings.findMany({
+        where: and(
+          hospitalId && hospitalId !== "all"
+            ? eq(jobListings.hospitalId, parseInt(hospitalId as string))
+            : undefined,
+          specialty && specialty !== "all"
+            ? or(
+                eq(jobListings.specialty, specialty as string),
+                eq(jobListings.specialtyId, parseInt(specialty as string))
+              )
+            : undefined
+        ),
+        with: {
+          hospital: true,
+          specialty: true,
+          applications: {
             with: {
-              hospital: true,
-              applications: {
-                with: {
-                  user: {
-                    columns: {
-                      id: true,
-                      username: true,
-                      role: true
-                    }
-                  }
+              user: {
+                columns: {
+                  id: true,
+                  username: true,
+                  role: true
                 }
               }
             }
-          })
-        : await db.query.jobListings.findMany({
-            with: {
-              hospital: true,
-              applications: {
-                with: {
-                  user: {
-                    columns: {
-                      id: true,
-                      username: true,
-                      role: true
-                    }
-                  }
-                }
-              }
-            }
-          });
+          }
+        }
+      });
 
       console.log(`GET /api/jobs: Found ${jobsQuery.length} jobs before location filtering`);
 
@@ -275,7 +248,13 @@ export function registerRoutes(app: Express): Server {
 
       console.log(`GET /api/jobs: ${jobsQuery.length} jobs after location filtering`);
 
-      return res.json(jobsQuery);
+      // Transform the response to include specialty information
+      const transformedJobs = jobsQuery.map(job => ({
+        ...job,
+        specialty: job.specialty ? job.specialty.name : job.specialty,
+      }));
+
+      return res.json(transformedJobs);
 
     } catch (error) {
       console.error('Error in GET /api/jobs:', error);
@@ -297,7 +276,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
 
-      const { title, description, salary, duration, specialty, requirements } = req.body;
+      const { title, description, salary, duration, specialty, specialtyId, requirements } = req.body;
 
       // Create the job listing
       const [newJob] = await db.insert(jobListings)
@@ -307,6 +286,7 @@ export function registerRoutes(app: Express): Server {
           salary,
           duration,
           specialty,
+          specialtyId,
           requirements,
           hospitalId: req.user.hospitalId!,
           status: 'open',
@@ -399,7 +379,6 @@ export function registerRoutes(app: Express): Server {
 
       const isAdmin = req.user.role === 'admin' || req.user.role === 'hospital_recruiter';
 
-      // Using the exact query structure that works
       const applications = await db
         .select({
           applicationId: jobApplications.id,
@@ -411,12 +390,17 @@ export function registerRoutes(app: Express): Server {
           coverLetter: jobApplications.coverLetter,
           hospitalId: jobListings.hospitalId,
           jobTitle: jobListings.title,
-          jobDescription: jobListings.description
+          jobDescription: jobListings.description,
+          specialty: specialties.name,
         })
         .from(jobApplications)
         .innerJoin(
           jobListings,
           eq(jobApplications.jobId, jobListings.id)
+        )
+        .leftJoin(
+          specialties,
+          eq(jobListings.specialtyId, specialties.id)
         )
         .where(
           isAdmin
@@ -450,6 +434,7 @@ export function registerRoutes(app: Express): Server {
               id: app.jobId,
               title: app.jobTitle,
               description: app.jobDescription,
+              specialty: app.specialty,
               hospital: {
                 id: app.hospitalId
               }
