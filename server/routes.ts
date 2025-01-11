@@ -14,7 +14,7 @@ import {
   specialties,
   userSpecialties
 } from "@db/schema";
-import { eq, and, ne, desc, inArray, or } from "drizzle-orm";
+import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -200,16 +200,17 @@ export function registerRoutes(app: Express): Server {
             ? eq(jobListings.hospitalId, parseInt(hospitalId as string))
             : undefined,
           specialty && specialty !== "all"
-            ? or(
-                eq(jobListings.specialty, specialty as string),
-                eq(jobListings.specialtyId, parseInt(specialty as string))
-              )
-            : undefined
+            ? eq(jobListings.specialtyId, parseInt(specialty as string))
+            : undefined,
+          ne(jobListings.status, 'closed')
         ),
         with: {
           hospital: true,
           specialty: true,
           applications: {
+            where: specialty && specialty !== "all"
+              ? eq(jobApplications.status, 'pending')
+              : undefined,
             with: {
               user: {
                 columns: {
@@ -251,7 +252,14 @@ export function registerRoutes(app: Express): Server {
       // Transform the response to include specialty information
       const transformedJobs = jobsQuery.map(job => ({
         ...job,
-        specialty: job.specialty ? job.specialty.name : job.specialty,
+        specialty: job.specialty?.name || job.specialty,
+        specialtyId: job.specialtyId,
+        applications: job.applications.map(app => ({
+          id: app.id,
+          status: app.status,
+          userId: app.userId,
+          user: app.user
+        }))
       }));
 
       return res.json(transformedJobs);

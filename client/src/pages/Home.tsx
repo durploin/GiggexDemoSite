@@ -82,7 +82,7 @@ export default function Home() {
 
   // Query jobs
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery({
-    queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : '/api/jobs'],
+    queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}&specialty=${selectedSpecialty}` : '/api/jobs'],
     enabled: true,
     retry: 3,
     staleTime: 30000,
@@ -241,7 +241,7 @@ export default function Home() {
                   <SelectContent>
                     <SelectItem value="all">All Specialties</SelectItem>
                     {userProfile?.specialties?.map((specialty: UserSpecialty) => (
-                      <SelectItem key={specialty.id} value={specialty.name}>
+                      <SelectItem key={specialty.id} value={specialty.id.toString()}>
                         {specialty.name}
                       </SelectItem>
                     ))}
