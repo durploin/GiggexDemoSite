@@ -9,9 +9,12 @@ import {
   jobListings,
   users,
   hospitals,
-  jobApplications
+  jobApplications,
+  professions,
+  specialties,
+  userSpecialties
 } from "@db/schema";
-import { eq, and, ne, desc } from "drizzle-orm";
+import { eq, and, ne, desc, inArray } from "drizzle-orm";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -24,6 +27,163 @@ const upload = multer({
 export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
+
+  // Get user profile
+  app.get("/api/user/profile", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const [user] = await db
+        .select({
+          id: users.id,
+          username: users.username,
+          email: users.email,
+          fullName: users.fullName,
+          professionId: users.professionId,
+          yearsOfExperience: users.yearsOfExperience,
+          certifications: users.certifications,
+          defaultLocationName: users.defaultLocationName,
+          defaultRadius: users.defaultRadius,
+          preferredShiftType: users.preferredShiftType,
+          role: users.role,
+        })
+        .from(users)
+        .where(eq(users.id, req.user.id))
+        .limit(1);
+
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // Get user's specialties
+      const userSpecialtiesResult = await db
+        .select({
+          specialtyId: userSpecialties.specialtyId
+        })
+        .from(userSpecialties)
+        .where(eq(userSpecialties.userId, req.user.id));
+
+      const specialtyIds = userSpecialtiesResult.map(s => s.specialtyId);
+
+      res.json({
+        ...user,
+        specialtyIds
+      });
+    } catch (error) {
+      console.error('Error fetching user profile:', error);
+      res.status(500).json({
+        error: "Failed to fetch user profile",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Update user profile
+  app.put("/api/user/profile", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const {
+        email,
+        fullName,
+        professionId,
+        specialtyIds,
+        yearsOfExperience,
+        certifications,
+        defaultLocationName,
+        defaultRadius,
+        preferredShiftType,
+      } = req.body;
+
+      // Update user profile
+      const [updatedUser] = await db
+        .update(users)
+        .set({
+          email,
+          fullName,
+          professionId,
+          yearsOfExperience,
+          certifications,
+          defaultLocationName,
+          defaultRadius,
+          preferredShiftType,
+          updatedAt: new Date()
+        })
+        .where(eq(users.id, req.user.id))
+        .returning();
+
+      // Update specialties
+      if (specialtyIds) {
+        // Remove existing specialties
+        await db
+          .delete(userSpecialties)
+          .where(eq(userSpecialties.userId, req.user.id));
+
+        // Add new specialties
+        if (specialtyIds.length > 0) {
+          await db.insert(userSpecialties)
+            .values(
+              specialtyIds.map(specialtyId => ({
+                userId: req.user.id,
+                specialtyId
+              }))
+            );
+        }
+      }
+
+      // Get updated specialties
+      const userSpecialtiesResult = await db
+        .select({
+          specialtyId: userSpecialties.specialtyId
+        })
+        .from(userSpecialties)
+        .where(eq(userSpecialties.userId, req.user.id));
+
+      const updatedSpecialtyIds = userSpecialtiesResult.map(s => s.specialtyId);
+
+      res.json({
+        ...updatedUser,
+        specialtyIds: updatedSpecialtyIds
+      });
+
+    } catch (error) {
+      console.error('Error updating user profile:', error);
+      res.status(500).json({
+        error: "Failed to update user profile",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get profession specialties
+  app.get("/api/professions/:professionId/specialties", async (req, res) => {
+    try {
+      const professionId = parseInt(req.params.professionId);
+      if (isNaN(professionId)) {
+        return res.status(400).json({ error: "Invalid profession ID" });
+      }
+
+      const specialtiesList = await db
+        .select({
+          id: specialties.id,
+          name: specialties.name
+        })
+        .from(specialties)
+        .where(eq(specialties.professionId, professionId));
+
+      res.json(specialtiesList);
+    } catch (error) {
+      console.error('Error fetching specialties:', error);
+      res.status(500).json({
+        error: "Failed to fetch specialties",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
 
   // Get available cities
   app.get("/api/cities", async (req, res) => {

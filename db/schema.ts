@@ -14,14 +14,41 @@ export const documentTypeEnum = pgEnum('document_type', ['license', 'certificati
 export const locationTypeEnum = pgEnum('location_type', ['main', 'satellite', 'clinic', 'temporary']);
 export const interviewTypeEnum = pgEnum('interview_type', ['phone', 'video', 'in_person', 'group']);
 
+// Professions table
+export const professions = pgTable("professions", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
-// Users table
+// Specialties table
+export const specialties = pgTable("specialties", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  professionId: integer("profession_id").notNull().references(() => professions.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Users table with updated fields
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").unique().notNull(),
   password: text("password").notNull(),
+  email: text("email").notNull().default(''),
+  fullName: text("full_name").notNull().default(''),
   role: text("role").notNull().default('nurse'),
+  professionId: integer("profession_id").references(() => professions.id),
+  yearsOfExperience: integer("years_of_experience").notNull().default(0),
+  certifications: text("certifications").array().notNull().default([]),
   hospitalId: integer("hospital_id").references(() => hospitals.id),
+  department: text("department").default(''),
+  position: text("position").default(''),
+  defaultLocationName: text("default_location_name"),
+  defaultRadius: integer("default_radius").default(50),
+  preferredShiftType: text("preferred_shift_type").default('all'),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 // Hospitals table
@@ -66,6 +93,15 @@ export const jobApplications = pgTable("job_applications", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// User specialties junction table
+export const userSpecialties = pgTable("user_specialties", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  specialtyId: integer("specialty_id").notNull().references(() => specialties.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Relations definitions
 export const jobListingsRelations = relations(jobListings, ({ one, many }) => ({
   hospital: one(hospitals, {
@@ -84,6 +120,24 @@ export const jobApplicationsRelations = relations(jobApplications, ({ one }) => 
   user: one(users, {
     fields: [jobApplications.userId],
     references: [users.id],
+  }),
+}));
+
+export const userSpecialtiesRelations = relations(userSpecialties, ({ one }) => ({
+  user: one(users, {
+    fields: [userSpecialties.userId],
+    references: [users.id],
+  }),
+  specialty: one(specialties, {
+    fields: [userSpecialties.specialtyId],
+    references: [specialties.id],
+  }),
+}));
+
+export const specialtyRelations = relations(specialties, ({ one }) => ({
+  profession: one(professions, {
+    fields: [specialties.professionId],
+    references: [professions.id],
   }),
 }));
 

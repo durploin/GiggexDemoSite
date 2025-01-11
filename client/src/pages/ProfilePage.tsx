@@ -42,12 +42,7 @@ interface Specialty {
   name: string;
 }
 
-interface UserSpecialty {
-  id: number;
-  name: string;
-}
-
-interface User {
+interface UserProfile {
   id: number;
   username: string;
   email: string;
@@ -59,6 +54,7 @@ interface User {
   defaultLocationName?: string;
   defaultRadius: number;
   preferredShiftType: string;
+  role: string;
 }
 
 const profileSchema = z.object({
@@ -83,9 +79,9 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Load user data
-  const { data: user, isLoading: isLoadingUser } = useQuery<User>({
-    queryKey: ['/api/user'],
+  // Load user profile data
+  const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
+    queryKey: ['/api/user/profile'],
   });
 
   const form = useForm<ProfileFormValues>({
@@ -112,23 +108,23 @@ export default function ProfilePage() {
     enabled: !!currentProfessionId,
   });
 
-  // Initialize form with user data
+  // Initialize form with profile data
   useEffect(() => {
-    if (user) {
+    if (profile) {
       form.reset({
-        username: user.username,
-        email: user.email,
-        fullName: user.fullName,
-        professionId: user.professionId,
-        specialtyIds: user.specialtyIds,
-        yearsOfExperience: user.yearsOfExperience,
-        certifications: user.certifications,
-        defaultLocationName: user.defaultLocationName,
-        defaultRadius: user.defaultRadius,
-        preferredShiftType: user.preferredShiftType,
+        username: profile.username,
+        email: profile.email,
+        fullName: profile.fullName,
+        professionId: profile.professionId,
+        specialtyIds: profile.specialtyIds,
+        yearsOfExperience: profile.yearsOfExperience,
+        certifications: profile.certifications,
+        defaultLocationName: profile.defaultLocationName,
+        defaultRadius: profile.defaultRadius,
+        preferredShiftType: profile.preferredShiftType,
       });
     }
-  }, [user, form]);
+  }, [profile, form]);
 
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileFormValues) => {
@@ -146,7 +142,8 @@ export default function ProfilePage() {
       return response.json();
     },
     onSuccess: (data) => {
-      queryClient.setQueryData(['/api/user'], data);
+      queryClient.setQueryData(['/api/user/profile'], data);
+      queryClient.invalidateQueries({ queryKey: ['/api/user'] });
       toast({
         title: "Success",
         description: "Profile updated successfully",
@@ -165,7 +162,7 @@ export default function ProfilePage() {
     await updateProfile.mutateAsync(values);
   };
 
-  if (isLoadingUser) {
+  if (isLoadingProfile) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-border" />
@@ -206,7 +203,7 @@ export default function ProfilePage() {
                                 form.setValue("specialtyIds", [], { shouldDirty: true });
                               }}
                               className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                                ${currentProfessionId === profId
+                                ${form.watch("professionId") === profId
                                   ? "bg-primary/25 text-primary font-medium"
                                   : "hover:bg-accent"
                                 }`}
@@ -391,9 +388,16 @@ export default function ProfilePage() {
                     name="certifications"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Certifications</FormLabel>
+                        <FormLabel>Certifications (comma-separated)</FormLabel>
                         <FormControl>
-                          <Input {...field} />
+                          <Input
+                            {...field}
+                            value={field.value?.join(', ') || ''}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              field.onChange(value.split(',').map(s => s.trim()).filter(Boolean));
+                            }}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
