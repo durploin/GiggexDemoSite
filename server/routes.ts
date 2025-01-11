@@ -196,7 +196,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update the GET /api/jobs route to properly handle specialty filtering
+  // Get jobs with specialty filtering
   app.get("/api/jobs", async (req, res) => {
     try {
       console.log('GET /api/jobs: Starting to fetch jobs');
@@ -322,7 +322,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Fix job creation endpoint
+  // Create new job
   app.post("/api/jobs", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -363,7 +363,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update applications query to fix the SQL error
+  // Get current applications
   app.get("/api/applications/current", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -413,7 +413,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update job application endpoint
+  // Submit job application
   app.post("/api/jobs/:jobId/apply", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -475,7 +475,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
 
   // Create the HTTP server
   const httpServer = createServer(app);
