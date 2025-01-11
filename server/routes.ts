@@ -425,25 +425,30 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid job ID" });
       }
 
-      // Check if job exists
-      const job = await db.query.jobListings.findFirst({
-        where: eq(jobListings.id, jobId),
-      });
+      // Check if job exists and is open
+      const job = await db.select()
+        .from(jobListings)
+        .where(and(
+          eq(jobListings.id, jobId),
+          eq(jobListings.status, 'open')
+        ))
+        .limit(1);
 
-      if (!job) {
-        return res.status(404).json({ error: "Job not found" });
+      if (!job || job.length === 0) {
+        return res.status(404).json({ error: "Job not found or no longer available" });
       }
 
       // Check if user has already applied
-      const existingApplication = await db.query.jobApplications.findFirst({
-        where: and(
+      const existingApplication = await db.select()
+        .from(jobApplications)
+        .where(and(
           eq(jobApplications.jobId, jobId),
-          eq(jobApplications.userId, req.user!.id),
+          eq(jobApplications.userId, req.user.id),
           ne(jobApplications.status, 'withdrawn')
-        ),
-      });
+        ))
+        .limit(1);
 
-      if (existingApplication) {
+      if (existingApplication && existingApplication.length > 0) {
         return res.status(400).json({ error: "You have already applied for this job" });
       }
 
@@ -451,8 +456,8 @@ export function registerRoutes(app: Express): Server {
       const { coverLetter } = req.body;
       const [application] = await db.insert(jobApplications)
         .values({
-          jobId: jobId,
-          userId: req.user!.id,
+          jobId,
+          userId: req.user.id,
           status: 'pending',
           coverLetter,
           appliedAt: new Date(),
