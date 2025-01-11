@@ -382,17 +382,30 @@ export function registerRoutes(app: Express): Server {
           appliedAt: jobApplications.appliedAt,
           updatedAt: jobApplications.updatedAt,
           coverLetter: jobApplications.coverLetter,
+          notes: jobApplications.notes,
           job: {
             id: jobListings.id,
             title: jobListings.title,
-            salary: jobListings.salary,
-            shiftType: jobListings.shiftType,
             description: jobListings.description,
+            salary: jobListings.salary,
+            duration: jobListings.duration,
+            requirements: jobListings.requirements,
+            status: jobListings.status,
+            shiftType: jobListings.shiftType,
+            startDate: jobListings.startDate,
+            endDate: jobListings.endDate,
+            postedAt: jobListings.postedAt,
             hospital: {
               id: hospitals.id,
-              name: hospitals.name
+              name: hospitals.name,
+              location: hospitals.location,
+              specialties: hospitals.specialties,
+              departments: hospitals.departments
             },
-            specialty: specialties.name
+            specialty: {
+              id: specialties.id,
+              name: specialties.name
+            }
           }
         })
         .from(jobApplications)
