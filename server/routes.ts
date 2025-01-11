@@ -12,9 +12,10 @@ import {
   jobApplications,
   professions,
   specialties,
-  userSpecialties
+  userSpecialties,
+  type SelectJobListing
 } from "@db/schema";
-import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
+import { eq, and, ne, desc, inArray, or, isNull, sql } from "drizzle-orm";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -23,6 +24,16 @@ const upload = multer({
     fileSize: 10 * 1024 * 1024 // 10MB limit
   }
 });
+
+declare global {
+  namespace Express {
+    interface User {
+      id: number;
+      role: string;
+      hospitalId?: number;
+    }
+  }
+}
 
 export function registerRoutes(app: Express): Server {
   // Setup authentication first
@@ -127,7 +138,7 @@ export function registerRoutes(app: Express): Server {
         if (specialtyIds.length > 0) {
           await db.insert(userSpecialties)
             .values(
-              specialtyIds.map(specialtyId => ({
+              specialtyIds.map((specialtyId: number) => ({
                 userId: req.user.id,
                 specialtyId
               }))
@@ -197,7 +208,7 @@ export function registerRoutes(app: Express): Server {
       console.log('Query params:', { lat, lng, radius, hospitalId, specialty });
 
       // Basic query to get all jobs with their hospitals and specialties
-      let query = db
+      const query = db
         .select({
           job: {
             id: jobListings.id,
@@ -225,12 +236,18 @@ export function registerRoutes(app: Express): Server {
         })
         .from(jobListings)
         .leftJoin(specialties, eq(jobListings.specialty_id, specialties.id))
-        .leftJoin(hospitals, eq(jobListings.hospitalId, hospitals.id))
-        .where(ne(jobListings.status, 'closed'));
+        .leftJoin(hospitals, eq(jobListings.hospitalId, hospitals.id));
+
+      // Build where conditions array
+      const conditions = [];
+      conditions.push(eq(jobListings.status, 'open'));
 
       // Add hospital filter if specified
       if (hospitalId && hospitalId !== "all") {
-        query = query.where(eq(jobListings.hospitalId, parseInt(hospitalId as string)));
+        const hospitalIdNum = parseInt(hospitalId as string);
+        if (!isNaN(hospitalIdNum)) {
+          conditions.push(eq(jobListings.hospitalId, hospitalIdNum));
+        }
       }
 
       // Add specialty filter if specified
@@ -238,12 +255,13 @@ export function registerRoutes(app: Express): Server {
         const specialtyId = parseInt(specialty as string);
         if (!isNaN(specialtyId)) {
           console.log(`Filtering for specialty ID: ${specialtyId}`);
-          query = query.where(eq(jobListings.specialty_id, specialtyId));
+          conditions.push(eq(jobListings.specialty_id, specialtyId));
         }
       }
 
-      // Execute query and log results for debugging
-      const results = await query;
+      // Apply all conditions using AND
+      const results = await query.where(and(...conditions));
+
       console.log(`Found ${results.length} jobs before location filtering`);
 
       // Filter by location if coordinates provided
@@ -304,7 +322,48 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Fix the SQL error in the applications query
+  // Fix job creation endpoint
+  app.post("/api/jobs", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized to manage jobs" });
+      }
+
+      const { title, description, salary, duration, requirements, specialty_id } = req.body;
+
+      // Create the job listing with proper type checking
+      const [newJob] = await db.insert(jobListings)
+        .values({
+          title,
+          description,
+          salary,
+          duration,
+          requirements,
+          specialty_id,
+          hospitalId: req.user.hospitalId!,
+          status: 'open',
+          shiftType: 'day',
+          postedBy: req.user.id,
+          postedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
+      res.json(newJob);
+    } catch (error) {
+      console.error('Error creating job:', error);
+      res.status(500).json({
+        error: "Failed to create job",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Update applications query to fix the SQL error
   app.get("/api/applications/current", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -338,92 +397,17 @@ export function registerRoutes(app: Express): Server {
         )
         .where(
           isAdmin
-            ? eq(jobListings.hospitalId, req.user.hospitalId)
+            ? eq(jobListings.hospitalId, req.user.hospitalId!)
             : eq(jobApplications.userId, req.user.id)
         )
         .orderBy(desc(jobApplications.updatedAt));
 
-      // Include applicant details for admin view
-      const applicationsWithUsers = await Promise.all(
-        applications.map(async (app) => {
-          const [user] = await db
-            .select({
-              id: users.id,
-              username: users.username,
-              role: users.role
-            })
-            .from(users)
-            .where(eq(users.id, app.userId))
-            .limit(1);
+    res.json(applications);
 
-          return {
-            id: app.applicationId,
-            status: app.status,
-            appliedAt: app.appliedAt,
-            updatedAt: app.updatedAt,
-            coverLetter: app.coverLetter,
-            jobId: app.jobId,
-            applicant: isAdmin ? user : undefined,
-            job: {
-              id: app.jobId,
-              title: app.jobTitle,
-              description: app.jobDescription,
-              specialty: app.specialty,
-              hospital: {
-                id: app.hospitalId
-              }
-            }
-          };
-        })
-      );
-
-      res.json(applicationsWithUsers);
     } catch (error) {
       console.error('Error fetching applications:', error);
       res.status(500).json({
         error: "Failed to fetch applications",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Create new job listing
-  app.post("/api/jobs", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
-        return res.status(403).json({ error: "Not authorized to manage jobs" });
-      }
-
-      const { title, description, salary, duration, specialty, specialtyId, requirements } = req.body;
-
-      // Create the job listing
-      const [newJob] = await db.insert(jobListings)
-        .values({
-          title,
-          description,
-          salary,
-          duration,
-          specialty,
-          specialtyId,
-          requirements,
-          hospitalId: req.user.hospitalId!,
-          status: 'open',
-          shiftType: 'day', // Default to day shift
-          postedBy: req.user.id,
-          postedAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .returning();
-
-      res.json(newJob);
-    } catch (error) {
-      console.error('Error creating job:', error);
-      res.status(500).json({
-        error: "Failed to create job",
         details: error instanceof Error ? error.message : String(error)
       });
     }
