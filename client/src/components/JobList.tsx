@@ -40,9 +40,9 @@ export default function JobList({
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
-  // Update the jobsQueryKey construction to include all query parameters
+  // Update the jobsQueryKey construction to include specialty filter
   const jobsQueryKey = lat && lng
-    ? [`/api/jobs?lat=${lat}&lng=${lng}&radius=${radius}${hospitalId && hospitalId !== "all" ? `&hospitalId=${hospitalId}` : ''}`]
+    ? [`/api/jobs?lat=${lat}&lng=${lng}&radius=${radius}${hospitalId && hospitalId !== "all" ? `&hospitalId=${hospitalId}` : ''}${specialties.length === 1 && specialties[0] !== "all" ? `&specialty=${specialties[0]}` : ''}`]
     : ['/api/jobs'];
 
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
@@ -109,7 +109,7 @@ export default function JobList({
     .filter((job: Job) => {
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
       const showAllSpecialties = specialties.length === 1 && specialties[0] === "all";
-      const matchesSpecialty = showAllSpecialties || (job.specialty && specialties.includes(job.specialty));
+      const matchesSpecialty = showAllSpecialties || (job.specialty_id && specialties.includes(job.specialty_id.toString()));
 
       // Remove jobs that have been applied to
       const isAvailable = !activeApplicationJobIds.has(job.id);
