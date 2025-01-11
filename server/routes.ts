@@ -197,7 +197,7 @@ export function registerRoutes(app: Express): Server {
       console.log('Query params:', { lat, lng, radius, hospitalId, specialty });
 
       // Basic query to get all jobs with their specialties and hospitals
-      const query = db
+      let query = db
         .select({
           job: jobListings,
           specialty: specialties,
@@ -210,7 +210,7 @@ export function registerRoutes(app: Express): Server {
 
       // Add hospital filter if specified
       if (hospitalId && hospitalId !== "all") {
-        query.where(eq(jobListings.hospitalId, parseInt(hospitalId as string)));
+        query = query.where(eq(jobListings.hospitalId, parseInt(hospitalId as string)));
       }
 
       // Add specialty filter if specified
@@ -218,7 +218,7 @@ export function registerRoutes(app: Express): Server {
         const specialtyId = parseInt(specialty as string);
         if (!isNaN(specialtyId)) {
           console.log(`Filtering for specialty ID: ${specialtyId}`);
-          query.where(eq(jobListings.specialty_id, specialtyId));
+          query = query.where(eq(jobListings.specialty_id, specialtyId));
         }
       }
 
