@@ -47,18 +47,37 @@ export default function Home() {
   const [availableHospitals, setAvailableHospitals] = useState<Array<Hospital>>([]);
   const mapRef = useRef<MapViewHandle>(null);
 
-  // Fetch user's specialties from profile
+  // Fetch user's profile from profile endpoint
   const { data: userProfile } = useQuery({
-    queryKey: ['/api/user'],
+    queryKey: ['/api/user/profile'],
     enabled: !!user?.id
   });
 
   // Update initial preferences when user profile loads
   useEffect(() => {
-    if (userProfile?.preferredShiftType) {
-      setShiftType(userProfile.preferredShiftType);
+    if (userProfile) {
+      // Set shift type from profile
+      if (userProfile.preferredShiftType) {
+        setShiftType(userProfile.preferredShiftType);
+      }
+
+      // Set default location from profile
+      if (userProfile.defaultLocationName) {
+        // Find city coordinates based on name
+        const city = CITY_COORDINATES.find(
+          city => city.name === userProfile.defaultLocationName
+        );
+        if (city) {
+          setCenter({ lat: city.lat, lng: city.lng });
+        }
+      }
+
+      // Set default radius from profile
+      if (userProfile.defaultRadius) {
+        setRadius(userProfile.defaultRadius);
+      }
     }
-  }, [userProfile]);
+  }, [userProfile, setCenter, setRadius]);
 
   // Query jobs
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery({
