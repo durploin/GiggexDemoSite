@@ -196,52 +196,55 @@ export function registerRoutes(app: Express): Server {
 
       console.log('Query params:', { lat, lng, radius, hospitalId, specialty });
 
-      // Build the base query
-      const query = db
-        .select({
-          job: jobListings,
-          specialty: specialties,
-          hospital: hospitals,
-        })
+      // Basic query first
+      let query = db
+        .select()
         .from(jobListings)
-        .leftJoin(specialties, eq(jobListings.specialty_id, specialties.id))
-        .leftJoin(hospitals, eq(jobListings.hospitalId, hospitals.id));
+        .where(ne(jobListings.status, 'closed'));
 
-      // Add filters
-      const conditions = [];
-      conditions.push(ne(jobListings.status, 'closed'));
-
+      // Add hospital filter if specified
       if (hospitalId && hospitalId !== "all") {
-        conditions.push(eq(jobListings.hospitalId, parseInt(hospitalId as string)));
+        query = query.where(eq(jobListings.hospitalId, parseInt(hospitalId as string)));
       }
 
+      // Add specialty filter if specified
       if (specialty && specialty !== "all") {
         const specialtyId = parseInt(specialty as string);
         if (!isNaN(specialtyId)) {
           console.log(`Filtering for specialty ID: ${specialtyId}`);
-          conditions.push(eq(jobListings.specialty_id, specialtyId));
+          query = query.where(eq(jobListings.specialty_id, specialtyId));
         }
       }
 
-      // Apply all conditions
-      const jobsQuery = await query.where(and(...conditions));
-      console.log(`GET /api/jobs: Found ${jobsQuery.length} jobs before location filtering`);
+      // Execute query
+      const jobs = await query;
+      console.log(`Found ${jobs.length} jobs before location filtering`);
 
-      // Filter jobs by location if coordinates are provided
-      let filteredJobs = jobsQuery;
+      // Filter by location if coordinates provided
+      let filteredJobs = jobs;
       if (userLat && userLng) {
-        filteredJobs = jobsQuery.filter(row => {
-          if (!row.hospital?.location) return false;
+        // Get hospital information for location filtering
+        const hospitals = await db
+          .select()
+          .from(jobListings)
+          .leftJoin(hospitals, eq(jobListings.hospitalId, hospitals.id))
+          .where(inArray(jobListings.id, jobs.map(j => j.id)));
+
+        const hospitalMap = new Map(hospitals.map(h => [h.job.id, h.hospital]));
+
+        filteredJobs = jobs.filter(job => {
+          const hospital = hospitalMap.get(job.id);
+          if (!hospital?.location) return false;
 
           const distance = calculateDistance(
             userLat,
             userLng,
-            row.hospital.location.lat,
-            row.hospital.location.lng
+            hospital.location.lat,
+            hospital.location.lng
           );
 
           // Add distance to the job object for sorting/display
-          (row as any).distance = distance;
+          (job as any).distance = distance;
           return distance <= searchRadius;
         });
 
@@ -249,30 +252,49 @@ export function registerRoutes(app: Express): Server {
         filteredJobs.sort((a, b) => (a as any).distance - (b as any).distance);
       }
 
-      console.log(`GET /api/jobs: ${filteredJobs.length} jobs after location filtering`);
+      console.log(`Returning ${filteredJobs.length} jobs after filtering`);
 
-      // Transform the response to include specialty information
-      const transformedJobs = filteredJobs.map(row => ({
-        id: row.job.id,
-        title: row.job.title,
-        description: row.job.description,
-        salary: row.job.salary,
-        duration: row.job.duration,
-        specialty: row.specialty?.name ?? 'Unknown',
-        specialty_id: row.job.specialty_id,
-        requirements: row.job.requirements,
-        status: row.job.status,
-        shiftType: row.job.shiftType,
-        postedAt: row.job.postedAt,
-        updatedAt: row.job.updatedAt,
-        hospital: row.hospital ? {
-          id: row.hospital.id,
-          name: row.hospital.name,
-          location: row.hospital.location,
-          specialties: row.hospital.specialties || []
-        } : null,
-        distance: (row as any).distance
-      }));
+      // Get specialty information for filtered jobs
+      const specialtiesInfo = await db
+        .select()
+        .from(jobListings)
+        .leftJoin(specialties, eq(jobListings.specialty_id, specialties.id))
+        .where(inArray(jobListings.id, filteredJobs.map(j => j.id)));
+
+      const specialtyMap = new Map(specialtiesInfo.map(s => [s.job.id, s.specialty]));
+
+      // Transform jobs with specialty information
+      const transformedJobs = await Promise.all(
+        filteredJobs.map(async (job) => {
+          const specialty = specialtyMap.get(job.id);
+          const [hospital] = await db
+            .select()
+            .from(hospitals)
+            .where(eq(hospitals.id, job.hospitalId));
+
+          return {
+            id: job.id,
+            title: job.title,
+            description: job.description,
+            salary: job.salary,
+            duration: job.duration,
+            specialty: specialty?.name ?? 'Unknown',
+            specialty_id: job.specialty_id,
+            requirements: job.requirements,
+            status: job.status,
+            shiftType: job.shiftType,
+            postedAt: job.postedAt,
+            updatedAt: job.updatedAt,
+            hospital: hospital ? {
+              id: hospital.id,
+              name: hospital.name,
+              location: hospital.location,
+              specialties: hospital.specialties || []
+            } : null,
+            distance: (job as any).distance
+          };
+        })
+      );
 
       // Log sample job for debugging
       if (transformedJobs.length > 0) {
