@@ -331,11 +331,12 @@ export function registerRoutes(app: Express): Server {
 
       const isAdmin = req.user.role === 'admin' || req.user.role === 'hospital_recruiter';
 
-      // Get applications - for admin users, only show applications for their hospital's jobs
+      // For admin users, show all applications for jobs at their hospital
+      // For regular users, show only their own applications
       const applications = await db.query.jobApplications.findMany({
         where: isAdmin
-          ? and(eq(jobApplications.userId, req.user!.id), eq(jobListings.hospitalId, req.user.hospitalId))
-          : eq(jobApplications.userId, req.user.id),
+          ? eq(jobListings.hospitalId, req.user.hospitalId)  // Show all applications for admin's hospital
+          : eq(jobApplications.userId, req.user.id),         // Show only user's own applications
         with: {
           jobListing: {
             with: {
