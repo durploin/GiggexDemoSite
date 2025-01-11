@@ -14,8 +14,8 @@ async function migrateJobSpecialties() {
     const specialtiesList = await db.select().from(specialties);
     const specialtyMap = new Map(specialtiesList.map(s => [s.name.toLowerCase(), s.id]));
 
-    // Get all job listings
-    const jobs = await db.select().from(jobListings);
+    // Get all job listings that don't have a specialty_id set
+    const jobs = await db.select().from(jobListings).where(sql`specialty_id IS NULL`);
 
     // Create a mapping of job titles to specialty names
     const titleToSpecialtyMap = new Map([
@@ -23,13 +23,15 @@ async function migrateJobSpecialties() {
       ['operating room nurse', 'Operating Room'],
       ['icu nurse', 'ICU'],
       ['intensive care nurse', 'ICU'],
-      ['er nurse', 'Emergency Department'],
-      ['emergency nurse', 'Emergency Department'],
-      ['emergency room nurse', 'Emergency Department'],
+      ['er nurse', 'Emergency'],
+      ['emergency nurse', 'Emergency'],
+      ['emergency room nurse', 'Emergency'],
+      ['emergency department nurse', 'Emergency'],
       ['oncology nurse', 'Oncology'],
       ['pediatric nurse', 'Pediatrics'],
       ['neurology nurse', 'Neurology'],
       ['cardiac nurse', 'Cardiac'],
+      ['cardiology nurse', 'Cardiac'],
       ['psychiatric nurse', 'Psychiatric'],
       ['telemetry nurse', 'Telemetry'],
       ['med-surg nurse', 'Med-Surgical'],
@@ -40,10 +42,16 @@ async function migrateJobSpecialties() {
       ['ob nurse', 'OB/Labor'],
       ['home health nurse', 'Home Health'],
       ['hospice nurse', 'Hospice'],
-      ['cath lab nurse', 'Cardiac Cath Lab']
+      ['cath lab nurse', 'Cardiac Cath Lab'],
+      ['critical care nurse', 'ICU'],
+      ['trauma nurse', 'Emergency'],
+      ['surgery nurse', 'Surgical'],
+      ['clinical nurse specialist', 'Primary Care'],
+      ['general medicine nurse', 'General Practice']
     ]);
 
     // Update each job with matching specialty ID
+    let updatedCount = 0;
     for (const job of jobs) {
       const jobTitle = job.title.toLowerCase();
       let specialtyName = null;
@@ -56,26 +64,39 @@ async function migrateJobSpecialties() {
         }
       }
 
-      // If no match found from title mapping, try using the existing specialty field
-      if (!specialtyName && job.specialty) {
-        specialtyName = job.specialty;
-      }
-
       if (specialtyName) {
         const specialtyId = specialtyMap.get(specialtyName.toLowerCase());
 
         if (specialtyId) {
           await db
             .update(jobListings)
-            .set({ specialtyId })
+            .set({ specialty_id: specialtyId })
             .where(sql`id = ${job.id}`);
 
+          updatedCount++;
           console.log(`Updated job ${job.id} (${job.title}) with specialty ${specialtyName} (${specialtyId})`);
         }
       }
     }
 
-    console.log('Migration completed successfully');
+    console.log(`Migration completed successfully. Updated ${updatedCount} jobs.`);
+
+    // Print summary of unmapped jobs
+    const unmappedJobs = await db.select({
+      title: jobListings.title,
+      count: sql<number>`count(*)`.mapWith(Number)
+    })
+    .from(jobListings)
+    .where(sql`specialty_id IS NULL`)
+    .groupBy(jobListings.title);
+
+    if (unmappedJobs.length > 0) {
+      console.log('\nUnmapped job titles:');
+      unmappedJobs.forEach(job => {
+        console.log(`${job.title}: ${job.count} positions`);
+      });
+    }
+
   } catch (error) {
     console.error('Migration failed:', error);
     process.exit(1);
