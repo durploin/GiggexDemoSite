@@ -2,11 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
 import express from 'express';
-import path from 'path';
 import { setupAuth } from "./auth";
 import multer from "multer";
-import { v4 as uuidv4 } from 'uuid';
-import { calculateDistance } from "./utils/distance";
 import {
   jobListings,
   users,
@@ -47,44 +44,44 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update the GET /api/jobs route section
+  // Update the GET /api/jobs route
   app.get("/api/jobs", async (req, res) => {
     try {
       const { lat, lng, radius = 50, hospitalId } = req.query;
       console.log('Fetching jobs with params:', { lat, lng, radius, hospitalId });
 
-      // If only hospitalId is provided, get jobs from that hospital
+      let jobsQuery;
       if (hospitalId && hospitalId !== "all") {
-        console.log('Fetching jobs for hospital:', hospitalId);
-        const hospitalJobs = await db.query.jobListings.findMany({
+        console.log('Fetching jobs for specific hospital:', hospitalId);
+        jobsQuery = await db.query.jobListings.findMany({
           where: eq(jobListings.hospitalId, parseInt(hospitalId as string)),
           with: {
             hospital: true,
-            applications: {
-              with: {
-                user: true
-              }
-            }
           }
         });
-
-        return res.json(hospitalJobs);
+      } else {
+        console.log('Fetching all jobs');
+        jobsQuery = await db.query.jobListings.findMany({
+          with: {
+            hospital: true,
+          }
+        });
       }
 
-      // Default: return all jobs with applications
-      console.log('Fetching all jobs');
-      const allJobs = await db.query.jobListings.findMany({
+      // Fetch applications separately to avoid relation issues
+      const applications = await db.query.jobApplications.findMany({
         with: {
-          hospital: true,
-          applications: {
-            with: {
-              user: true
-            }
-          }
+          user: true,
         }
       });
 
-      return res.json(allJobs);
+      // Manually combine jobs with their applications
+      const jobsWithApplications = jobsQuery.map(job => ({
+        ...job,
+        applications: applications.filter(app => app.jobId === job.id)
+      }));
+
+      return res.json(jobsWithApplications);
 
     } catch (error) {
       console.error('Error in GET /api/jobs:', error);
@@ -136,7 +133,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update job application endpoint to use jobListings
+  // Update job application endpoint
   app.post("/api/jobs/:jobId/apply", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -163,7 +160,7 @@ export function registerRoutes(app: Express): Server {
       // Check if user has already applied
       const existingApplication = await db.query.jobApplications.findFirst({
         where: and(
-          eq(jobApplications.jobListingId, jobId),
+          eq(jobApplications.jobId, jobId),
           eq(jobApplications.userId, req.user!.id),
           ne(jobApplications.status, 'withdrawn')
         ),
@@ -177,7 +174,7 @@ export function registerRoutes(app: Express): Server {
       const { coverLetter } = req.body;
       const [application] = await db.insert(jobApplications)
         .values({
-          jobListingId: jobId,
+          jobId: jobId,
           userId: req.user!.id,
           status: 'pending',
           coverLetter,

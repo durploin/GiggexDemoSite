@@ -1,7 +1,6 @@
 import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum, uuid, date, point } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from 'drizzle-orm';
-import { eq } from "drizzle-orm";
 
 // Define all enums first
 export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call', 'all']);
@@ -15,7 +14,8 @@ export const documentTypeEnum = pgEnum('document_type', ['license', 'certificati
 export const locationTypeEnum = pgEnum('location_type', ['main', 'satellite', 'clinic', 'temporary']);
 export const interviewTypeEnum = pgEnum('interview_type', ['phone', 'video', 'in_person', 'group']);
 
-// Users table (required for auth)
+
+// Users table
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").unique().notNull(),
@@ -24,28 +24,7 @@ export const users = pgTable("users", {
   hospitalId: integer("hospital_id").references(() => hospitals.id),
 });
 
-// Define regions table for improved location management
-export const regions = pgTable("regions", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  boundary: jsonb("boundary").$type<{type: string, coordinates: number[][]}>(),
-  parentRegionId: integer("parent_region_id").references(() => regions.id),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
-// Enhanced hospital structure
-export const hospitalDepartments = pgTable("hospital_departments", {
-  id: serial("id").primaryKey(),
-  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
-  name: text("name").notNull(),
-  specialtyFocus: text("specialty_focus").array(),
-  headOfDepartment: integer("head_of_department").references(() => users.id),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
-// Core tables
+// Hospitals table
 export const hospitals = pgTable("hospitals", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
@@ -56,29 +35,9 @@ export const hospitals = pgTable("hospitals", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Job template table
-export const jobTemplates = pgTable("job_templates", {
-  id: serial("id").primaryKey(),
-  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
-  departmentId: integer("department_id").references(() => hospitalDepartments.id),
-  title: text("title").notNull(),
-  baseRequirements: jsonb("base_requirements").$type<{
-    education: string[],
-    certifications: string[],
-    experience: number,
-    skills: string[]
-  }>(),
-  recurring: boolean("recurring").default(false),
-  frequency: text("frequency"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
 // Job listings table
 export const jobListings = pgTable("job_listings", {
   id: serial("id").primaryKey(),
-  templateId: integer("template_id").references(() => jobTemplates.id),
-  departmentId: integer("department_id").references(() => hospitalDepartments.id),
   title: text("title").notNull(),
   description: text("description").notNull(),
   salary: numeric("salary").notNull(),
@@ -95,82 +54,36 @@ export const jobListings = pgTable("job_listings", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Application workflow states
-export const applicationWorkflowStates = pgTable("application_workflow_states", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  nextStates: text("next_states").array().notNull(),
-  requiredActions: jsonb("required_actions").$type<{
-    documents: string[],
-    verifications: string[],
-    interviews: string[]
-  }>(),
-  autoTransitionConditions: jsonb("auto_transition_conditions").$type<{
-    timeBasedTransitions: {
-      afterDays: number,
-      toState: string
-    }[],
-    eventBasedTransitions: {
-      event: string,
-      toState: string
-    }[]
-  }>(),
-});
-
-// Single, consolidated jobApplications definition
+// Job applications table
 export const jobApplications = pgTable("job_applications", {
   id: serial("id").primaryKey(),
-  jobListingId: integer("job_listing_id").notNull().references(() => jobListings.id),
+  jobId: integer("job_id").notNull().references(() => jobListings.id),
   userId: integer("user_id").notNull().references(() => users.id),
-  currentState: integer("current_state").references(() => applicationWorkflowStates.id),
   status: applicationStatusEnum("status").notNull().default('pending'),
   coverLetter: text("cover_letter"),
   notes: text("notes"),
-  workflowData: jsonb("workflow_data").$type<{
-    interviewSchedules: {
-      date: string,
-      type: string,
-      interviewer: number
-    }[],
-    documentSubmissions: {
-      type: string,
-      submitted: boolean,
-      verificationStatus: string
-    }[],
-  }>(),
   appliedAt: timestamp("applied_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 // Relations definitions
 export const jobListingsRelations = relations(jobListings, ({ one, many }) => ({
-  template: one(jobTemplates, {
-    fields: [jobListings.templateId],
-    references: [jobTemplates.id],
-  }),
   hospital: one(hospitals, {
     fields: [jobListings.hospitalId],
     references: [hospitals.id],
   }),
-  department: one(hospitalDepartments, {
-    fields: [jobListings.departmentId],
-    references: [hospitalDepartments.id],
-  }),
-  applications: many(jobApplications),
+  applications: many(jobApplications, { relationName: "jobListingsToApplications" }),
 }));
 
 export const jobApplicationsRelations = relations(jobApplications, ({ one }) => ({
   jobListing: one(jobListings, {
-    fields: [jobApplications.jobListingId],
+    fields: [jobApplications.jobId],
     references: [jobListings.id],
+    relationName: "jobListingsToApplications"
   }),
   user: one(users, {
     fields: [jobApplications.userId],
     references: [users.id],
-  }),
-  currentWorkflowState: one(applicationWorkflowStates, {
-    fields: [jobApplications.currentState],
-    references: [applicationWorkflowStates.id],
   }),
 }));
 
