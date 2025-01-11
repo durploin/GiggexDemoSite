@@ -1,0 +1,185 @@
+•	Registered Nurse
+o	Cardiac
+o	Operating Room
+	General
+	Orthopedics
+	Robot
+	Neurosurgery
+	Cardiothoracic
+	Vascular
+o	PACU
+o	Preoperative
+o	Step-down
+o	Med-Surgical
+o	Emergency Department
+o	Telemetry
+o	OB/Labor
+o	Pediatric
+o	ICU
+o	Home Health
+o	Psychiatric
+o	Oncology
+o	Hospice
+o	NICU
+o	Cardiac Cath Lab
+o	Long-term Acute Care
+o	Administration
+•	Medical Technologist
+o	Clinical Laboratory Scientist
+o	CT
+o	Nuclear Medicine 
+o	Cath Lab
+o	Dietician
+o	Mental Health
+o	Neurodiagnostic
+o	Pharmacy
+o	Radiologic
+o	Sonography/Ultrasound
+o	Sterile Processing
+o	Surgical
+o	 Surgical Assistant
+o	Telemetry
+o	Medical Laboratory
+
+•	Allied Health Professional
+o	Dietitian
+o	Nutritionist
+o	Occupational Therapist
+o	Physical Therapist
+o	Speech Pathologist
+o	Audiologist
+o	Respiratory Therapist
+o	Medical Assistant
+o	Certified Behavior Analyst
+o	Clinical Psychologist
+o	Licensed Therapist
+o	Pharmacist
+o	Social Worker
+o	Genetic Counselor.
+o	Certified Case Manager
+o	Recreational Therapist
+o	Orthotist
+o	Prosthetist
+o	Chiropractor
+•	Physician
+o	Allergy Medicine
+o	Anesthesiology
+o	Cardiology
+o	Child psychiatry
+o	Dermatology
+o	Emergency medicine
+o	Endocrinology
+o	Family and General Medicine
+o	Gastroenterology
+o	General Practice
+o	General surgery
+o	Geriatrics
+o	Hospital Medicine
+o	Hematology
+o	Immunology
+o	Infectious diseases
+o	Intensive Care Medicine
+o	Internal medicine
+o	Nephrology
+o	Neuropsychiatry
+o	Neurology
+o	Nuclear medicine
+o	Obstetrics and gynecology
+o	Occupational medicine
+o	Oncology
+o	Ophthalmology
+o	Orthopedics
+o	Pediatrics
+o	Pathology
+o	Physical medicine and rehabilitation
+o	Preventive medicine
+o	Psychiatry
+o	Pulmonology
+o	Radiation Oncology
+o	Radiology
+o	Rheumatology
+o	Surgical Subspecialties
+	Craniofacial surgery
+	Gastroenterology surgery
+	Neurosurgery
+	Oral and maxillofacial surgery
+	Otorhinolaryngology Surgery
+	Pediatric surgery
+	Plastic surgery
+	Podiatric surgery
+	Thoracic surgery
+	Vascular surgery
+	Urology
+o	Tropical Medicine
+o	Sleep Medicine
+o	Pain Medicine
+o	Aerospace Medicine
+o	Addiction Psychiatry 
+•	Physician Assistant
+o	Family Medicine
+o	Internal Medicine
+o	Pediatrics
+o	Cardiology
+o	Critical Care
+o	Endocrinology
+o	Gastroenterology
+o	Hematology
+o	Oncology
+o	Infectious Disease
+o	Nephrology
+o	Neurology
+o	Pulmonology
+o	Rheumatology
+o	Emergency Medicine
+o	Pediatrics
+o	Cardiovascular
+o	Cardiothoracic Surgery
+o	Bariatric Surgery
+o	Colorectal Surgery
+o	General surgery
+o	Neurosurgery
+o	Oncology surgery
+o	Orthopedic surgery
+o	Otolaryngology
+o	Pediatric surgery
+o	Plastic surgery
+o	Surgical subspecialties (other)
+o	Thoracic surgery
+o	Transplant surgery
+o	Trauma surgery
+o	Urology
+o	Vascular surgery
+o	Addiction medicine
+o	Allergy & immunology
+o	Anesthesiology
+o	Dermatology
+o	Genetics
+o	Geriatrics
+o	Hospice & palliative care
+o	Hospital medicine
+o	Nuclear medicine
+o	Obstetrics & Gynecology
+o	Occupational medicine
+o	Ophthalmology
+o	Pain management
+o	Pathology
+o	Physical medicine & rehab
+o	Preventive medicine
+o	Psychiatry
+o	Public health
+o	Radiation oncology
+o	Radiology
+o	Urgent care
+•	Nurse Practitioner
+o	Acute Care
+o	Adult-Gerontology
+o	Aesthetic/Cosmetic
+o	Cardiac
+o	Emergency
+o	Family
+o	Oncology
+o	Orthopedic
+o	Neonatal
+o	Pediatric
+o	Psychiatric Mental Health
+o	Women’s Health
