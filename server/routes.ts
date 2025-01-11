@@ -329,15 +329,26 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const userId = req.user!.id;
+      const isAdmin = req.user.role === 'admin' || req.user.role === 'hospital_recruiter';
 
-      // Query applications with related job and hospital data
+      // Get applications - for admin users, only show applications for their hospital's jobs
       const applications = await db.query.jobApplications.findMany({
-        where: eq(jobApplications.userId, userId),
+        where: isAdmin
+          ? and(eq(jobApplications.userId, req.user!.id), eq(jobListings.hospitalId, req.user.hospitalId))
+          : eq(jobApplications.userId, req.user.id),
         with: {
           jobListing: {
             with: {
               hospital: true
+            }
+          },
+          user: {
+            columns: {
+              id: true,
+              fullName: true,
+              email: true,
+              yearsOfExperience: true,
+              certifications: true
             }
           }
         },
@@ -353,6 +364,7 @@ export function registerRoutes(app: Express): Server {
         coverLetter: app.coverLetter,
         startDate: app.startDate,
         jobId: app.jobId,
+        applicant: app.user,
         job: app.jobListing ? {
           id: app.jobListing.id,
           title: app.jobListing.title,
