@@ -331,59 +331,85 @@ export function registerRoutes(app: Express): Server {
 
       const isAdmin = req.user.role === 'admin' || req.user.role === 'hospital_recruiter';
 
-      // For admin users, show all applications for jobs at their hospital
       // For regular users, show only their own applications
-      const applications = await db.query.jobApplications.findMany({
-        where: isAdmin
-          ? eq(jobListings.hospitalId, req.user.hospitalId!)  // Show all applications for admin's hospital
-          : eq(jobApplications.userId, req.user.id),         // Show only user's own applications
-        with: {
-          jobListing: {
-            with: {
-              hospital: true
-            }
-          },
-          user: {
-            columns: {
-              id: true,
-              fullName: true,
-              email: true,
-              specialties: true,
-              yearsOfExperience: true,
-              certifications: true
-            }
-          }
-        },
-        orderBy: [desc(jobApplications.updatedAt)]
-      });
+      // For admin users, show all applications for jobs at their hospital
+      const applications = await db.select({
+        id: jobApplications.id,
+        status: jobApplications.status,
+        appliedAt: jobApplications.appliedAt,
+        updatedAt: jobApplications.updatedAt,
+        coverLetter: jobApplications.coverLetter,
+        startDate: jobApplications.startDate,
+        jobId: jobApplications.jobId,
+        userId: jobApplications.userId,
+        jobTitle: jobListings.title,
+        jobDescription: jobListings.description,
+        salary: jobListings.salary,
+        duration: jobListings.duration,
+        specialty: jobListings.specialty,
+        requirements: jobListings.requirements,
+        shiftType: jobListings.shiftType,
+        jobStatus: jobListings.status,
+        jobPostedAt: jobListings.postedAt,
+        hospitalId: hospitals.id,
+        hospitalName: hospitals.name
+      })
+        .from(jobApplications)
+        .innerJoin(jobListings, eq(jobApplications.jobId, jobListings.id))
+        .innerJoin(hospitals, eq(jobListings.hospitalId, hospitals.id))
+        .where(
+          isAdmin
+            ? eq(jobListings.hospitalId, req.user.hospitalId!)
+            : eq(jobApplications.userId, req.user.id)
+        )
+        .orderBy(desc(jobApplications.updatedAt));
 
-      // Format response to include complete job information
-      const formattedApplications = applications.map(app => ({
-        id: app.id,
-        status: app.status,
-        appliedAt: app.appliedAt,
-        updatedAt: app.updatedAt,
-        coverLetter: app.coverLetter,
-        startDate: app.startDate,
-        jobId: app.jobId,
-        applicant: app.user,
-        job: app.jobListing ? {
-          id: app.jobListing.id,
-          title: app.jobListing.title,
-          description: app.jobListing.description,
-          salary: app.jobListing.salary,
-          duration: app.jobListing.duration,
-          specialty: app.jobListing.specialty,
-          requirements: app.jobListing.requirements,
-          status: app.jobListing.status,
-          shiftType: app.jobListing.shiftType,
-          postedAt: app.jobListing.postedAt,
-          updatedAt: app.jobListing.updatedAt,
-          hospital: app.jobListing.hospital
-        } : null
-      }));
+      // Include user details for each application
+      const applicationsWithUsers = await Promise.all(
+        applications.map(async (app) => {
+          const [user] = await db
+            .select({
+              id: users.id,
+              fullName: users.fullName,
+              email: users.email,
+              yearsOfExperience: users.yearsOfExperience,
+              certifications: users.certifications,
+              specialties: users.specialties
+            })
+            .from(users)
+            .where(eq(users.id, app.userId))
+            .limit(1);
 
-      res.json(formattedApplications);
+          return {
+            id: app.id,
+            status: app.status,
+            appliedAt: app.appliedAt,
+            updatedAt: app.updatedAt,
+            coverLetter: app.coverLetter,
+            startDate: app.startDate,
+            jobId: app.jobId,
+            applicant: user,
+            job: {
+              id: app.jobId,
+              title: app.jobTitle,
+              description: app.jobDescription,
+              salary: app.salary,
+              duration: app.duration,
+              specialty: app.specialty,
+              requirements: app.requirements,
+              status: app.jobStatus,
+              shiftType: app.shiftType,
+              postedAt: app.jobPostedAt,
+              hospital: {
+                id: app.hospitalId,
+                name: app.hospitalName
+              }
+            }
+          };
+        })
+      );
+
+      res.json(applicationsWithUsers);
     } catch (error) {
       console.error('Error fetching applications:', error);
       res.status(500).json({
