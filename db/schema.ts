@@ -123,7 +123,7 @@ export const jobListingsRelations = relations(jobListings, ({ one, many }) => ({
     fields: [jobListings.specialty_id],
     references: [specialties.id],
   }),
-  applications: many(jobApplications, { relationName: "jobListingsToApplications" }),
+  jobApplications: many(jobApplications),
 }));
 
 export const jobApplicationsRelations = relations(jobApplications, ({ one }) => ({

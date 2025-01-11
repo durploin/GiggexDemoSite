@@ -52,7 +52,7 @@ export function registerRoutes(app: Express): Server {
               name: true,
             }
           },
-          applications: {
+          jobApplications: {
             columns: {
               id: true,
               status: true,
@@ -79,49 +79,63 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const applications = await db.query.jobApplications.findMany({
+      const userApps = await db.query.userApplications.findMany({
         where: eq(userApplications.userId, req.user.id),
         with: {
-          userApplication: {
-            columns: {
-              id: true,
-              status: true,
-              coverLetter: true,
-              preferredStartDate: true,
-              yearsOfExperience: true,
-            },
-          },
-          jobListing: {
-            columns: {
-              id: true,
-              title: true,
-              description: true,
-              salary: true,
-              duration: true,
-              requirements: true,
-              status: true,
-              shiftType: true,
-              postedAt: true,
-            },
+          jobApplications: {
             with: {
-              hospital: {
+              jobListing: {
                 columns: {
                   id: true,
-                  name: true,
-                  location: true,
-                }
-              },
-              specialty: {
-                columns: {
-                  id: true,
-                  name: true,
-                }
+                  title: true,
+                  description: true,
+                  salary: true,
+                  duration: true,
+                  requirements: true,
+                  status: true,
+                  shiftType: true,
+                  postedAt: true,
+                },
+                with: {
+                  hospital: {
+                    columns: {
+                      id: true,
+                      name: true,
+                      location: true,
+                    }
+                  },
+                  specialty: {
+                    columns: {
+                      id: true,
+                      name: true,
+                    }
+                  },
+                },
               },
             },
           },
         },
-        orderBy: [desc(jobApplications.updatedAt)],
+        orderBy: [desc(userApplications.updatedAt)],
       });
+
+      // Format response to match expected structure
+      const applications = userApps.flatMap(userApp => 
+        userApp.jobApplications.map(jobApp => ({
+          id: jobApp.id,
+          status: jobApp.status,
+          appliedAt: jobApp.appliedAt,
+          updatedAt: jobApp.updatedAt,
+          notes: jobApp.notes,
+          userApplication: {
+            id: userApp.id,
+            status: userApp.status,
+            coverLetter: userApp.coverLetter,
+            preferredStartDate: userApp.preferredStartDate,
+            yearsOfExperience: userApp.yearsOfExperience,
+          },
+          job: jobApp.jobListing,
+        }))
+      );
 
       res.json(applications);
     } catch (error) {
@@ -145,7 +159,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid job ID" });
       }
 
-      // Check if job exists and is open in job_listings table
+      // Check if job exists and is open
       const job = await db.query.jobListings.findFirst({
         where: and(
           eq(jobListings.id, jobId),
@@ -164,10 +178,7 @@ export function registerRoutes(app: Express): Server {
         where: eq(userApplications.userId, req.user.id),
         with: {
           jobApplications: {
-            where: and(
-              eq(jobApplications.jobId, jobId),
-              ne(jobApplications.status, 'withdrawn')
-            ),
+            where: eq(jobApplications.jobId, jobId),
           },
         },
       });
@@ -208,7 +219,6 @@ export function registerRoutes(app: Express): Server {
         message: "Application submitted successfully",
         application: result
       });
-
     } catch (error) {
       console.error('Error submitting application:', error);
       res.status(500).json({
