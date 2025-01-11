@@ -8,21 +8,10 @@ import multer from "multer";
 import { v4 as uuidv4 } from 'uuid';
 import { calculateDistance } from "./utils/distance";
 import {
-  specialties,
-  professions,
-  professionSpecialties,
   jobListings,
-  jobs,
   users,
   hospitals,
-  jobApplications,
-  cities,
-  credentials,
-  credentialCategories,
-  credentialDocuments,
-  userSpecialties,
-  hospitalJobs,
-  type InsertHospital,
+  jobApplications
 } from "@db/schema";
 import { eq, sql, ne, and, desc, or, inArray } from "drizzle-orm";
 
@@ -38,98 +27,15 @@ export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
 
-  // Get specialties for a profession
-  app.get("/api/professions/:professionId/specialties", async (req, res) => {
-    try {
-      const professionId = parseInt(req.params.professionId);
-
-      if (isNaN(professionId)) {
-        return res.status(400).json({ error: "Invalid profession ID" });
-      }
-
-      // Get specialties for the profession with nested relations
-      const professionData = await db.query.professions.findFirst({
-        where: eq(professions.id, professionId),
-        with: {
-          specialties: {
-            with: {
-              specialty: true
-            }
-          }
-        }
-      });
-
-      if (!professionData) {
-        return res.status(404).json({ error: "Profession not found" });
-      }
-
-      // Map the data to a simpler format
-      const formattedSpecialties = professionData.specialties.map(ps => ({
-        id: ps.specialty.id,
-        name: ps.specialty.name
-      }));
-
-      res.json(formattedSpecialties);
-    } catch (error) {
-      console.error('Error fetching specialties:', error);
-      res.status(500).json({
-        error: "Failed to fetch specialties",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Delete credential endpoint
-  app.delete("/api/credentials/:credentialId/documents/:documentId", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      const credentialId = parseInt(req.params.credentialId);
-      const documentId = parseInt(req.params.documentId);
-
-      if (isNaN(credentialId) || isNaN(documentId)) {
-        return res.status(400).json({ error: "Invalid credential or document ID" });
-      }
-
-      // Verify document exists and belongs to the user's credential
-      const document = await db.query.credentialDocuments.findFirst({
-        where: and(
-          eq(credentialDocuments.id, documentId),
-          eq(credentialDocuments.credentialId, credentialId),
-          eq(credentialDocuments.uploadedBy, req.user!.id)
-        ),
-      });
-
-      if (!document) {
-        return res.status(404).json({ error: "Document not found or unauthorized" });
-      }
-
-      // Delete the document from storage and database
-      if (document.blobPath) {
-        await deleteDocument(document.blobPath);
-      }
-
-      await db.delete(credentialDocuments)
-        .where(eq(credentialDocuments.id, documentId));
-
-      res.json({ message: "Document deleted successfully" });
-    } catch (error) {
-      console.error('Error deleting document:', error);
-      res.status(500).json({
-        error: "Failed to delete document",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
   // Get available cities
   app.get("/api/cities", async (req, res) => {
     try {
-      const availableCities = await db.query.cities.findMany({
-        orderBy: [cities.name]
-      });
+      // Since we removed the cities table, return a static list of cities
+      const availableCities = [
+        { id: 1, name: 'San Francisco', location: { lat: 37.7749, lng: -122.4194 } },
+        { id: 2, name: 'Los Angeles', location: { lat: 34.0522, lng: -118.2437 } },
+        { id: 3, name: 'New York', location: { lat: 40.7128, lng: -74.0060 } }
+      ];
 
       res.json(availableCities);
     } catch (error) {
@@ -150,7 +56,8 @@ export function registerRoutes(app: Express): Server {
       if (hospitalId && hospitalId !== "all") {
         const hospitalJobs = await db.query.jobListings.findMany({
           where: and(
-            eq(jobListings.hospitalId, parseInt(hospitalId as string))
+            eq(jobListings.hospitalId, parseInt(hospitalId as string)),
+            eq(jobListings.status, 'open')
           ),
           with: {
             hospital: true,
@@ -159,11 +66,8 @@ export function registerRoutes(app: Express): Server {
                 user: {
                   columns: {
                     id: true,
-                    fullName: true,
-                    email: true,
-                    specialties: true,
-                    yearsOfExperience: true,
-                    certifications: true
+                    username: true,
+                    role: true
                   }
                 }
               }
@@ -178,6 +82,7 @@ export function registerRoutes(app: Express): Server {
       // Default: return all jobs with applications if no search parameters
       console.log('Fetching all jobs with applications');
       const allJobs = await db.query.jobListings.findMany({
+        where: eq(jobListings.status, 'open'),
         with: {
           hospital: true,
           applications: {
@@ -185,11 +90,8 @@ export function registerRoutes(app: Express): Server {
               user: {
                 columns: {
                   id: true,
-                  fullName: true,
-                  email: true,
-                  specialties: true,
-                  yearsOfExperience: true,
-                  certifications: true
+                  username: true,
+                  role: true
                 }
               }
             }
@@ -209,8 +111,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-
-  // Create a new job with hospital association
+  // Update POST /api/jobs to use jobListings
   app.post("/api/jobs", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -223,7 +124,7 @@ export function registerRoutes(app: Express): Server {
 
       const { title, description, salary, duration, specialty, requirements } = req.body;
 
-      // Create the job
+      // Create the job listing
       const [newJob] = await db.insert(jobListings)
         .values({
           title,
@@ -233,8 +134,9 @@ export function registerRoutes(app: Express): Server {
           specialty,
           requirements,
           hospitalId: req.user.hospitalId!,
-          postedBy: req.user.id,
           status: 'open',
+          shiftType: 'day', // Default to day shift
+          postedBy: req.user.id,
           postedAt: new Date(),
           updatedAt: new Date(),
         })
@@ -250,7 +152,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add job application endpoint
+  // Update job application endpoint to use jobListings
   app.post("/api/jobs/:jobId/apply", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -264,21 +166,20 @@ export function registerRoutes(app: Express): Server {
 
       // Check if job exists and is open
       const job = await db.query.jobListings.findFirst({
-        where: eq(jobListings.id, jobId),
+        where: and(
+          eq(jobListings.id, jobId),
+          eq(jobListings.status, 'open')
+        ),
       });
 
       if (!job) {
-        return res.status(404).json({ error: "Job not found" });
-      }
-
-      if (job.status !== 'open') {
-        return res.status(400).json({ error: "This job is no longer accepting applications" });
+        return res.status(404).json({ error: "Job not found or not open" });
       }
 
       // Check if user has already applied
       const existingApplication = await db.query.jobApplications.findFirst({
         where: and(
-          eq(jobApplications.jobId, jobId),
+          eq(jobApplications.jobListingId, jobId),
           eq(jobApplications.userId, req.user!.id),
           ne(jobApplications.status, 'withdrawn')
         ),
@@ -289,14 +190,13 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Create new application
-      const { coverLetter, startDate } = req.body;
+      const { coverLetter } = req.body;
       const [application] = await db.insert(jobApplications)
         .values({
-          jobId,
+          jobListingId: jobId,
           userId: req.user!.id,
           status: 'pending',
           coverLetter,
-          startDate: startDate ? new Date(startDate) : null,
           appliedAt: new Date(),
           updatedAt: new Date(),
         })
@@ -332,28 +232,23 @@ export function registerRoutes(app: Express): Server {
         .select({
           applicationId: jobApplications.id,
           userId: jobApplications.userId,
-          jobId: jobApplications.jobId,
+          jobId: jobApplications.jobListingId,
           status: jobApplications.status,
           appliedAt: jobApplications.appliedAt,
           updatedAt: jobApplications.updatedAt,
           coverLetter: jobApplications.coverLetter,
-          startDate: jobApplications.startDate,
-          hospitalId: hospitalJobs.hospitalId,
+          hospitalId: jobListings.hospitalId,
           jobTitle: jobListings.title,
           jobDescription: jobListings.description
         })
         .from(jobApplications)
         .innerJoin(
-          hospitalJobs,
-          eq(jobApplications.jobId, hospitalJobs.jobId)
-        )
-        .innerJoin(
           jobListings,
-          eq(hospitalJobs.jobId, jobListings.id)
+          eq(jobApplications.jobListingId, jobListings.id)
         )
         .where(
           isAdmin
-            ? eq(hospitalJobs.hospitalId, req.user.hospitalId!) // For admin: show applications for their hospital
+            ? eq(jobListings.hospitalId, req.user.hospitalId!) // For admin: show applications for their hospital
             : eq(jobApplications.userId, req.user.id)           // For users: show their own applications
         )
         .orderBy(desc(jobApplications.updatedAt));
@@ -364,10 +259,8 @@ export function registerRoutes(app: Express): Server {
           const [user] = await db
             .select({
               id: users.id,
-              fullName: users.fullName,
-              email: users.email,
-              yearsOfExperience: users.yearsOfExperience,
-              certifications: users.certifications
+              username: users.username,
+              role: users.role
             })
             .from(users)
             .where(eq(users.id, app.userId))
@@ -379,7 +272,6 @@ export function registerRoutes(app: Express): Server {
             appliedAt: app.appliedAt,
             updatedAt: app.updatedAt,
             coverLetter: app.coverLetter,
-            startDate: app.startDate,
             jobId: app.jobId,
             applicant: isAdmin ? user : undefined,
             job: {
@@ -404,7 +296,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add withdrawal endpoint for applications - ADDED NEW ENDPOINT
+  // Add withdrawal endpoint for applications
   app.post("/api/applications/:applicationId/withdraw", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -448,182 +340,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
-  // Document serving endpoint
-  app.get("/api/credentials/:credentialId/documents/:documentId", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      const credentialId = parseInt(req.params.credentialId);
-      const documentId = parseInt(req.params.documentId);
-
-      if (isNaN(credentialId) || isNaN(documentId)) {
-        return res.status(400).json({ error: "Invalid credential or document ID" });
-      }
-
-      // Verify document exists and belongs to the user's credential
-      const document = await db.query.credentialDocuments.findFirst({
-        where: and(
-          eq(credentialDocuments.id, documentId),
-          eq(credentialDocuments.credentialId, credentialId)
-        ),
-        with: {
-          credential: {
-            columns: {
-              userId: true
-            }
-          }
-        }
-      });
-
-      if (!document) {
-        return res.status(404).json({ error: "Document not found" });
-      }
-
-      if (document.credential.userId !== req.user!.id) {
-        return res.status(403).json({ error: "Not authorized to access this document" });
-      }
-
-      // Check if blobPath exists
-      if (!document.blobPath) {
-        return res.status(404).json({ error: "Document file not found" });
-      }
-
-      // Generate SAS URL for the document
-      const sasUrl = await generateSasUrl(document.blobPath);
-      if (!sasUrl) {
-        return res.status(500).json({ error: "Failed to generate document access URL" });
-      }
-
-      res.json({ url: sasUrl });
-
-    } catch (error) {
-      console.error('Error serving document:', error);
-      res.status(500).json({
-        error: "Failed to serve document",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Add professions endpoint
-  app.get("/api/professions", async (req, res) => {
-    try {
-      const allProfessions = await db.query.professions.findMany({
-        orderBy: [professions.name]
-      });
-      res.json(allProfessions);
-    } catch (error) {
-      console.error('Error fetching professions:', error);
-      res.status(500).json({
-        error: "Failed to fetch professions",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Document metadata endpoint
-  app.get("/api/credentials/:credentialId/documents/:documentId/metadata", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      const documentId = parseInt(req.params.documentId);
-      if (isNaN(documentId)) {
-        return res.status(400).json({ error: "Invalid document ID" });
-      }
-
-      // Verify document ownership
-      const document = await db.query.credentialDocuments.findFirst({
-        where: and(
-          eq(credentialDocuments.id, documentId),
-          eq(credentialDocuments.uploadedBy, req.user!.id)
-        ),
-      });
-
-      if (!document) {
-        return res.status(404).json({ error: "Document not found or unauthorized" });
-      }
-
-      res.json({
-        id: document.id,
-        fileName: document.fileName,
-        documentType: document.documentType,
-        verificationStatus: document.verificationStatus,
-        metadata: document.metadata,
-        uploadedAt: document.createdAt,
-        extractedData: document.metadata?.ocrResults || null
-      });
-    } catch (error) {
-      console.error('Error fetching document metadata:', error);
-      res.status(500).json({
-        error: "Failed to fetch document metadata",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Document viewing endpoint with SAS URL
-  app.get("/api/credentials/:credentialId/documents/:documentId/view", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      const documentId = parseInt(req.params.documentId);
-      if (isNaN(documentId)) {
-        return res.status(400).json({ error: "Invalid document ID" });
-      }
-
-      // Verify document ownership
-      const document = await db.query.credentialDocuments.findFirst({
-        where: and(
-          eq(credentialDocuments.id, documentId),
-          eq(credentialDocuments.uploadedBy, req.user!.id)
-        ),
-      });
-
-      if (!document) {
-        return res.status(404).json({ error: "Document not found or unauthorized" });
-      }
-
-      if (!document.blobPath) {
-        return res.status(404).json({ error: "Document file not found" });
-      }
-
-      // Generate a temporary SAS URL for viewing
-      const sasUrl = await generateSasUrl(document.blobPath, {
-        permissions: 'read',
-        expiresInMinutes: 60 // URL expires in 1 hour
-      });
-
-      res.json({
-        documentId: document.id,
-        documentName: document.fileName,
-        sasUrl
-      });
-    } catch (error) {
-      console.error('Error generating document view URL:', error);
-      res.status(500).json({
-        error: "Failed to generate document view URL",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Ensure uploads directory exists
-  const uploadsDir = path.join(process.cwd(), 'uploads', 'credentials');
-  try {
-    fs.mkdirSync(uploadsDir, { recursive: true });
-  } catch (err) {
-    console.error('Error creating uploads directory:', err);
-  }
-
-  // Serve static files from uploads directory
-  app.use('/uploads/credentials', express.static(path.join(process.cwd(), 'uploads', 'credentials')));
 
   // Create the HTTP server
   const httpServer = createServer(app);

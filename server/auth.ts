@@ -4,7 +4,7 @@ import { type Express } from "express";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 import bcrypt from "bcrypt";
-import { users, hospitals, professions, insertUserSchema, type SelectUser, userSpecialties, specialties, professionSpecialties } from "@db/schema";
+import { users, hospitals, insertUserSchema, type SelectUser } from "@db/schema";
 import { db } from "@db";
 import { eq } from "drizzle-orm";
 
@@ -41,42 +41,24 @@ export async function createTestUsers() {
       {
         username: 'admin',
         password: hashedPassword,
-        email: 'admin@sfgeneral.com',
-        fullName: 'Sarah Admin',
         role: 'hospital_recruiter',
-        hospitalId: sfGeneral.id,
-        department: 'Administration',
-        position: 'Hospital Administrator'
+        hospitalId: sfGeneral.id
       },
       {
         username: 'recruiter',
         password: hashedPassword,
-        email: 'recruiter@sfgeneral.com',
-        fullName: 'Robert Recruiter',
         role: 'hospital_recruiter',
-        hospitalId: sfGeneral.id,
-        department: 'HR',
-        position: 'Senior Recruiter'
+        hospitalId: sfGeneral.id
       },
       {
         username: 'nurse1',
         password: hashedPassword,
-        email: 'nurse1@example.com',
-        fullName: 'Lindsey Thompson',
-        role: 'nurse',
-        specialties: ['Critical Care', 'Emergency'],
-        yearsOfExperience: 5,
-        certifications: ['RN', 'CCRN']
+        role: 'nurse'
       },
       {
         username: 'nurse2',
         password: hashedPassword,
-        email: 'nurse2@example.com',
-        fullName: 'Jay Wilson',
-        role: 'nurse',
-        specialties: ['Surgery', 'Trauma'],
-        yearsOfExperience: 3,
-        certifications: ['RN', 'CNOR']
+        role: 'nurse'
       }
     ];
 
@@ -177,19 +159,6 @@ export function setupAuth(app: Express) {
         .where(eq(users.id, id))
         .limit(1);
 
-      // Add the profession name if professionId exists
-      if (user.professionId) {
-        const [profession] = await db
-          .select()
-          .from(professions)
-          .where(eq(professions.id, user.professionId))
-          .limit(1);
-
-        if (profession) {
-          (user as any).profession = profession.name;
-        }
-      }
-
       done(null, user);
     } catch (err) {
       done(err);
@@ -207,7 +176,7 @@ export function setupAuth(app: Express) {
           .send("Invalid input: " + result.error.issues.map(i => i.message).join(", "));
       }
 
-      const { username, password, email = '', fullName = '', role = 'nurse' } = result.data;
+      const { username, password, role = 'nurse', hospitalId } = result.data;
       console.log('Attempting to register user:', username);
 
       // Check if user already exists
@@ -231,9 +200,8 @@ export function setupAuth(app: Express) {
         .values({
           username,
           password: hashedPassword,
-          email,
-          fullName,
-          role
+          role,
+          hospitalId
         })
         .returning();
 
@@ -250,8 +218,6 @@ export function setupAuth(app: Express) {
           user: {
             id: newUser.id,
             username: newUser.username,
-            email: newUser.email,
-            fullName: newUser.fullName,
             role: newUser.role,
             hospitalId: newUser.hospitalId
           },
@@ -282,26 +248,14 @@ export function setupAuth(app: Express) {
           return next(err);
         }
 
-        // Add profession name if professionId exists
-        let professionName = null;
-        if (user.professionId) {
-          const [profession] = await db
-            .select()
-            .from(professions)
-            .where(eq(professions.id, user.professionId))
-            .limit(1);
-
-          if (profession) {
-            professionName = profession.name;
-          }
-        }
-
         console.log('Login successful for user:', user.username);
         return res.json({
           message: "Login successful",
           user: {
-            ...user,
-            profession: professionName,
+            id: user.id,
+            username: user.username,
+            role: user.role,
+            hospitalId: user.hospitalId
           },
         });
       });
@@ -323,139 +277,6 @@ export function setupAuth(app: Express) {
     });
   });
 
-  app.put("/api/user/profile", async (req, res) => {
-    if (!req.isAuthenticated()) {
-      return res.status(401).send("Not logged in");
-    }
-
-    try {
-      const userId = req.user.id;
-      const updates = req.body;
-      console.log('Profile update request:', updates);
-
-      // Convert specialty IDs to numbers and ensure it's an array
-      const specialtyIds = Array.isArray(updates.specialtyIds)
-        ? updates.specialtyIds.map(Number).filter(id => !isNaN(id))
-        : [];
-      console.log('Formatted specialty IDs:', specialtyIds);
-
-      // Start a transaction
-      await db.transaction(async (tx) => {
-        // First update the user record without specialties
-        const [updatedUser] = await tx
-          .update(users)
-          .set({
-            email: updates.email,
-            fullName: updates.fullName,
-            professionId: updates.professionId,
-            yearsOfExperience: updates.yearsOfExperience,
-            certifications: updates.certifications || [],
-            defaultLocationName: updates.defaultLocationName,
-            defaultRadius: updates.defaultRadius,
-            preferredShiftType: updates.preferredShiftType,
-          })
-          .where(eq(users.id, userId))
-          .returning();
-
-        // Delete existing user specialties
-        await tx
-          .delete(userSpecialties)
-          .where(eq(userSpecialties.userId, userId));
-
-        // Insert new user specialties
-        if (specialtyIds.length > 0) {
-          await tx
-            .insert(userSpecialties)
-            .values(
-              specialtyIds.map(specialtyId => ({
-                userId,
-                specialtyId,
-                createdAt: new Date(),
-                updatedAt: new Date()
-              }))
-            );
-        }
-
-        // Get updated specialties for response
-        const updatedSpecialties = await tx
-          .select({
-            id: specialties.id,
-            name: specialties.name,
-          })
-          .from(userSpecialties)
-          .innerJoin(
-            specialties,
-            eq(userSpecialties.specialtyId, specialties.id)
-          )
-          .where(eq(userSpecialties.userId, userId));
-
-        const response = {
-          ...updatedUser,
-          specialties: updatedSpecialties,
-          specialtyIds: updatedSpecialties.map(s => s.id)
-        };
-
-        console.log('Profile updated successfully:', response);
-        res.json(response);
-      });
-    } catch (error) {
-      console.error('Profile update error:', error);
-      res.status(500).send("Failed to update profile");
-    }
-  });
-
-  app.get("/api/user/specialties", async (req, res) => {
-    if (!req.isAuthenticated()) {
-      return res.status(401).send("Not logged in");
-    }
-
-    try {
-      const userId = req.user.id;
-
-      // Get user's specialties with names
-      const userSpecialtiesData = await db
-        .select({
-          id: userSpecialties.specialtyId,
-          name: specialties.name,
-        })
-        .from(userSpecialties)
-        .innerJoin(
-          specialties,
-          eq(userSpecialties.specialtyId, specialties.id)
-        )
-        .where(eq(userSpecialties.userId, userId));
-
-      res.json(userSpecialtiesData);
-    } catch (error) {
-      console.error('Error fetching user specialties:', error);
-      res.status(500).send("Failed to fetch specialties");
-    }
-  });
-
-  app.get("/api/professions/:id/specialties", async (req, res) => {
-    try {
-      const professionId = parseInt(req.params.id);
-
-      // Get specialties for this profession
-      const professionSpecialtiesData = await db
-        .select({
-          id: specialties.id,
-          name: specialties.name,
-        })
-        .from(specialties)
-        .innerJoin(
-          professionSpecialties,
-          eq(specialties.id, professionSpecialties.specialtyId)
-        )
-        .where(eq(professionSpecialties.professionId, professionId));
-
-      res.json(professionSpecialtiesData);
-    } catch (error) {
-      console.error('Error fetching profession specialties:', error);
-      res.status(500).send("Failed to fetch specialties");
-    }
-  });
-
   app.get("/api/user", async (req, res) => {
     if (!req.isAuthenticated()) {
       return res.status(401).send("Not logged in");
@@ -469,24 +290,11 @@ export function setupAuth(app: Express) {
         .where(eq(users.id, userId))
         .limit(1);
 
-      // Get the profession name if professionId exists
-      let professionName = null;
-      if (user.professionId) {
-        const [profession] = await db
-          .select()
-          .from(professions)
-          .where(eq(professions.id, user.professionId))
-          .limit(1);
-
-        if (profession) {
-          professionName = profession.name;
-        }
-      }
-
       const response = {
-        ...user,
-        profession: professionName,
-        specialtyIds: user.specialtyIds || []
+        id: user.id,
+        username: user.username,
+        role: user.role,
+        hospitalId: user.hospitalId
       };
 
       console.log('Returning user data:', response);

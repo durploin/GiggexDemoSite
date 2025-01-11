@@ -15,6 +15,15 @@ export const documentTypeEnum = pgEnum('document_type', ['license', 'certificati
 export const locationTypeEnum = pgEnum('location_type', ['main', 'satellite', 'clinic', 'temporary']);
 export const interviewTypeEnum = pgEnum('interview_type', ['phone', 'video', 'in_person', 'group']);
 
+// Users table (required for auth)
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").unique().notNull(),
+  password: text("password").notNull(),
+  role: text("role").notNull().default('nurse'),
+  hospitalId: integer("hospital_id").references(() => hospitals.id),
+});
+
 // Define regions table for improved location management
 export const regions = pgTable("regions", {
   id: serial("id").primaryKey(),
@@ -133,17 +142,6 @@ export const jobApplications = pgTable("job_applications", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Application state history
-export const applicationStateHistory = pgTable("application_state_history", {
-  id: serial("id").primaryKey(),
-  applicationId: integer("application_id").notNull().references(() => jobApplications.id),
-  fromState: integer("from_state").references(() => applicationWorkflowStates.id),
-  toState: integer("to_state").references(() => applicationWorkflowStates.id),
-  changedAt: timestamp("changed_at").defaultNow().notNull(),
-  changedBy: integer("changed_by").references(() => users.id),
-  reason: text("reason"),
-});
-
 // Relations definitions
 export const jobListingsRelations = relations(jobListings, ({ one, many }) => ({
   template: one(jobTemplates, {
@@ -176,6 +174,11 @@ export const jobApplicationsRelations = relations(jobApplications, ({ one }) => 
   }),
 }));
 
+// Schema validation
+export const insertUserSchema = createInsertSchema(users);
+export const selectUserSchema = createSelectSchema(users);
+export type InsertUser = typeof users.$inferInsert;
+export type SelectUser = typeof users.$inferSelect;
 
 export const insertJobListingSchema = createInsertSchema(jobListings);
 export const selectJobListingSchema = createSelectSchema(jobListings);
@@ -186,5 +189,3 @@ export const insertJobApplicationSchema = createInsertSchema(jobApplications);
 export const selectJobApplicationSchema = createSelectSchema(jobApplications);
 export type InsertJobApplication = typeof jobApplications.$inferInsert;
 export type SelectJobApplication = typeof jobApplications.$inferSelect;
-
-//The rest of the original code is removed because it is not necessary based on the intention.  The edited snippet provides a more concise and focused schema.
