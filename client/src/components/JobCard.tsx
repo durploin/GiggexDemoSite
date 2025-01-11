@@ -56,7 +56,7 @@ export default function JobCard({
   }, [expandAll]);
 
   const weeklyRate = Number(job.salary);
-  const formattedWeeklyRate = `$${weeklyRate.toLocaleString()}/week`;
+  let formattedWeeklyRate = `$${weeklyRate.toLocaleString()}/week`;
 
   const formattedShiftType = job.shiftType === 'call' ? 'Call' :
     job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1);
