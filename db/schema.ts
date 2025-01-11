@@ -81,13 +81,24 @@ export const jobListings = pgTable("job_listings", {
   specialty_id: integer("specialty_id").references(() => specialties.id),
 });
 
-// Job applications table
-export const jobApplications = pgTable("job_applications", {
+// New user_applications table
+export const userApplications = pgTable("user_applications", {
   id: serial("id").primaryKey(),
-  jobId: integer("job_id").notNull().references(() => jobListings.id),
   userId: integer("user_id").notNull().references(() => users.id),
   status: applicationStatusEnum("status").notNull().default('pending'),
+  preferredStartDate: date("preferred_start_date"),
+  yearsOfExperience: integer("years_of_experience"),
   coverLetter: text("cover_letter"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Modified job_applications table with reference to user_applications
+export const jobApplications = pgTable("job_applications", {
+  id: serial("id").primaryKey(),
+  userApplicationId: integer("user_application_id").notNull().references(() => userApplications.id),
+  jobId: integer("job_id").notNull().references(() => jobListings.id),
+  status: applicationStatusEnum("status").notNull().default('pending'),
   notes: text("notes"),
   appliedAt: timestamp("applied_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -116,14 +127,13 @@ export const jobListingsRelations = relations(jobListings, ({ one, many }) => ({
 }));
 
 export const jobApplicationsRelations = relations(jobApplications, ({ one }) => ({
+  userApplication: one(userApplications, {
+    fields: [jobApplications.userApplicationId],
+    references: [userApplications.id],
+  }),
   jobListing: one(jobListings, {
     fields: [jobApplications.jobId],
     references: [jobListings.id],
-    relationName: "jobListingsToApplications"
-  }),
-  user: one(users, {
-    fields: [jobApplications.userId],
-    references: [users.id],
   }),
 }));
 
@@ -145,6 +155,15 @@ export const specialtyRelations = relations(specialties, ({ one }) => ({
   }),
 }));
 
+export const userApplicationsRelations = relations(userApplications, ({ one, many }) => ({
+  user: one(users, {
+    fields: [userApplications.userId],
+    references: [users.id],
+  }),
+  jobApplications: many(jobApplications),
+}));
+
+
 // Schema validation
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
@@ -155,6 +174,11 @@ export const insertJobListingSchema = createInsertSchema(jobListings);
 export const selectJobListingSchema = createSelectSchema(jobListings);
 export type InsertJobListing = typeof jobListings.$inferInsert;
 export type SelectJobListing = typeof jobListings.$inferSelect;
+
+export const insertUserApplicationSchema = createInsertSchema(userApplications);
+export const selectUserApplicationSchema = createSelectSchema(userApplications);
+export type InsertUserApplication = typeof userApplications.$inferInsert;
+export type SelectUserApplication = typeof userApplications.$inferSelect;
 
 export const insertJobApplicationSchema = createInsertSchema(jobApplications);
 export const selectJobApplicationSchema = createSelectSchema(jobApplications);
