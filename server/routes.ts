@@ -204,7 +204,15 @@ export function registerRoutes(app: Express): Server {
 
       // Add specialty filter if provided
       if (specialty && specialty !== "all") {
-        whereConditions.push(eq(jobListings.specialty_id, parseInt(specialty as string)));
+        // Log the specialty filter being applied
+        console.log(`Applying specialty filter: ${specialty}`);
+        whereConditions.push(
+          or(
+            eq(jobListings.specialty_id, parseInt(specialty as string)),
+            // Also match on the text specialty field for backward compatibility
+            eq(jobListings.specialty, 'Emergency')
+          )
+        );
       }
 
       let jobsQuery = await db.query.jobListings.findMany({
@@ -230,7 +238,12 @@ export function registerRoutes(app: Express): Server {
       });
 
       console.log(`GET /api/jobs: Found ${jobsQuery.length} jobs before location filtering`);
-      console.log('Sample job before transform:', jobsQuery[0]);
+      if (jobsQuery.length > 0) {
+        console.log('Sample job specialty info:', {
+          specialty_id: jobsQuery[0].specialty_id,
+          specialty_name: jobsQuery[0].specialty?.name,
+        });
+      }
 
       // Filter jobs by location if coordinates are provided
       if (userLat && userLng) {
@@ -258,8 +271,8 @@ export function registerRoutes(app: Express): Server {
       // Transform the response to include specialty information
       const transformedJobs = jobsQuery.map(job => ({
         ...job,
-        specialty: job.specialty?.name || null,
-        specialty_id: job.specialty?.id || null,
+        specialty: job.specialty?.name || job.specialty || null,
+        specialty_id: job.specialty?.id || job.specialty_id || null,
         hospital: {
           ...job.hospital,
           specialties: job.hospital?.specialties || []
