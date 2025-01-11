@@ -57,19 +57,19 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "User not found" });
       }
 
-      // Get user's specialties
-      const userSpecialtiesResult = await db
+      // Get user's specialties with full specialty information
+      const userSpecialtiesList = await db
         .select({
-          specialtyId: userSpecialties.specialtyId
+          id: specialties.id,
+          name: specialties.name,
         })
         .from(userSpecialties)
+        .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
         .where(eq(userSpecialties.userId, req.user.id));
-
-      const specialtyIds = userSpecialtiesResult.map(s => s.specialtyId);
 
       res.json({
         ...user,
-        specialtyIds
+        specialties: userSpecialtiesList
       });
     } catch (error) {
       console.error('Error fetching user profile:', error);

@@ -239,7 +239,7 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Specialties</SelectItem>
-                    {userProfile?.specialties?.map((specialty: UserSpecialty) => (
+                    {userProfile?.specialties?.map((specialty) => (
                       <SelectItem key={specialty.id} value={specialty.name}>
                         {specialty.name}
                       </SelectItem>
