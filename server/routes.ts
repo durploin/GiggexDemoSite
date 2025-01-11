@@ -185,7 +185,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update the GET /api/jobs route to handle specialties properly
+  // Update the GET /api/jobs route to properly handle specialty filtering
   app.get("/api/jobs", async (req, res) => {
     try {
       console.log('GET /api/jobs: Starting to fetch jobs');
@@ -216,11 +216,7 @@ export function registerRoutes(app: Express): Server {
 
       // Execute the query with proper joins
       const jobsQuery = await db
-        .select({
-          job_listings: jobListings,
-          specialties: specialties,
-          hospitals: hospitals,
-        })
+        .select()
         .from(jobListings)
         .leftJoin(specialties, eq(jobListings.specialty_id, specialties.id))
         .leftJoin(hospitals, eq(jobListings.hospitalId, hospitals.id))
@@ -259,8 +255,8 @@ export function registerRoutes(app: Express): Server {
         description: job.job_listings.description,
         salary: job.job_listings.salary,
         duration: job.job_listings.duration,
-        specialty: job.specialties?.name || job.job_listings.specialty,
-        specialty_id: job.specialties?.id || job.job_listings.specialty_id,
+        specialty: job.specialties?.name ?? 'Unknown',
+        specialty_id: job.job_listings.specialty_id,
         requirements: job.job_listings.requirements,
         status: job.job_listings.status,
         shiftType: job.job_listings.shiftType,
