@@ -9,6 +9,9 @@ import {
   jobApplications,
   hospitals,
   specialties,
+  type SelectJobListing,
+  type SelectUserApplication,
+  type SelectJobApplication,
 } from "@db/schema";
 import { eq, and, ne, desc, isNull } from "drizzle-orm";
 
@@ -16,35 +19,54 @@ export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
 
-  // Get jobs with applications
+  // Get available jobs from job_listings table
   app.get("/api/jobs", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const jobs = await db.query.jobListings.findMany({
+      const listings = await db.query.jobListings.findMany({
+        columns: {
+          id: true,
+          title: true,
+          description: true,
+          salary: true,
+          duration: true,
+          requirements: true,
+          status: true,
+          shiftType: true,
+          postedAt: true,
+        },
         with: {
-          hospital: true,
-          specialty: true,
+          hospital: {
+            columns: {
+              id: true,
+              name: true,
+              location: true,
+            }
+          },
+          specialty: {
+            columns: {
+              id: true,
+              name: true,
+            }
+          },
           applications: {
-            with: {
-              userApplication: {
-                with: {
-                  user: true,
-                },
-              },
+            columns: {
+              id: true,
+              status: true,
             },
           },
         },
-        orderBy: desc(jobListings.postedAt),
+        orderBy: [desc(jobListings.postedAt)],
       });
 
-      res.json(jobs);
+      res.json(listings);
     } catch (error) {
-      console.error('Error fetching jobs:', error);
+      console.error('Error fetching job listings:', error);
       res.status(500).json({
-        error: "Failed to fetch jobs",
+        error: "Failed to fetch job listings",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -57,26 +79,48 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const isAdmin = req.user.role === 'admin' || req.user.role === 'hospital_recruiter';
-
       const applications = await db.query.jobApplications.findMany({
-        where: isAdmin 
-          ? undefined 
-          : eq(userApplications.userId, req.user.id),
+        where: eq(userApplications.userId, req.user.id),
         with: {
           userApplication: {
-            with: {
-              user: true,
+            columns: {
+              id: true,
+              status: true,
+              coverLetter: true,
+              preferredStartDate: true,
+              yearsOfExperience: true,
             },
           },
           jobListing: {
+            columns: {
+              id: true,
+              title: true,
+              description: true,
+              salary: true,
+              duration: true,
+              requirements: true,
+              status: true,
+              shiftType: true,
+              postedAt: true,
+            },
             with: {
-              hospital: true,
-              specialty: true,
+              hospital: {
+                columns: {
+                  id: true,
+                  name: true,
+                  location: true,
+                }
+              },
+              specialty: {
+                columns: {
+                  id: true,
+                  name: true,
+                }
+              },
             },
           },
         },
-        orderBy: desc(jobApplications.updatedAt),
+        orderBy: [desc(jobApplications.updatedAt)],
       });
 
       res.json(applications);
@@ -101,7 +145,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid job ID" });
       }
 
-      // Check if job exists and is open
+      // Check if job exists and is open in job_listings table
       const job = await db.query.jobListings.findFirst({
         where: and(
           eq(jobListings.id, jobId),
@@ -111,19 +155,19 @@ export function registerRoutes(app: Express): Server {
 
       if (!job) {
         return res.status(404).json({
-          error: "Job not found or no longer available"
+          error: "Job listing not found or no longer available"
         });
       }
 
       // Check if user has already applied
       const existingApplication = await db.query.userApplications.findFirst({
-        where: and(
-          eq(userApplications.userId, req.user.id),
-          ne(userApplications.status, 'withdrawn')
-        ),
+        where: eq(userApplications.userId, req.user.id),
         with: {
           jobApplications: {
-            where: eq(jobApplications.jobId, jobId),
+            where: and(
+              eq(jobApplications.jobId, jobId),
+              ne(jobApplications.status, 'withdrawn')
+            ),
           },
         },
       });
@@ -137,20 +181,24 @@ export function registerRoutes(app: Express): Server {
 
       const result = await db.transaction(async (tx) => {
         // Create user application first
-        const [userApp] = await tx.insert(userApplications).values({
-          userId: req.user.id,
-          status: 'pending',
-          coverLetter: coverLetter || null,
-          preferredStartDate: preferredStartDate ? new Date(preferredStartDate) : null,
-          yearsOfExperience: yearsOfExperience || null,
-        }).returning();
+        const [userApp] = await tx.insert(userApplications)
+          .values({
+            userId: req.user.id,
+            status: 'pending',
+            coverLetter: coverLetter || null,
+            preferredStartDate: preferredStartDate ? new Date(preferredStartDate) : null,
+            yearsOfExperience: yearsOfExperience || null,
+          })
+          .returning();
 
         // Create job application linked to user application
-        const [jobApp] = await tx.insert(jobApplications).values({
-          userApplicationId: userApp.id,
-          jobId,
-          status: 'pending',
-        }).returning();
+        const [jobApp] = await tx.insert(jobApplications)
+          .values({
+            userApplicationId: userApp.id,
+            jobId,
+            status: 'pending',
+          })
+          .returning();
 
         return { userApp, jobApp };
       });
@@ -164,7 +212,6 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error('Error submitting application:', error);
       res.status(500).json({
-        success: false,
         error: "Failed to submit application",
         details: error instanceof Error ? error.message : String(error)
       });
