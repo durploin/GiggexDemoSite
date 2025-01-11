@@ -4,6 +4,7 @@ import { db } from "@db";
 import express from 'express';
 import { setupAuth } from "./auth";
 import multer from "multer";
+import { calculateDistance } from "./utils/distance";
 import {
   jobListings,
   users,
@@ -49,6 +50,9 @@ export function registerRoutes(app: Express): Server {
     try {
       console.log('GET /api/jobs: Starting to fetch jobs');
       const { lat, lng, radius = 50, hospitalId } = req.query;
+      const userLat = lat ? parseFloat(lat as string) : null;
+      const userLng = lng ? parseFloat(lng as string) : null;
+      const searchRadius = parseInt(radius as string);
 
       // Query jobs based on hospital ID if provided
       let query = hospitalId && hospitalId !== "all"
@@ -64,7 +68,30 @@ export function registerRoutes(app: Express): Server {
             }
           });
 
-      console.log(`GET /api/jobs: Found ${query.length} jobs`);
+      console.log(`GET /api/jobs: Found ${query.length} jobs before location filtering`);
+
+      // Filter jobs by location if coordinates are provided
+      if (userLat && userLng) {
+        query = query.filter(job => {
+          if (!job.hospital?.location) return false;
+
+          const distance = calculateDistance(
+            userLat,
+            userLng,
+            job.hospital.location.lat,
+            job.hospital.location.lng
+          );
+
+          // Add distance to the job object for sorting/display
+          (job as any).distance = distance;
+          return distance <= searchRadius;
+        });
+
+        // Sort by distance
+        query.sort((a, b) => (a as any).distance - (b as any).distance);
+      }
+
+      console.log(`GET /api/jobs: ${query.length} jobs after location filtering`);
 
       // Fetch all applications in a single query
       const applications = await db.query.jobApplications.findMany({
@@ -217,7 +244,7 @@ export function registerRoutes(app: Express): Server {
         .select({
           applicationId: jobApplications.id,
           userId: jobApplications.userId,
-          jobId: jobApplications.jobListingId,
+          jobId: jobApplications.jobId,
           status: jobApplications.status,
           appliedAt: jobApplications.appliedAt,
           updatedAt: jobApplications.updatedAt,
@@ -229,7 +256,7 @@ export function registerRoutes(app: Express): Server {
         .from(jobApplications)
         .innerJoin(
           jobListings,
-          eq(jobApplications.jobListingId, jobListings.id)
+          eq(jobApplications.jobId, jobListings.id)
         )
         .where(
           isAdmin
@@ -276,51 +303,6 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching applications:', error);
       res.status(500).json({
         error: "Failed to fetch applications",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Add withdrawal endpoint for applications
-  app.post("/api/applications/:applicationId/withdraw", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      const applicationId = parseInt(req.params.applicationId);
-      if (isNaN(applicationId)) {
-        return res.status(400).json({ error: "Invalid application ID" });
-      }
-
-      // Get the application and verify ownership
-      const application = await db.query.jobApplications.findFirst({
-        where: eq(jobApplications.id, applicationId),
-      });
-
-      if (!application) {
-        return res.status(404).json({ error: "Application not found" });
-      }
-
-      if (application.userId !== req.user!.id) {
-        return res.status(403).json({ error: "Not authorized to withdraw this application" });
-      }
-
-      // Update the application status to withdrawn
-      const [updatedApplication] = await db
-        .update(jobApplications)
-        .set({
-          status: 'withdrawn',
-          updatedAt: new Date(),
-        })
-        .where(eq(jobApplications.id, applicationId))
-        .returning();
-
-      return res.json(updatedApplication);
-    } catch (error) {
-      console.error('Error withdrawing application:', error);
-      return res.status(500).json({
-        error: "Failed to withdraw application",
         details: error instanceof Error ? error.message : String(error)
       });
     }
