@@ -377,33 +377,28 @@ export function registerRoutes(app: Express): Server {
 
       const applications = await db
         .select({
-          applicationId: jobApplications.id,
-          userId: jobApplications.userId,
-          jobId: jobApplications.jobId,
+          id: jobApplications.id,
           status: jobApplications.status,
           appliedAt: jobApplications.appliedAt,
           updatedAt: jobApplications.updatedAt,
           coverLetter: jobApplications.coverLetter,
-          jobTitle: jobListings.title,
-          jobDescription: jobListings.description,
-          salary: jobListings.salary,
-          shiftType: jobListings.shiftType,
-          hospitalName: hospitals.name,
-          specialty: specialties.name,
+          job: {
+            id: jobListings.id,
+            title: jobListings.title,
+            salary: jobListings.salary,
+            shiftType: jobListings.shiftType,
+            description: jobListings.description,
+            hospital: {
+              id: hospitals.id,
+              name: hospitals.name
+            },
+            specialty: specialties.name
+          }
         })
         .from(jobApplications)
-        .innerJoin(
-          jobListings,
-          eq(jobApplications.jobId, jobListings.id)
-        )
-        .leftJoin(
-          hospitals,
-          eq(jobListings.hospitalId, hospitals.id)
-        )
-        .leftJoin(
-          specialties,
-          eq(jobListings.specialty_id, specialties.id)
-        )
+        .innerJoin(jobListings, eq(jobApplications.jobId, jobListings.id))
+        .leftJoin(hospitals, eq(jobListings.hospitalId, hospitals.id))
+        .leftJoin(specialties, eq(jobListings.specialty_id, specialties.id))
         .where(
           isAdmin
             ? eq(jobListings.hospitalId, req.user.hospitalId!)
