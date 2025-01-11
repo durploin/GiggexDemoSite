@@ -19,9 +19,6 @@ import JobStats from "@/components/JobStats";
 import { NavigationControls, RadiusControl } from "@/components/SearchControls";
 import { Skeleton } from "@/components/ui/skeleton";
 
-// Update shift types to match database values
-const SHIFT_TYPES = ["all", "day", "night", "swing", "call", "rotating"] as const;
-
 // Type for specialty from API
 interface UserSpecialty {
   id: number;
@@ -47,10 +44,11 @@ export default function Home() {
   const [availableHospitals, setAvailableHospitals] = useState<Array<Hospital>>([]);
   const mapRef = useRef<MapViewHandle>(null);
 
-  // Fetch user's profile from profile endpoint
+  // Fetch user's profile from profile endpoint with specialties
   const { data: userProfile } = useQuery({
     queryKey: ['/api/user/profile'],
-    enabled: !!user?.id
+    enabled: !!user?.id,
+    staleTime: 0, // Always refetch to ensure we have latest data
   });
 
   // Update initial preferences when user profile loads
@@ -76,6 +74,9 @@ export default function Home() {
       if (userProfile.defaultRadius) {
         setRadius(userProfile.defaultRadius);
       }
+
+      // Reset specialty selection when profile updates
+      setSelectedSpecialty("all");
     }
   }, [userProfile, setCenter, setRadius]);
 
@@ -239,7 +240,7 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Specialties</SelectItem>
-                    {userProfile?.specialties?.map((specialty) => (
+                    {userProfile?.specialties?.map((specialty: UserSpecialty) => (
                       <SelectItem key={specialty.id} value={specialty.name}>
                         {specialty.name}
                       </SelectItem>
@@ -252,9 +253,9 @@ export default function Home() {
                     <SelectValue placeholder="Select shift type" />
                   </SelectTrigger>
                   <SelectContent>
-                    {SHIFT_TYPES.map(type => (
-                      <SelectItem key={type} value={type}>
-                        {type === "all" ? "All Shifts" : type.charAt(0).toUpperCase() + type.slice(1)}
+                    {Object.entries(SHIFT_TYPES).map(([key, label]) => (
+                      <SelectItem key={key} value={key}>
+                        {label}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -346,6 +347,16 @@ export default function Home() {
     </div>
   );
 }
+
+// Update shift types to match database values
+const SHIFT_TYPES = {
+  "all": "All Types",
+  "day": "Day",
+  "night": "Night",
+  "on_call": "Call",
+  "rotating": "Rotating",
+  "swing": "Swing"
+} as const;
 
 const CITY_COORDINATES = [
   // NYC and surrounding areas
