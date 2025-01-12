@@ -59,7 +59,6 @@ function App() {
           <Switch>
             <Route path="/hospital/jobs/manage" component={JobManagementPage} />
             <Route path="/hospital/jobs/:jobId/applicants" component={JobApplicantsPage} />
-            <Route path="/hospital/applications" component={JobApplicantsPage} />
             <Route path="/profile" component={ProfilePage} />
             <Route path="/">
               <Redirect to="/hospital/jobs/manage" />
@@ -84,7 +83,7 @@ function NotFound() {
           </div>
 
           <p className="mt-4 text-sm text-gray-600">
-            Did you forget to add the page to the router?
+            The page you're looking for doesn't exist.
           </p>
         </CardContent>
       </Card>
