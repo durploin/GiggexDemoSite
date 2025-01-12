@@ -13,7 +13,8 @@ import {
   professions,
   specialties,
   userSpecialties,
-  type SelectJobListing
+  type SelectJobListing,
+  userApplications
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull, sql } from "drizzle-orm";
 
@@ -466,8 +467,7 @@ export function registerRoutes(app: Express): Server {
         .from(jobApplications)
         .where(and(
           eq(jobApplications.jobId, jobId),
-          eq(jobApplications.userId, req.user.id),
-          ne(jobApplications.status, 'withdrawn')
+          eq(jobApplications.userApplicationId, req.user.id)
         ))
         .limit(1);
 
@@ -475,14 +475,25 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "You have already applied for this job" });
       }
 
-      // Create new application
+      // Create user application first
       const { coverLetter } = req.body;
-      const [application] = await db.insert(jobApplications)
+      const [userApplication] = await db
+        .insert(userApplications)
+        .values({
+          userId: req.user.id,
+          status: 'applied',
+          coverLetter: coverLetter || '',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
+      // Create job application linked to user application
+      const [application] = await db
+        .insert(jobApplications)
         .values({
           jobId,
-          userId: req.user.id,
-          status: 'pending',
-          coverLetter,
+          userApplicationId: userApplication.id,
           appliedAt: new Date(),
           updatedAt: new Date(),
         })
