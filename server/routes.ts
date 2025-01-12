@@ -383,7 +383,6 @@ export function registerRoutes(app: Express): Server {
           appliedAt: jobApplications.appliedAt,
           updatedAt: jobApplications.updatedAt,
           coverLetter: jobApplications.coverLetter,
-          notes: jobApplications.notes,
           job: {
             id: jobListings.id,
             title: jobListings.title,
@@ -484,7 +483,7 @@ export function registerRoutes(app: Express): Server {
           status: 'applied',
           coverLetter: coverLetter || '',
           createdAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         })
         .returning();
 
@@ -495,7 +494,7 @@ export function registerRoutes(app: Express): Server {
           jobId,
           userApplicationId: userApplication.id,
           appliedAt: new Date(),
-          updatedAt: new Date(),
+          updatedAt: new Date()
         })
         .returning();
 
