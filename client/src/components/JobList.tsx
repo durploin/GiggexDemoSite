@@ -36,12 +36,13 @@ const JobList = ({
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
   // Construct the query URL with all filters
+  const selectedSpecialty = specialties[0];
   const jobsQueryKey = [
     lat && lng
       ? `/api/jobs?lat=${lat}&lng=${lng}&radius=${radius}${
           hospitalId ? `&hospitalId=${hospitalId}` : ''
         }${
-          specialties[0] !== "all" ? `&specialty=${encodeURIComponent(specialties[0])}` : ''
+          selectedSpecialty !== "all" ? `&specialty=${encodeURIComponent(selectedSpecialty)}` : ''
         }${
           shiftType !== "all" ? `&shiftType=${shiftType}` : ''
         }`
@@ -96,15 +97,22 @@ const JobList = ({
     }
   }, [lat, lng, jobs, onHospitalsFound]);
 
-  // Filter the jobs
+  // Filter the jobs based on specialty and other criteria
   const filteredJobs = jobs
     .filter((job: Job) => {
       // Check if job is hidden
-      const isVisible = !hiddenJobs.has(job.id);
-      // Check if job has been applied to
-      const isAvailable = !activeApplicationJobIds.has(job.id);
+      if (hiddenJobs.has(job.id)) return false;
 
-      return isVisible && isAvailable;
+      // Check if job has been applied to
+      if (activeApplicationJobIds.has(job.id)) return false;
+
+      // Check specialty filter
+      if (selectedSpecialty !== "all") {
+        const jobSpecialty = typeof job.specialty === 'string' ? job.specialty : job.specialty?.name;
+        if (jobSpecialty !== selectedSpecialty) return false;
+      }
+
+      return true;
     })
     .sort((a: Job, b: Job) => {
       // Primary sort by salary (highest first)
