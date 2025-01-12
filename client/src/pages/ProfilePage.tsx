@@ -84,6 +84,7 @@ export default function ProfilePage() {
     queryKey: ['/api/user/profile'],
   });
 
+  // Initialize form with default values
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -109,23 +110,24 @@ export default function ProfilePage() {
     enabled: !!currentProfessionId,
   });
 
-  // Initialize form with profile data
+  // Initialize form with profile data when it's available
   useEffect(() => {
     if (profile) {
-      // Ensure specialtyIds is always an array
-      const specialtyIds = Array.isArray(profile.specialtyIds) ? profile.specialtyIds : [];
+      const specialtyIds = Array.isArray(profile.specialtyIds)
+        ? profile.specialtyIds
+        : [];
 
       form.reset({
-        username: profile.username,
-        email: profile.email,
-        fullName: profile.fullName,
-        professionId: profile.professionId,
+        username: profile.username || "",
+        email: profile.email || "",
+        fullName: profile.fullName || "",
+        professionId: profile.professionId || 5,
         specialtyIds: specialtyIds,
-        yearsOfExperience: profile.yearsOfExperience,
-        certifications: profile.certifications,
-        defaultLocationName: profile.defaultLocationName,
-        defaultRadius: profile.defaultRadius,
-        preferredShiftType: profile.preferredShiftType,
+        yearsOfExperience: profile.yearsOfExperience || 0,
+        certifications: profile.certifications || [],
+        defaultLocationName: profile.defaultLocationName || "",
+        defaultRadius: profile.defaultRadius || 50,
+        preferredShiftType: profile.preferredShiftType || "all",
       });
     }
   }, [profile, form]);
@@ -275,7 +277,7 @@ export default function ProfilePage() {
                                       const newValue = isSelected
                                         ? currentSpecialtyIds.filter(id => id !== specialty.id)
                                         : [...currentSpecialtyIds, specialty.id];
-                                      form.setValue("specialtyIds", newValue, { shouldDirty: true });
+                                      field.onChange(newValue);
                                     }}
                                     className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
                                       ${isSelected
