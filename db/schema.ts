@@ -87,7 +87,6 @@ export const userApplications = pgTable("user_applications", {
   userId: integer("user_id").notNull().references(() => users.id),
   status: applicationStatusEnum("status").notNull().default('pending'),
   coverLetter: text("cover_letter"),
-  notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

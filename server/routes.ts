@@ -464,9 +464,10 @@ export function registerRoutes(app: Express): Server {
       // Check if user has already applied
       const existingApplication = await db.select()
         .from(jobApplications)
+        .innerJoin(userApplications, eq(jobApplications.userApplicationId, userApplications.id))
         .where(and(
           eq(jobApplications.jobId, jobId),
-          eq(jobApplications.userApplicationId, req.user.id)
+          eq(userApplications.userId, req.user.id)
         ))
         .limit(1);
 
@@ -480,10 +481,8 @@ export function registerRoutes(app: Express): Server {
         .insert(userApplications)
         .values({
           userId: req.user.id,
-          status: 'applied',
-          coverLetter: coverLetter || '',
-          createdAt: new Date(),
-          updatedAt: new Date()
+          status: 'pending',
+          coverLetter: coverLetter || null,
         })
         .returning();
 
@@ -493,8 +492,6 @@ export function registerRoutes(app: Express): Server {
         .values({
           jobId,
           userApplicationId: userApplication.id,
-          appliedAt: new Date(),
-          updatedAt: new Date()
         })
         .returning();
 
