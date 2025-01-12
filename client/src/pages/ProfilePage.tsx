@@ -279,18 +279,21 @@ export default function ProfilePage() {
                                         : [...currentSpecialtyIds, specialty.id];
                                       field.onChange(newValue);
                                     }}
-                                    className={`w-full text-left px-3 py-2 rounded-md text-sm transition-all
+                                    className={`
+                                      w-full px-3 py-2 rounded-md
+                                      text-sm font-medium
+                                      transition-all duration-200
+                                      flex items-center justify-start gap-2
                                       ${isSelected
-                                        ? "bg-primary text-primary-foreground font-medium shadow-sm"
-                                        : "hover:bg-accent hover:text-accent-foreground"
-                                      }`}
+                                        ? "bg-primary text-primary-foreground shadow-sm ring-2 ring-primary/20"
+                                        : "bg-background hover:bg-accent text-foreground hover:text-accent-foreground"
+                                      }
+                                    `}
                                   >
-                                    <div className="flex items-center gap-2">
-                                      {isSelected && (
-                                        <CheckIcon className="h-4 w-4" />
-                                      )}
-                                      <span>{specialty.name}</span>
-                                    </div>
+                                    {isSelected && (
+                                      <CheckIcon className="h-4 w-4 shrink-0" />
+                                    )}
+                                    <span className="truncate">{specialty.name}</span>
                                   </button>
                                 );
                               })
