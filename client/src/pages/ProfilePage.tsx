@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2 } from "lucide-react";
+import { Loader2, Check as CheckIcon } from "lucide-react";
 
 // Simple mapping objects
 const PROFESSIONS = {
@@ -279,13 +279,18 @@ export default function ProfilePage() {
                                         : [...currentSpecialtyIds, specialty.id];
                                       field.onChange(newValue);
                                     }}
-                                    className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+                                    className={`w-full text-left px-3 py-2 rounded-md text-sm transition-all
                                       ${isSelected
-                                        ? "bg-primary/25 text-primary font-medium"
-                                        : "hover:bg-accent"
+                                        ? "bg-primary text-primary-foreground font-medium shadow-sm"
+                                        : "hover:bg-accent hover:text-accent-foreground"
                                       }`}
                                   >
-                                    {specialty.name}
+                                    <div className="flex items-center gap-2">
+                                      {isSelected && (
+                                        <CheckIcon className="h-4 w-4" />
+                                      )}
+                                      <span>{specialty.name}</span>
+                                    </div>
                                   </button>
                                 );
                               })
