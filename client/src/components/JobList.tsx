@@ -49,26 +49,26 @@ const JobList = ({
       : '/api/jobs'
   ];
 
-  const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
-    queryKey: jobsQueryKey,
-    enabled: true,
-    retry: 3,
-    staleTime: 30000
-  });
-
-  // Get current user's applications
+  // First fetch applications to know which jobs to filter out
   const { data: applications = [], isLoading: applicationsLoading } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
-    enabled: true,
     staleTime: 30000,
   });
 
-  // Create a set of all job IDs that have active applications
+  // Create a set of job IDs that have active applications
   const activeApplicationJobIds = new Set(
     applications
       .filter(app => app.status !== 'withdrawn')
       .map(app => app.jobId)
   );
+
+  // Then fetch jobs after we have applications data
+  const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
+    queryKey: jobsQueryKey,
+    enabled: !applicationsLoading, // Only fetch jobs after applications are loaded
+    retry: 3,
+    staleTime: 30000
+  });
 
   // Update hospitals list only when location or jobs change
   useEffect(() => {
@@ -76,9 +76,9 @@ const JobList = ({
       const uniqueHospitals = new Map<number, { id: number; name: string; distance: number }>();
 
       jobs.forEach(job => {
-        if (job.hospital) {
+        if (job.hospital?.location) {
           const { id, name, location } = job.hospital;
-          if (!uniqueHospitals.has(id) && location) {
+          if (!uniqueHospitals.has(id)) {
             const distance = calculateDistance(
               lat,
               lng,
@@ -100,16 +100,22 @@ const JobList = ({
   // Filter out jobs that have been applied to or hidden
   const filteredJobs = jobs
     .filter((job: Job) => {
-      // Check if job is hidden
-      if (hiddenJobs.has(job.id)) return false;
+      // First check if job has an active application
+      if (activeApplicationJobIds.has(job.id)) {
+        return false;
+      }
 
-      // Check if job has been applied to
-      if (activeApplicationJobIds.has(job.id)) return false;
+      // Then check if job is hidden
+      if (hiddenJobs.has(job.id)) {
+        return false;
+      }
 
       // Check specialty filter
       if (selectedSpecialty !== "all") {
         const jobSpecialty = typeof job.specialty === 'string' ? job.specialty : job.specialty?.name;
-        if (jobSpecialty !== selectedSpecialty) return false;
+        if (jobSpecialty !== selectedSpecialty) {
+          return false;
+        }
       }
 
       return true;
@@ -129,10 +135,6 @@ const JobList = ({
 
   const applyMutation = useMutation({
     mutationFn: async (jobId: number) => {
-      if (activeApplicationJobIds.has(jobId)) {
-        throw new Error("You have already applied for this job");
-      }
-
       const res = await fetch(`/api/jobs/${jobId}/apply`, {
         method: 'POST',
         headers: {
@@ -146,16 +148,12 @@ const JobList = ({
         throw new Error(errorText);
       }
 
-      const data = await res.json();
-      if (!data.success) {
-        throw new Error(data.message || 'Failed to submit application');
-      }
-
-      return data;
+      return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (_, jobId) => {
+      // Add the job to hidden jobs after successful application
+      setHiddenJobs(prev => new Set([...Array.from(prev), jobId]));
       queryClient.invalidateQueries({ queryKey: ['/api/applications/current'] });
-      queryClient.invalidateQueries({ queryKey: jobsQueryKey });
       toast({
         title: "Application Submitted",
         description: "Your application has been successfully submitted.",
@@ -171,22 +169,20 @@ const JobList = ({
     },
   });
 
+  const handleApply = async (jobId: number) => {
+    try {
+      await applyMutation.mutateAsync(jobId);
+    } catch (error) {
+      console.error('Failed to apply:', error);
+    }
+  };
+
   const handleNotInterested = (jobId: number) => {
     setHiddenJobs(prev => new Set([...Array.from(prev), jobId]));
     toast({
       title: "Job Hidden",
       description: "This job has been removed from your search results.",
     });
-  };
-
-  const handleApply = async (jobId: number) => {
-    try {
-      await applyMutation.mutateAsync(jobId);
-      // Add the job to hidden jobs after successful application
-      setHiddenJobs(prev => new Set([...Array.from(prev), jobId]));
-    } catch (error) {
-      console.error('Failed to apply:', error);
-    }
   };
 
   if (!lat && !lng && type === 'nurse') {
