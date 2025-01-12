@@ -19,11 +19,6 @@ interface JobListProps {
   onHospitalsFound?: (hospitals: Array<{ id: number; name: string; distance: number }>) => void;
 }
 
-// Function to check if coordinates are within the same city region
-const isSameCity = (lat1: number, lng1: number, lat2: number, lng2: number) => {
-  return Math.abs(lat1 - lat2) < 0.1 && Math.abs(lng1 - lng2) < 0.1;
-};
-
 const JobList = ({
   lat,
   lng,
@@ -39,6 +34,7 @@ const JobList = ({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
+  const [availableHospitals, setAvailableHospitals] = useState<Array<{ id: number; name: string; distance: number }>>([]);
 
   // Update the jobsQueryKey construction to include specialty filter
   const jobsQueryKey = lat && lng
@@ -66,6 +62,36 @@ const JobList = ({
       .map(app => app.jobId)
   );
 
+  // Update hospitals list only when location or jobs change
+  useEffect(() => {
+    if (onHospitalsFound && lat && lng && jobs.length > 0) {
+      const uniqueHospitals = new Map<number, { id: number; name: string; distance: number }>();
+
+      jobs.forEach(job => {
+        if (job.hospital) {
+          const { id, name, location } = job.hospital;
+          if (!uniqueHospitals.has(id) && location) {
+            // Calculate distance from current center point
+            const distance = calculateDistance(
+              lat,
+              lng,
+              location.lat,
+              location.lng
+            );
+            uniqueHospitals.set(id, { id, name, distance });
+          }
+        }
+      });
+
+      // Convert Map to array and sort by distance
+      const hospitalArray = Array.from(uniqueHospitals.values())
+        .sort((a, b) => a.distance - b.distance);
+
+      setAvailableHospitals(hospitalArray);
+      onHospitalsFound(hospitalArray);
+    }
+  }, [lat, lng, jobs, onHospitalsFound]);
+
   // Filter the jobs
   const filteredJobs = jobs
     .filter((job: Job) => {
@@ -91,42 +117,12 @@ const JobList = ({
       return new Date(b.postedAt).getTime() - new Date(a.postedAt).getTime();
     });
 
-  // Extract unique hospitals with their distances
-  useEffect(() => {
-    if (onHospitalsFound && lat && lng) {
-      const uniqueHospitals = new Map<number, { id: number; name: string; distance: number }>();
-
-      jobs.forEach(job => {
-        if (job.hospital) {
-          const { id, name, location } = job.hospital;
-          if (!uniqueHospitals.has(id) && location) {
-            // Calculate distance from current center point
-            const distance = calculateDistance(
-              lat,
-              lng,
-              location.lat,
-              location.lng
-            );
-            uniqueHospitals.set(id, { id, name, distance });
-          }
-        }
-      });
-
-      // Convert Map to array and sort by distance
-      const hospitalArray = Array.from(uniqueHospitals.values())
-        .sort((a, b) => a.distance - b.distance);
-
-      onHospitalsFound(hospitalArray);
-    }
-  }, [jobs, lat, lng, onHospitalsFound]);
-
   useEffect(() => {
     onJobsUpdate?.(filteredJobs.length);
   }, [filteredJobs.length, onJobsUpdate]);
 
   const applyMutation = useMutation({
     mutationFn: async (jobId: number) => {
-      // Check if already applied before making the API call
       if (activeApplicationJobIds.has(jobId)) {
         throw new Error("You have already applied for this job");
       }
@@ -161,7 +157,6 @@ const JobList = ({
     },
     onError: (error) => {
       let errorMessage = error instanceof Error ? error.message : "Failed to submit application";
-
       toast({
         variant: "destructive",
         title: "Application Failed",
