@@ -74,6 +74,35 @@ const profileSchema = z.object({
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
 
+// Helper function to group specialties by letter range
+function groupSpecialtiesByRange(specialties: Specialty[]) {
+  const ranges = [
+    { start: 'A', end: 'E', items: [] as Specialty[] },
+    { start: 'F', end: 'J', items: [] as Specialty[] },
+    { start: 'K', end: 'O', items: [] as Specialty[] },
+    { start: 'P', end: 'T', items: [] as Specialty[] },
+    { start: 'U', end: 'Z', items: [] as Specialty[] }
+  ];
+
+  // Sort specialties alphabetically first
+  const sortedSpecialties = [...specialties].sort((a, b) =>
+    a.name.localeCompare(b.name)
+  );
+
+  // Group into ranges
+  sortedSpecialties.forEach(specialty => {
+    const firstLetter = specialty.name.charAt(0).toUpperCase();
+    const range = ranges.find(r =>
+      firstLetter >= r.start && firstLetter <= r.end
+    );
+    if (range) {
+      range.items.push(specialty);
+    }
+  });
+
+  return ranges;
+}
+
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState("basic-info");
   const { toast } = useToast();
@@ -261,44 +290,54 @@ export default function ProfilePage() {
                       <FormItem>
                         <FormLabel>Select Specialties</FormLabel>
                         <FormControl>
-                          <div className="grid grid-cols-4 gap-2">
-                            {isLoadingSpecialties ? (
-                              <div className="col-span-4 flex justify-center py-4">
-                                <Loader2 className="h-6 w-6 animate-spin" />
-                              </div>
-                            ) : (
-                              specialties.map((specialty) => {
-                                const isSelected = currentSpecialtyIds.includes(specialty.id);
-                                return (
-                                  <button
-                                    key={specialty.id}
-                                    type="button"
-                                    onClick={() => {
-                                      const newValue = isSelected
-                                        ? currentSpecialtyIds.filter(id => id !== specialty.id)
-                                        : [...currentSpecialtyIds, specialty.id];
-                                      field.onChange(newValue);
-                                    }}
-                                    className={`
-                                      w-full px-3 py-2 rounded-md
-                                      text-sm font-medium
-                                      transition-all duration-200
-                                      flex items-center justify-start gap-2
-                                      ${isSelected
-                                        ? "bg-primary text-primary-foreground shadow-sm ring-2 ring-primary/20"
-                                        : "bg-background hover:bg-accent text-foreground hover:text-accent-foreground"
-                                      }
-                                    `}
-                                  >
-                                    {isSelected && (
-                                      <CheckIcon className="h-4 w-4 shrink-0" />
-                                    )}
-                                    <span className="truncate">{specialty.name}</span>
-                                  </button>
-                                );
-                              })
-                            )}
-                          </div>
+                          {isLoadingSpecialties ? (
+                            <div className="flex justify-center py-4">
+                              <Loader2 className="h-6 w-6 animate-spin" />
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-5 gap-4">
+                              {groupSpecialtiesByRange(specialties).map((range, index) => (
+                                <div key={range.start + range.end} className="space-y-2">
+                                  <h3 className="text-sm font-medium text-muted-foreground mb-2">
+                                    {range.start}-{range.end}
+                                  </h3>
+                                  <div className="space-y-1">
+                                    {range.items.map((specialty) => {
+                                      const isSelected = currentSpecialtyIds.includes(specialty.id);
+                                      return (
+                                        <button
+                                          key={specialty.id}
+                                          type="button"
+                                          onClick={() => {
+                                            const newValue = isSelected
+                                              ? currentSpecialtyIds.filter(id => id !== specialty.id)
+                                              : [...currentSpecialtyIds, specialty.id];
+                                            field.onChange(newValue);
+                                          }}
+                                          className={`
+                                            w-full px-3 py-2 rounded-md
+                                            text-sm font-medium
+                                            transition-colors
+                                            ${isSelected
+                                              ? "bg-primary text-primary-foreground"
+                                              : "bg-background hover:bg-accent/50"
+                                            }
+                                          `}
+                                        >
+                                          <div className="flex items-center gap-2">
+                                            {isSelected && (
+                                              <CheckIcon className="h-4 w-4 shrink-0" />
+                                            )}
+                                            <span>{specialty.name}</span>
+                                          </div>
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </FormControl>
                         <FormMessage />
                       </FormItem>
