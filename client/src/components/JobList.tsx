@@ -52,10 +52,10 @@ const JobList = ({
     staleTime: 30000
   });
 
-  // Get current user's applications - always enabled for nurses to ensure proper filtering
+  // Get current user's applications
   const { data: applications = [], isLoading: applicationsLoading } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
-    enabled: true, //Always enabled for nurses
+    enabled: true,
     staleTime: 30000,
   });
 
@@ -90,6 +90,35 @@ const JobList = ({
       // Secondary sort by posted date (newest first)
       return new Date(b.postedAt).getTime() - new Date(a.postedAt).getTime();
     });
+
+  // Extract unique hospitals with their distances
+  useEffect(() => {
+    if (onHospitalsFound && lat && lng) {
+      const uniqueHospitals = new Map<number, { id: number; name: string; distance: number }>();
+
+      jobs.forEach(job => {
+        if (job.hospital) {
+          const { id, name, location } = job.hospital;
+          if (!uniqueHospitals.has(id) && location) {
+            // Calculate distance from current center point
+            const distance = calculateDistance(
+              lat,
+              lng,
+              location.lat,
+              location.lng
+            );
+            uniqueHospitals.set(id, { id, name, distance });
+          }
+        }
+      });
+
+      // Convert Map to array and sort by distance
+      const hospitalArray = Array.from(uniqueHospitals.values())
+        .sort((a, b) => a.distance - b.distance);
+
+      onHospitalsFound(hospitalArray);
+    }
+  }, [jobs, lat, lng, onHospitalsFound]);
 
   useEffect(() => {
     onJobsUpdate?.(filteredJobs.length);
@@ -214,5 +243,22 @@ const JobList = ({
     </div>
   );
 };
+
+// Helper function to calculate distance between two points
+function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 3959; // Radius of the earth in miles
+  const dLat = deg2rad(lat2 - lat1);
+  const dLon = deg2rad(lon2 - lon1);
+  const a = 
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * 
+    Math.sin(dLon/2) * Math.sin(dLon/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
+  return R * c; // Distance in miles
+}
+
+function deg2rad(deg: number): number {
+  return deg * (Math.PI/180);
+}
 
 export default JobList;
