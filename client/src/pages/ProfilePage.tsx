@@ -112,12 +112,15 @@ export default function ProfilePage() {
   // Initialize form with profile data
   useEffect(() => {
     if (profile) {
+      // Ensure specialtyIds is always an array
+      const specialtyIds = Array.isArray(profile.specialtyIds) ? profile.specialtyIds : [];
+
       form.reset({
         username: profile.username,
         email: profile.email,
         fullName: profile.fullName,
         professionId: profile.professionId,
-        specialtyIds: profile.specialtyIds || [],
+        specialtyIds: specialtyIds,
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
         defaultLocationName: profile.defaultLocationName,
@@ -201,6 +204,7 @@ export default function ProfilePage() {
                               type="button"
                               onClick={() => {
                                 form.setValue("professionId", profId, { shouldDirty: true });
+                                // Clear specialties when profession changes
                                 form.setValue("specialtyIds", [], { shouldDirty: true });
                               }}
                               className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
