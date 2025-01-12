@@ -15,7 +15,7 @@ interface JobListProps {
   shiftType: string;
   expandAll: boolean;
   type?: ViewType;
-  hospitalId?: number | "all";
+  hospitalId?: number;
   onHospitalsFound?: (hospitals: Array<{ id: number; name: string; distance: number }>) => void;
 }
 
@@ -34,12 +34,19 @@ const JobList = ({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
-  const [availableHospitals, setAvailableHospitals] = useState<Array<{ id: number; name: string; distance: number }>>([]);
 
-  // Update the jobsQueryKey construction to include specialty filter
-  const jobsQueryKey = lat && lng
-    ? [`/api/jobs?lat=${lat}&lng=${lng}&radius=${radius}${hospitalId && hospitalId !== "all" ? `&hospitalId=${hospitalId}` : ''}${specialties.length === 1 && specialties[0] !== "all" ? `&specialty=${specialties[0]}` : ''}`]
-    : ['/api/jobs'];
+  // Construct the query URL with all filters
+  const jobsQueryKey = [
+    lat && lng
+      ? `/api/jobs?lat=${lat}&lng=${lng}&radius=${radius}${
+          hospitalId ? `&hospitalId=${hospitalId}` : ''
+        }${
+          specialties[0] !== "all" ? `&specialty=${encodeURIComponent(specialties[0])}` : ''
+        }${
+          shiftType !== "all" ? `&shiftType=${shiftType}` : ''
+        }`
+      : '/api/jobs'
+  ];
 
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
     queryKey: jobsQueryKey,
@@ -71,7 +78,6 @@ const JobList = ({
         if (job.hospital) {
           const { id, name, location } = job.hospital;
           if (!uniqueHospitals.has(id) && location) {
-            // Calculate distance from current center point
             const distance = calculateDistance(
               lat,
               lng,
@@ -83,11 +89,9 @@ const JobList = ({
         }
       });
 
-      // Convert Map to array and sort by distance
       const hospitalArray = Array.from(uniqueHospitals.values())
         .sort((a, b) => a.distance - b.distance);
 
-      setAvailableHospitals(hospitalArray);
       onHospitalsFound(hospitalArray);
     }
   }, [lat, lng, jobs, onHospitalsFound]);
@@ -95,23 +99,12 @@ const JobList = ({
   // Filter the jobs
   const filteredJobs = jobs
     .filter((job: Job) => {
-      const matchesShift = shiftType === "all" || job.shiftType === shiftType;
-
-      // Updated specialty filtering logic to match on specialty names
-      const showAllSpecialties = specialties.length === 1 && specialties[0] === "all";
-      const selectedSpecialty = specialties[0];
-      const matchesSpecialty = showAllSpecialties || (
-        job.specialty && job.specialty === selectedSpecialty
-      );
-
-      // Remove jobs that have been applied to
-      const isAvailable = !activeApplicationJobIds.has(job.id);
+      // Check if job is hidden
       const isVisible = !hiddenJobs.has(job.id);
-      const matchesHospital = !hospitalId || 
-        hospitalId === "all" || 
-        (job.hospital && job.hospital.id === parseInt(hospitalId.toString()));
+      // Check if job has been applied to
+      const isAvailable = !activeApplicationJobIds.has(job.id);
 
-      return matchesShift && matchesSpecialty && isAvailable && isVisible && matchesHospital;
+      return isVisible && isAvailable;
     })
     .sort((a: Job, b: Job) => {
       // Primary sort by salary (highest first)

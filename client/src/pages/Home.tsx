@@ -42,7 +42,22 @@ export default function Home() {
   const [selectedHospital, setSelectedHospital] = useState<string>("all");
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>("all");
   const [availableHospitals, setAvailableHospitals] = useState<Array<Hospital>>([]);
-  const mapRef = useRef<MapViewHandle>(null);
+
+  // Update available hospitals separately from JobList component
+  const { data: hospitals = [] } = useQuery<Hospital[]>({
+    queryKey: [center ? `/api/hospitals?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
+    enabled: !!center,
+  });
+
+  useEffect(() => {
+    if (hospitals.length > 0) {
+      setAvailableHospitals(hospitals);
+      // Only reset hospital selection if current selection is not in the new list
+      if (selectedHospital !== "all" && !hospitals.some(h => h.id.toString() === selectedHospital)) {
+        setSelectedHospital("all");
+      }
+    }
+  }, [hospitals, selectedHospital]);
 
   // Fetch user's profile from profile endpoint with specialties
   const { data: userProfile } = useQuery({
@@ -241,7 +256,7 @@ export default function Home() {
                   <SelectContent>
                     <SelectItem value="all">All Specialties</SelectItem>
                     {userProfile?.specialties?.map((specialty: UserSpecialty) => (
-                      <SelectItem key={specialty.id} value={specialty.id.toString()}>
+                      <SelectItem key={specialty.id} value={specialty.name}>
                         {specialty.name}
                       </SelectItem>
                     ))}
@@ -277,9 +292,7 @@ export default function Home() {
                     lat={center?.lat}
                     lng={center?.lng}
                     radius={radius}
-                    specialties={selectedSpecialty === "all"
-                      ? ["all"]  // Pass ["all"] to show all jobs
-                      : [selectedSpecialty]}
+                    specialties={selectedSpecialty === "all" ? ["all"] : [selectedSpecialty]}
                     shiftType={shiftType}
                     expandAll={expandAll}
                     hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
