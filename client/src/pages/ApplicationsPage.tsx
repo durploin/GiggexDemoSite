@@ -15,45 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-
-interface UserApplication {
-  id: number;
-  status: string;
-  coverLetter?: string;
-  preferredStartDate?: string;
-  yearsOfExperience?: number;
-}
-
-interface Application {
-  id: number;
-  status: string;
-  appliedAt: string;
-  updatedAt: string;
-  notes?: string;
-  userApplication: UserApplication;
-  job: {
-    id: number;
-    title: string;
-    description: string;
-    salary: number | string;
-    duration: string;
-    requirements: string;
-    status: string;
-    shiftType: string;
-    hospital?: {
-      id: number;
-      name: string;
-      location?: {
-        lat: number;
-        lng: number;
-      };
-    };
-    specialty?: {
-      id: number;
-      name: string;
-    };
-  };
-}
+import type { Application, Job, ApplicationStatus, ShiftType } from "@/lib/types";
 
 export default function ApplicationsPage() {
   const { toast } = useToast();
@@ -135,9 +97,8 @@ export default function ApplicationsPage() {
     </div>
   );
 
-  const formatJobForCard = (application: Application) => {
-    const { job } = application;
-    if (!job) {
+  const formatJobForCard = (application: Application): Job => {
+    if (!application.job) {
       return {
         id: -1,
         title: "Unknown Job",
@@ -154,20 +115,20 @@ export default function ApplicationsPage() {
     }
 
     return {
-      id: job.id,
-      title: job.title,
-      hospitalId: job.hospital?.id || -1,
-      hospital: job.hospital,
-      description: job.description,
-      salary: typeof job.salary === 'string' 
-        ? parseInt(job.salary) 
-        : job.salary,
-      duration: job.duration,
-      specialty: job.specialty?.name || "Unknown",
-      requirements: job.requirements,
-      shiftType: job.shiftType,
-      status: job.status,
-      postedAt: application.appliedAt,
+      id: application.job.id,
+      title: application.job.title,
+      hospitalId: application.job.hospitalId,
+      hospital: application.job.hospital,
+      description: application.job.description,
+      salary: typeof application.job.salary === 'string' 
+        ? parseInt(application.job.salary) 
+        : application.job.salary,
+      duration: application.job.duration,
+      specialty: application.job.specialty,
+      requirements: application.job.requirements,
+      shiftType: application.job.shiftType,
+      status: application.job.status,
+      postedAt: application.job.postedAt,
     };
   };
 
@@ -206,12 +167,6 @@ export default function ApplicationsPage() {
                   isApplying={withdrawMutation.isPending}
                   hasApplied={true}
                   applicationStatus={application.status}
-                  applicationDetails={{
-                    coverLetter: application.userApplication.coverLetter,
-                    preferredStartDate: application.userApplication.preferredStartDate,
-                    yearsOfExperience: application.userApplication.yearsOfExperience,
-                    appliedAt: application.appliedAt,
-                  }}
                 />
               ))}
             </div>
@@ -230,12 +185,6 @@ export default function ApplicationsPage() {
                   isApplying={false}
                   hasApplied={true}
                   applicationStatus={application.status}
-                  applicationDetails={{
-                    coverLetter: application.userApplication.coverLetter,
-                    preferredStartDate: application.userApplication.preferredStartDate,
-                    yearsOfExperience: application.userApplication.yearsOfExperience,
-                    appliedAt: application.appliedAt,
-                  }}
                 />
               ))}
             </div>
