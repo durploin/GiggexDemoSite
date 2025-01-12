@@ -118,6 +118,14 @@ const JobList = ({
         }
       }
 
+      // Check shift type filter
+      if (shiftType !== "all") {
+        const jobShiftType = job.shiftType.toLowerCase();
+        if (jobShiftType !== shiftType.toLowerCase()) {
+          return false;
+        }
+      }
+
       return true;
     })
     .sort((a: Job, b: Job) => {

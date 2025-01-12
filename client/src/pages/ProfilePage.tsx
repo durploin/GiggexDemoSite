@@ -101,6 +101,7 @@ export default function ProfilePage() {
   });
 
   const currentProfessionId = form.watch("professionId");
+  const currentSpecialtyIds = form.watch("specialtyIds") || [];
 
   // Load specialties for current profession
   const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
@@ -116,7 +117,7 @@ export default function ProfilePage() {
         email: profile.email,
         fullName: profile.fullName,
         professionId: profile.professionId,
-        specialtyIds: profile.specialtyIds,
+        specialtyIds: profile.specialtyIds || [],
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
         defaultLocationName: profile.defaultLocationName,
@@ -260,26 +261,28 @@ export default function ProfilePage() {
                                 <Loader2 className="h-6 w-6 animate-spin" />
                               </div>
                             ) : (
-                              specialties.map((specialty) => (
-                                <button
-                                  key={specialty.id}
-                                  type="button"
-                                  onClick={() => {
-                                    const values = field.value || [];
-                                    const newValue = values.includes(specialty.id)
-                                      ? values.filter(id => id !== specialty.id)
-                                      : [...values, specialty.id];
-                                    form.setValue("specialtyIds", newValue, { shouldDirty: true });
-                                  }}
-                                  className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                                    ${(field.value || []).includes(specialty.id)
-                                      ? "bg-primary/25 text-primary font-medium"
-                                      : "hover:bg-accent"
-                                    }`}
-                                >
-                                  {specialty.name}
-                                </button>
-                              ))
+                              specialties.map((specialty) => {
+                                const isSelected = currentSpecialtyIds.includes(specialty.id);
+                                return (
+                                  <button
+                                    key={specialty.id}
+                                    type="button"
+                                    onClick={() => {
+                                      const newValue = isSelected
+                                        ? currentSpecialtyIds.filter(id => id !== specialty.id)
+                                        : [...currentSpecialtyIds, specialty.id];
+                                      form.setValue("specialtyIds", newValue, { shouldDirty: true });
+                                    }}
+                                    className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
+                                      ${isSelected
+                                        ? "bg-primary/25 text-primary font-medium"
+                                        : "hover:bg-accent"
+                                      }`}
+                                  >
+                                    {specialty.name}
+                                  </button>
+                                );
+                              })
                             )}
                           </div>
                         </FormControl>
