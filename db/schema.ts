@@ -81,14 +81,22 @@ export const jobListings = pgTable("job_listings", {
   specialty_id: integer("specialty_id").references(() => specialties.id),
 });
 
-// Job applications table
-export const jobApplications = pgTable("job_applications", {
+// User applications table for storing user-specific application data
+export const userApplications = pgTable("user_applications", {
   id: serial("id").primaryKey(),
-  jobId: integer("job_id").notNull().references(() => jobListings.id),
   userId: integer("user_id").notNull().references(() => users.id),
   status: applicationStatusEnum("status").notNull().default('pending'),
   coverLetter: text("cover_letter"),
   notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Job applications table for storing job-specific application data
+export const jobApplications = pgTable("job_applications", {
+  id: serial("id").primaryKey(),
+  userApplicationId: integer("user_application_id").notNull().references(() => userApplications.id),
+  jobId: integer("job_id").notNull().references(() => jobListings.id),
   appliedAt: timestamp("applied_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -116,15 +124,22 @@ export const jobListingsRelations = relations(jobListings, ({ one, many }) => ({
 }));
 
 export const jobApplicationsRelations = relations(jobApplications, ({ one }) => ({
+  userApplication: one(userApplications, {
+    fields: [jobApplications.userApplicationId],
+    references: [userApplications.id],
+  }),
   jobListing: one(jobListings, {
     fields: [jobApplications.jobId],
     references: [jobListings.id],
-    relationName: "jobListingsToApplications"
   }),
+}));
+
+export const userApplicationsRelations = relations(userApplications, ({ one, many }) => ({
   user: one(users, {
-    fields: [jobApplications.userId],
+    fields: [userApplications.userId],
     references: [users.id],
   }),
+  jobApplications: many(jobApplications),
 }));
 
 export const userSpecialtiesRelations = relations(userSpecialties, ({ one }) => ({
@@ -155,6 +170,11 @@ export const insertJobListingSchema = createInsertSchema(jobListings);
 export const selectJobListingSchema = createSelectSchema(jobListings);
 export type InsertJobListing = typeof jobListings.$inferInsert;
 export type SelectJobListing = typeof jobListings.$inferSelect;
+
+export const insertUserApplicationSchema = createInsertSchema(userApplications);
+export const selectUserApplicationSchema = createSelectSchema(userApplications);
+export type InsertUserApplication = typeof userApplications.$inferInsert;
+export type SelectUserApplication = typeof userApplications.$inferSelect;
 
 export const insertJobApplicationSchema = createInsertSchema(jobApplications);
 export const selectJobApplicationSchema = createSelectSchema(jobApplications);
