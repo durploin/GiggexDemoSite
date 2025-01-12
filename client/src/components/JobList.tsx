@@ -121,7 +121,8 @@ const JobList = ({
       // Check shift type filter
       if (shiftType !== "all") {
         const jobShiftType = job.shiftType.toLowerCase();
-        if (jobShiftType !== shiftType.toLowerCase()) {
+        const selectedShiftType = shiftType === "on_call" ? "call" : shiftType.toLowerCase();
+        if (jobShiftType !== selectedShiftType) {
           return false;
         }
       }
