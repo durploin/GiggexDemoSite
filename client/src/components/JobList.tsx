@@ -97,10 +97,11 @@ const JobList = ({
     .filter((job: Job) => {
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
 
-      // Updated specialty filtering logic
+      // Updated specialty filtering logic to match on specialty names
       const showAllSpecialties = specialties.length === 1 && specialties[0] === "all";
+      const selectedSpecialty = specialties[0];
       const matchesSpecialty = showAllSpecialties || (
-        job.specialtyId && specialties.includes(job.specialtyId.toString())
+        job.specialty && job.specialty === selectedSpecialty
       );
 
       // Remove jobs that have been applied to
@@ -248,16 +249,16 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
   const R = 3959; // Radius of the earth in miles
   const dLat = deg2rad(lat2 - lat1);
   const dLon = deg2rad(lon2 - lon1);
-  const a = 
-    Math.sin(dLat/2) * Math.sin(dLat/2) +
-    Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * 
-    Math.sin(dLon/2) * Math.sin(dLon/2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c; // Distance in miles
 }
 
 function deg2rad(deg: number): number {
-  return deg * (Math.PI/180);
+  return deg * (Math.PI / 180);
 }
 
 export default JobList;
