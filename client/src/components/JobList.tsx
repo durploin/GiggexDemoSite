@@ -96,8 +96,12 @@ const JobList = ({
   const filteredJobs = jobs
     .filter((job: Job) => {
       const matchesShift = shiftType === "all" || job.shiftType === shiftType;
+
+      // Updated specialty filtering logic
       const showAllSpecialties = specialties.length === 1 && specialties[0] === "all";
-      const matchesSpecialty = showAllSpecialties || specialties.includes(job.specialty);
+      const matchesSpecialty = showAllSpecialties || (
+        job.specialtyId && specialties.includes(job.specialtyId.toString())
+      );
 
       // Remove jobs that have been applied to
       const isAvailable = !activeApplicationJobIds.has(job.id);
