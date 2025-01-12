@@ -97,7 +97,7 @@ const JobList = ({
     }
   }, [lat, lng, jobs, onHospitalsFound]);
 
-  // Filter the jobs based on specialty and other criteria
+  // Filter out jobs that have been applied to or hidden
   const filteredJobs = jobs
     .filter((job: Job) => {
       // Check if job is hidden
@@ -200,7 +200,7 @@ const JobList = ({
     );
   }
 
-  if (jobsLoading) {
+  if (jobsLoading || applicationsLoading) {
     return (
       <div className="space-y-4">
         {Array(3).fill(0).map((_, i) => (
