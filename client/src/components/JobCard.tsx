@@ -25,6 +25,8 @@ interface JobCardProps {
   isApplying: boolean;
   hasApplied?: boolean;
   applicationStatus?: ApplicationStatus;
+  onApplyAnimationComplete?: () => void;
+  animate?: boolean;
 }
 
 const STATUS_COLORS = {
@@ -44,11 +46,13 @@ export default function JobCard({
   onNotInterested,
   isApplying,
   hasApplied,
-  applicationStatus
+  applicationStatus,
+  onApplyAnimationComplete,
+  animate = true,
 }: JobCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [showNotInterestedDialog, setShowNotInterestedDialog] = useState(false);
-  const { isAnimating, animateToApplications } = useCardAnimation();
+  const [isAppliedAnimating, setIsAppliedAnimating] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -69,6 +73,7 @@ export default function JobCard({
 
   const handleApply = async (e: React.MouseEvent) => {
     e.stopPropagation();
+    setIsAppliedAnimating(true);
     onApply();
   };
 
@@ -91,6 +96,19 @@ export default function JobCard({
   // Get the specialty name safely, handling both string and object cases
   const specialtyName = typeof job.specialty === 'string' ? job.specialty : job.specialty?.name || 'Unknown Specialty';
 
+  const cardVariants = {
+    initial: { opacity: 0, y: 20 },
+    animate: { opacity: 1, y: 0 },
+    exit: { 
+      opacity: 0,
+      x: 300,
+      transition: { 
+        duration: 0.5,
+        ease: "easeOut"
+      }
+    }
+  };
+
   return (
     <>
       <motion.div
@@ -98,10 +116,15 @@ export default function JobCard({
         className="border rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
         onClick={toggleCard}
         layout
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -20 }}
-        transition={{ duration: 0.2 }}
+        variants={cardVariants}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        onAnimationComplete={() => {
+          if (isAppliedAnimating) {
+            onApplyAnimationComplete?.();
+          }
+        }}
       >
         <div className="px-4 py-3">
           <div className="flex items-center justify-between">
@@ -193,7 +216,7 @@ export default function JobCard({
                           type="submit"
                           className="w-full h-8 text-xs bg-primary hover:bg-primary/90 text-primary-foreground"
                           onClick={handleApply}
-                          disabled={isApplying || isAnimating}
+                          disabled={isApplying || isAppliedAnimating}
                         >
                           {isApplying ? "Applying..." : "Apply Now"}
                         </Button>
@@ -202,7 +225,7 @@ export default function JobCard({
                           variant="outline"
                           className="w-full h-8 text-xs"
                           onClick={handleNotInterested}
-                          disabled={isApplying || isAnimating}
+                          disabled={isApplying || isAppliedAnimating}
                         >
                           Not Interested
                         </Button>

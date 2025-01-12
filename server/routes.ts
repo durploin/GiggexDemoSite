@@ -378,11 +378,16 @@ export function registerRoutes(app: Express): Server {
 
       const applications = await db
         .select({
-          id: jobApplications.id,
-          status: jobApplications.status,
-          appliedAt: jobApplications.appliedAt,
-          updatedAt: jobApplications.updatedAt,
-          coverLetter: jobApplications.coverLetter,
+          application: {
+            id: jobApplications.id,
+            appliedAt: jobApplications.appliedAt,
+            updatedAt: jobApplications.updatedAt,
+          },
+          userApplication: {
+            id: userApplications.id,
+            status: userApplications.status,
+            coverLetter: userApplications.coverLetter,
+          },
           job: {
             id: jobListings.id,
             title: jobListings.title,
@@ -395,27 +400,29 @@ export function registerRoutes(app: Express): Server {
             startDate: jobListings.startDate,
             endDate: jobListings.endDate,
             postedAt: jobListings.postedAt,
-            hospital: {
-              id: hospitals.id,
-              name: hospitals.name,
-              location: hospitals.location,
-              specialties: hospitals.specialties,
-              departments: hospitals.departments
-            },
-            specialty: {
-              id: specialties.id,
-              name: specialties.name
-            }
+            specialty_id: jobListings.specialty_id,
+          },
+          hospital: {
+            id: hospitals.id,
+            name: hospitals.name,
+            location: hospitals.location,
+            specialties: hospitals.specialties,
+            departments: hospitals.departments,
+          },
+          specialty: {
+            id: specialties.id,
+            name: specialties.name,
           }
         })
         .from(jobApplications)
+        .innerJoin(userApplications, eq(jobApplications.userApplicationId, userApplications.id))
         .innerJoin(jobListings, eq(jobApplications.jobId, jobListings.id))
         .leftJoin(hospitals, eq(jobListings.hospitalId, hospitals.id))
         .leftJoin(specialties, eq(jobListings.specialty_id, specialties.id))
         .where(
-          isAdmin
+          isAdmin 
             ? eq(jobListings.hospitalId, req.user.hospitalId!)
-            : eq(jobApplications.userId, req.user.id)
+            : eq(userApplications.userId, req.user.id)
         )
         .orderBy(desc(jobApplications.updatedAt));
 
