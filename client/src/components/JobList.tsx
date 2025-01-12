@@ -195,7 +195,7 @@ const JobList = ({
     if (animatingJobId === jobId) {
       setHiddenJobs(prev => new Set([...Array.from(prev), jobId]));
       setAnimatingJobId(null);
-      // Invalidate queries to refresh the applications list
+      // Refresh applications list
       queryClient.invalidateQueries({ queryKey: ['/api/applications/current'] });
     }
   };
@@ -249,7 +249,7 @@ const JobList = ({
                 expandAll={expandAll}
                 onApply={() => handleApply(job.id)}
                 onNotInterested={() => handleNotInterested(job.id)}
-                isApplying={applyMutation.isPending}
+                isApplying={applyMutation.isPending && animatingJobId === job.id}
                 hasApplied={activeApplicationJobIds.has(job.id)}
                 onApplyAnimationComplete={() => handleApplyAnimationComplete(job.id)}
                 animate={animatingJobId === job.id}

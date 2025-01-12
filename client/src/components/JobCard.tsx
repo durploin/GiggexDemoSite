@@ -4,7 +4,6 @@ import { Badge } from "@/components/ui/badge";
 import type { Job, ApplicationStatus } from "@/lib/types";
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useCardAnimation } from "@/hooks/use-card-animation";
 import {
   AlertDialog,
   AlertDialogAction,
