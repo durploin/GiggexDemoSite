@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Check as CheckIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 // Simple mapping objects
 const PROFESSIONS = {
@@ -75,7 +76,12 @@ const profileSchema = z.object({
 type ProfileFormValues = z.infer<typeof profileSchema>;
 
 // Helper function to group specialties by letter range
-function groupSpecialtiesByRange(specialties: Specialty[]) {
+function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
+  start: string;
+  end: string;
+  items: Specialty[];
+}> {
+  // Define the ranges
   const ranges = [
     { start: 'A', end: 'E', items: [] as Specialty[] },
     { start: 'F', end: 'J', items: [] as Specialty[] },
@@ -136,12 +142,13 @@ export default function ProfilePage() {
   // Load specialties for current profession
   const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
     queryKey: [`/api/professions/${currentProfessionId}/specialties`],
-    enabled: !!currentProfessionId,
+    enabled: !!currentProfessionId
   });
 
   // Initialize form with profile data when it's available
   useEffect(() => {
     if (profile) {
+      // Ensure specialtyIds is always an array
       const specialtyIds = Array.isArray(profile.specialtyIds)
         ? profile.specialtyIds
         : [];
@@ -151,7 +158,7 @@ export default function ProfilePage() {
         email: profile.email || "",
         fullName: profile.fullName || "",
         professionId: profile.professionId || 5,
-        specialtyIds: specialtyIds,
+        specialtyIds,
         yearsOfExperience: profile.yearsOfExperience || 0,
         certifications: profile.certifications || [],
         defaultLocationName: profile.defaultLocationName || "",
@@ -314,15 +321,12 @@ export default function ProfilePage() {
                                               : [...currentSpecialtyIds, specialty.id];
                                             field.onChange(newValue);
                                           }}
-                                          className={`
-                                            w-full px-3 py-2 rounded-md
-                                            text-sm font-medium
-                                            transition-colors
-                                            ${isSelected
-                                              ? "bg-primary text-primary-foreground"
+                                          className={cn(
+                                            "w-full px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                                            isSelected 
+                                              ? "bg-primary text-primary-foreground" 
                                               : "bg-background hover:bg-accent/50"
-                                            }
-                                          `}
+                                          )}
                                         >
                                           <div className="flex items-center gap-2">
                                             {isSelected && (
