@@ -5,7 +5,6 @@ import { MapPin } from "lucide-react";
 import JobCard from "@/components/JobCard";
 import { useToast } from "@/hooks/use-toast";
 import type { Job, ViewType } from "@/lib/types";
-import { AnimatePresence } from "framer-motion";
 
 interface JobListProps {
   lat?: number;
@@ -35,7 +34,6 @@ const JobList = ({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
-  const [animatingJobId, setAnimatingJobId] = useState<number | null>(null);
 
   // Construct the query URL with all filters
   const selectedSpecialty = specialties[0];
@@ -183,20 +181,11 @@ const JobList = ({
 
   const handleApply = async (jobId: number) => {
     try {
-      setAnimatingJobId(jobId);
       await applyMutation.mutateAsync(jobId);
-    } catch (error) {
-      setAnimatingJobId(null);
-      console.error('Failed to apply:', error);
-    }
-  };
-
-  const handleApplyAnimationComplete = (jobId: number) => {
-    if (animatingJobId === jobId) {
+      // Add the job to hidden jobs after successful application
       setHiddenJobs(prev => new Set([...Array.from(prev), jobId]));
-      setAnimatingJobId(null);
-      // Refresh applications list
-      queryClient.invalidateQueries({ queryKey: ['/api/applications/current'] });
+    } catch (error) {
+      console.error('Failed to apply:', error);
     }
   };
 
@@ -241,21 +230,17 @@ const JobList = ({
         </div>
       ) : (
         <div className="space-y-4">
-          <AnimatePresence mode="popLayout">
-            {filteredJobs.map((job: Job) => (
-              <JobCard
-                key={job.id}
-                job={job}
-                expandAll={expandAll}
-                onApply={() => handleApply(job.id)}
-                onNotInterested={() => handleNotInterested(job.id)}
-                isApplying={applyMutation.isPending && animatingJobId === job.id}
-                hasApplied={activeApplicationJobIds.has(job.id)}
-                onApplyAnimationComplete={() => handleApplyAnimationComplete(job.id)}
-                animate={animatingJobId === job.id}
-              />
-            ))}
-          </AnimatePresence>
+          {filteredJobs.map((job: Job) => (
+            <JobCard
+              key={job.id}
+              job={job}
+              expandAll={expandAll}
+              onApply={() => handleApply(job.id)}
+              onNotInterested={() => handleNotInterested(job.id)}
+              isApplying={applyMutation.isPending}
+              hasApplied={activeApplicationJobIds.has(job.id)}
+            />
+          ))}
         </div>
       )}
     </div>
