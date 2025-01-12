@@ -42,6 +42,7 @@ export default function Home() {
   const [selectedHospital, setSelectedHospital] = useState<string>("all");
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>("all");
   const [availableHospitals, setAvailableHospitals] = useState<Array<Hospital>>([]);
+  const mapRef = useRef<MapViewHandle>(null);
 
   // Update available hospitals separately from JobList component
   const { data: hospitals = [] } = useQuery<Hospital[]>({
