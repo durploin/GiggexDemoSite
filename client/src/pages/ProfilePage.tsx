@@ -46,7 +46,7 @@ interface UserProfile {
   email: string;
   fullName: string;
   professionId: number;
-  specialties: Array<{ id: number; name: string; }>;  
+  specialties: Array<{ id: number; name: string; }>;
   yearsOfExperience: number;
   certifications: string[];
   defaultLocationName?: string;
@@ -136,6 +136,22 @@ export default function ProfilePage() {
     }
   }, [profile, form]);
 
+  useEffect(() => {
+    if (profile?.specialties) {
+      document.querySelectorAll('button[data-specialty-id]').forEach(btn => {
+        const button = btn as HTMLButtonElement;
+        button.classList.remove('bg-primary/25', 'text-primary', 'font-medium');
+      });
+
+      profile.specialties.forEach(specialty => {
+        const button = document.querySelector(`button[data-specialty-id="${specialty.id}"]`) as HTMLButtonElement;
+        if (button) {
+          button.classList.add('bg-primary/25', 'text-primary', 'font-medium');
+        }
+      });
+    }
+  }, [profile?.specialties]);
+
   const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
     queryKey: [`/api/professions/${form.getValues("professionId")}/specialties`],
     enabled: !!form.getValues("professionId")
@@ -143,6 +159,7 @@ export default function ProfilePage() {
 
   const handleSpecialtyClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     const btn = e.currentTarget;
+    // Toggle selection classes
     btn.classList.toggle('bg-primary/25');
     btn.classList.toggle('text-primary');
     btn.classList.toggle('font-medium');
@@ -151,7 +168,7 @@ export default function ProfilePage() {
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof profileSchema>) => {
       const selectedButtons = document.querySelectorAll<HTMLButtonElement>('button[data-specialty-id].bg-primary\\/25');
-      const specialtyIds = Array.from(selectedButtons).map(btn => Number(btn.dataset.specialtyId));
+      const specialtyIds = Array.from(selectedButtons).map(btn => parseInt(btn.dataset.specialtyId || '0', 10));
 
       const response = await fetch("/api/user/profile", {
         method: "PUT",
@@ -433,7 +450,7 @@ export default function ProfilePage() {
                   variant="outline"
                   onClick={() => {
                     form.reset();
-                    
+
                     document.querySelectorAll('button[data-specialty-id]').forEach(btn => {
                       const button = btn as HTMLButtonElement;
                       const specialtyId = Number(button.dataset.specialtyId);
