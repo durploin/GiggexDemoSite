@@ -11,10 +11,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
 
-// Keep existing constants
+// Constants for select options
 const PROFESSIONS = {
   1: "Nurse Practitioner",
-  2: "Physician",
+  2: "Physician", 
   3: "Physician Assistant",
   4: "Allied Health",
   5: "Registered Nurse",
@@ -32,13 +32,14 @@ const SHIFT_TYPES = {
 
 const AVAILABLE_CITIES = [
   "Baltimore", "Boston", "Chicago", "Cleveland", "Denver",
-  "Houston", "Los Angeles", "Miami", "Nashville", "New York",
+  "Houston", "Los Angeles", "Miami", "Nashville", "New York", 
   "Philadelphia", "Rochester", "San Francisco", "Seattle"
 ];
 
+// Type definitions
 interface Specialty {
   id: number;
-  name: string;
+  name: string; 
 }
 
 interface UserProfile {
@@ -56,12 +57,12 @@ interface UserProfile {
   role: string;
 }
 
+// Form validation schema
 const profileSchema = z.object({
   username: z.string(),
   email: z.string().email(),
   fullName: z.string(),
   professionId: z.number(),
-  specialtyIds: z.array(z.number()).default([]),
   yearsOfExperience: z.number().default(0),
   certifications: z.array(z.string()).default([]),
   defaultLocationName: z.string().optional(),
@@ -71,8 +72,7 @@ const profileSchema = z.object({
   newPassword: z.string().optional(),
 });
 
-type ProfileFormValues = z.infer<typeof profileSchema>;
-
+// Utility function to group specialties by letter range
 function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
   start: string;
   end: string;
@@ -80,13 +80,13 @@ function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
 }> {
   const ranges = [
     { start: 'A', end: 'E', items: [] as Specialty[] },
-    { start: 'F', end: 'J', items: [] as Specialty[] },
+    { start: 'F', end: 'J', items: [] as Specialty[] }, 
     { start: 'K', end: 'O', items: [] as Specialty[] },
     { start: 'P', end: 'T', items: [] as Specialty[] },
     { start: 'U', end: 'Z', items: [] as Specialty[] }
   ];
 
-  const sortedSpecialties = [...specialties].sort((a, b) =>
+  const sortedSpecialties = [...specialties].sort((a, b) => 
     a.name.localeCompare(b.name)
   );
 
@@ -108,14 +108,13 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const form = useForm<ProfileFormValues>({
+  const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
       username: "",
       email: "",
       fullName: "",
       professionId: 5,
-      specialtyIds: [],
       yearsOfExperience: 0,
       certifications: [],
       defaultLocationName: "",
@@ -124,33 +123,35 @@ export default function ProfilePage() {
     }
   });
 
+  // Load user profile
   const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
   });
 
-  const professionId = form.watch("professionId");
-
+  // Load specialties based on profession
   const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
-    queryKey: [`/api/professions/${professionId}/specialties`],
-    enabled: !!professionId
+    queryKey: [`/api/professions/${form.getValues("professionId")}/specialties`],
+    enabled: !!form.getValues("professionId")
   });
 
+  // Initialize form with profile data
   useEffect(() => {
     if (profile) {
-      const formData = {
-        ...profile,
-        specialtyIds: Array.isArray(profile.specialtyIds) ? profile.specialtyIds : []
-      };
-      form.reset(formData);
+      form.reset(profile);
     }
   }, [profile, form]);
 
+  // Update profile mutation
   const updateProfile = useMutation({
-    mutationFn: async (values: ProfileFormValues) => {
+    mutationFn: async (values: z.infer<typeof profileSchema>) => {
+      const specialtyIds = Array.from(
+        document.querySelectorAll<HTMLButtonElement>('.specialty-button.selected')
+      ).map(btn => Number(btn.dataset.specialtyId));
+
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({ ...values, specialtyIds }),
         credentials: "include",
       });
 
@@ -169,7 +170,7 @@ export default function ProfilePage() {
     },
     onError: (error: Error) => {
       toast({
-        title: "Error",
+        title: "Error", 
         description: error.message,
         variant: "destructive",
       });
@@ -183,6 +184,15 @@ export default function ProfilePage() {
       </div>
     );
   }
+
+  // Handle specialty button click
+  const handleSpecialtyClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const btn = e.currentTarget;
+    btn.classList.toggle('selected');
+    btn.classList.toggle('bg-primary/25');
+    btn.classList.toggle('text-primary');
+    btn.classList.toggle('font-medium');
+  };
 
   return (
     <div className="container max-w-4xl mx-auto py-8 px-4">
@@ -213,10 +223,7 @@ export default function ProfilePage() {
                               <button
                                 key={id}
                                 type="button"
-                                onClick={() => {
-                                  field.onChange(Number(id));
-                                  form.setValue("specialtyIds", []);
-                                }}
+                                onClick={() => field.onChange(Number(id))}
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors ${
                                   field.value === Number(id)
                                     ? "bg-primary/25 text-primary font-medium"
@@ -263,59 +270,41 @@ export default function ProfilePage() {
                 </TabsContent>
 
                 <TabsContent value="specialties" className="space-y-4 mt-4">
-                  <FormField
-                    control={form.control}
-                    name="specialtyIds"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Select Specialties</FormLabel>
-                        <FormControl>
-                          {isLoadingSpecialties ? (
-                            <div className="flex justify-center py-4">
-                              <Loader2 className="h-6 w-6 animate-spin" />
-                            </div>
-                          ) : (
-                            <div className="grid grid-cols-5 gap-4">
-                              {groupSpecialtiesByRange(specialties).map((range) => (
-                                <div key={range.start + range.end}>
-                                  <h3 className="text-sm font-bold text-muted-foreground mb-2 underline">
-                                    {range.start}-{range.end}
-                                  </h3>
-                                  <div className="space-y-0.5">
-                                    {range.items.map((specialty) => {
-                                      const isSelected = field.value?.includes(specialty.id);
-                                      return (
-                                        <button
-                                          key={specialty.id}
-                                          type="button"
-                                          onClick={() => {
-                                            const currentIds = field.value || [];
-                                            field.onChange(
-                                              isSelected
-                                                ? currentIds.filter(id => id !== specialty.id)
-                                                : [...currentIds, specialty.id]
-                                            );
-                                          }}
-                                          className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                            isSelected
-                                              ? "bg-primary/25 text-primary font-medium"
-                                              : "hover:bg-accent"
-                                          }`}
-                                        >
-                                          {specialty.name}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
+                  <div>
+                    <FormLabel>Select Specialties</FormLabel>
+                    {isLoadingSpecialties ? (
+                      <div className="flex justify-center py-4">
+                        <Loader2 className="h-6 w-6 animate-spin" />
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-5 gap-4">
+                        {groupSpecialtiesByRange(specialties).map((range) => (
+                          <div key={range.start + range.end}>
+                            <h3 className="text-sm font-bold text-muted-foreground mb-2 underline">
+                              {range.start}-{range.end}
+                            </h3>
+                            <div className="space-y-0.5">
+                              {range.items.map((specialty) => (
+                                <button
+                                  key={specialty.id}
+                                  type="button"
+                                  data-specialty-id={specialty.id}
+                                  onClick={handleSpecialtyClick}
+                                  className={`specialty-button w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
+                                    profile?.specialtyIds?.includes(specialty.id)
+                                      ? "selected bg-primary/25 text-primary font-medium"
+                                      : ""
+                                  }`}
+                                >
+                                  {specialty.name}
+                                </button>
                               ))}
                             </div>
-                          )}
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                          </div>
+                        ))}
+                      </div>
                     )}
-                  />
+                  </div>
                 </TabsContent>
 
                 <TabsContent value="work-preferences" className="space-y-4 mt-4">
@@ -478,7 +467,19 @@ export default function ProfilePage() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => form.reset()}
+                  onClick={() => {
+                    form.reset();
+                    // Re-apply selected class to buttons based on profile
+                    document.querySelectorAll('.specialty-button').forEach(btn => {
+                      const button = btn as HTMLButtonElement;
+                      const specialtyId = Number(button.dataset.specialtyId);
+                      const isSelected = profile?.specialtyIds?.includes(specialtyId);
+                      button.classList.toggle('selected', isSelected);
+                      button.classList.toggle('bg-primary/25', isSelected);
+                      button.classList.toggle('text-primary', isSelected);
+                      button.classList.toggle('font-medium', isSelected);
+                    });
+                  }}
                   disabled={updateProfile.isPending}
                 >
                   Cancel
