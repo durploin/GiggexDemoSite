@@ -46,7 +46,7 @@ interface UserProfile {
   email: string;
   fullName: string;
   professionId: number;
-  specialties: Array<{ id: number; name: string; }>;  // Updated to match backend data
+  specialties: Array<{ id: number; name: string; }>;  
   yearsOfExperience: number;
   certifications: string[];
   defaultLocationName?: string;
@@ -433,7 +433,7 @@ export default function ProfilePage() {
                   variant="outline"
                   onClick={() => {
                     form.reset();
-                    // Reset specialty selections to match profile
+                    
                     document.querySelectorAll('button[data-specialty-id]').forEach(btn => {
                       const button = btn as HTMLButtonElement;
                       const specialtyId = Number(button.dataset.specialtyId);
@@ -450,7 +450,7 @@ export default function ProfilePage() {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={updateProfile.isPending || !form.formState.isDirty}
+                  disabled={updateProfile.isPending}
                 >
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
