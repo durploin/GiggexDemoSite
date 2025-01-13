@@ -306,7 +306,7 @@ export default function ProfilePage() {
                           ) : (
                             <div className="grid grid-cols-5 gap-4">
                               {groupSpecialtiesByRange(specialties).map((range) => (
-                                <div key={range.start + range.end} className="space-y-1">
+                                <div key={range.start + range.end}>
                                   <h3 className="text-sm font-bold text-muted-foreground mb-2 underline">
                                     {range.start}-{range.end}
                                   </h3>
@@ -319,23 +319,18 @@ export default function ProfilePage() {
                                           type="button"
                                           onClick={() => {
                                             const newValue = isSelected
-                                              ? field.value.filter(id => id !== specialty.id)
+                                              ? (field.value || []).filter(id => id !== specialty.id)
                                               : [...(field.value || []), specialty.id];
                                             field.onChange(newValue);
                                           }}
                                           className={cn(
-                                            "w-full px-3 py-1 rounded-md text-sm font-normal transition-colors text-left",
+                                            "w-full text-left px-2 py-1 text-sm font-normal",
                                             isSelected
                                               ? "bg-primary text-primary-foreground"
-                                              : "bg-background hover:bg-accent/50"
+                                              : "hover:bg-accent"
                                           )}
                                         >
-                                          <div className="flex items-center gap-2">
-                                            {isSelected && (
-                                              <CheckIcon className="h-4 w-4 shrink-0" />
-                                            )}
-                                            <span>{specialty.name}</span>
-                                          </div>
+                                          {specialty.name}
                                         </button>
                                       );
                                     })}
