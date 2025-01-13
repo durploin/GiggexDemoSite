@@ -15,7 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import type { Application, Job, ApplicationStatus, ShiftType } from "@/lib/types";
+import type { Application, Job, ApplicationStatus } from "@/lib/types";
 
 export default function ApplicationsPage() {
   const { toast } = useToast();
@@ -108,7 +108,7 @@ export default function ApplicationsPage() {
         duration: "Unknown",
         specialty: "Unknown",
         requirements: "Unknown",
-        shiftType: "Unknown",
+        shiftType: "Unknown" as any,
         status: "expired",
         postedAt: new Date().toISOString(),
       };
@@ -133,9 +133,8 @@ export default function ApplicationsPage() {
   };
 
   return (
-    <div className="space-y-4 container mx-auto py-4">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-semibold">My Applications</h1>
+    <div className="container mx-auto py-4">
+      <div className="flex justify-end mb-4">
         <Button
           variant="secondary"
           onClick={() => setExpandAll(!expandAll)}
