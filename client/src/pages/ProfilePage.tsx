@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
 
+// Keep existing constants
 const PROFESSIONS = {
   1: "Nurse Practitioner",
   2: "Physician",
@@ -60,7 +61,7 @@ const profileSchema = z.object({
   email: z.string().email(),
   fullName: z.string(),
   professionId: z.number(),
-  specialtyIds: z.array(z.number()),
+  specialtyIds: z.array(z.number()).default([]),
   yearsOfExperience: z.number().default(0),
   certifications: z.array(z.string()).default([]),
   defaultLocationName: z.string().optional(),
@@ -107,10 +108,6 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
-    queryKey: ['/api/user/profile'],
-  });
-
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -127,19 +124,24 @@ export default function ProfilePage() {
     }
   });
 
+  const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
+    queryKey: ['/api/user/profile'],
+  });
+
+  const professionId = form.watch("professionId");
+
   const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
-    queryKey: [`/api/professions/${form.watch("professionId")}/specialties`],
-    enabled: !!form.watch("professionId")
+    queryKey: [`/api/professions/${professionId}/specialties`],
+    enabled: !!professionId
   });
 
   useEffect(() => {
     if (profile) {
-      // Ensure specialtyIds is properly initialized
-      const formValues = {
+      const formData = {
         ...profile,
         specialtyIds: Array.isArray(profile.specialtyIds) ? profile.specialtyIds : []
       };
-      form.reset(formValues);
+      form.reset(formData);
     }
   }, [profile, form]);
 
@@ -155,7 +157,6 @@ export default function ProfilePage() {
       if (!response.ok) {
         throw new Error(await response.text());
       }
-
       return response.json();
     },
     onSuccess: (data) => {
@@ -175,10 +176,6 @@ export default function ProfilePage() {
     },
   });
 
-  const onSubmit = async (values: ProfileFormValues) => {
-    await updateProfile.mutateAsync(values);
-  };
-
   if (isLoadingProfile) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -192,7 +189,7 @@ export default function ProfilePage() {
       <Card>
         <CardContent className="p-6">
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form onSubmit={form.handleSubmit(updateProfile.mutateAsync)} className="space-y-6">
               <Tabs value={activeTab} onValueChange={setActiveTab}>
                 <TabsList className="grid w-full grid-cols-6">
                   <TabsTrigger value="basic-info">Basic Info</TabsTrigger>
@@ -204,116 +201,128 @@ export default function ProfilePage() {
                 </TabsList>
 
                 <TabsContent value="basic-info" className="space-y-4 mt-4">
-                  <div className="space-y-4">
-                    <div>
-                      <FormLabel>Profession</FormLabel>
-                      <div className="grid grid-cols-3 gap-2">
-                        {Object.entries(PROFESSIONS).map(([id, name]) => (
-                          <button
-                            key={id}
-                            type="button"
-                            onClick={() => {
-                              form.setValue("professionId", Number(id), { shouldValidate: true });
-                              form.setValue("specialtyIds", [], { shouldValidate: true });
-                            }}
-                            className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                              form.watch("professionId") === Number(id)
-                                ? "bg-primary/25 text-primary font-medium"
-                                : "hover:bg-accent"
-                            }`}
-                          >
-                            {name}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                  <FormField
+                    control={form.control}
+                    name="professionId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Profession</FormLabel>
+                        <FormControl>
+                          <div className="grid grid-cols-3 gap-2">
+                            {Object.entries(PROFESSIONS).map(([id, name]) => (
+                              <button
+                                key={id}
+                                type="button"
+                                onClick={() => {
+                                  field.onChange(Number(id));
+                                  form.setValue("specialtyIds", []);
+                                }}
+                                className={`w-full text-left px-2 py-1 text-xs transition-colors ${
+                                  field.value === Number(id)
+                                    ? "bg-primary/25 text-primary font-medium"
+                                    : "hover:bg-accent"
+                                }`}
+                              >
+                                {name}
+                              </button>
+                            ))}
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                    <FormField
-                      control={form.control}
-                      name="fullName"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Full Name</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  <FormField
+                    control={form.control}
+                    name="fullName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Full Name</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                    <FormField
-                      control={form.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Email</FormLabel>
-                          <FormControl>
-                            <Input {...field} type="email" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email</FormLabel>
+                        <FormControl>
+                          <Input {...field} type="email" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </TabsContent>
 
                 <TabsContent value="specialties" className="space-y-4 mt-4">
-                  <div>
-                    <FormLabel>Select Specialties</FormLabel>
-                    {isLoadingSpecialties ? (
-                      <div className="flex justify-center py-4">
-                        <Loader2 className="h-6 w-6 animate-spin" />
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-5 gap-4">
-                        {groupSpecialtiesByRange(specialties).map((range) => (
-                          <div key={range.start + range.end}>
-                            <h3 className="text-sm font-bold text-muted-foreground mb-2 underline">
-                              {range.start}-{range.end}
-                            </h3>
-                            <div className="space-y-0.5">
-                              {range.items.map((specialty) => {
-                                const currentSpecialties = form.getValues("specialtyIds") || [];
-                                const isSelected = currentSpecialties.includes(specialty.id);
-
-                                return (
-                                  <button
-                                    key={specialty.id}
-                                    type="button"
-                                    onClick={() => {
-                                      const newSpecialties = isSelected
-                                        ? currentSpecialties.filter(id => id !== specialty.id)
-                                        : [...currentSpecialties, specialty.id];
-
-                                      form.setValue("specialtyIds", newSpecialties, {
-                                        shouldValidate: true,
-                                        shouldDirty: true
-                                      });
-                                    }}
-                                    className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                      isSelected
-                                        ? "bg-primary/25 text-primary font-medium"
-                                        : "hover:bg-accent"
-                                    }`}
-                                  >
-                                    {specialty.name}
-                                  </button>
-                                );
-                              })}
+                  <FormField
+                    control={form.control}
+                    name="specialtyIds"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Select Specialties</FormLabel>
+                        <FormControl>
+                          {isLoadingSpecialties ? (
+                            <div className="flex justify-center py-4">
+                              <Loader2 className="h-6 w-6 animate-spin" />
                             </div>
-                          </div>
-                        ))}
-                      </div>
+                          ) : (
+                            <div className="grid grid-cols-5 gap-4">
+                              {groupSpecialtiesByRange(specialties).map((range) => (
+                                <div key={range.start + range.end}>
+                                  <h3 className="text-sm font-bold text-muted-foreground mb-2 underline">
+                                    {range.start}-{range.end}
+                                  </h3>
+                                  <div className="space-y-0.5">
+                                    {range.items.map((specialty) => {
+                                      const isSelected = field.value?.includes(specialty.id);
+                                      return (
+                                        <button
+                                          key={specialty.id}
+                                          type="button"
+                                          onClick={() => {
+                                            const currentIds = field.value || [];
+                                            field.onChange(
+                                              isSelected
+                                                ? currentIds.filter(id => id !== specialty.id)
+                                                : [...currentIds, specialty.id]
+                                            );
+                                          }}
+                                          className={`w-full text-left px-2 py-1 text-xs transition-colors ${
+                                            isSelected
+                                              ? "bg-primary/25 text-primary font-medium"
+                                              : "hover:bg-accent"
+                                          }`}
+                                        >
+                                          {specialty.name}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
                     )}
-                  </div>
+                  />
                 </TabsContent>
 
                 <TabsContent value="work-preferences" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
                     name="preferredShiftType"
-                    render={() => (
+                    render={({ field }) => (
                       <FormItem>
                         <FormLabel>Preferred Shift Type</FormLabel>
                         <FormControl>
@@ -322,9 +331,9 @@ export default function ProfilePage() {
                               <button
                                 key={key}
                                 type="button"
-                                onClick={() => form.setValue("preferredShiftType", key, { shouldValidate: true })}
+                                onClick={() => field.onChange(key)}
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  form.watch("preferredShiftType") === key
+                                  field.value === key
                                     ? "bg-primary/25 text-primary font-medium"
                                     : "hover:bg-accent"
                                 }`}
@@ -344,7 +353,7 @@ export default function ProfilePage() {
                   <FormField
                     control={form.control}
                     name="defaultLocationName"
-                    render={() => (
+                    render={({ field }) => (
                       <FormItem>
                         <FormLabel>Default City</FormLabel>
                         <FormControl>
@@ -353,9 +362,9 @@ export default function ProfilePage() {
                               <button
                                 key={city}
                                 type="button"
-                                onClick={() => form.setValue("defaultLocationName", city, { shouldValidate: true })}
+                                onClick={() => field.onChange(city)}
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  form.watch("defaultLocationName") === city
+                                  field.value === city
                                     ? "bg-primary/25 text-primary font-medium"
                                     : "hover:bg-accent"
                                 }`}
@@ -410,12 +419,7 @@ export default function ProfilePage() {
                           <Input
                             value={field.value?.join(', ') || ''}
                             onChange={(e) => {
-                              const value = e.target.value;
-                              form.setValue(
-                                "certifications",
-                                value.split(',').map(s => s.trim()).filter(Boolean),
-                                { shouldValidate: true }
-                              );
+                              field.onChange(e.target.value.split(',').map(s => s.trim()).filter(Boolean));
                             }}
                           />
                         </FormControl>
