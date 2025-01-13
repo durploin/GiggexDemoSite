@@ -10,9 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
-// Simple mapping objects
 const PROFESSIONS = {
   1: "Nurse Practitioner",
   2: "Physician",
@@ -37,7 +35,6 @@ const AVAILABLE_CITIES = [
   "Philadelphia", "Rochester", "San Francisco", "Seattle"
 ];
 
-// Add types for API responses
 interface Specialty {
   id: number;
   name: string;
@@ -75,13 +72,11 @@ const profileSchema = z.object({
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
 
-// Helper function to group specialties by letter range
 function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
   start: string;
   end: string;
   items: Specialty[];
 }> {
-  // Define the ranges with clear alphabetical grouping
   const ranges = [
     { start: 'A', end: 'E', items: [] as Specialty[] },
     { start: 'F', end: 'J', items: [] as Specialty[] },
@@ -90,12 +85,10 @@ function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
     { start: 'U', end: 'Z', items: [] as Specialty[] }
   ];
 
-  // Sort specialties alphabetically first
   const sortedSpecialties = [...specialties].sort((a, b) =>
     a.name.localeCompare(b.name)
   );
 
-  // Group into ranges
   sortedSpecialties.forEach(specialty => {
     const firstLetter = specialty.name.charAt(0).toUpperCase();
     const range = ranges.find(r =>
@@ -109,65 +102,15 @@ function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
   return ranges;
 }
 
-// Specialties Tab Content
-function SpecialtiesTabContent({ field, specialties, isLoading }: {
-  field: any;
-  specialties: Specialty[];
-  isLoading: boolean;
-}) {
-  if (isLoading) {
-    return (
-      <div className="flex justify-center py-4">
-        <Loader2 className="h-6 w-6 animate-spin" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="grid grid-cols-5 gap-4">
-      {groupSpecialtiesByRange(specialties).map((range) => (
-        <div key={range.start + range.end}>
-          <h3 className="text-sm font-bold text-muted-foreground mb-2 underline">
-            {range.start}-{range.end}
-          </h3>
-          <div className="space-y-0.5">
-            {range.items.map((specialty) => (
-              <button
-                key={specialty.id}
-                type="button"
-                onClick={() => {
-                  const newValue = field.value?.includes(specialty.id)
-                    ? field.value.filter((id: number) => id !== specialty.id)
-                    : [...(field.value || []), specialty.id];
-                  field.onChange(newValue);
-                }}
-                className={`w-full text-left px-2 py-1 text-xs transition-colors
-                  ${field.value?.includes(specialty.id)
-                    ? "bg-primary/25 text-primary font-medium"
-                    : "hover:bg-accent"
-                  }`}
-              >
-                {specialty.name}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState("basic-info");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Load user profile data
   const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
   });
 
-  // Initialize form with default values
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -184,36 +127,16 @@ export default function ProfilePage() {
     }
   });
 
-  const currentProfessionId = form.watch("professionId");
-  const currentSpecialtyIds = form.watch("specialtyIds") || [];
-
-  // Load specialties for current profession
   const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
-    queryKey: [`/api/professions/${currentProfessionId}/specialties`],
-    enabled: !!currentProfessionId
+    queryKey: [`/api/professions/${form.watch("professionId")}/specialties`],
+    enabled: !!form.watch("professionId")
   });
 
-  // Initialize form with profile data when it's available
   useEffect(() => {
     if (profile) {
-      // Ensure specialtyIds is always an array
-      const specialtyIds = Array.isArray(profile.specialtyIds)
-        ? profile.specialtyIds
-        : [];
-
       form.reset({
-        username: profile.username || "",
-        email: profile.email || "",
-        fullName: profile.fullName || "",
-        professionId: profile.professionId || 5,
-        specialtyIds,
-        yearsOfExperience: profile.yearsOfExperience || 0,
-        certifications: profile.certifications || [],
-        defaultLocationName: profile.defaultLocationName || "",
-        defaultRadius: profile.defaultRadius || 50,
-        preferredShiftType: profile.preferredShiftType || "all",
-      }, {
-        keepDirtyValues: false, // This ensures the form is completely reset
+        ...profile,
+        specialtyIds: profile.specialtyIds || []
       });
     }
   }, [profile, form]);
@@ -278,33 +201,28 @@ export default function ProfilePage() {
                   <TabsTrigger value="security">Security</TabsTrigger>
                 </TabsList>
 
-                {/* Basic Info Tab */}
                 <TabsContent value="basic-info" className="space-y-4 mt-4">
                   <div className="space-y-4">
                     <div>
                       <FormLabel>Profession</FormLabel>
                       <div className="grid grid-cols-3 gap-2">
-                        {Object.entries(PROFESSIONS).map(([id, name]) => {
-                          const profId = Number(id);
-                          return (
-                            <button
-                              key={id}
-                              type="button"
-                              onClick={() => {
-                                form.setValue("professionId", profId, { shouldDirty: true });
-                                // Clear specialties when profession changes
-                                form.setValue("specialtyIds", [], { shouldDirty: true });
-                              }}
-                              className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                                ${form.watch("professionId") === profId
-                                  ? "bg-primary/25 text-primary font-medium"
-                                  : "hover:bg-accent"
-                                }`}
-                            >
-                              {name}
-                            </button>
-                          );
-                        })}
+                        {Object.entries(PROFESSIONS).map(([id, name]) => (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => {
+                              form.setValue("professionId", Number(id), { shouldValidate: true });
+                              form.setValue("specialtyIds", [], { shouldValidate: true });
+                            }}
+                            className={`w-full text-left px-2 py-1 text-xs transition-colors ${
+                              form.watch("professionId") === Number(id)
+                                ? "bg-primary/25 text-primary font-medium"
+                                : "hover:bg-accent"
+                            }`}
+                          >
+                            {name}
+                          </button>
+                        ))}
                       </div>
                     </div>
 
@@ -338,16 +256,52 @@ export default function ProfilePage() {
                   </div>
                 </TabsContent>
 
-                {/* Specialties Tab */}
                 <TabsContent value="specialties" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
                     name="specialtyIds"
-                    render={({ field }) => (
+                    render={() => (
                       <FormItem>
                         <FormLabel>Select Specialties</FormLabel>
                         <FormControl>
-                          <SpecialtiesTabContent field={field} specialties={specialties} isLoading={isLoadingSpecialties} />
+                          {isLoadingSpecialties ? (
+                            <div className="flex justify-center py-4">
+                              <Loader2 className="h-6 w-6 animate-spin" />
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-5 gap-4">
+                              {groupSpecialtiesByRange(specialties).map((range) => (
+                                <div key={range.start + range.end}>
+                                  <h3 className="text-sm font-bold text-muted-foreground mb-2 underline">
+                                    {range.start}-{range.end}
+                                  </h3>
+                                  <div className="space-y-0.5">
+                                    {range.items.map((specialty) => (
+                                      <button
+                                        key={specialty.id}
+                                        type="button"
+                                        onClick={() =>
+                                          form.setValue("specialtyIds",
+                                            (form.watch("specialtyIds") || []).includes(specialty.id)
+                                              ? (form.watch("specialtyIds") || []).filter(id => id !== specialty.id)
+                                              : [...(form.watch("specialtyIds") || []), specialty.id],
+                                            { shouldValidate: true }
+                                          )
+                                        }
+                                        className={`w-full text-left px-2 py-1 text-xs transition-colors ${
+                                          (form.watch("specialtyIds") || []).includes(specialty.id)
+                                            ? "bg-primary/25 text-primary font-medium"
+                                            : "hover:bg-accent"
+                                        }`}
+                                      >
+                                        {specialty.name}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -355,12 +309,11 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
-                {/* Work Preferences Tab */}
                 <TabsContent value="work-preferences" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
                     name="preferredShiftType"
-                    render={({ field }) => (
+                    render={() => (
                       <FormItem>
                         <FormLabel>Preferred Shift Type</FormLabel>
                         <FormControl>
@@ -369,12 +322,12 @@ export default function ProfilePage() {
                               <button
                                 key={key}
                                 type="button"
-                                onClick={() => field.onChange(key)}
-                                className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                                  ${field.value === key
+                                onClick={() => form.setValue("preferredShiftType", key, { shouldValidate: true })}
+                                className={`w-full text-left px-2 py-1 text-xs transition-colors ${
+                                  form.watch("preferredShiftType") === key
                                     ? "bg-primary/25 text-primary font-medium"
                                     : "hover:bg-accent"
-                                  }`}
+                                }`}
                               >
                                 {label}
                               </button>
@@ -387,12 +340,11 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
-                {/* Locations Tab */}
                 <TabsContent value="locations" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
                     name="defaultLocationName"
-                    render={({ field }) => (
+                    render={() => (
                       <FormItem>
                         <FormLabel>Default City</FormLabel>
                         <FormControl>
@@ -401,12 +353,12 @@ export default function ProfilePage() {
                               <button
                                 key={city}
                                 type="button"
-                                onClick={() => field.onChange(city)}
-                                className={`w-full text-left px-2 py-1 rounded-sm text-xs transition-colors
-                                  ${field.value === city
+                                onClick={() => form.setValue("defaultLocationName", city, { shouldValidate: true })}
+                                className={`w-full text-left px-2 py-1 text-xs transition-colors ${
+                                  form.watch("defaultLocationName") === city
                                     ? "bg-primary/25 text-primary font-medium"
                                     : "hover:bg-accent"
-                                  }`}
+                                }`}
                               >
                                 {city}
                               </button>
@@ -433,7 +385,6 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
-                {/* Credentials Tab */}
                 <TabsContent value="credentials" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -457,11 +408,14 @@ export default function ProfilePage() {
                         <FormLabel>Certifications (comma-separated)</FormLabel>
                         <FormControl>
                           <Input
-                            {...field}
                             value={field.value?.join(', ') || ''}
                             onChange={(e) => {
                               const value = e.target.value;
-                              field.onChange(value.split(',').map(s => s.trim()).filter(Boolean));
+                              form.setValue(
+                                "certifications",
+                                value.split(',').map(s => s.trim()).filter(Boolean),
+                                { shouldValidate: true }
+                              );
                             }}
                           />
                         </FormControl>
@@ -471,7 +425,6 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
-                {/* Security Tab */}
                 <TabsContent value="security" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
