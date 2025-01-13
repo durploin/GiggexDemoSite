@@ -61,6 +61,14 @@ export default function Home() {
     }
   }, [hospitals, selectedHospital]);
 
+  // Handler function for JobList callbacks
+  const handleHospitalsFound = (hospitals: Array<{ id: number; name: string; distance: number }>) => {
+    setAvailableHospitals(hospitals);
+    if (selectedHospital !== "all" && !hospitals.some(h => h.id.toString() === selectedHospital)) {
+      setSelectedHospital("all");
+    }
+  };
+
   // Fetch user's profile from profile endpoint with specialties
   const { data: userProfile } = useQuery({
     queryKey: ['/api/user/profile'],
@@ -114,12 +122,7 @@ export default function Home() {
   }, [jobs, jobsLoading]);
 
   // Remove the reset of filters when changing location
-  useEffect(() => {
-    if (center) {
-      // Only reset hospital filter when location changes
-      setSelectedHospital("all");
-    }
-  }, [center]);
+  //This useEffect is removed as per the intention to revert the changes.
 
   const handleResetToDefault = () => {
     if (userProfile?.defaultLocation) {
@@ -138,7 +141,8 @@ export default function Home() {
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
     // Only reset hospital selection when changing location
-    setSelectedHospital("all");
+    //This line is removed as per the intention to revert the changes.
+
   };
 
   const getLocationName = () => {
@@ -291,6 +295,7 @@ export default function Home() {
                     shiftType={shiftType}
                     expandAll={expandAll}
                     hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
+                    onHospitalsFound={handleHospitalsFound}
                     onJobsUpdate={setJobCount}
                   />
                 )}
