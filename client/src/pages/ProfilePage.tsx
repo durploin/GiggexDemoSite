@@ -69,6 +69,45 @@ const profileSchema = z.object({
   newPassword: z.string().optional(),
 });
 
+function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
+  range: string;
+  items: Specialty[];
+}> {
+  const ranges = [
+    { range: 'A-E', items: [] as Specialty[] },
+    { range: 'F-J', items: [] as Specialty[] },
+    { range: 'K-O', items: [] as Specialty[] },
+    { range: 'P-T', items: [] as Specialty[] },
+    { range: 'U-Z', items: [] as Specialty[] }
+  ];
+
+  const rangeMap = new Map([
+    ['A-E', /^[A-E]/i],
+    ['F-J', /^[F-J]/i],
+    ['K-O', /^[K-O]/i],
+    ['P-T', /^[P-T]/i],
+    ['U-Z', /^[U-Z]/i]
+  ]);
+
+  specialties.forEach(specialty => {
+    for (const [rangeName, pattern] of rangeMap) {
+      if (pattern.test(specialty.name)) {
+        const range = ranges.find(r => r.range === rangeName);
+        if (range) {
+          range.items.push(specialty);
+          break;
+        }
+      }
+    }
+  });
+
+  ranges.forEach(range => {
+    range.items.sort((a, b) => a.name.localeCompare(b.name));
+  });
+
+  return ranges;
+}
+
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState("basic-info");
   const { toast } = useToast();
@@ -93,7 +132,6 @@ export default function ProfilePage() {
     }
   });
 
-  // Load profile data into form
   useEffect(() => {
     if (profile) {
       form.reset({
@@ -248,20 +286,27 @@ export default function ProfilePage() {
                       </div>
                     ) : (
                       <div className="grid grid-cols-5 gap-4">
-                        {specialties.map((specialty) => (
-                          <button
-                            key={specialty.id}
-                            type="button"
-                            data-specialty-id={specialty.id}
-                            onClick={handleSpecialtyClick}
-                            className={`w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
-                              profile?.specialtyIds?.includes(specialty.id)
-                                ? "bg-primary/25 text-primary font-medium"
-                                : ""
-                            }`}
-                          >
-                            {specialty.name}
-                          </button>
+                        {groupSpecialtiesByRange(specialties).map((range) => (
+                          <div key={range.range}>
+                            <h3 className="text-sm font-semibold mb-2">{range.range}</h3>
+                            <div className="space-y-1">
+                              {range.items.map((specialty) => (
+                                <button
+                                  key={specialty.id}
+                                  type="button"
+                                  data-specialty-id={specialty.id}
+                                  onClick={handleSpecialtyClick}
+                                  className={`w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
+                                    profile?.specialtyIds?.includes(specialty.id)
+                                      ? "bg-primary/25 text-primary font-medium"
+                                      : ""
+                                  }`}
+                                >
+                                  {specialty.name}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
                         ))}
                       </div>
                     )}
@@ -393,7 +438,6 @@ export default function ProfilePage() {
                       </FormItem>
                     )}
                   />
-
                   <FormField
                     control={form.control}
                     name="currentPassword"
@@ -430,7 +474,7 @@ export default function ProfilePage() {
                   variant="outline"
                   onClick={() => {
                     form.reset();
-                    // Clear specialty selections that aren't in profile
+                    // Reset specialty selections to match profile
                     document.querySelectorAll('button[data-specialty-id]').forEach(btn => {
                       const button = btn as HTMLButtonElement;
                       const specialtyId = Number(button.dataset.specialtyId);
@@ -447,7 +491,7 @@ export default function ProfilePage() {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={updateProfile.isPending || !form.formState.isValid}
+                  disabled={updateProfile.isPending || !form.formState.isDirty}
                 >
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
