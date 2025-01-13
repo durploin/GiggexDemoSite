@@ -65,8 +65,6 @@ const profileSchema = z.object({
   defaultLocationName: z.string().optional(),
   defaultRadius: z.number().default(50),
   preferredShiftType: z.string().default('all'),
-  currentPassword: z.string().optional(),
-  newPassword: z.string().optional(),
 });
 
 function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
@@ -81,24 +79,14 @@ function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
     { range: 'U-Z', items: [] as Specialty[] }
   ];
 
-  const rangeMap = new Map([
-    ['A-E', /^[A-E]/i],
-    ['F-J', /^[F-J]/i],
-    ['K-O', /^[K-O]/i],
-    ['P-T', /^[P-T]/i],
-    ['U-Z', /^[U-Z]/i]
-  ]);
-
   specialties.forEach(specialty => {
-    for (const [rangeName, pattern] of rangeMap) {
-      if (pattern.test(specialty.name)) {
-        const range = ranges.find(r => r.range === rangeName);
-        if (range) {
-          range.items.push(specialty);
-          break;
-        }
-      }
-    }
+    const firstLetter = specialty.name[0].toUpperCase();
+    let targetRange = ranges[0];
+    if (firstLetter >= 'F' && firstLetter <= 'J') targetRange = ranges[1];
+    else if (firstLetter >= 'K' && firstLetter <= 'O') targetRange = ranges[2];
+    else if (firstLetter >= 'P' && firstLetter <= 'T') targetRange = ranges[3];
+    else if (firstLetter >= 'U' && firstLetter <= 'Z') targetRange = ranges[4];
+    targetRange.items.push(specialty);
   });
 
   ranges.forEach(range => {
@@ -287,25 +275,23 @@ export default function ProfilePage() {
                     ) : (
                       <div className="grid grid-cols-5 gap-4">
                         {groupSpecialtiesByRange(specialties).map((range) => (
-                          <div key={range.range}>
-                            <h3 className="text-sm font-semibold mb-2">{range.range}</h3>
-                            <div className="space-y-1">
-                              {range.items.map((specialty) => (
-                                <button
-                                  key={specialty.id}
-                                  type="button"
-                                  data-specialty-id={specialty.id}
-                                  onClick={handleSpecialtyClick}
-                                  className={`w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
-                                    profile?.specialtyIds?.includes(specialty.id)
-                                      ? "bg-primary/25 text-primary font-medium"
-                                      : ""
-                                  }`}
-                                >
-                                  {specialty.name}
-                                </button>
-                              ))}
-                            </div>
+                          <div key={range.range} className="space-y-1">
+                            <h3 className="text-sm font-semibold">{range.range}</h3>
+                            {range.items.map((specialty) => (
+                              <button
+                                key={specialty.id}
+                                type="button"
+                                data-specialty-id={specialty.id}
+                                onClick={handleSpecialtyClick}
+                                className={`w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
+                                  profile?.specialtyIds?.includes(specialty.id)
+                                    ? "bg-primary/25 text-primary font-medium"
+                                    : ""
+                                }`}
+                              >
+                                {specialty.name}
+                              </button>
+                            ))}
                           </div>
                         ))}
                       </div>
