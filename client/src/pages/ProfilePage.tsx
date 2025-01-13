@@ -304,11 +304,11 @@ export default function ProfilePage() {
                           ) : (
                             <div className="grid grid-cols-5 gap-4">
                               {groupSpecialtiesByRange(specialties).map((range, index) => (
-                                <div key={range.start + range.end} className="space-y-2">
-                                  <h3 className="text-sm font-medium text-muted-foreground mb-2">
+                                <div key={range.start + range.end} className="space-y-1">
+                                  <h3 className="text-sm font-bold text-muted-foreground mb-2 underline">
                                     {range.start}-{range.end}
                                   </h3>
-                                  <div className="space-y-1">
+                                  <div className="space-y-0.5">
                                     {range.items.map((specialty) => {
                                       const isSelected = currentSpecialtyIds.includes(specialty.id);
                                       return (
@@ -322,7 +322,7 @@ export default function ProfilePage() {
                                             field.onChange(newValue);
                                           }}
                                           className={cn(
-                                            "w-full px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                                            "w-full px-3 py-1 rounded-md text-sm font-normal transition-colors text-left",
                                             isSelected
                                               ? "bg-primary text-primary-foreground"
                                               : "bg-background hover:bg-accent/50"
