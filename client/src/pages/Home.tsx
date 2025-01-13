@@ -105,13 +105,6 @@ export default function Home() {
     staleTime: 30000,
   });
 
-  // Handler function for JobList callbacks
-  const handleHospitalsFound = (hospitals: Array<{ id: number; name: string; distance: number }>) => {
-    setAvailableHospitals(hospitals);
-    if (selectedHospital !== "all" && !hospitals.some(h => h.id.toString() === selectedHospital)) {
-      setSelectedHospital("all");
-    }
-  };
 
   // Update jobs count when data changes
   useEffect(() => {
@@ -298,7 +291,6 @@ export default function Home() {
                     shiftType={shiftType}
                     expandAll={expandAll}
                     hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
-                    onHospitalsFound={handleHospitalsFound}
                     onJobsUpdate={setJobCount}
                   />
                 )}
