@@ -46,7 +46,7 @@ interface UserProfile {
   email: string;
   fullName: string;
   professionId: number;
-  specialtyIds: number[];
+  specialties: Array<{ id: number; name: string; }>;  // Updated to match backend data
   yearsOfExperience: number;
   certifications: string[];
   defaultLocationName?: string;
@@ -284,7 +284,7 @@ export default function ProfilePage() {
                                 data-specialty-id={specialty.id}
                                 onClick={handleSpecialtyClick}
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
-                                  profile?.specialtyIds?.includes(specialty.id)
+                                  profile?.specialties?.some(s => s.id === specialty.id)
                                     ? "bg-primary/25 text-primary font-medium"
                                     : ""
                                 }`}
@@ -424,33 +424,6 @@ export default function ProfilePage() {
                       </FormItem>
                     )}
                   />
-                  <FormField
-                    control={form.control}
-                    name="currentPassword"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Current Password</FormLabel>
-                        <FormControl>
-                          <Input {...field} type="password" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="newPassword"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>New Password</FormLabel>
-                        <FormControl>
-                          <Input {...field} type="password" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
                 </TabsContent>
               </Tabs>
 
@@ -464,7 +437,7 @@ export default function ProfilePage() {
                     document.querySelectorAll('button[data-specialty-id]').forEach(btn => {
                       const button = btn as HTMLButtonElement;
                       const specialtyId = Number(button.dataset.specialtyId);
-                      const isSelected = profile?.specialtyIds?.includes(specialtyId);
+                      const isSelected = profile?.specialties?.some(s => s.id === specialtyId);
 
                       button.classList.toggle('bg-primary/25', isSelected);
                       button.classList.toggle('text-primary', isSelected);
