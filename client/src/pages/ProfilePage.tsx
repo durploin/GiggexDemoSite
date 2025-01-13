@@ -323,12 +323,11 @@ export default function ProfilePage() {
                                               : [...(field.value || []), specialty.id];
                                             field.onChange(newValue);
                                           }}
-                                          className={cn(
-                                            "w-full text-left px-2 py-1 text-sm font-normal",
-                                            isSelected
-                                              ? "bg-primary text-primary-foreground"
+                                          className={`w-full text-left px-2 py-1 text-xs transition-colors
+                                            ${isSelected
+                                              ? "bg-primary/25 text-primary font-medium"
                                               : "hover:bg-accent"
-                                          )}
+                                            }`}
                                         >
                                           {specialty.name}
                                         </button>
