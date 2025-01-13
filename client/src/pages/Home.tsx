@@ -42,6 +42,7 @@ export default function Home() {
   const [selectedHospital, setSelectedHospital] = useState<string>("all");
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>("all");
   const [availableHospitals, setAvailableHospitals] = useState<Array<Hospital>>([]);
+  const [allHospitals, setAllHospitals] = useState<Array<Hospital>>([]); // Added state for all hospitals
   const mapRef = useRef<MapViewHandle>(null);
 
   // Update available hospitals separately from JobList component
@@ -50,9 +51,10 @@ export default function Home() {
     enabled: !!center,
   });
 
+  // Update hospitals list when data changes
   useEffect(() => {
     if (hospitals.length > 0) {
-      setAvailableHospitals(hospitals);
+      setAllHospitals(hospitals); // Update allHospitals
       // Only reset hospital selection if current selection is not in the new list
       if (selectedHospital !== "all" && !hospitals.some(h => h.id.toString() === selectedHospital)) {
         setSelectedHospital("all");
@@ -242,7 +244,7 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Hospitals</SelectItem>
-                    {availableHospitals.map(hospital => (
+                    {allHospitals.map(hospital => ( // Use allHospitals here
                       <SelectItem key={hospital.id} value={hospital.id.toString()}>
                         {hospital.name} ({Math.round(hospital.distance)}mi)
                       </SelectItem>
