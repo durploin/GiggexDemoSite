@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Check as CheckIcon } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Simple mapping objects
@@ -107,6 +107,54 @@ function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
   });
 
   return ranges;
+}
+
+// Specialties Tab Content
+function SpecialtiesTabContent({ field, specialties, isLoading }: {
+  field: any;
+  specialties: Specialty[];
+  isLoading: boolean;
+}) {
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-4">
+        <Loader2 className="h-6 w-6 animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-5 gap-4">
+      {groupSpecialtiesByRange(specialties).map((range) => (
+        <div key={range.start + range.end}>
+          <h3 className="text-sm font-bold text-muted-foreground mb-2 underline">
+            {range.start}-{range.end}
+          </h3>
+          <div className="space-y-0.5">
+            {range.items.map((specialty) => (
+              <button
+                key={specialty.id}
+                type="button"
+                onClick={() => {
+                  const newValue = field.value?.includes(specialty.id)
+                    ? field.value.filter((id: number) => id !== specialty.id)
+                    : [...(field.value || []), specialty.id];
+                  field.onChange(newValue);
+                }}
+                className={`w-full text-left px-2 py-1 text-xs transition-colors
+                  ${field.value?.includes(specialty.id)
+                    ? "bg-primary/25 text-primary font-medium"
+                    : "hover:bg-accent"
+                  }`}
+              >
+                {specialty.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function ProfilePage() {
@@ -299,45 +347,7 @@ export default function ProfilePage() {
                       <FormItem>
                         <FormLabel>Select Specialties</FormLabel>
                         <FormControl>
-                          {isLoadingSpecialties ? (
-                            <div className="flex justify-center py-4">
-                              <Loader2 className="h-6 w-6 animate-spin" />
-                            </div>
-                          ) : (
-                            <div className="grid grid-cols-5 gap-4">
-                              {groupSpecialtiesByRange(specialties).map((range) => (
-                                <div key={range.start + range.end}>
-                                  <h3 className="text-sm font-bold text-muted-foreground mb-2 underline">
-                                    {range.start}-{range.end}
-                                  </h3>
-                                  <div className="space-y-0.5">
-                                    {range.items.map((specialty) => {
-                                      const isSelected = field.value?.includes(specialty.id);
-                                      return (
-                                        <button
-                                          key={specialty.id}
-                                          type="button"
-                                          onClick={() => {
-                                            const newValue = isSelected
-                                              ? (field.value || []).filter(id => id !== specialty.id)
-                                              : [...(field.value || []), specialty.id];
-                                            field.onChange(newValue);
-                                          }}
-                                          className={`w-full text-left px-2 py-1 text-xs transition-colors
-                                            ${isSelected
-                                              ? "bg-primary/25 text-primary font-medium"
-                                              : "hover:bg-accent"
-                                            }`}
-                                        >
-                                          {specialty.name}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
+                          <SpecialtiesTabContent field={field} specialties={specialties} isLoading={isLoadingSpecialties} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
