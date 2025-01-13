@@ -134,10 +134,12 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (profile) {
-      form.reset({
+      // Ensure specialtyIds is properly initialized
+      const formValues = {
         ...profile,
-        specialtyIds: profile.specialtyIds || []
-      });
+        specialtyIds: Array.isArray(profile.specialtyIds) ? profile.specialtyIds : []
+      };
+      form.reset(formValues);
     }
   }, [profile, form]);
 
@@ -272,20 +274,22 @@ export default function ProfilePage() {
                             </h3>
                             <div className="space-y-0.5">
                               {range.items.map((specialty) => {
-                                const isSelected = (form.watch("specialtyIds") || []).includes(specialty.id);
+                                const currentSpecialties = form.getValues("specialtyIds") || [];
+                                const isSelected = currentSpecialties.includes(specialty.id);
+
                                 return (
                                   <button
                                     key={specialty.id}
                                     type="button"
                                     onClick={() => {
-                                      const currentIds = form.watch("specialtyIds") || [];
-                                      form.setValue(
-                                        "specialtyIds",
-                                        isSelected
-                                          ? currentIds.filter(id => id !== specialty.id)
-                                          : [...currentIds, specialty.id],
-                                        { shouldValidate: true }
-                                      );
+                                      const newSpecialties = isSelected
+                                        ? currentSpecialties.filter(id => id !== specialty.id)
+                                        : [...currentSpecialties, specialty.id];
+
+                                      form.setValue("specialtyIds", newSpecialties, {
+                                        shouldValidate: true,
+                                        shouldDirty: true
+                                      });
                                     }}
                                     className={`w-full text-left px-2 py-1 text-xs transition-colors ${
                                       isSelected
