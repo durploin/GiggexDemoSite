@@ -257,56 +257,52 @@ export default function ProfilePage() {
                 </TabsContent>
 
                 <TabsContent value="specialties" className="space-y-4 mt-4">
-                  <FormField
-                    control={form.control}
-                    name="specialtyIds"
-                    render={() => (
-                      <FormItem>
-                        <FormLabel>Select Specialties</FormLabel>
-                        <FormControl>
-                          {isLoadingSpecialties ? (
-                            <div className="flex justify-center py-4">
-                              <Loader2 className="h-6 w-6 animate-spin" />
+                  <div>
+                    <FormLabel>Select Specialties</FormLabel>
+                    {isLoadingSpecialties ? (
+                      <div className="flex justify-center py-4">
+                        <Loader2 className="h-6 w-6 animate-spin" />
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-5 gap-4">
+                        {groupSpecialtiesByRange(specialties).map((range) => (
+                          <div key={range.start + range.end}>
+                            <h3 className="text-sm font-bold text-muted-foreground mb-2 underline">
+                              {range.start}-{range.end}
+                            </h3>
+                            <div className="space-y-0.5">
+                              {range.items.map((specialty) => {
+                                const isSelected = (form.watch("specialtyIds") || []).includes(specialty.id);
+                                return (
+                                  <button
+                                    key={specialty.id}
+                                    type="button"
+                                    onClick={() => {
+                                      const currentIds = form.watch("specialtyIds") || [];
+                                      form.setValue(
+                                        "specialtyIds",
+                                        isSelected
+                                          ? currentIds.filter(id => id !== specialty.id)
+                                          : [...currentIds, specialty.id],
+                                        { shouldValidate: true }
+                                      );
+                                    }}
+                                    className={`w-full text-left px-2 py-1 text-xs transition-colors ${
+                                      isSelected
+                                        ? "bg-primary/25 text-primary font-medium"
+                                        : "hover:bg-accent"
+                                    }`}
+                                  >
+                                    {specialty.name}
+                                  </button>
+                                );
+                              })}
                             </div>
-                          ) : (
-                            <div className="grid grid-cols-5 gap-4">
-                              {groupSpecialtiesByRange(specialties).map((range) => (
-                                <div key={range.start + range.end}>
-                                  <h3 className="text-sm font-bold text-muted-foreground mb-2 underline">
-                                    {range.start}-{range.end}
-                                  </h3>
-                                  <div className="space-y-0.5">
-                                    {range.items.map((specialty) => (
-                                      <button
-                                        key={specialty.id}
-                                        type="button"
-                                        onClick={() =>
-                                          form.setValue("specialtyIds",
-                                            (form.watch("specialtyIds") || []).includes(specialty.id)
-                                              ? (form.watch("specialtyIds") || []).filter(id => id !== specialty.id)
-                                              : [...(form.watch("specialtyIds") || []), specialty.id],
-                                            { shouldValidate: true }
-                                          )
-                                        }
-                                        className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                          (form.watch("specialtyIds") || []).includes(specialty.id)
-                                            ? "bg-primary/25 text-primary font-medium"
-                                            : "hover:bg-accent"
-                                        }`}
-                                      >
-                                        {specialty.name}
-                                      </button>
-                                    ))}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                          </div>
+                        ))}
+                      </div>
                     )}
-                  />
+                  </div>
                 </TabsContent>
 
                 <TabsContent value="work-preferences" className="space-y-4 mt-4">
