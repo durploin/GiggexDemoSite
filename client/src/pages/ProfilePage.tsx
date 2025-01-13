@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -11,35 +11,35 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
 
-// Constants for select options
+// Constants
 const PROFESSIONS = {
   1: "Nurse Practitioner",
-  2: "Physician", 
+  2: "Physician",
   3: "Physician Assistant",
   4: "Allied Health",
   5: "Registered Nurse",
   6: "Medical Technologist"
-} as const;
+};
 
 const SHIFT_TYPES = {
   "all": "All Types",
-  "day": "Day",
+  "day": "Day",  
   "night": "Night",
   "on_call": "Call",
   "rotating": "Rotating",
   "swing": "Swing"
-} as const;
+};
 
 const AVAILABLE_CITIES = [
   "Baltimore", "Boston", "Chicago", "Cleveland", "Denver",
-  "Houston", "Los Angeles", "Miami", "Nashville", "New York", 
+  "Houston", "Los Angeles", "Miami", "Nashville", "New York",
   "Philadelphia", "Rochester", "San Francisco", "Seattle"
 ];
 
-// Type definitions
+// Types
 interface Specialty {
   id: number;
-  name: string; 
+  name: string;
 }
 
 interface UserProfile {
@@ -57,7 +57,6 @@ interface UserProfile {
   role: string;
 }
 
-// Form validation schema
 const profileSchema = z.object({
   username: z.string(),
   email: z.string().email(),
@@ -72,7 +71,6 @@ const profileSchema = z.object({
   newPassword: z.string().optional(),
 });
 
-// Utility function to group specialties by letter range
 function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
   start: string;
   end: string;
@@ -80,7 +78,7 @@ function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
 }> {
   const ranges = [
     { start: 'A', end: 'E', items: [] as Specialty[] },
-    { start: 'F', end: 'J', items: [] as Specialty[] }, 
+    { start: 'F', end: 'J', items: [] as Specialty[] },
     { start: 'K', end: 'O', items: [] as Specialty[] },
     { start: 'P', end: 'T', items: [] as Specialty[] },
     { start: 'U', end: 'Z', items: [] as Specialty[] }
@@ -108,7 +106,7 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const form = useForm<z.infer<typeof profileSchema>>({
+  const form = useForm({
     resolver: zodResolver(profileSchema),
     defaultValues: {
       username: "",
@@ -123,30 +121,24 @@ export default function ProfilePage() {
     }
   });
 
-  // Load user profile
+  // Load profile data
   const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
   });
 
-  // Load specialties based on profession
+  // Load specialties
   const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
     queryKey: [`/api/professions/${form.getValues("professionId")}/specialties`],
     enabled: !!form.getValues("professionId")
   });
 
-  // Initialize form with profile data
-  useEffect(() => {
-    if (profile) {
-      form.reset(profile);
-    }
-  }, [profile, form]);
 
   // Update profile mutation
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof profileSchema>) => {
-      const specialtyIds = Array.from(
-        document.querySelectorAll<HTMLButtonElement>('.specialty-button.selected')
-      ).map(btn => Number(btn.dataset.specialtyId));
+      // Get selected specialties from DOM
+      const selectedButtons = document.querySelectorAll<HTMLButtonElement>('button[data-specialty-id].bg-primary\\/25');
+      const specialtyIds = Array.from(selectedButtons).map(btn => Number(btn.dataset.specialtyId));
 
       const response = await fetch("/api/user/profile", {
         method: "PUT",
@@ -170,7 +162,7 @@ export default function ProfilePage() {
     },
     onError: (error: Error) => {
       toast({
-        title: "Error", 
+        title: "Error",
         description: error.message,
         variant: "destructive",
       });
@@ -188,7 +180,6 @@ export default function ProfilePage() {
   // Handle specialty button click
   const handleSpecialtyClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     const btn = e.currentTarget;
-    btn.classList.toggle('selected');
     btn.classList.toggle('bg-primary/25');
     btn.classList.toggle('text-primary');
     btn.classList.toggle('font-medium');
@@ -210,6 +201,7 @@ export default function ProfilePage() {
                   <TabsTrigger value="security">Security</TabsTrigger>
                 </TabsList>
 
+                {/* Basic Info Tab */}
                 <TabsContent value="basic-info" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -269,6 +261,7 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
+                {/* Specialties Tab */}
                 <TabsContent value="specialties" className="space-y-4 mt-4">
                   <div>
                     <FormLabel>Select Specialties</FormLabel>
@@ -290,11 +283,7 @@ export default function ProfilePage() {
                                   type="button"
                                   data-specialty-id={specialty.id}
                                   onClick={handleSpecialtyClick}
-                                  className={`specialty-button w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
-                                    profile?.specialtyIds?.includes(specialty.id)
-                                      ? "selected bg-primary/25 text-primary font-medium"
-                                      : ""
-                                  }`}
+                                  className="w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent"
                                 >
                                   {specialty.name}
                                 </button>
@@ -307,6 +296,7 @@ export default function ProfilePage() {
                   </div>
                 </TabsContent>
 
+                {/* Work Preferences Tab */}
                 <TabsContent value="work-preferences" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -338,6 +328,7 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
+                {/* Locations Tab */}
                 <TabsContent value="locations" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -383,6 +374,7 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
+                {/* Credentials Tab */}
                 <TabsContent value="credentials" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -418,6 +410,7 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
+                {/* Security Tab */}
                 <TabsContent value="security" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -469,15 +462,9 @@ export default function ProfilePage() {
                   variant="outline"
                   onClick={() => {
                     form.reset();
-                    // Re-apply selected class to buttons based on profile
-                    document.querySelectorAll('.specialty-button').forEach(btn => {
-                      const button = btn as HTMLButtonElement;
-                      const specialtyId = Number(button.dataset.specialtyId);
-                      const isSelected = profile?.specialtyIds?.includes(specialtyId);
-                      button.classList.toggle('selected', isSelected);
-                      button.classList.toggle('bg-primary/25', isSelected);
-                      button.classList.toggle('text-primary', isSelected);
-                      button.classList.toggle('font-medium', isSelected);
+                    // Clear specialty selections
+                    document.querySelectorAll('button[data-specialty-id]').forEach(btn => {
+                      btn.classList.remove('bg-primary/25', 'text-primary', 'font-medium');
                     });
                   }}
                   disabled={updateProfile.isPending}
