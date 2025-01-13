@@ -111,6 +111,12 @@ export default function ApplicationsPage() {
         shiftType: "Unknown" as any,
         status: "expired",
         postedAt: new Date().toISOString(),
+        hospital: {
+          id: -1,
+          name: "Unknown Hospital",
+          location: null,
+          specialties: []
+        }
       };
     }
 
@@ -118,7 +124,6 @@ export default function ApplicationsPage() {
       id: application.job.id,
       title: application.job.title,
       hospitalId: application.job.hospitalId,
-      hospital: application.job.hospital,
       description: application.job.description,
       salary: typeof application.job.salary === 'string' 
         ? parseInt(application.job.salary) 
@@ -129,6 +134,12 @@ export default function ApplicationsPage() {
       shiftType: application.job.shiftType,
       status: application.job.status,
       postedAt: application.job.postedAt,
+      hospital: application.hospital ? {
+        id: application.hospital.id,
+        name: application.hospital.name,
+        location: application.hospital.location,
+        specialties: application.hospital.specialties || []
+      } : null
     };
   };
 
@@ -158,14 +169,14 @@ export default function ApplicationsPage() {
             <div className="space-y-4">
               {activeApplications.map((application) => (
                 <JobCard
-                  key={application.id}
+                  key={`${application.application.id}-${application.job?.id}`}
                   job={formatJobForCard(application)}
                   expandAll={expandAll}
                   onApply={() => {}} 
-                  onWithdraw={() => setApplicationToWithdraw(application.id)}
+                  onWithdraw={() => setApplicationToWithdraw(application.application.id)}
                   isApplying={withdrawMutation.isPending}
                   hasApplied={true}
-                  applicationStatus={application.status}
+                  applicationStatus={application.userApplication.status as ApplicationStatus}
                 />
               ))}
             </div>
@@ -177,13 +188,13 @@ export default function ApplicationsPage() {
             <div className="space-y-4">
               {withdrawnApplications.map((application) => (
                 <JobCard
-                  key={application.id}
+                  key={`${application.application.id}-${application.job?.id}`}
                   job={formatJobForCard(application)}
                   expandAll={expandAll}
                   onApply={() => {}} 
                   isApplying={false}
                   hasApplied={true}
-                  applicationStatus={application.status}
+                  applicationStatus={application.userApplication.status as ApplicationStatus}
                 />
               ))}
             </div>
