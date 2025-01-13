@@ -81,7 +81,7 @@ function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
   end: string;
   items: Specialty[];
 }> {
-  // Define the ranges
+  // Define the ranges with clear alphabetical grouping
   const ranges = [
     { start: 'A', end: 'E', items: [] as Specialty[] },
     { start: 'F', end: 'J', items: [] as Specialty[] },
@@ -323,8 +323,8 @@ export default function ProfilePage() {
                                           }}
                                           className={cn(
                                             "w-full px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                                            isSelected 
-                                              ? "bg-primary text-primary-foreground" 
+                                            isSelected
+                                              ? "bg-primary text-primary-foreground"
                                               : "bg-background hover:bg-accent/50"
                                           )}
                                         >
