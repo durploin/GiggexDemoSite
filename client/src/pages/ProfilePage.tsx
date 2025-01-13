@@ -164,6 +164,8 @@ export default function ProfilePage() {
         defaultLocationName: profile.defaultLocationName || "",
         defaultRadius: profile.defaultRadius || 50,
         preferredShiftType: profile.preferredShiftType || "all",
+      }, {
+        keepDirtyValues: false, // This ensures the form is completely reset
       });
     }
   }, [profile, form]);
@@ -303,22 +305,22 @@ export default function ProfilePage() {
                             </div>
                           ) : (
                             <div className="grid grid-cols-5 gap-4">
-                              {groupSpecialtiesByRange(specialties).map((range, index) => (
+                              {groupSpecialtiesByRange(specialties).map((range) => (
                                 <div key={range.start + range.end} className="space-y-1">
                                   <h3 className="text-sm font-bold text-muted-foreground mb-2 underline">
                                     {range.start}-{range.end}
                                   </h3>
                                   <div className="space-y-0.5">
                                     {range.items.map((specialty) => {
-                                      const isSelected = currentSpecialtyIds.includes(specialty.id);
+                                      const isSelected = field.value?.includes(specialty.id);
                                       return (
                                         <button
                                           key={specialty.id}
                                           type="button"
                                           onClick={() => {
                                             const newValue = isSelected
-                                              ? currentSpecialtyIds.filter(id => id !== specialty.id)
-                                              : [...currentSpecialtyIds, specialty.id];
+                                              ? field.value.filter(id => id !== specialty.id)
+                                              : [...(field.value || []), specialty.id];
                                             field.onChange(newValue);
                                           }}
                                           className={cn(
