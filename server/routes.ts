@@ -14,8 +14,7 @@ import {
   specialties,
   userSpecialties,
   type SelectJobListing,
-  userApplications,
-  applicationStatusEnum
+  userApplications
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull, sql } from "drizzle-orm";
 
@@ -40,6 +39,163 @@ declare global {
 export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
+
+  // Get user profile
+  app.get("/api/user/profile", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const [user] = await db
+        .select({
+          id: users.id,
+          username: users.username,
+          email: users.email,
+          fullName: users.fullName,
+          professionId: users.professionId,
+          yearsOfExperience: users.yearsOfExperience,
+          certifications: users.certifications,
+          defaultLocationName: users.defaultLocationName,
+          defaultRadius: users.defaultRadius,
+          preferredShiftType: users.preferredShiftType,
+          role: users.role,
+        })
+        .from(users)
+        .where(eq(users.id, req.user.id))
+        .limit(1);
+
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // Get user's specialties with full specialty information
+      const userSpecialtiesList = await db
+        .select({
+          id: specialties.id,
+          name: specialties.name,
+        })
+        .from(userSpecialties)
+        .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
+        .where(eq(userSpecialties.userId, req.user.id));
+
+      res.json({
+        ...user,
+        specialties: userSpecialtiesList
+      });
+    } catch (error) {
+      console.error('Error fetching user profile:', error);
+      res.status(500).json({
+        error: "Failed to fetch user profile",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Update user profile
+  app.put("/api/user/profile", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const {
+        email,
+        fullName,
+        professionId,
+        specialtyIds,
+        yearsOfExperience,
+        certifications,
+        defaultLocationName,
+        defaultRadius,
+        preferredShiftType,
+      } = req.body;
+
+      // Update user profile
+      const [updatedUser] = await db
+        .update(users)
+        .set({
+          email,
+          fullName,
+          professionId,
+          yearsOfExperience,
+          certifications,
+          defaultLocationName,
+          defaultRadius,
+          preferredShiftType,
+          updatedAt: new Date()
+        })
+        .where(eq(users.id, req.user.id))
+        .returning();
+
+      // Update specialties
+      if (specialtyIds) {
+        // Remove existing specialties
+        await db
+          .delete(userSpecialties)
+          .where(eq(userSpecialties.userId, req.user.id));
+
+        // Add new specialties
+        if (specialtyIds.length > 0) {
+          await db.insert(userSpecialties)
+            .values(
+              specialtyIds.map((specialtyId: number) => ({
+                userId: req.user.id,
+                specialtyId
+              }))
+            );
+        }
+      }
+
+      // Get updated specialties
+      const userSpecialtiesResult = await db
+        .select({
+          specialtyId: userSpecialties.specialtyId
+        })
+        .from(userSpecialties)
+        .where(eq(userSpecialties.userId, req.user.id));
+
+      const updatedSpecialtyIds = userSpecialtiesResult.map(s => s.specialtyId);
+
+      res.json({
+        ...updatedUser,
+        specialtyIds: updatedSpecialtyIds
+      });
+
+    } catch (error) {
+      console.error('Error updating user profile:', error);
+      res.status(500).json({
+        error: "Failed to update user profile",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get profession specialties
+  app.get("/api/professions/:professionId/specialties", async (req, res) => {
+    try {
+      const professionId = parseInt(req.params.professionId);
+      if (isNaN(professionId)) {
+        return res.status(400).json({ error: "Invalid profession ID" });
+      }
+
+      const specialtiesList = await db
+        .select({
+          id: specialties.id,
+          name: specialties.name
+        })
+        .from(specialties)
+        .where(eq(specialties.professionId, professionId));
+
+      res.json(specialtiesList);
+    } catch (error) {
+      console.error('Error fetching specialties:', error);
+      res.status(500).json({
+        error: "Failed to fetch specialties",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
 
   // Get jobs with specialty filtering
   app.get("/api/jobs", async (req, res) => {
@@ -156,6 +312,9 @@ export function registerRoutes(app: Express): Server {
         distance: (row as any).distance
       }));
 
+      // Log job IDs being returned for debugging
+      console.log('Returning job IDs:', transformedJobs.map(job => job.id));
+
       return res.json(transformedJobs);
 
     } catch (error) {
@@ -167,59 +326,48 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get user profile
-  app.get("/api/user/profile", async (req, res) => {
+  // Create new job
+  app.post("/api/jobs", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const [user] = await db
-        .select({
-          id: users.id,
-          username: users.username,
-          email: users.email,
-          fullName: users.fullName,
-          professionId: users.professionId,
-          yearsOfExperience: users.yearsOfExperience,
-          certifications: users.certifications,
-          defaultLocationName: users.defaultLocationName,
-          defaultRadius: users.defaultRadius,
-          preferredShiftType: users.preferredShiftType,
-          role: users.role,
-        })
-        .from(users)
-        .where(eq(users.id, req.user.id))
-        .limit(1);
-
-      if (!user) {
-        return res.status(404).json({ error: "User not found" });
+      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
 
-      // Get user's specialties with full specialty information
-      const userSpecialtiesList = await db
-        .select({
-          id: specialties.id,
-          name: specialties.name,
-        })
-        .from(userSpecialties)
-        .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
-        .where(eq(userSpecialties.userId, req.user.id));
+      const { title, description, salary, duration, requirements, specialty_id } = req.body;
 
-      res.json({
-        ...user,
-        specialties: userSpecialtiesList
-      });
+      // Create the job listing with proper type checking
+      const [newJob] = await db.insert(jobListings)
+        .values({
+          title,
+          description,
+          salary,
+          duration,
+          requirements,
+          specialty_id,
+          hospitalId: req.user.hospitalId!,
+          status: 'open',
+          shiftType: 'day',
+          postedBy: req.user.id,
+          postedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
+      res.json(newJob);
     } catch (error) {
-      console.error('Error fetching user profile:', error);
+      console.error('Error creating job:', error);
       res.status(500).json({
-        error: "Failed to fetch user profile",
+        error: "Failed to create job",
         details: error instanceof Error ? error.message : String(error)
       });
     }
   });
 
-  // Get current applications with the new schema
+  // Get current applications
   app.get("/api/applications/current", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -230,10 +378,8 @@ export function registerRoutes(app: Express): Server {
 
       const applications = await db
         .select({
-          jobApplication: {
+          application: {
             id: jobApplications.id,
-            status: jobApplications.status,
-            notes: jobApplications.notes,
             appliedAt: jobApplications.appliedAt,
             updatedAt: jobApplications.updatedAt,
           },
@@ -241,8 +387,6 @@ export function registerRoutes(app: Express): Server {
             id: userApplications.id,
             status: userApplications.status,
             coverLetter: userApplications.coverLetter,
-            preferredStartDate: userApplications.preferredStartDate,
-            yearsOfExperience: userApplications.yearsOfExperience,
           },
           job: {
             id: jobListings.id,
@@ -253,19 +397,30 @@ export function registerRoutes(app: Express): Server {
             requirements: jobListings.requirements,
             status: jobListings.status,
             shiftType: jobListings.shiftType,
+            startDate: jobListings.startDate,
+            endDate: jobListings.endDate,
+            postedAt: jobListings.postedAt,
+            specialty_id: jobListings.specialty_id,
           },
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
             location: hospitals.location,
+            specialties: hospitals.specialties,
+            departments: hospitals.departments,
+          },
+          specialty: {
+            id: specialties.id,
+            name: specialties.name,
           }
         })
         .from(jobApplications)
         .innerJoin(userApplications, eq(jobApplications.userApplicationId, userApplications.id))
         .innerJoin(jobListings, eq(jobApplications.jobId, jobListings.id))
-        .innerJoin(hospitals, eq(jobListings.hospitalId, hospitals.id))
+        .leftJoin(hospitals, eq(jobListings.hospitalId, hospitals.id))
+        .leftJoin(specialties, eq(jobListings.specialty_id, specialties.id))
         .where(
-          isAdmin
+          isAdmin 
             ? eq(jobListings.hospitalId, req.user.hospitalId!)
             : eq(userApplications.userId, req.user.id)
         )
@@ -294,6 +449,8 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid job ID" });
       }
 
+      console.log(`Attempting to apply for job ID: ${jobId}`);
+
       // Check if job exists and is open
       const job = await db.select()
         .from(jobListings)
@@ -304,19 +461,20 @@ export function registerRoutes(app: Express): Server {
         .limit(1);
 
       if (!job || job.length === 0) {
-        return res.status(404).json({ error: "Job not found or no longer available" });
+        console.log(`Job not found or not available: ${jobId}`);
+        return res.status(404).json({
+          error: "Job not found or no longer available",
+          details: `Job ID ${jobId} does not exist or is not open for applications`
+        });
       }
-
-      // Extract application data from request
-      const { coverLetter, preferredStartDate, yearsOfExperience } = req.body;
 
       // Check if user has already applied
       const existingApplication = await db.select()
-        .from(userApplications)
-        .innerJoin(jobApplications, eq(jobApplications.userApplicationId, userApplications.id))
+        .from(jobApplications)
+        .innerJoin(userApplications, eq(jobApplications.userApplicationId, userApplications.id))
         .where(and(
-          eq(userApplications.userId, req.user.id),
-          eq(jobApplications.jobId, jobId)
+          eq(jobApplications.jobId, jobId),
+          eq(userApplications.userId, req.user.id)
         ))
         .limit(1);
 
@@ -324,40 +482,38 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "You have already applied for this job" });
       }
 
-      // Create user application
+      // Create user application first
+      const { coverLetter } = req.body;
       const [userApplication] = await db
         .insert(userApplications)
         .values({
           userId: req.user.id,
           status: 'pending',
           coverLetter: coverLetter || null,
-          preferredStartDate: preferredStartDate ? new Date(preferredStartDate) : null,
-          yearsOfExperience: yearsOfExperience || null,
         })
         .returning();
 
-      // Create job application
-      const [jobApplication] = await db
+      // Create job application linked to user application
+      const [application] = await db
         .insert(jobApplications)
         .values({
-          userApplicationId: userApplication.id,
           jobId,
-          status: 'pending',
+          userApplicationId: userApplication.id,
         })
         .returning();
+
+      console.log(`Successfully created application for job ${jobId}`);
 
       res.json({
         success: true,
         message: "Application submitted successfully",
-        application: {
-          ...jobApplication,
-          userApplication
-        }
+        application
       });
 
     } catch (error) {
       console.error('Error submitting application:', error);
       res.status(500).json({
+        success: false,
         error: "Failed to submit application",
         details: error instanceof Error ? error.message : String(error)
       });
