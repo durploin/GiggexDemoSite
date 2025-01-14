@@ -197,17 +197,60 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get jobs with specialty filtering
+  // Add new route for getting hospitals by region
+  app.get("/api/hospitals", async (req, res) => {
+    try {
+      const { region } = req.query;
+
+      // Base query for hospitals
+      let query = db.select().from(hospitals);
+
+      // Add region filtering if specified
+      if (region) {
+        const regionCoordinates: Record<string, { lat: number, lng: number }> = {
+          'San Francisco': { lat: 37.7749, lng: -122.4194 },
+          'Los Angeles': { lat: 34.0522, lng: -118.2437 },
+          'New York': { lat: 40.7128, lng: -74.0060 },
+          'Boston': { lat: 42.3601, lng: -71.0589 },
+          'Philadelphia': { lat: 39.9526, lng: -75.1652 },
+          'Chicago': { lat: 41.8781, lng: -87.6298 },
+        };
+
+        const coords = regionCoordinates[region as string];
+        if (coords) {
+          // Get hospitals within 50 miles of region center using proper PostGIS syntax
+          query = query.where(sql`
+            ST_DWithin(
+              ST_SetSRID(ST_MakePoint(
+                (location->>'lng')::float,
+                (location->>'lat')::float
+              ), 4326)::geography,
+              ST_SetSRID(ST_MakePoint(${coords.lng}, ${coords.lat}), 4326)::geography,
+              80467.2  -- 50 miles in meters
+            )
+          `);
+        }
+      }
+
+      const hospitalsList = await query;
+      res.json(hospitalsList);
+    } catch (error) {
+      console.error('Error fetching hospitals:', error);
+      res.status(500).json({
+        error: "Failed to fetch hospitals",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Jobs endpoint with region filtering
   app.get("/api/jobs", async (req, res) => {
     try {
-      console.log('GET /api/jobs: Starting to fetch jobs');
-      const { hospitalId } = req.query;
-
+      const { hospitalId, region } = req.query;
       const targetHospitalId = hospitalId ? parseInt(hospitalId as string) : null;
-      console.log('Target Hospital ID:', targetHospitalId);
 
-      // Base query with correct column names matching database schema
-      const baseQuery = db
+      // Base query with correct column names
+      let query = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -224,25 +267,41 @@ export function registerRoutes(app: Express): Server {
           hospital: hospitals
         })
         .from(jobListings)
-        .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .orderBy(desc(jobListings.posted_at));
+        .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id));
 
-      // Log the SQL query being generated
-      console.log('Generated SQL:', baseQuery.toSQL());
+      // Add filters based on hospital ID or region
+      if (targetHospitalId) {
+        query = query.where(eq(jobListings.hospital_id, targetHospitalId));
+      } else if (region) {
+        const regionCoordinates: Record<string, { lat: number, lng: number }> = {
+          'San Francisco': { lat: 37.7749, lng: -122.4194 },
+          'Los Angeles': { lat: 34.0522, lng: -118.2437 },
+          'New York': { lat: 40.7128, lng: -74.0060 },
+          'Boston': { lat: 42.3601, lng: -71.0589 },
+          'Philadelphia': { lat: 39.9526, lng: -75.1652 },
+          'Chicago': { lat: 41.8781, lng: -87.6298 },
+        };
 
-      // Add hospital filter if specified
-      const query = targetHospitalId
-        ? baseQuery.where(eq(jobListings.hospital_id, targetHospitalId))
-        : baseQuery;
+        const coords = regionCoordinates[region as string];
+        if (coords) {
+          // Get jobs at hospitals within 50 miles of region center using proper PostGIS syntax
+          query = query.where(sql`
+            ST_DWithin(
+              ST_SetSRID(ST_MakePoint(
+                (hospitals.location->>'lng')::float,
+                (hospitals.location->>'lat')::float
+              ), 4326)::geography,
+              ST_SetSRID(ST_MakePoint(${coords.lng}, ${coords.lat}), 4326)::geography,
+              80467.2  -- 50 miles in meters
+            )
+          `);
+        }
+      }
 
-      // Log the final SQL with any filters
-      console.log('Final SQL:', query.toSQL());
+      // Add ordering
+      query = query.orderBy(desc(jobListings.posted_at));
 
-      // Execute the query
       const jobs = await query;
-
-      console.log(`Found ${jobs.length} jobs`);
-      console.log('Sample job:', jobs[0]);
 
       // Transform the results to match the expected format
       const formattedJobs = jobs.map(job => ({
@@ -253,7 +312,7 @@ export function registerRoutes(app: Express): Server {
         duration: job.duration,
         requirements: job.requirements,
         status: job.status,
-        shiftType: job.shift_type, // Transform to camelCase for frontend
+        shiftType: job.shift_type,
         specialty: job.specialty,
         postedAt: job.posted_at,
         updatedAt: job.updated_at,
