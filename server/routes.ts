@@ -41,6 +41,132 @@ export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
 
+  // Get jobs with specialty filtering
+  app.get("/api/jobs", async (req, res) => {
+    try {
+      console.log('GET /api/jobs: Starting to fetch jobs');
+      const { lat, lng, radius = 50, hospitalId, specialty } = req.query;
+      const userLat = lat ? parseFloat(lat as string) : null;
+      const userLng = lng ? parseFloat(lng as string) : null;
+      const searchRadius = parseInt(radius as string);
+
+      console.log('Query params:', { lat, lng, radius, hospitalId, specialty });
+
+      // Basic query to get all jobs with their hospitals and specialties
+      const query = db
+        .select({
+          job: {
+            id: jobListings.id,
+            title: jobListings.title,
+            description: jobListings.description,
+            salary: jobListings.salary,
+            duration: jobListings.duration,
+            requirements: jobListings.requirements,
+            status: jobListings.status,
+            shiftType: jobListings.shiftType,
+            postedAt: jobListings.postedAt,
+            updatedAt: jobListings.updatedAt,
+            specialty_id: jobListings.specialty_id
+          },
+          specialty: {
+            id: specialties.id,
+            name: specialties.name,
+          },
+          hospital: {
+            id: hospitals.id,
+            name: hospitals.name,
+            location: hospitals.location,
+            specialties: hospitals.specialties
+          }
+        })
+        .from(jobListings)
+        .leftJoin(specialties, eq(jobListings.specialty_id, specialties.id))
+        .leftJoin(hospitals, eq(jobListings.hospitalId, hospitals.id));
+
+      // Build where conditions array
+      const conditions = [];
+      conditions.push(eq(jobListings.status, 'open'));
+
+      // Add hospital filter if specified
+      if (hospitalId && hospitalId !== "all") {
+        const hospitalIdNum = parseInt(hospitalId as string);
+        if (!isNaN(hospitalIdNum)) {
+          conditions.push(eq(jobListings.hospitalId, hospitalIdNum));
+        }
+      }
+
+      // Add specialty filter if specified
+      if (specialty && specialty !== "all") {
+        const specialtyId = parseInt(specialty as string);
+        if (!isNaN(specialtyId)) {
+          console.log(`Filtering for specialty ID: ${specialtyId}`);
+          conditions.push(eq(jobListings.specialty_id, specialtyId));
+        }
+      }
+
+      // Apply all conditions using AND
+      const results = await query.where(and(...conditions));
+
+      console.log(`Found ${results.length} jobs before location filtering`);
+
+      // Filter by location if coordinates provided
+      let filteredJobs = results;
+      if (userLat && userLng) {
+        filteredJobs = results.filter(row => {
+          if (!row.hospital?.location) return false;
+
+          const distance = calculateDistance(
+            userLat,
+            userLng,
+            row.hospital.location.lat,
+            row.hospital.location.lng
+          );
+
+          // Add distance to the job object for sorting/display
+          (row as any).distance = distance;
+          return distance <= searchRadius;
+        });
+
+        // Sort by distance
+        filteredJobs.sort((a, b) => (a as any).distance - (b as any).distance);
+      }
+
+      console.log(`Returning ${filteredJobs.length} jobs after filtering`);
+
+      // Transform results to match expected format
+      const transformedJobs = filteredJobs.map(row => ({
+        id: row.job.id,
+        title: row.job.title,
+        description: row.job.description,
+        salary: row.job.salary,
+        duration: row.job.duration,
+        requirements: row.job.requirements,
+        status: row.job.status,
+        shiftType: row.job.shiftType,
+        postedAt: row.job.postedAt,
+        updatedAt: row.job.updatedAt,
+        specialty: row.specialty?.name ?? 'Unknown',
+        specialty_id: row.job.specialty_id,
+        hospital: row.hospital ? {
+          id: row.hospital.id,
+          name: row.hospital.name,
+          location: row.hospital.location,
+          specialties: row.hospital.specialties || []
+        } : null,
+        distance: (row as any).distance
+      }));
+
+      return res.json(transformedJobs);
+
+    } catch (error) {
+      console.error('Error in GET /api/jobs:', error);
+      res.status(500).json({
+        error: "Failed to fetch jobs",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Get user profile
   app.get("/api/user/profile", async (req, res) => {
     try {
