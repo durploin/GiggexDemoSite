@@ -208,7 +208,21 @@ export function registerRoutes(app: Express): Server {
       let jobs;
       if (hospitalId) {
         // Use the specific hospital query
-        const result = await db.execute(sql`
+        const result = await db.execute<{
+          id: number;
+          title: string;
+          description: string;
+          salary: number;
+          duration: string;
+          specialty: string;
+          requirements: string;
+          status: string;
+          shift_type: string;
+          posted_at: Date;
+          updated_at: Date;
+          hospital_id: number;
+          hospital_name: string;
+        }>(sql`
           SELECT j.*,
             h.name as hospital_name
           FROM ${jobListings} j
@@ -216,7 +230,9 @@ export function registerRoutes(app: Express): Server {
           WHERE j.hospital_id = ${hospitalId}
           ORDER BY j.posted_at DESC
         `);
-        jobs = result;
+
+        // Ensure result is always an array
+        jobs = Array.isArray(result) ? result : result.rows || [];
       } else {
         // Basic query for non-hospital specific requests
         jobs = await db
