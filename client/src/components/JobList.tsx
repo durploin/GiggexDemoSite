@@ -35,11 +35,33 @@ const JobList = ({
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
+  // Determine region from coordinates
+  const determineRegion = (coords: { lat: number; lng: number }) => {
+    if (!coords) return undefined;
+
+    const REGION_COORDINATES = {
+      'San Francisco': { lat: 37.7749, lng: -122.4194 },
+      'Los Angeles': { lat: 34.0522, lng: -118.2437 },
+      'New York': { lat: 40.7128, lng: -74.0060 },
+      'Boston': { lat: 42.3601, lng: -71.0589 },
+      'Philadelphia': { lat: 39.9526, lng: -75.1652 },
+      'Chicago': { lat: 41.8781, lng: -87.6298 },
+    } as const;
+
+    return Object.entries(REGION_COORDINATES).find(([_, cityCoords]) =>
+      Math.abs(coords.lat - cityCoords.lat) < 0.1 &&
+      Math.abs(coords.lng - cityCoords.lng) < 0.1
+    )?.[0];
+  };
+
+  // Get current region based on coordinates
+  const currentRegion = lat && lng ? determineRegion({ lat, lng }) : undefined;
+
   // Construct the query URL with all filters
   const selectedSpecialty = specialties[0];
   const jobsQueryKey = [
-    lat && lng
-      ? `/api/jobs?lat=${lat}&lng=${lng}&radius=${radius}${
+    currentRegion
+      ? `/api/jobs?region=${encodeURIComponent(currentRegion)}${
           hospitalId ? `&hospitalId=${hospitalId}` : ''
         }${
           selectedSpecialty !== "all" ? `&specialty=${encodeURIComponent(selectedSpecialty)}` : ''
@@ -98,45 +120,36 @@ const JobList = ({
   }, [lat, lng, jobs, onHospitalsFound]);
 
   // Filter out jobs that have been applied to or hidden
-  const filteredJobs = jobs
-    .filter((job: Job) => {
-      // First check if job has an active application
-      if (activeApplicationJobIds.has(job.id)) {
+  const filteredJobs = jobs.filter((job: Job) => {
+    // First check if job has an active application
+    if (activeApplicationJobIds.has(job.id)) {
+      return false;
+    }
+
+    // Then check if job is hidden
+    if (hiddenJobs.has(job.id)) {
+      return false;
+    }
+
+    // Check specialty filter
+    if (selectedSpecialty !== "all") {
+      const jobSpecialty = typeof job.specialty === 'string' ? job.specialty : job.specialty?.name;
+      if (jobSpecialty !== selectedSpecialty) {
         return false;
       }
+    }
 
-      // Then check if job is hidden
-      if (hiddenJobs.has(job.id)) {
+    // Check shift type filter
+    if (shiftType !== "all") {
+      const jobShiftType = job.shiftType.toLowerCase();
+      const selectedShiftType = shiftType === "on_call" ? "call" : shiftType.toLowerCase();
+      if (jobShiftType !== selectedShiftType) {
         return false;
       }
+    }
 
-      // Check specialty filter
-      if (selectedSpecialty !== "all") {
-        const jobSpecialty = typeof job.specialty === 'string' ? job.specialty : job.specialty?.name;
-        if (jobSpecialty !== selectedSpecialty) {
-          return false;
-        }
-      }
-
-      // Check shift type filter
-      if (shiftType !== "all") {
-        const jobShiftType = job.shiftType.toLowerCase();
-        const selectedShiftType = shiftType === "on_call" ? "call" : shiftType.toLowerCase();
-        if (jobShiftType !== selectedShiftType) {
-          return false;
-        }
-      }
-
-      return true;
-    })
-    .sort((a: Job, b: Job) => {
-      // Primary sort by salary (highest first)
-      const salaryDiff = Number(b.salary) - Number(a.salary);
-      if (salaryDiff !== 0) return salaryDiff;
-
-      // Secondary sort by posted date (newest first)
-      return new Date(b.postedAt).getTime() - new Date(a.postedAt).getTime();
-    });
+    return true;
+  });
 
   useEffect(() => {
     onJobsUpdate?.(filteredJobs.length);
@@ -160,7 +173,6 @@ const JobList = ({
       return res.json();
     },
     onSuccess: (_, jobId) => {
-      // Add the job to hidden jobs after successful application
       setHiddenJobs(prev => new Set([...Array.from(prev), jobId]));
       queryClient.invalidateQueries({ queryKey: ['/api/applications/current'] });
       toast({
