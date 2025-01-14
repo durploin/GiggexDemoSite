@@ -213,23 +213,22 @@ export function registerRoutes(app: Express): Server {
       const { region } = req.query;
       console.log(`Fetching hospitals for region:`, region);
 
-      const baseQuery = db.select().from(hospitals);
+      let query = db.select().from(hospitals);
 
-      let query = baseQuery;
       if (region && typeof region === 'string' && region in REGION_COORDINATES) {
         const coords = REGION_COORDINATES[region as keyof typeof REGION_COORDINATES];
         console.log(`Applying region filter with coordinates:`, coords);
 
-        query = baseQuery.where(
-          sql`ST_DWithin(
+        query = query.where(sql`
+          ST_DWithin(
             ST_SetSRID(ST_MakePoint(
               (${hospitals.location}->>'lng')::float,
               (${hospitals.location}->>'lat')::float
             ), 4326)::geography,
             ST_SetSRID(ST_MakePoint(${coords.lng}, ${coords.lat}), 4326)::geography,
             80467.2
-          )`
-        );
+          )
+        `);
       }
 
       const hospitalsList = await query;
@@ -252,7 +251,7 @@ export function registerRoutes(app: Express): Server {
 
       console.log(`Fetching jobs with filters:`, { hospitalId: targetHospitalId, region });
 
-      const baseQuery = db
+      let baseQuery = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -271,31 +270,26 @@ export function registerRoutes(app: Express): Server {
         .from(jobListings)
         .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id));
 
-      let query = baseQuery;
-
       if (targetHospitalId) {
-        console.log(`Filtering by hospital ID: ${targetHospitalId}`);
-        query = baseQuery.where(eq(jobListings.hospital_id, targetHospitalId));
+        baseQuery = baseQuery.where(eq(jobListings.hospital_id, targetHospitalId));
       } else if (region && typeof region === 'string' && region in REGION_COORDINATES) {
         const coords = REGION_COORDINATES[region as keyof typeof REGION_COORDINATES];
         console.log(`Filtering jobs by region: ${region} with coordinates:`, coords);
 
-        query = baseQuery.where(
-          sql`ST_DWithin(
+        baseQuery = baseQuery.where(sql`
+          ST_DWithin(
             ST_SetSRID(ST_MakePoint(
               (${hospitals.location}->>'lng')::float,
               (${hospitals.location}->>'lat')::float
             ), 4326)::geography,
             ST_SetSRID(ST_MakePoint(${coords.lng}, ${coords.lat}), 4326)::geography,
             80467.2
-          )`
-        );
+          )
+        `);
       }
 
       // Always order by most recently posted
-      query = query.orderBy(desc(jobListings.posted_at));
-
-      const jobs = await query;
+      const jobs = await baseQuery.orderBy(desc(jobListings.posted_at));
       console.log(`Found ${jobs.length} jobs matching filters`);
 
       const formattedJobs = jobs.map(job => ({

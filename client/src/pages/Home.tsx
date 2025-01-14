@@ -44,10 +44,33 @@ export default function Home() {
   const [availableHospitals, setAvailableHospitals] = useState<Array<Hospital>>([]);
   const mapRef = useRef<MapViewHandle>(null);
 
-  // Update available hospitals separately from JobList component
+  // Add function to determine region from coordinates
+  const determineRegion = (coords: { lat: number; lng: number }) => {
+    if (!coords) return undefined;
+
+    const REGION_COORDINATES = {
+      'San Francisco': { lat: 37.7749, lng: -122.4194 },
+      'Los Angeles': { lat: 34.0522, lng: -118.2437 },
+      'New York': { lat: 40.7128, lng: -74.0060 },
+      'Boston': { lat: 42.3601, lng: -71.0589 },
+      'Philadelphia': { lat: 39.9526, lng: -75.1652 },
+      'Chicago': { lat: 41.8781, lng: -87.6298 },
+    } as const;
+
+    // Match exact coordinates for precise region matching
+    return Object.entries(REGION_COORDINATES).find(([_, cityCoords]) =>
+      Math.abs(coords.lat - cityCoords.lat) < 0.1 &&
+      Math.abs(coords.lng - cityCoords.lng) < 0.1
+    )?.[0];
+  };
+
+  // Get current region based on center coordinates
+  const currentRegion = center ? determineRegion(center) : undefined;
+
+  // Update hospitals query to use region
   const { data: hospitals = [] } = useQuery<Hospital[]>({
-    queryKey: [center ? `/api/hospitals?lat=${center.lat}&lng=${center.lng}&radius=${radius}` : null],
-    enabled: !!center,
+    queryKey: [currentRegion ? `/api/hospitals?region=${encodeURIComponent(currentRegion)}` : null],
+    enabled: !!currentRegion,
   });
 
   // Update hospitals list when data changes
@@ -105,12 +128,20 @@ export default function Home() {
     }
   }, [userProfile, setCenter, setRadius]);
 
-  // Query jobs
+  // Update jobs query to use region
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery({
-    queryKey: [center ? `/api/jobs?lat=${center.lat}&lng=${center.lng}&radius=${radius}&specialty=${selectedSpecialty}` : '/api/jobs'],
+    queryKey: [
+      currentRegion
+        ? `/api/jobs?region=${encodeURIComponent(currentRegion)}${
+            selectedSpecialty !== "all" ? `&specialty=${encodeURIComponent(selectedSpecialty)}` : ''
+          }${
+            selectedHospital !== "all" ? `&hospitalId=${selectedHospital}` : ''
+          }`
+        : '/api/jobs'
+    ],
     enabled: true,
     retry: 3,
-    staleTime: 30000,
+    staleTime: 30000
   });
 
 
@@ -120,9 +151,6 @@ export default function Home() {
       setJobCount(jobs.length);
     }
   }, [jobs, jobsLoading]);
-
-  // Remove the reset of filters when changing location
-  //This useEffect is removed as per the intention to revert the changes.
 
   const handleResetToDefault = () => {
     if (userProfile?.defaultLocation) {
@@ -140,9 +168,6 @@ export default function Home() {
 
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
-    // Only reset hospital selection when changing location
-    //This line is removed as per the intention to revert the changes.
-
   };
 
   const getLocationName = () => {
