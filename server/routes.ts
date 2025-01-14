@@ -261,11 +261,11 @@ export function registerRoutes(app: Express): Server {
           duration: jobListings.duration,
           requirements: jobListings.requirements,
           status: jobListings.status,
-          shift_type: jobListings.shift_type,
+          shiftType: jobListings.shift_type,
           specialty: jobListings.specialty,
-          posted_at: jobListings.posted_at,
-          updated_at: jobListings.updated_at,
-          hospital_id: jobListings.hospital_id,
+          postedAt: jobListings.posted_at,
+          updatedAt: jobListings.updated_at,
+          hospitalId: jobListings.hospital_id,
           hospital: hospitals
         })
         .from(jobListings)
@@ -300,7 +300,7 @@ export function registerRoutes(app: Express): Server {
 
       const formattedJobs = jobs.map(job => ({
         ...job,
-        shift_type: job.shift_type || 'day', // Ensure shift_type is never undefined
+        shiftType: job.shiftType || 'day', // Ensure shiftType is never undefined
         hospital: job.hospital ? {
           id: job.hospital.id,
           name: job.hospital.name,
