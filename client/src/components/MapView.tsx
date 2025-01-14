@@ -294,12 +294,12 @@ const CITIES = [
     coordinates: { lat: 37.7749, lng: -122.4194 },
     hospitals: [
       {
-        name: "UCSF Medical Center",
-        coordinates: { lat: 37.7629, lng: -122.4580 }
+        name: "SF General Hospital",
+        coordinates: { lat: 37.7558, lng: -122.4449 }
       },
       {
-        name: "San Francisco General Hospital",
-        coordinates: { lat: 37.7558, lng: -122.4058 }
+        name: "UCSF Medical Center",
+        coordinates: { lat: 37.7629, lng: -122.4580 }
       },
       {
         name: "California Pacific Medical Center",
