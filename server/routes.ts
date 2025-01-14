@@ -251,7 +251,7 @@ export function registerRoutes(app: Express): Server {
 
       console.log(`Fetching jobs with filters:`, { hospitalId: targetHospitalId, region });
 
-      let baseQuery = db
+      let query = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -268,28 +268,42 @@ export function registerRoutes(app: Express): Server {
           hospital: hospitals
         })
         .from(jobListings)
-        .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id));
+        .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
+        .where(eq(jobListings.status, 'open')); // Only show open jobs
 
       if (targetHospitalId) {
-        baseQuery = baseQuery.where(eq(jobListings.hospital_id, targetHospitalId));
+        query = query.where(eq(jobListings.hospital_id, targetHospitalId));
       } else if (region && typeof region === 'string' && region in REGION_COORDINATES) {
         const coords = REGION_COORDINATES[region as keyof typeof REGION_COORDINATES];
         console.log(`Filtering jobs by region: ${region} with coordinates:`, coords);
 
-        baseQuery = baseQuery.where(sql`
-          ST_DWithin(
-            ST_SetSRID(ST_MakePoint(
-              (${hospitals.location}->>'lng')::float,
-              (${hospitals.location}->>'lat')::float
-            ), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${coords.lng}, ${coords.lat}), 4326)::geography,
-            80467.2
-          )
-        `);
+        // First get hospitals in the region
+        const hospitalsInRegion = await db
+          .select({ id: hospitals.id })
+          .from(hospitals)
+          .where(sql`
+            ST_DWithin(
+              ST_SetSRID(ST_MakePoint(
+                (${hospitals.location}->>'lng')::float,
+                (${hospitals.location}->>'lat')::float
+              ), 4326)::geography,
+              ST_SetSRID(ST_MakePoint(${coords.lng}, ${coords.lat}), 4326)::geography,
+              80467.2
+            )
+          `);
+
+        const hospitalIds = hospitalsInRegion.map(h => h.id);
+
+        if (hospitalIds.length > 0) {
+          query = query.where(inArray(jobListings.hospital_id, hospitalIds));
+        } else {
+          // If no hospitals found in region, return empty result
+          return res.json([]);
+        }
       }
 
       // Always order by most recently posted
-      const jobs = await baseQuery.orderBy(desc(jobListings.posted_at));
+      const jobs = await query.orderBy(desc(jobListings.posted_at));
       console.log(`Found ${jobs.length} jobs matching filters`);
 
       const formattedJobs = jobs.map(job => ({
