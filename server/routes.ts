@@ -201,22 +201,19 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/jobs", async (req, res) => {
     try {
       console.log('GET /api/jobs: Starting to fetch jobs');
-      const { hospitalId, specialty } = req.query;
+      const { hospitalId } = req.query;
 
-      console.log('Query params:', { hospitalId, specialty });
+      console.log('Query params:', { hospitalId });
 
       let jobs;
       if (hospitalId) {
         // Use the specific hospital query
         const result = await db.execute(sql`
           SELECT j.*,
-            h.name as hospital_name,
-            COUNT(DISTINCT hj.id) as applicant_count
+            h.name as hospital_name
           FROM ${jobListings} j
           LEFT JOIN ${hospitals} h ON j.hospital_id = h.id
-          LEFT JOIN ${jobApplications} hj ON j.id = hj.job_id
           WHERE j.hospital_id = ${hospitalId}
-          GROUP BY j.id, h.id, h.name
           ORDER BY j.posted_at DESC
         `);
         jobs = result;
@@ -245,8 +242,7 @@ export function registerRoutes(app: Express): Server {
         hospital: {
           id: row.hospital_id,
           name: row.hospital_name || 'Unknown Hospital',
-        },
-        applicant_count: parseInt(row.applicant_count) || 0
+        }
       }));
 
       console.log('Returning job IDs:', transformedJobs.map(job => job.id));
