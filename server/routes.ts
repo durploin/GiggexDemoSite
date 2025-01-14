@@ -36,6 +36,25 @@ declare global {
   }
 }
 
+// Add type safety for location coordinates
+interface Coordinates {
+  lat: number;
+  lng: number;
+}
+
+interface RegionCoordinates {
+  [key: string]: Coordinates;
+}
+
+const REGION_COORDINATES: RegionCoordinates = {
+  'San Francisco': { lat: 37.7749, lng: -122.4194 },
+  'Los Angeles': { lat: 34.0522, lng: -118.2437 },
+  'New York': { lat: 40.7128, lng: -74.0060 },
+  'Boston': { lat: 42.3601, lng: -71.0589 },
+  'Philadelphia': { lat: 39.9526, lng: -75.1652 },
+  'Chicago': { lat: 41.8781, lng: -87.6298 },
+};
+
 // Fix job listings type issues
 interface JobWithHospital extends SelectJobListing {
   hospital: {
@@ -222,43 +241,33 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add new route for getting hospitals by region
+  // Add hospital filtering logic
   app.get("/api/hospitals", async (req, res) => {
     try {
       const { region } = req.query;
+      console.log(`Fetching hospitals for region: ${region}`);
 
-      // Base query for hospitals
       let query = db.select().from(hospitals);
 
-      // Add region filtering if specified
-      if (region) {
-        const regionCoordinates: Record<string, { lat: number, lng: number }> = {
-          'San Francisco': { lat: 37.7749, lng: -122.4194 },
-          'Los Angeles': { lat: 34.0522, lng: -118.2437 },
-          'New York': { lat: 40.7128, lng: -74.0060 },
-          'Boston': { lat: 42.3601, lng: -71.0589 },
-          'Philadelphia': { lat: 39.9526, lng: -75.1652 },
-          'Chicago': { lat: 41.8781, lng: -87.6298 },
-        };
+      if (region && typeof region === 'string' && region in REGION_COORDINATES) {
+        const coords = REGION_COORDINATES[region];
+        console.log(`Applying region filter with coordinates:`, coords);
 
-        const coords = regionCoordinates[region as string];
-        if (coords) {
-          console.log(`Filtering hospitals for region: ${region} at coordinates:`, coords);
-          query = query.where(sql`
-            ST_DWithin(
-              ST_SetSRID(ST_MakePoint(
-                (location->>'lng')::float,
-                (location->>'lat')::float
-              ), 4326)::geography,
-              ST_SetSRID(ST_MakePoint(${coords.lng}, ${coords.lat}), 4326)::geography,
-              80467.2  -- 50 miles in meters
-            )
-          `);
-        }
+        query = query.where(sql`
+          ST_DWithin(
+            ST_SetSRID(ST_MakePoint(
+              (location->>'lng')::float,
+              (location->>'lat')::float
+            ), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${coords.lng}, ${coords.lat}), 4326)::geography,
+            80467.2  -- 50 miles in meters
+          )
+        `);
       }
 
       const hospitalsList = await query;
-      console.log(`Found ${hospitalsList.length} hospitals for region: ${region}`);
+      console.log(`Found ${hospitalsList.length} hospitals${region ? ` in ${region}` : ''}`);
+
       return res.json(hospitalsList);
     } catch (error) {
       console.error('Error fetching hospitals:', error);
@@ -269,13 +278,13 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Jobs endpoint with region filtering
+  // Update jobs endpoint with proper filtering
   app.get("/api/jobs", async (req, res) => {
     try {
       const { hospitalId, region } = req.query;
       const targetHospitalId = hospitalId ? parseInt(hospitalId as string) : null;
 
-      console.log(`Fetching jobs with hospitalId: ${targetHospitalId}, region: ${region}`);
+      console.log(`Fetching jobs with filters:`, { hospitalId: targetHospitalId, region });
 
       let query = db
         .select({
@@ -299,36 +308,27 @@ export function registerRoutes(app: Express): Server {
       if (targetHospitalId) {
         console.log(`Filtering by hospital ID: ${targetHospitalId}`);
         query = query.where(eq(jobListings.hospital_id, targetHospitalId));
-      } else if (region) {
-        const regionCoordinates: Record<string, { lat: number, lng: number }> = {
-          'San Francisco': { lat: 37.7749, lng: -122.4194 },
-          'Los Angeles': { lat: 34.0522, lng: -118.2437 },
-          'New York': { lat: 40.7128, lng: -74.0060 },
-          'Boston': { lat: 42.3601, lng: -71.0589 },
-          'Philadelphia': { lat: 39.9526, lng: -75.1652 },
-          'Chicago': { lat: 41.8781, lng: -87.6298 },
-        };
+      } else if (region && typeof region === 'string' && region in REGION_COORDINATES) {
+        const coords = REGION_COORDINATES[region];
+        console.log(`Filtering jobs by region: ${region} with coordinates:`, coords);
 
-        const coords = regionCoordinates[region as string];
-        if (coords) {
-          console.log(`Filtering jobs for region: ${region} at coordinates:`, coords);
-          query = query.where(sql`
-            ST_DWithin(
-              ST_SetSRID(ST_MakePoint(
-                (hospitals.location->>'lng')::float,
-                (hospitals.location->>'lat')::float
-              ), 4326)::geography,
-              ST_SetSRID(ST_MakePoint(${coords.lng}, ${coords.lat}), 4326)::geography,
-              80467.2  -- 50 miles in meters
-            )
-          `);
-        }
+        query = query.where(sql`
+          ST_DWithin(
+            ST_SetSRID(ST_MakePoint(
+              (${hospitals.location}->>'lng')::float,
+              (${hospitals.location}->>'lat')::float
+            ), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${coords.lng}, ${coords.lat}), 4326)::geography,
+            80467.2  -- 50 miles in meters
+          )
+        `);
       }
 
+      // Always order by most recently posted
       query = query.orderBy(desc(jobListings.posted_at));
 
       const jobs = await query;
-      console.log(`Found ${jobs.length} jobs for ${region ? `region: ${region}` : `hospital: ${targetHospitalId}`}`);
+      console.log(`Found ${jobs.length} jobs matching filters`);
 
       const formattedJobs = await Promise.all(jobs.map(formatJobForResponse));
       return res.json(formattedJobs);
