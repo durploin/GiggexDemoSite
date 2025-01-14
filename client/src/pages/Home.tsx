@@ -29,7 +29,7 @@ interface UserSpecialty {
 interface Hospital {
   id: number;
   name: string;
-  distance: number;
+  distance: number | null;
 }
 
 export default function Home() {
@@ -41,10 +41,9 @@ export default function Home() {
   const [expandAll, setExpandAll] = useState(false);
   const [selectedHospital, setSelectedHospital] = useState<string>("all");
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>("all");
-  const [availableHospitals, setAvailableHospitals] = useState<Array<Hospital>>([]);
   const mapRef = useRef<MapViewHandle>(null);
 
-  // Add function to determine region from coordinates
+  // Determine region from coordinates
   const determineRegion = (coords: { lat: number; lng: number }) => {
     if (!coords) return undefined;
 
@@ -57,7 +56,6 @@ export default function Home() {
       'Chicago': { lat: 41.8781, lng: -87.6298 },
     } as const;
 
-    // Match exact coordinates for precise region matching
     return Object.entries(REGION_COORDINATES).find(([_, cityCoords]) =>
       Math.abs(coords.lat - cityCoords.lat) < 0.1 &&
       Math.abs(coords.lng - cityCoords.lng) < 0.1
@@ -73,43 +71,27 @@ export default function Home() {
     enabled: !!currentRegion,
   });
 
-  // Update hospitals list when data changes
-  useEffect(() => {
-    if (hospitals.length > 0) {
-      setAvailableHospitals(hospitals);
-      // Only reset hospital selection if current selection is not in the new list
-      if (selectedHospital !== "all" && !hospitals.some(h => h.id.toString() === selectedHospital)) {
-        setSelectedHospital("all");
-      }
-    }
-  }, [hospitals, selectedHospital]);
-
   // Handler function for JobList callbacks
   const handleHospitalsFound = (hospitals: Array<{ id: number; name: string; distance: number }>) => {
-    setAvailableHospitals(hospitals);
-    if (selectedHospital !== "all" && !hospitals.some(h => h.id.toString() === selectedHospital)) {
-      setSelectedHospital("all");
-    }
+    // This function no longer needs to update availableHospitals since we're using the hospitals query directly
+    console.log('Available hospitals updated:', hospitals);
   };
 
   // Fetch user's profile from profile endpoint with specialties
   const { data: userProfile } = useQuery({
     queryKey: ['/api/user/profile'],
     enabled: !!user?.id,
-    staleTime: 0, // Always refetch to ensure we have latest data
+    staleTime: 0,
   });
 
   // Update initial preferences when user profile loads
   useEffect(() => {
     if (userProfile) {
-      // Set shift type from profile
       if (userProfile.preferredShiftType) {
         setShiftType(userProfile.preferredShiftType);
       }
 
-      // Set default location from profile
       if (userProfile.defaultLocationName) {
-        // Find city coordinates based on name
         const city = CITY_COORDINATES.find(
           city => city.name === userProfile.defaultLocationName
         );
@@ -118,12 +100,10 @@ export default function Home() {
         }
       }
 
-      // Set default radius from profile
       if (userProfile.defaultRadius) {
         setRadius(userProfile.defaultRadius);
       }
 
-      // Reset specialty selection when profile updates
       setSelectedSpecialty("all");
     }
   }, [userProfile, setCenter, setRadius]);
@@ -265,9 +245,9 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Hospitals</SelectItem>
-                    {availableHospitals.map(hospital => (
+                    {hospitals.map(hospital => (
                       <SelectItem key={hospital.id} value={hospital.id.toString()}>
-                        {hospital.name} ({Math.round(hospital.distance)}mi)
+                        {hospital.name} ({Math.round(hospital.distance || 0)}mi)
                       </SelectItem>
                     ))}
                   </SelectContent>
