@@ -86,6 +86,8 @@ export const userApplications = pgTable("user_applications", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
   status: applicationStatusEnum("status").notNull().default('pending'),
+  preferredStartDate: date("preferred_start_date"),
+  yearsOfExperience: integer("years_of_experience"),
   coverLetter: text("cover_letter"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -96,6 +98,8 @@ export const jobApplications = pgTable("job_applications", {
   id: serial("id").primaryKey(),
   userApplicationId: integer("user_application_id").notNull().references(() => userApplications.id),
   jobId: integer("job_id").notNull().references(() => jobListings.id),
+  status: applicationStatusEnum("status").notNull().default('pending'),
+  notes: text("notes"),
   appliedAt: timestamp("applied_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -127,7 +131,7 @@ export const jobApplicationsRelations = relations(jobApplications, ({ one }) => 
     fields: [jobApplications.userApplicationId],
     references: [userApplications.id],
   }),
-  jobListing: one(jobListings, {
+  job: one(jobListings, {
     fields: [jobApplications.jobId],
     references: [jobListings.id],
   }),
