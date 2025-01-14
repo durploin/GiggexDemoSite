@@ -189,7 +189,8 @@ export default function JobManagementPage() {
   });
 
   const { data: jobs, isLoading } = useQuery<Job[]>({
-    queryKey: [user?.hospitalId ? `/api/jobs?hospitalId=${user.hospitalId}` : "/api/jobs"],
+    queryKey: [user?.hospitalId ? `/api/jobs?hospitalId=${user.hospitalId}` : null],
+    enabled: !!user?.hospitalId,
   });
 
   const handleSort = (field: SortField) => {
@@ -219,11 +220,14 @@ export default function JobManagementPage() {
     });
   };
 
+  // Update jobs with applicants filtering to only show jobs from this hospital
   const jobsWithApplicants = jobs?.filter(job =>
+    job.hospitalId === user?.hospitalId &&
     (job.applications?.filter(app => app.status !== 'withdrawn').length || 0) > 0
   ) || [];
 
   const jobsWithoutApplicants = jobs?.filter(job =>
+    job.hospitalId === user?.hospitalId &&
     !job.applications?.filter(app => app.status !== 'withdrawn').length
   ) || [];
 
