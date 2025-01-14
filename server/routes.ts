@@ -218,7 +218,7 @@ export function registerRoutes(app: Express): Server {
 
         const coords = regionCoordinates[region as string];
         if (coords) {
-          // Get hospitals within 50 miles of region center using proper PostGIS syntax
+          console.log(`Filtering hospitals for region: ${region} at coordinates:`, coords);
           query = query.where(sql`
             ST_DWithin(
               ST_SetSRID(ST_MakePoint(
@@ -233,7 +233,8 @@ export function registerRoutes(app: Express): Server {
       }
 
       const hospitalsList = await query;
-      res.json(hospitalsList);
+      console.log(`Found ${hospitalsList.length} hospitals for region: ${region}`);
+      return res.json(hospitalsList);
     } catch (error) {
       console.error('Error fetching hospitals:', error);
       res.status(500).json({
@@ -248,6 +249,8 @@ export function registerRoutes(app: Express): Server {
     try {
       const { hospitalId, region } = req.query;
       const targetHospitalId = hospitalId ? parseInt(hospitalId as string) : null;
+
+      console.log(`Fetching jobs with hospitalId: ${targetHospitalId}, region: ${region}`);
 
       // Base query with correct column names
       let query = db
@@ -271,6 +274,7 @@ export function registerRoutes(app: Express): Server {
 
       // Add filters based on hospital ID or region
       if (targetHospitalId) {
+        console.log(`Filtering by hospital ID: ${targetHospitalId}`);
         query = query.where(eq(jobListings.hospital_id, targetHospitalId));
       } else if (region) {
         const regionCoordinates: Record<string, { lat: number, lng: number }> = {
@@ -284,7 +288,7 @@ export function registerRoutes(app: Express): Server {
 
         const coords = regionCoordinates[region as string];
         if (coords) {
-          // Get jobs at hospitals within 50 miles of region center using proper PostGIS syntax
+          console.log(`Filtering jobs for region: ${region} at coordinates:`, coords);
           query = query.where(sql`
             ST_DWithin(
               ST_SetSRID(ST_MakePoint(
@@ -302,29 +306,9 @@ export function registerRoutes(app: Express): Server {
       query = query.orderBy(desc(jobListings.posted_at));
 
       const jobs = await query;
+      console.log(`Found ${jobs.length} jobs for ${region ? `region: ${region}` : `hospital: ${targetHospitalId}`}`);
 
-      // Transform the results to match the expected format
-      const formattedJobs = jobs.map(job => ({
-        id: job.id,
-        title: job.title,
-        description: job.description,
-        salary: job.salary,
-        duration: job.duration,
-        requirements: job.requirements,
-        status: job.status,
-        shiftType: job.shift_type,
-        specialty: job.specialty,
-        postedAt: job.posted_at,
-        updatedAt: job.updated_at,
-        hospitalId: job.hospital_id,
-        hospital: job.hospital ? {
-          id: job.hospital.id,
-          name: job.hospital.name,
-          location: job.hospital.location
-        } : null
-      }));
-
-      return res.json(formattedJobs);
+      return res.json(jobs);
 
     } catch (error) {
       console.error('Error in GET /api/jobs:', error);
