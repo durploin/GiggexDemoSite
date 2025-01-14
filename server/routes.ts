@@ -26,6 +26,7 @@ const upload = multer({
   }
 });
 
+// Express user type declaration
 declare global {
   namespace Express {
     interface User {
@@ -36,50 +37,16 @@ declare global {
   }
 }
 
-// Add type safety for location coordinates
-interface Coordinates {
-  lat: number;
-  lng: number;
-}
-
-interface RegionCoordinates {
-  [key: string]: Coordinates;
-}
-
-const REGION_COORDINATES: RegionCoordinates = {
+const REGION_COORDINATES = {
   'San Francisco': { lat: 37.7749, lng: -122.4194 },
   'Los Angeles': { lat: 34.0522, lng: -118.2437 },
   'New York': { lat: 40.7128, lng: -74.0060 },
   'Boston': { lat: 42.3601, lng: -71.0589 },
   'Philadelphia': { lat: 39.9526, lng: -75.1652 },
   'Chicago': { lat: 41.8781, lng: -87.6298 },
-};
+} as const;
 
-// Fix job listings type issues
-interface JobWithHospital extends SelectJobListing {
-  hospital: {
-    id: number;
-    name: string;
-    location: { lat: number; lng: number };
-    specialties: string[];
-    departments: string[];
-  } | null;
-}
-
-async function formatJobForResponse(job: any): Promise<JobWithHospital> {
-  return {
-    ...job,
-    shift_type: job.shift_type || 'day', // Ensure shift_type is never undefined
-    hospital: job.hospital ? {
-      id: job.hospital.id,
-      name: job.hospital.name,
-      location: job.hospital.location,
-      specialties: job.hospital.specialties,
-      departments: job.hospital.departments
-    } : null
-  };
-}
-
+// Add hospital filtering logic
 export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
@@ -241,28 +208,28 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add hospital filtering logic
   app.get("/api/hospitals", async (req, res) => {
     try {
       const { region } = req.query;
-      console.log(`Fetching hospitals for region: ${region}`);
+      console.log(`Fetching hospitals for region:`, region);
 
-      let query = db.select().from(hospitals);
+      const baseQuery = db.select().from(hospitals);
 
+      let query = baseQuery;
       if (region && typeof region === 'string' && region in REGION_COORDINATES) {
-        const coords = REGION_COORDINATES[region];
+        const coords = REGION_COORDINATES[region as keyof typeof REGION_COORDINATES];
         console.log(`Applying region filter with coordinates:`, coords);
 
-        query = query.where(sql`
-          ST_DWithin(
+        query = baseQuery.where(
+          sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint(
-              (location->>'lng')::float,
-              (location->>'lat')::float
+              (${hospitals.location}->>'lng')::float,
+              (${hospitals.location}->>'lat')::float
             ), 4326)::geography,
             ST_SetSRID(ST_MakePoint(${coords.lng}, ${coords.lat}), 4326)::geography,
-            80467.2  -- 50 miles in meters
-          )
-        `);
+            80467.2
+          )`
+        );
       }
 
       const hospitalsList = await query;
@@ -278,7 +245,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update jobs endpoint with proper filtering
   app.get("/api/jobs", async (req, res) => {
     try {
       const { hospitalId, region } = req.query;
@@ -286,7 +252,7 @@ export function registerRoutes(app: Express): Server {
 
       console.log(`Fetching jobs with filters:`, { hospitalId: targetHospitalId, region });
 
-      let query = db
+      const baseQuery = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -305,23 +271,25 @@ export function registerRoutes(app: Express): Server {
         .from(jobListings)
         .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id));
 
+      let query = baseQuery;
+
       if (targetHospitalId) {
         console.log(`Filtering by hospital ID: ${targetHospitalId}`);
-        query = query.where(eq(jobListings.hospital_id, targetHospitalId));
+        query = baseQuery.where(eq(jobListings.hospital_id, targetHospitalId));
       } else if (region && typeof region === 'string' && region in REGION_COORDINATES) {
-        const coords = REGION_COORDINATES[region];
+        const coords = REGION_COORDINATES[region as keyof typeof REGION_COORDINATES];
         console.log(`Filtering jobs by region: ${region} with coordinates:`, coords);
 
-        query = query.where(sql`
-          ST_DWithin(
+        query = baseQuery.where(
+          sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint(
               (${hospitals.location}->>'lng')::float,
               (${hospitals.location}->>'lat')::float
             ), 4326)::geography,
             ST_SetSRID(ST_MakePoint(${coords.lng}, ${coords.lat}), 4326)::geography,
-            80467.2  -- 50 miles in meters
-          )
-        `);
+            80467.2
+          )`
+        );
       }
 
       // Always order by most recently posted
@@ -330,9 +298,19 @@ export function registerRoutes(app: Express): Server {
       const jobs = await query;
       console.log(`Found ${jobs.length} jobs matching filters`);
 
-      const formattedJobs = await Promise.all(jobs.map(formatJobForResponse));
-      return res.json(formattedJobs);
+      const formattedJobs = jobs.map(job => ({
+        ...job,
+        shift_type: job.shift_type || 'day', // Ensure shift_type is never undefined
+        hospital: job.hospital ? {
+          id: job.hospital.id,
+          name: job.hospital.name,
+          location: job.hospital.location,
+          specialties: job.hospital.specialties || [],
+          departments: job.hospital.departments || []
+        } : null
+      }));
 
+      return res.json(formattedJobs);
     } catch (error) {
       console.error('Error in GET /api/jobs:', error);
       res.status(500).json({
