@@ -224,51 +224,55 @@ export function registerRoutes(app: Express): Server {
           updated_at: Date;
           hospital_id: number;
           hospital_name: string;
+          hospital_location: any;
         }>(sql`
-          SELECT j.*,
-            h.name as hospital_name
+          SELECT 
+            j.*,
+            h.name as hospital_name,
+            h.location as hospital_location
           FROM ${jobListings} j
-          LEFT JOIN ${hospitals} h ON j.hospital_id = h.id
+          INNER JOIN ${hospitals} h ON j.hospital_id = h.id
           WHERE j.hospital_id = ${targetHospitalId}
           ORDER BY j.posted_at DESC
         `);
 
         console.log('Query result:', result);
 
-        // Ensure result is always an array
-        jobs = Array.isArray(result) ? result : result.rows || [];
+        // Transform the results to include full hospital information
+        jobs = Array.isArray(result) ? result.map(job => ({
+          ...job,
+          hospital: {
+            id: job.hospital_id,
+            name: job.hospital_name,
+            location: job.hospital_location
+          }
+        })) : [];
 
         console.log('Processed jobs:', jobs.length);
       } else {
         // Basic query for non-hospital specific requests
-        jobs = await db
-          .select()
-          .from(jobListings)
-          .leftJoin(hospitals, eq(jobListings.hospitalId, hospitals.id));
+        const result = await db.execute(sql`
+          SELECT 
+            j.*,
+            h.name as hospital_name,
+            h.location as hospital_location
+          FROM ${jobListings} j
+          INNER JOIN ${hospitals} h ON j.hospital_id = h.id
+          ORDER BY j.posted_at DESC
+        `);
+
+        jobs = Array.isArray(result) ? result.map(job => ({
+          ...job,
+          hospital: {
+            id: job.hospital_id,
+            name: job.hospital_name,
+            location: job.hospital_location
+          }
+        })) : [];
       }
 
-      // Transform results to match expected format
-      const transformedJobs = jobs.map(row => ({
-        id: row.id,
-        title: row.title,
-        description: row.description,
-        salary: row.salary,
-        duration: row.duration,
-        requirements: row.requirements,
-        status: row.status,
-        shiftType: row.shift_type,
-        specialty: row.specialty,
-        postedAt: row.posted_at,
-        updatedAt: row.updated_at,
-        hospitalId: row.hospital_id,
-        hospital: {
-          id: row.hospital_id,
-          name: row.hospital_name || 'Unknown Hospital',
-        }
-      }));
-
-      console.log('Returning job IDs:', transformedJobs.map(job => job.id));
-      return res.json(transformedJobs);
+      console.log('Returning job IDs:', jobs.map(job => job.id));
+      return res.json(jobs);
 
     } catch (error) {
       console.error('Error in GET /api/jobs:', error);
