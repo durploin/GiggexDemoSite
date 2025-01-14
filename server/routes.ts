@@ -203,10 +203,12 @@ export function registerRoutes(app: Express): Server {
       console.log('GET /api/jobs: Starting to fetch jobs');
       const { hospitalId } = req.query;
 
-      console.log('Query params:', { hospitalId });
+      // Log the hospital ID for debugging
+      const targetHospitalId = hospitalId || (req.user?.hospitalId);
+      console.log('Target Hospital ID:', targetHospitalId);
 
       let jobs;
-      if (hospitalId) {
+      if (targetHospitalId) {
         // Use the specific hospital query
         const result = await db.execute<{
           id: number;
@@ -227,12 +229,16 @@ export function registerRoutes(app: Express): Server {
             h.name as hospital_name
           FROM ${jobListings} j
           LEFT JOIN ${hospitals} h ON j.hospital_id = h.id
-          WHERE j.hospital_id = ${hospitalId}
+          WHERE j.hospital_id = ${targetHospitalId}
           ORDER BY j.posted_at DESC
         `);
 
+        console.log('Query result:', result);
+
         // Ensure result is always an array
         jobs = Array.isArray(result) ? result : result.rows || [];
+
+        console.log('Processed jobs:', jobs.length);
       } else {
         // Basic query for non-hospital specific requests
         jobs = await db
