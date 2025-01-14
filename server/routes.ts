@@ -203,76 +203,69 @@ export function registerRoutes(app: Express): Server {
       console.log('GET /api/jobs: Starting to fetch jobs');
       const { hospitalId } = req.query;
 
-      // Log the hospital ID for debugging
-      const targetHospitalId = hospitalId || (req.user?.hospitalId);
+      const targetHospitalId = hospitalId ? parseInt(hospitalId as string) : null;
       console.log('Target Hospital ID:', targetHospitalId);
 
-      let jobs;
-      if (targetHospitalId) {
-        // Use the specific hospital query
-        const result = await db.execute<{
-          id: number;
-          title: string;
-          description: string;
-          salary: number;
-          duration: string;
-          specialty: string;
-          requirements: string;
-          status: string;
-          shift_type: string;
-          posted_at: Date;
-          updated_at: Date;
-          hospital_id: number;
-          hospital_name: string;
-          hospital_location: any;
-        }>(sql`
-          SELECT 
-            j.*,
-            h.name as hospital_name,
-            h.location as hospital_location
-          FROM ${jobListings} j
-          INNER JOIN ${hospitals} h ON j.hospital_id = h.id
-          WHERE j.hospital_id = ${targetHospitalId}
-          ORDER BY j.posted_at DESC
-        `);
+      // Base query with correct column names matching database schema
+      const baseQuery = db
+        .select({
+          id: jobListings.id,
+          title: jobListings.title,
+          description: jobListings.description,
+          salary: jobListings.salary,
+          duration: jobListings.duration,
+          requirements: jobListings.requirements,
+          status: jobListings.status,
+          shift_type: jobListings.shift_type,
+          specialty: jobListings.specialty,
+          posted_at: jobListings.posted_at,
+          updated_at: jobListings.updated_at,
+          hospital_id: jobListings.hospital_id,
+          hospital: hospitals
+        })
+        .from(jobListings)
+        .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
+        .orderBy(desc(jobListings.posted_at));
 
-        console.log('Query result:', result);
+      // Log the SQL query being generated
+      console.log('Generated SQL:', baseQuery.toSQL());
 
-        // Transform the results to include full hospital information
-        jobs = Array.isArray(result) ? result.map(job => ({
-          ...job,
-          hospital: {
-            id: job.hospital_id,
-            name: job.hospital_name,
-            location: job.hospital_location
-          }
-        })) : [];
+      // Add hospital filter if specified
+      const query = targetHospitalId
+        ? baseQuery.where(eq(jobListings.hospital_id, targetHospitalId))
+        : baseQuery;
 
-        console.log('Processed jobs:', jobs.length);
-      } else {
-        // Basic query for non-hospital specific requests
-        const result = await db.execute(sql`
-          SELECT 
-            j.*,
-            h.name as hospital_name,
-            h.location as hospital_location
-          FROM ${jobListings} j
-          INNER JOIN ${hospitals} h ON j.hospital_id = h.id
-          ORDER BY j.posted_at DESC
-        `);
+      // Log the final SQL with any filters
+      console.log('Final SQL:', query.toSQL());
 
-        jobs = Array.isArray(result) ? result.map(job => ({
-          ...job,
-          hospital: {
-            id: job.hospital_id,
-            name: job.hospital_name,
-            location: job.hospital_location
-          }
-        })) : [];
-      }
+      // Execute the query
+      const jobs = await query;
 
-      console.log('Returning job IDs:', jobs.map(job => job.id));
-      return res.json(jobs);
+      console.log(`Found ${jobs.length} jobs`);
+      console.log('Sample job:', jobs[0]);
+
+      // Transform the results to match the expected format
+      const formattedJobs = jobs.map(job => ({
+        id: job.id,
+        title: job.title,
+        description: job.description,
+        salary: job.salary,
+        duration: job.duration,
+        requirements: job.requirements,
+        status: job.status,
+        shiftType: job.shift_type, // Transform to camelCase for frontend
+        specialty: job.specialty,
+        postedAt: job.posted_at,
+        updatedAt: job.updated_at,
+        hospitalId: job.hospital_id,
+        hospital: job.hospital ? {
+          id: job.hospital.id,
+          name: job.hospital.name,
+          location: job.hospital.location
+        } : null
+      }));
+
+      return res.json(formattedJobs);
 
     } catch (error) {
       console.error('Error in GET /api/jobs:', error);

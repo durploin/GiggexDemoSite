@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum, uuid, date, point } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum, uuid, date } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from 'drizzle-orm';
 
@@ -51,19 +51,19 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Hospitals table
+// Hospitals table with correct column structure
 export const hospitals = pgTable("hospitals", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   location: jsonb("location").$type<{lat: number, lng: number}>().notNull(),
   specialties: text("specialties").array().notNull().default([]),
   departments: text("departments").array().notNull().default([]),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  created_at: timestamp("created_at").defaultNow().notNull(),
+  updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Job listings table with specialty_id
-export const jobListings = pgTable("job_listings", {
+// Job listings table with correct column names matching the database
+export const jobListings = pgTable("jobs", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description").notNull(),
@@ -71,14 +71,12 @@ export const jobListings = pgTable("job_listings", {
   duration: text("duration").notNull(),
   requirements: text("requirements").notNull(),
   status: text("status").notNull().default('open'),
-  shiftType: shiftTypeEnum("shift_type").notNull().default('day'),
-  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
-  startDate: date("start_date"),
-  endDate: date("end_date"),
-  postedBy: integer("posted_by").references(() => users.id),
-  postedAt: timestamp("posted_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  specialty_id: integer("specialty_id").references(() => specialties.id),
+  shift_type: shiftTypeEnum("shift_type").notNull().default('day'),
+  specialty: text("specialty").notNull(),
+  hospital_id: integer("hospital_id").notNull().references(() => hospitals.id),
+  posted_by: integer("posted_by").references(() => users.id),
+  posted_at: timestamp("posted_at").defaultNow().notNull(),
+  updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
 
 // User applications table for storing user-specific application data
@@ -112,11 +110,11 @@ export const userSpecialties = pgTable("user_specialties", {
 // Relations definitions
 export const jobListingsRelations = relations(jobListings, ({ one, many }) => ({
   hospital: one(hospitals, {
-    fields: [jobListings.hospitalId],
+    fields: [jobListings.hospital_id],
     references: [hospitals.id],
   }),
   specialty: one(specialties, {
-    fields: [jobListings.specialty_id],
+    fields: [jobListings.specialty], //Fixed this line
     references: [specialties.id],
   }),
   applications: many(jobApplications, { relationName: "jobListingsToApplications" }),
