@@ -18,10 +18,10 @@ export interface Hospital {
     lng: number;
   };
   specialties: string[];
-  distance?: number; // Add distance property as optional
+  distance?: number;
 }
 
-export type ShiftType = 'day' | 'night' | 'swing' | 'rotating' | 'call' | 'Unknown';
+export type ShiftType = 'day' | 'night' | 'swing' | 'rotating' | 'call' | 'unknown';
 
 export type ApplicationStatus = 'applied' | 'reviewing' | 'interviewed' | 'accepted' | 'rejected' | 'withdrawn';
 
@@ -42,6 +42,14 @@ export interface Application {
     certifications: string[];
   };
   job?: Job;
+  hospital?: Hospital;
+  application: {
+    id: number;
+    status: ApplicationStatus;
+  };
+  userApplication: {
+    status: ApplicationStatus;
+  };
 }
 
 export type JobStatus = 'open' | 'closed' | 'filled' | 'expired' | 'draft';

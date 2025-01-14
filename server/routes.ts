@@ -47,6 +47,20 @@ interface JobWithHospital extends SelectJobListing {
   } | null;
 }
 
+async function formatJobForResponse(job: any): Promise<JobWithHospital> {
+  return {
+    ...job,
+    shift_type: job.shift_type || 'day', // Ensure shift_type is never undefined
+    hospital: job.hospital ? {
+      id: job.hospital.id,
+      name: job.hospital.name,
+      location: job.hospital.location,
+      specialties: job.hospital.specialties,
+      departments: job.hospital.departments
+    } : null
+  };
+}
+
 export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
@@ -263,7 +277,6 @@ export function registerRoutes(app: Express): Server {
 
       console.log(`Fetching jobs with hospitalId: ${targetHospitalId}, region: ${region}`);
 
-      // Base query
       let query = db
         .select({
           id: jobListings.id,
@@ -317,17 +330,7 @@ export function registerRoutes(app: Express): Server {
       const jobs = await query;
       console.log(`Found ${jobs.length} jobs for ${region ? `region: ${region}` : `hospital: ${targetHospitalId}`}`);
 
-      const formattedJobs = jobs.map(job => ({
-        ...job,
-        hospital: job.hospital ? {
-          id: job.hospital.id,
-          name: job.hospital.name,
-          location: job.hospital.location,
-          specialties: job.hospital.specialties,
-          departments: job.hospital.departments
-        } : null
-      }));
-
+      const formattedJobs = await Promise.all(jobs.map(formatJobForResponse));
       return res.json(formattedJobs);
 
     } catch (error) {

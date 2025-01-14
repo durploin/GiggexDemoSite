@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { MapPin, DollarSign, Calendar } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { Job, ApplicationStatus } from "@/lib/types";
+import type { Job, ApplicationStatus, ShiftType } from "@/lib/types";
 import { useState, useEffect } from "react";
 import {
   AlertDialog,
@@ -34,6 +34,13 @@ const STATUS_COLORS = {
   withdrawn: "bg-gray-100 text-gray-800",
 } as const;
 
+// Helper function to format shift type
+const formatShiftType = (shiftType: ShiftType): string => {
+  if (!shiftType || shiftType === 'unknown') return 'Day';
+  return shiftType === 'call' ? 'Call' : 
+    shiftType.charAt(0).toUpperCase() + shiftType.slice(1).toLowerCase();
+};
+
 export default function JobCard({
   job,
   expandAll,
@@ -52,10 +59,8 @@ export default function JobCard({
   }, [expandAll]);
 
   const weeklyRate = Number(job.salary);
-  let formattedWeeklyRate = `$${weeklyRate.toLocaleString()}/week`;
-
-  const formattedShiftType = job.shiftType === 'call' ? 'Call' :
-    job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1);
+  const formattedWeeklyRate = `$${weeklyRate.toLocaleString()}/week`;
+  const formattedShiftType = formatShiftType(job.shiftType);
 
   const toggleCard = (e: React.MouseEvent) => {
     if (!(e.target instanceof HTMLButtonElement)) {
@@ -84,8 +89,8 @@ export default function JobCard({
   const formattedStatus = applicationStatus?.charAt(0).toUpperCase() + applicationStatus?.slice(1);
   const showStatus = hasApplied && applicationStatus && applicationStatus !== 'applied';
 
-  // Get the specialty name safely, handling both string and object cases
-  const specialtyName = typeof job.specialty === 'string' ? job.specialty : job.specialty?.name || 'Unknown Specialty';
+  // Get the specialty name safely
+  const specialtyName = typeof job.specialty === 'string' ? job.specialty : 'Unknown Specialty';
 
   return (
     <>
@@ -203,7 +208,7 @@ export default function JobCard({
           <AlertDialogHeader>
             <AlertDialogTitle>Hide Job Listing</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to hide this job? It will be removed from your job search results. 
+              Are you sure you want to hide this job? It will be removed from your job search results.
               You can always change your preferences later in your profile settings.
             </AlertDialogDescription>
           </AlertDialogHeader>
