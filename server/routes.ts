@@ -36,6 +36,17 @@ declare global {
   }
 }
 
+// Fix job listings type issues
+interface JobWithHospital extends SelectJobListing {
+  hospital: {
+    id: number;
+    name: string;
+    location: { lat: number; lng: number };
+    specialties: string[];
+    departments: string[];
+  } | null;
+}
+
 export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
@@ -252,7 +263,7 @@ export function registerRoutes(app: Express): Server {
 
       console.log(`Fetching jobs with hospitalId: ${targetHospitalId}, region: ${region}`);
 
-      // Base query with correct column names
+      // Base query
       let query = db
         .select({
           id: jobListings.id,
@@ -272,7 +283,6 @@ export function registerRoutes(app: Express): Server {
         .from(jobListings)
         .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id));
 
-      // Add filters based on hospital ID or region
       if (targetHospitalId) {
         console.log(`Filtering by hospital ID: ${targetHospitalId}`);
         query = query.where(eq(jobListings.hospital_id, targetHospitalId));
@@ -302,13 +312,23 @@ export function registerRoutes(app: Express): Server {
         }
       }
 
-      // Add ordering
       query = query.orderBy(desc(jobListings.posted_at));
 
       const jobs = await query;
       console.log(`Found ${jobs.length} jobs for ${region ? `region: ${region}` : `hospital: ${targetHospitalId}`}`);
 
-      return res.json(jobs);
+      const formattedJobs = jobs.map(job => ({
+        ...job,
+        hospital: job.hospital ? {
+          id: job.hospital.id,
+          name: job.hospital.name,
+          location: job.hospital.location,
+          specialties: job.hospital.specialties,
+          departments: job.hospital.departments
+        } : null
+      }));
+
+      return res.json(formattedJobs);
 
     } catch (error) {
       console.error('Error in GET /api/jobs:', error);
