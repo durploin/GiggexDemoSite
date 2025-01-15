@@ -35,23 +35,40 @@ const JobList = ({
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
-  // Determine region from coordinates
+  // Fetch hospitals to determine regions dynamically
+  const { data: hospitals = [] } = useQuery<Array<{ id: number; name: string; location: { lat: number; lng: number } }>>({
+    queryKey: ['/api/hospitals'],
+    enabled: true,
+    staleTime: 30000,
+  });
+
+  // Get nearest hospital based on coordinates to determine region
   const determineRegion = (coords: { lat: number; lng: number }) => {
-    if (!coords) return undefined;
+    if (!coords || !hospitals.length) return undefined;
 
-    const REGION_COORDINATES = {
-      'San Francisco': { lat: 37.7749, lng: -122.4194 },
-      'Los Angeles': { lat: 34.0522, lng: -118.2437 },
-      'New York': { lat: 40.7128, lng: -74.0060 },
-      'Boston': { lat: 42.3601, lng: -71.0589 },
-      'Philadelphia': { lat: 39.9526, lng: -75.1652 },
-      'Chicago': { lat: 41.8781, lng: -87.6298 },
-    } as const;
+    // Find the nearest hospital to determine the region
+    let nearestHospital = hospitals[0];
+    let minDistance = calculateDistance(
+      coords.lat,
+      coords.lng,
+      nearestHospital.location.lat,
+      nearestHospital.location.lng
+    );
 
-    return Object.entries(REGION_COORDINATES).find(([_, cityCoords]) =>
-      Math.abs(coords.lat - cityCoords.lat) < 0.1 &&
-      Math.abs(coords.lng - cityCoords.lng) < 0.1
-    )?.[0];
+    hospitals.forEach(hospital => {
+      const distance = calculateDistance(
+        coords.lat,
+        coords.lng,
+        hospital.location.lat,
+        hospital.location.lng
+      );
+      if (distance < minDistance) {
+        minDistance = distance;
+        nearestHospital = hospital;
+      }
+    });
+
+    return nearestHospital.name;
   };
 
   // Get current region based on coordinates
