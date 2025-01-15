@@ -150,15 +150,18 @@ export default function Home() {
       return;
     }
 
-    const currentHospitalIndex = hospitals.findIndex(hospital =>
-      Math.abs(hospital.location.lat - center.lat) < 0.1 &&
-      Math.abs(hospital.location.lng - center.lng) < 0.1
+    // Find current hospital index based on exact coordinates match
+    const currentHospitalIndex = hospitals.findIndex(hospital => 
+      hospital.location.lat === center.lat && 
+      hospital.location.lng === center.lng
     );
 
+    // Move to next hospital, or back to first if at end
     const nextIndex = currentHospitalIndex === -1 || currentHospitalIndex === hospitals.length - 1
-      ? 0
+      ? 0 
       : currentHospitalIndex + 1;
 
+    console.log(`Moving from hospital ${currentHospitalIndex} to ${nextIndex}`);
     setCenter(hospitals[nextIndex].location);
   };
 
