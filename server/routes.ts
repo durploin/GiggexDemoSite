@@ -8,9 +8,9 @@ import {
   jobListings, 
   hospitals,
   cities,
-  type InsertJobListing
+  type InsertJob
 } from "@db/schema";
-import { eq, inArray, desc, sql } from "drizzle-orm";
+import { eq, desc, inArray } from "drizzle-orm";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -19,17 +19,6 @@ const upload = multer({
     fileSize: 10 * 1024 * 1024 // 10MB limit
   }
 });
-
-// Express user type declaration
-declare global {
-  namespace Express {
-    interface User {
-      id: number;
-      role: string;
-      hospitalId?: number;
-    }
-  }
-}
 
 // Calculate distance between two points in miles
 function calculateDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -80,14 +69,15 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Get city coordinates from database
-      const [cityData] = await db
+      const cityData = await db
         .select({
           location: cities.location
         })
         .from(cities)
-        .where(eq(cities.name, region));
+        .where(eq(cities.name, region))
+        .limit(1);
 
-      if (!cityData) {
+      if (!cityData.length) {
         console.log(`No coordinates found for region: ${region}`);
         return res.json([]);
       }
@@ -96,8 +86,8 @@ export function registerRoutes(app: Express): Server {
       const allHospitals = await db.select().from(hospitals);
       const nearbyHospitals = allHospitals.filter(hospital => {
         const distance = calculateDistance(
-          cityData.location.lat,
-          cityData.location.lng,
+          cityData[0].location.lat,
+          cityData[0].location.lng,
           hospital.location.lat,
           hospital.location.lng
         );
@@ -123,7 +113,7 @@ export function registerRoutes(app: Express): Server {
 
       console.log(`Fetching jobs with filters:`, { hospitalId: targetHospitalId, region });
 
-      const baseQuery = db
+      let query = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -142,18 +132,17 @@ export function registerRoutes(app: Express): Server {
         .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
         .where(eq(jobListings.status, 'open'));
 
-      let query = baseQuery;
-
       if (targetHospitalId) {
-        query = baseQuery.where(eq(jobListings.hospital_id, targetHospitalId));
+        query = query.where(eq(jobListings.hospital_id, targetHospitalId));
       } else if (region && typeof region === 'string') {
         // Get city coordinates
-        const [cityData] = await db
+        const cityData = await db
           .select({ location: cities.location })
           .from(cities)
-          .where(eq(cities.name, region));
+          .where(eq(cities.name, region))
+          .limit(1);
 
-        if (cityData) {
+        if (cityData.length > 0) {
           // Get all hospitals first
           const allHospitals = await db.select().from(hospitals);
 
@@ -161,8 +150,8 @@ export function registerRoutes(app: Express): Server {
           const nearbyHospitalIds = allHospitals
             .filter(hospital => {
               const distance = calculateDistance(
-                cityData.location.lat,
-                cityData.location.lng,
+                cityData[0].location.lat,
+                cityData[0].location.lng,
                 hospital.location.lat,
                 hospital.location.lng
               );
@@ -171,7 +160,7 @@ export function registerRoutes(app: Express): Server {
             .map(h => h.id);
 
           if (nearbyHospitalIds.length > 0) {
-            query = baseQuery.where(inArray(jobListings.hospital_id, nearbyHospitalIds));
+            query = query.where(inArray(jobListings.hospital_id, nearbyHospitalIds));
           } else {
             return res.json([]);
           }
