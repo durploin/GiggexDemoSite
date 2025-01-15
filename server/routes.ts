@@ -273,12 +273,11 @@ export function registerRoutes(app: Express): Server {
       // Apply hospital filter if specified
       if (targetHospitalId) {
         query = query.where(eq(jobListings.hospital_id, targetHospitalId));
-      } 
+      }
       // Otherwise apply location-based filtering if coordinates are provided
       else if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
 
-        // Get hospitals within radius first
         const hospitalsInRange = await db
           .select({ id: hospitals.id })
           .from(hospitals)
@@ -298,16 +297,16 @@ export function registerRoutes(app: Express): Server {
         if (hospitalIds.length > 0) {
           query = query.where(inArray(jobListings.hospital_id, hospitalIds));
         } else {
-          // If no hospitals found in range, return empty result
           return res.json([]);
         }
       }
 
-      // Apply additional filters
+      // Apply specialty filter
       if (specialty && specialty !== 'all') {
         query = query.where(eq(jobListings.specialty, specialty));
       }
 
+      // Apply shift type filter
       if (shiftType && shiftType !== 'all') {
         query = query.where(eq(jobListings.shift_type, shiftType));
       }
@@ -316,19 +315,7 @@ export function registerRoutes(app: Express): Server {
       const jobs = await query.orderBy(desc(jobListings.posted_at));
       console.log(`Found ${jobs.length} jobs matching filters`);
 
-      const formattedJobs = jobs.map(job => ({
-        ...job,
-        shiftType: job.shiftType || 'day', // Ensure shiftType is never undefined
-        hospital: job.hospital ? {
-          id: job.hospital.id,
-          name: job.hospital.name,
-          location: job.hospital.location,
-          specialties: job.hospital.specialties || [],
-          departments: job.hospital.departments || []
-        } : null
-      }));
-
-      return res.json(formattedJobs);
+      return res.json(jobs);
     } catch (error) {
       console.error('Error in GET /api/jobs:', error);
       res.status(500).json({
