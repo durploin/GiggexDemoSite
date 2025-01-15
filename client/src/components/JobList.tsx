@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin } from "lucide-react";
 import JobCard from "@/components/JobCard";
 import { useToast } from "@/hooks/use-toast";
-import type { Job, ViewType } from "@/lib/types";
+import type { Job } from "@/lib/types";
 
 interface JobListProps {
   lat?: number;
@@ -14,9 +14,7 @@ interface JobListProps {
   onJobsUpdate?: (count: number) => void;
   shiftType: string;
   expandAll: boolean;
-  type?: ViewType;
   hospitalId?: number;
-  onHospitalsFound?: (hospitals: Array<{ id: number; name: string; distance: number }>) => void;
 }
 
 const JobList = ({
@@ -27,15 +25,13 @@ const JobList = ({
   onJobsUpdate,
   shiftType,
   expandAll,
-  type = 'nurse',
   hospitalId,
-  onHospitalsFound,
 }: JobListProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
-  // Construct the query URL with all filters including location
+  // Construct the query URL with all filters
   const selectedSpecialty = specialties[0];
   const jobsQueryKey = ['/api/jobs', {
     lat,
@@ -67,68 +63,10 @@ const JobList = ({
     staleTime: 30000
   });
 
-  // Update hospitals list only when location or jobs change
+  // Update jobs count whenever filtered jobs change
   useEffect(() => {
-    if (onHospitalsFound && lat && lng && jobs.length > 0) {
-      const uniqueHospitals = new Map<number, { id: number; name: string; distance: number }>();
-
-      jobs.forEach(job => {
-        if (job.hospital?.location) {
-          const { id, name, location } = job.hospital;
-          if (!uniqueHospitals.has(id)) {
-            const distance = calculateDistance(
-              lat,
-              lng,
-              location.lat,
-              location.lng
-            );
-            uniqueHospitals.set(id, { id, name, distance });
-          }
-        }
-      });
-
-      const hospitalArray = Array.from(uniqueHospitals.values())
-        .sort((a, b) => a.distance - b.distance);
-
-      onHospitalsFound(hospitalArray);
-    }
-  }, [lat, lng, jobs, onHospitalsFound]);
-
-  // Filter out jobs that have been applied to or hidden
-  const filteredJobs = jobs.filter((job: Job) => {
-    // First check if job has an active application
-    if (activeApplicationJobIds.has(job.id)) {
-      return false;
-    }
-
-    // Then check if job is hidden
-    if (hiddenJobs.has(job.id)) {
-      return false;
-    }
-
-    // Check specialty filter
-    if (selectedSpecialty !== "all") {
-      const jobSpecialty = typeof job.specialty === 'string' ? job.specialty : job.specialty?.name;
-      if (jobSpecialty !== selectedSpecialty) {
-        return false;
-      }
-    }
-
-    // Check shift type filter
-    if (shiftType !== "all") {
-      const jobShiftType = job.shiftType.toLowerCase();
-      const selectedShiftType = shiftType === "on_call" ? "call" : shiftType.toLowerCase();
-      if (jobShiftType !== selectedShiftType) {
-        return false;
-      }
-    }
-
-    return true;
-  });
-
-  useEffect(() => {
-    onJobsUpdate?.(filteredJobs.length);
-  }, [filteredJobs.length, onJobsUpdate]);
+    onJobsUpdate?.(jobs.length);
+  }, [jobs.length, onJobsUpdate]);
 
   const applyMutation = useMutation({
     mutationFn: async (jobId: number) => {
@@ -181,7 +119,7 @@ const JobList = ({
     });
   };
 
-  if (!lat && !lng && type === 'nurse' && !hospitalId) {
+  if (!lat && !lng && !hospitalId) {
     return (
       <div className="flex flex-col items-center justify-center h-[400px] text-center text-muted-foreground">
         <MapPin className="h-12 w-12 mb-4 opacity-50" />
@@ -214,6 +152,14 @@ const JobList = ({
     );
   }
 
+  // Filter out jobs that have been applied to or hidden
+  const filteredJobs = jobs.filter(job => {
+    if (activeApplicationJobIds.has(job.id) || hiddenJobs.has(job.id)) {
+      return false;
+    }
+    return true;
+  });
+
   return (
     <div className="space-y-4">
       {filteredJobs.length === 0 ? (
@@ -238,22 +184,5 @@ const JobList = ({
     </div>
   );
 };
-
-// Helper function to calculate distance between two points
-function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 3959; // Radius of the earth in miles
-  const dLat = deg2rad(lat2 - lat1);
-  const dLon = deg2rad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) *
-    Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c; // Distance in miles
-}
-
-function deg2rad(deg: number): number {
-  return deg * (Math.PI / 180);
-}
 
 export default JobList;

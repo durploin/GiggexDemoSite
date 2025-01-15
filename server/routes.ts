@@ -210,14 +210,13 @@ export function registerRoutes(app: Express): Server {
 
   app.get("/api/hospitals", async (req, res) => {
     try {
-      const { region } = req.query;
-      console.log(`Fetching hospitals for region:`, region);
+      const { lat, lng, radius = 50 } = req.query;
+      console.log(`Fetching hospitals with filters:`, { lat, lng, radius });
 
       let query = db.select().from(hospitals);
 
-      if (region && typeof region === 'string' && region in REGION_COORDINATES) {
-        const coords = REGION_COORDINATES[region as keyof typeof REGION_COORDINATES];
-        console.log(`Applying region filter with coordinates:`, coords);
+      if (lat && lng) {
+        const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
 
         query = query.where(sql`
           ST_DWithin(
@@ -225,14 +224,14 @@ export function registerRoutes(app: Express): Server {
               (${hospitals.location}->>'lng')::float,
               (${hospitals.location}->>'lat')::float
             ), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${coords.lng}, ${coords.lat}), 4326)::geography,
-            80467.2
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+            ${radiusInMeters}
           )
         `);
       }
 
       const hospitalsList = await query;
-      console.log(`Found ${hospitalsList.length} hospitals${region ? ` in ${region}` : ''}`);
+      console.log(`Found ${hospitalsList.length} hospitals${lat ? ` within ${radius} miles` : ''}`);
 
       return res.json(hospitalsList);
     } catch (error) {
@@ -246,10 +245,10 @@ export function registerRoutes(app: Express): Server {
 
   app.get("/api/jobs", async (req, res) => {
     try {
-      const { hospitalId, region } = req.query;
+      const { lat, lng, radius = 50, hospitalId, specialty, shiftType } = req.query;
       const targetHospitalId = hospitalId ? parseInt(hospitalId as string) : null;
 
-      console.log(`Fetching jobs with filters:`, { hospitalId: targetHospitalId, region });
+      console.log(`Fetching jobs with filters:`, { lat, lng, radius, hospitalId: targetHospitalId, specialty, shiftType });
 
       let query = db
         .select({
@@ -269,16 +268,18 @@ export function registerRoutes(app: Express): Server {
         })
         .from(jobListings)
         .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .where(eq(jobListings.status, 'open')); // Only show open jobs
+        .where(eq(jobListings.status, 'open'));
 
+      // Apply hospital filter if specified
       if (targetHospitalId) {
         query = query.where(eq(jobListings.hospital_id, targetHospitalId));
-      } else if (region && typeof region === 'string' && region in REGION_COORDINATES) {
-        const coords = REGION_COORDINATES[region as keyof typeof REGION_COORDINATES];
-        console.log(`Filtering jobs by region: ${region} with coordinates:`, coords);
+      } 
+      // Otherwise apply location-based filtering if coordinates are provided
+      else if (lat && lng) {
+        const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
 
-        // First get hospitals in the region
-        const hospitalsInRegion = await db
+        // Get hospitals within radius first
+        const hospitalsInRange = await db
           .select({ id: hospitals.id })
           .from(hospitals)
           .where(sql`
@@ -287,19 +288,28 @@ export function registerRoutes(app: Express): Server {
                 (${hospitals.location}->>'lng')::float,
                 (${hospitals.location}->>'lat')::float
               ), 4326)::geography,
-              ST_SetSRID(ST_MakePoint(${coords.lng}, ${coords.lat}), 4326)::geography,
-              80467.2
+              ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+              ${radiusInMeters}
             )
           `);
 
-        const hospitalIds = hospitalsInRegion.map(h => h.id);
+        const hospitalIds = hospitalsInRange.map(h => h.id);
 
         if (hospitalIds.length > 0) {
           query = query.where(inArray(jobListings.hospital_id, hospitalIds));
         } else {
-          // If no hospitals found in region, return empty result
+          // If no hospitals found in range, return empty result
           return res.json([]);
         }
+      }
+
+      // Apply additional filters
+      if (specialty && specialty !== 'all') {
+        query = query.where(eq(jobListings.specialty, specialty));
+      }
+
+      if (shiftType && shiftType !== 'all') {
+        query = query.where(eq(jobListings.shift_type, shiftType));
       }
 
       // Always order by most recently posted
