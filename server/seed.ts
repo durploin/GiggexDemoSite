@@ -1,5 +1,5 @@
 import { db } from "@db";
-import { cities } from "@db/schema";
+import { credentialCategories, cities } from "@db/schema";
 
 export async function seedCities() {
   const cityData = [
@@ -14,15 +14,10 @@ export async function seedCities() {
     { name: "Houston", location: { lat: 29.7604, lng: -95.3698 } },
     { name: "Miami", location: { lat: 25.7617, lng: -80.1918 } },
     { name: "Denver", location: { lat: 39.7392, lng: -104.9903 } },
-    { name: "Seattle", location: { lat: 47.6062, lng: -122.3321 } },
+    { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
     { name: "Portland", location: { lat: 45.5155, lng: -122.6789 } },
     { name: "Austin", location: { lat: 30.2672, lng: -97.7431 } },
-    { name: "Phoenix", location: { lat: 33.4484, lng: -112.0740 } },
-    { name: "Philadelphia", location: { lat: 39.9526, lng: -75.1652 } },
-    { name: "Baltimore", location: { lat: 39.2904, lng: -76.6122 } },
-    { name: "Long Island", location: { lat: 40.7539, lng: -73.7147 } },
-    { name: "Staten Island", location: { lat: 40.5850, lng: -74.0847 } },
-    { name: "Bronx", location: { lat: 40.8807, lng: -73.8780 } }
+    { name: "Phoenix", location: { lat: 33.4484, lng: -112.0740 } }
   ];
 
   // Insert cities one by one to handle conflicts

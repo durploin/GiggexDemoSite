@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, numeric, jsonb, integer, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum, uuid, date } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from 'drizzle-orm';
 
@@ -13,15 +13,6 @@ export const verificationStatusEnum = pgEnum('verification_status', ['pending', 
 export const documentTypeEnum = pgEnum('document_type', ['license', 'certification', 'education', 'employment', 'health_record', 'reference', 'other']);
 export const locationTypeEnum = pgEnum('location_type', ['main', 'satellite', 'clinic', 'temporary']);
 export const interviewTypeEnum = pgEnum('interview_type', ['phone', 'video', 'in_person', 'group']);
-
-// Cities table
-export const cities = pgTable("cities", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull().unique(),
-  location: jsonb("location").$type<{lat: number, lng: number}>().notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
 
 // Professions table
 export const professions = pgTable("professions", {
@@ -60,7 +51,7 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Hospitals table
+// Hospitals table with correct column structure
 export const hospitals = pgTable("hospitals", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
@@ -71,7 +62,7 @@ export const hospitals = pgTable("hospitals", {
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Job listings table with database structure
+// Job listings table with correct column names matching the database
 export const jobListings = pgTable("jobs", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
@@ -79,9 +70,11 @@ export const jobListings = pgTable("jobs", {
   salary: numeric("salary").notNull(),
   duration: text("duration").notNull(),
   requirements: text("requirements").notNull(),
-  specialty: text("specialty").notNull(),
   status: text("status").notNull().default('open'),
+  shift_type: shiftTypeEnum("shift_type").notNull().default('day'),
+  specialty: text("specialty").notNull(),
   hospital_id: integer("hospital_id").notNull().references(() => hospitals.id),
+  posted_by: integer("posted_by").references(() => users.id),
   posted_at: timestamp("posted_at").defaultNow().notNull(),
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -115,11 +108,16 @@ export const userSpecialties = pgTable("user_specialties", {
 });
 
 // Relations definitions
-export const jobListingsRelations = relations(jobListings, ({ one }) => ({
+export const jobListingsRelations = relations(jobListings, ({ one, many }) => ({
   hospital: one(hospitals, {
     fields: [jobListings.hospital_id],
     references: [hospitals.id],
   }),
+  specialty: one(specialties, {
+    fields: [jobListings.specialty], //Fixed this line
+    references: [specialties.id],
+  }),
+  applications: many(jobApplications, { relationName: "jobListingsToApplications" }),
 }));
 
 export const jobApplicationsRelations = relations(jobApplications, ({ one }) => ({
@@ -159,7 +157,6 @@ export const specialtyRelations = relations(specialties, ({ one }) => ({
   }),
 }));
 
-
 // Schema validation
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
@@ -180,13 +177,3 @@ export const insertJobApplicationSchema = createInsertSchema(jobApplications);
 export const selectJobApplicationSchema = createSelectSchema(jobApplications);
 export type InsertJobApplication = typeof jobApplications.$inferInsert;
 export type SelectJobApplication = typeof jobApplications.$inferSelect;
-
-// Added types from edited snippet
-export type InsertJob = typeof jobListings.$inferInsert;
-export type SelectJob = typeof jobListings.$inferSelect;
-
-export type InsertHospital = typeof hospitals.$inferInsert;
-export type SelectHospital = typeof hospitals.$inferSelect;
-
-export type InsertCity = typeof cities.$inferInsert;
-export type SelectCity = typeof cities.$inferSelect;
