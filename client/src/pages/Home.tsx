@@ -31,6 +31,12 @@ interface Hospital {
   location: { lat: number; lng: number };
 }
 
+interface City {
+  id: number;
+  name: string;
+  location: { lat: number; lng: number };
+}
+
 const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
   const R = 3959; // Radius of the earth in miles
   const dLat = deg2rad(lat2 - lat1);
@@ -47,9 +53,6 @@ const deg2rad = (deg: number): number => {
   return deg * (Math.PI / 180);
 };
 
-// Define AVAILABLE_CITIES here.  This was missing from the original code.  A sample is provided.  You'll need to replace this with the actual data.
-const AVAILABLE_CITIES = ["New York", "Los Angeles", "Chicago", "Houston"];
-
 export default function Home() {
   const { user } = useUser();
   const { center, setCenter, radius, setRadius } = useLocation();
@@ -61,6 +64,12 @@ export default function Home() {
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>("all");
   const [nearbyHospitals, setNearbyHospitals] = useState<Hospital[]>([]);
   const mapRef = useRef<MapViewHandle>(null);
+
+  // Fetch cities for navigation
+  const { data: cities = [] } = useQuery<City[]>({
+    queryKey: ['/api/cities'],
+    staleTime: 30000,
+  });
 
   // Fetch all hospitals for map markers and initial data
   const { data: hospitals = [], isLoading: hospitalsLoading } = useQuery<Hospital[]>({
@@ -129,21 +138,26 @@ export default function Home() {
     setSelectedSpecialty("all");
   };
 
-  const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
-    setCenter(newCenter);
+  const getCurrentCity = () => {
+    if (!center || !nearbyHospitals.length || !cities.length) return null;
+
+    // Find the city closest to the current center
+    return cities.find(city => 
+      calculateDistance(
+        center.lat,
+        center.lng,
+        city.location.lat,
+        city.location.lng
+      ) < 10 // Within 10 miles of city center
+    );
   };
 
   const getLocationName = () => {
     if (!center) return "Select a Location";
 
-    // Find the nearest city from our AVAILABLE_CITIES list
-    const nearestCity = AVAILABLE_CITIES.find(city => {
-      const nearestHospital = nearbyHospitals[0];
-      return nearestHospital?.name.includes(city);
-    });
-
-    return nearestCity 
-      ? `Jobs near ${nearestCity} (${radius} mile radius)`
+    const currentCity = getCurrentCity();
+    return currentCity 
+      ? `Jobs near ${currentCity.name} (${radius} mile radius)`
       : `Jobs in Selected Area (${radius} mile radius)`;
   };
 
@@ -152,39 +166,31 @@ export default function Home() {
   };
 
   const handleNextRegion = () => {
-    if (!hospitals.length) return;
+    if (!cities.length) return;
 
     if (!center) {
-      // Find the first hospital in our first city
-      const firstCityHospital = hospitals.find(h => h.name.includes(AVAILABLE_CITIES[0]));
-      if (firstCityHospital) {
-        setCenter(firstCityHospital.location);
-      }
+      // Start with the first city
+      setCenter(cities[0].location);
       return;
     }
 
-    // Find current city based on nearest hospital
-    const currentCity = AVAILABLE_CITIES.find(city => 
-      nearbyHospitals[0]?.name.includes(city)
-    );
+    // Find current city
+    const currentCity = getCurrentCity();
 
     // Find index of current city
-    const currentCityIndex = currentCity ? AVAILABLE_CITIES.indexOf(currentCity) : -1;
+    const currentCityIndex = currentCity ? cities.findIndex(c => c.id === currentCity.id) : -1;
 
     // Move to next city, or back to first if at end
-    const nextCityIndex = currentCityIndex === -1 || currentCityIndex === AVAILABLE_CITIES.length - 1
+    const nextCityIndex = currentCityIndex === -1 || currentCityIndex === cities.length - 1
       ? 0
       : currentCityIndex + 1;
 
-    // Find a hospital in the next city to center on
-    const nextCity = AVAILABLE_CITIES[nextCityIndex];
-    const nextCityHospital = hospitals.find(h => h.name.includes(nextCity));
+    const nextCity = cities[nextCityIndex];
+    console.log(`Moving from city ${currentCity?.name || 'unknown'} to ${nextCity.name}`);
 
-    console.log(`Moving from city ${currentCity} to ${nextCity}`);
-    setSelectedSpecialty("all"); // Reset specialty selection when changing regions
-    if (nextCityHospital) {
-      setCenter(nextCityHospital.location);
-    }
+    // Reset specialty selection when changing regions
+    setSelectedSpecialty("all");
+    setCenter(nextCity.location);
   };
 
   if (hospitalsLoading) {

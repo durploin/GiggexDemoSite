@@ -13,6 +13,7 @@ import {
   professions,
   specialties,
   userSpecialties,
+  cities,
   type SelectJobListing,
   userApplications
 } from "@db/schema";
@@ -29,6 +30,28 @@ const upload = multer({
 export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
+
+  // Get all cities
+  app.get("/api/cities", async (req, res) => {
+    try {
+      const citiesList = await db
+        .select({
+          id: cities.id,
+          name: cities.name,
+          location: cities.location,
+        })
+        .from(cities)
+        .orderBy(cities.name);
+
+      return res.json(citiesList);
+    } catch (error) {
+      console.error('Error fetching cities:', error);
+      res.status(500).json({
+        error: "Failed to fetch cities",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
 
   // Get user profile
   app.get("/api/user/profile", async (req, res) => {
