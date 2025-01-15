@@ -25,6 +25,7 @@ const JobList = ({
   onJobsUpdate,
   shiftType,
   expandAll,
+  hospitalId,
 }: JobListProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -51,6 +52,11 @@ const JobList = ({
     console.log("DEBUG: Adding shift type to query:", shiftType);
   }
 
+  if (hospitalId) {
+    params.append('hospitalId', hospitalId.toString());
+    console.log("DEBUG: Adding hospital filter:", hospitalId);
+  }
+
   // First fetch applications to know which jobs to filter out
   const { data: applications = [], isLoading: applicationsLoading } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
@@ -70,7 +76,7 @@ const JobList = ({
   // Fetch jobs with filters
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
     queryKey: [`/api/jobs${queryString ? `?${queryString}` : ''}`],
-    enabled: !applicationsLoading && (!!lat || !!lng), // Only fetch jobs if we have location
+    enabled: !applicationsLoading && (!!lat || !!lng || !!hospitalId), // Enable if we have location OR hospital ID
     retry: 3,
     staleTime: 30000
   });
