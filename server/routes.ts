@@ -245,10 +245,10 @@ export function registerRoutes(app: Express): Server {
 
   app.get("/api/jobs", async (req, res) => {
     try {
-      const { lat, lng, radius = 50, hospitalId, specialty, shiftType } = req.query;
+      const { hospitalId, specialty, shiftType } = req.query;
       const targetHospitalId = hospitalId ? parseInt(hospitalId as string) : null;
 
-      console.log(`Fetching jobs with filters:`, { lat, lng, radius, hospitalId: targetHospitalId, specialty, shiftType });
+      console.log(`Fetching jobs with filters:`, { hospitalId: targetHospitalId, specialty, shiftType });
 
       let query = db
         .select({
@@ -262,7 +262,6 @@ export function registerRoutes(app: Express): Server {
           shiftType: jobListings.shift_type,
           specialty: jobListings.specialty,
           postedAt: jobListings.posted_at,
-          updatedAt: jobListings.updated_at,
           hospitalId: jobListings.hospital_id,
           hospital: hospitals
         })
@@ -274,44 +273,18 @@ export function registerRoutes(app: Express): Server {
       if (targetHospitalId) {
         query = query.where(eq(jobListings.hospital_id, targetHospitalId));
       }
-      // Otherwise apply location-based filtering if coordinates are provided
-      else if (lat && lng) {
-        const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
-
-        const hospitalsInRange = await db
-          .select({ id: hospitals.id })
-          .from(hospitals)
-          .where(sql`
-            ST_DWithin(
-              ST_SetSRID(ST_MakePoint(
-                (${hospitals.location}->>'lng')::float,
-                (${hospitals.location}->>'lat')::float
-              ), 4326)::geography,
-              ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
-              ${radiusInMeters}
-            )
-          `);
-
-        const hospitalIds = hospitalsInRange.map(h => h.id);
-
-        if (hospitalIds.length > 0) {
-          query = query.where(inArray(jobListings.hospital_id, hospitalIds));
-        } else {
-          return res.json([]);
-        }
-      }
 
       // Apply specialty filter
       if (specialty && specialty !== 'all') {
         query = query.where(eq(jobListings.specialty, specialty));
       }
 
-      // Apply shift type filter
+      // Apply shift type filter  
       if (shiftType && shiftType !== 'all') {
         query = query.where(eq(jobListings.shift_type, shiftType));
       }
 
-      // Always order by most recently posted
+      // Order by most recently posted
       const jobs = await query.orderBy(desc(jobListings.posted_at));
       console.log(`Found ${jobs.length} jobs matching filters`);
 
