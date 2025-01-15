@@ -37,16 +37,6 @@ declare global {
   }
 }
 
-const REGION_COORDINATES = {
-  'San Francisco': { lat: 37.7749, lng: -122.4194 },
-  'Los Angeles': { lat: 34.0522, lng: -118.2437 },
-  'New York': { lat: 40.7128, lng: -74.0060 },
-  'Boston': { lat: 42.3601, lng: -71.0589 },
-  'Philadelphia': { lat: 39.9526, lng: -75.1652 },
-  'Chicago': { lat: 41.8781, lng: -87.6298 },
-} as const;
-
-// Add hospital filtering logic
 export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
@@ -246,11 +236,30 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/jobs", async (req, res) => {
     try {
       const { hospitalId, specialty, shiftType } = req.query;
-      const targetHospitalId = hospitalId ? parseInt(hospitalId as string) : null;
+      const targetHospitalId = hospitalId ? parseInt(hospitalId as string) : undefined;
 
       console.log(`Fetching jobs with filters:`, { hospitalId: targetHospitalId, specialty, shiftType });
 
-      let query = db
+      // Base condition
+      const baseCondition = eq(jobListings.status, 'open');
+
+      // Build conditions array
+      let conditions = [baseCondition];
+
+      // Add hospital filter if specified
+      if (targetHospitalId) {
+        conditions.push(eq(jobListings.hospital_id, targetHospitalId));
+      }
+      if (specialty && specialty !== 'all') {
+        conditions.push(eq(jobListings.specialty, specialty as string));
+      }
+
+      if (shiftType && shiftType !== 'all') {
+        conditions.push(eq(jobListings.shift_type, shiftType as string));
+      }
+
+      // Execute query with conditions
+      const query = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -263,32 +272,23 @@ export function registerRoutes(app: Express): Server {
           specialty: jobListings.specialty,
           postedAt: jobListings.posted_at,
           hospitalId: jobListings.hospital_id,
-          hospital: hospitals
+          hospital: {
+            id: hospitals.id,
+            name: hospitals.name,
+            location: hospitals.location,
+          }
         })
         .from(jobListings)
         .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .where(eq(jobListings.status, 'open'));
+        .where(and(...conditions))
+        .orderBy(desc(jobListings.posted_at));
 
-      // Apply hospital filter if specified
-      if (targetHospitalId) {
-        query = query.where(eq(jobListings.hospital_id, targetHospitalId));
-      }
+      console.log('Executing query with conditions:', conditions);
+      const jobs = await query;
 
-      // Apply specialty filter
-      if (specialty && specialty !== 'all') {
-        query = query.where(eq(jobListings.specialty, specialty));
-      }
-
-      // Apply shift type filter  
-      if (shiftType && shiftType !== 'all') {
-        query = query.where(eq(jobListings.shift_type, shiftType));
-      }
-
-      // Order by most recently posted
-      const jobs = await query.orderBy(desc(jobListings.posted_at));
       console.log(`Found ${jobs.length} jobs matching filters`);
-
       return res.json(jobs);
+
     } catch (error) {
       console.error('Error in GET /api/jobs:', error);
       res.status(500).json({
