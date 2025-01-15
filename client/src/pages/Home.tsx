@@ -59,7 +59,7 @@ export default function Home() {
   const mapRef = useRef<MapViewHandle>(null);
 
   // Fetch hospitals with their locations
-  const { data: hospitals = [] } = useQuery<Hospital[]>({
+  const { data: hospitals = [], isLoading: hospitalsLoading } = useQuery<Hospital[]>({
     queryKey: ['/api/hospitals'],
     enabled: true,
     staleTime: 30000,
@@ -94,29 +94,11 @@ export default function Home() {
     return nearestHospital.name;
   };
 
-  // Get current region based on center coordinates
+  // Get current region based on coordinates
   const currentRegion = center ? determineRegion(center) : undefined;
-
-  // Update hospitals query to use region and keep all hospitals
-  const { data: hospitalsData = [] } = useQuery<Hospital[]>({
-    queryKey: ['/api/hospitals'],
-    enabled: true, // Always fetch all hospitals
-    staleTime: 30000,
-  });
-
-
-  // Filter hospitals based on region for display
-  const filteredHospitals = hospitalsData.filter(hospital => {
-    if (!currentRegion || !hospital.location) return true;
-    //This section is unchanged because it's using the database data for comparison
-    const coords = CITY_COORDINATES.find(c => c.name === currentRegion)?.location;
-    return coords && Math.abs(hospital.location.lat - coords.lat) < 0.1 &&
-           Math.abs(hospital.location.lng - coords.lng) < 0.1;
-  });
 
   // Handler function for JobList callbacks
   const handleHospitalsFound = (hospitals: Array<{ id: number; name: string; distance: number }>) => {
-    // This function no longer needs to update availableHospitals since we're using the hospitals query directly
     console.log('Available hospitals updated:', hospitals);
   };
 
@@ -135,11 +117,9 @@ export default function Home() {
       }
 
       if (userProfile.defaultLocationName) {
-        const city = CITY_COORDINATES.find(
-          city => city.name === userProfile.defaultLocationName
-        );
-        if (city) {
-          setCenter({ lat: city.lat, lng: city.lng });
+        const hospital = hospitals.find(h => h.name === userProfile.defaultLocationName);
+        if (hospital) {
+          setCenter(hospital.location);
         }
       }
 
@@ -149,7 +129,7 @@ export default function Home() {
 
       setSelectedSpecialty("all");
     }
-  }, [userProfile, setCenter, setRadius]);
+  }, [userProfile, hospitals, setCenter, setRadius]);
 
   // Update jobs query to use region
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery({
@@ -167,7 +147,6 @@ export default function Home() {
     staleTime: 30000
   });
 
-
   // Update jobs count when data changes
   useEffect(() => {
     if (!jobsLoading && jobs) {
@@ -177,12 +156,9 @@ export default function Home() {
 
   const handleResetToDefault = () => {
     if (userProfile?.defaultLocation) {
-      setCenter({
-        lat: userProfile.defaultLocation.lat,
-        lng: userProfile.defaultLocation.lng
-      });
-    } else {
-      setCenter({ lat: 40.7128, lng: -74.006 });
+      setCenter(userProfile.defaultLocation);
+    } else if (hospitals.length > 0) {
+      setCenter(hospitals[0].location);
     }
     setRadius(userProfile?.defaultRadius || 50);
     setSelectedHospital("all");
@@ -195,14 +171,9 @@ export default function Home() {
 
   const getLocationName = () => {
     if (!center) return "Select a Location";
-
-    // Find the closest city based on coordinates
-    const currentCity = CITY_COORDINATES.find(city =>
-      Math.abs(city.lat - center.lat) < 0.1 && Math.abs(city.lng - center.lng) < 0.1
-    );
-
-    return currentCity
-      ? `Jobs in ${currentCity.name} (${radius} mile radius)`
+    const nearestHospital = determineRegion(center);
+    return nearestHospital
+      ? `Jobs near ${nearestHospital} (${radius} mile radius)`
       : `Jobs in Selected Area (${radius} mile radius)`;
   };
 
@@ -211,26 +182,25 @@ export default function Home() {
   };
 
   const handleNextRegion = () => {
+    if (!hospitals.length) return;
+
     if (!center) {
-      setCenter(CITY_COORDINATES[0].location);
+      setCenter(hospitals[0].location);
       return;
     }
 
-    const currentCity = CITY_COORDINATES.find(city =>
-      Math.abs(city.location.lat - center.lat) < 0.1 && Math.abs(city.location.lng - center.lng) < 0.1
+    // Find the current hospital index
+    const currentHospitalIndex = hospitals.findIndex(hospital =>
+      Math.abs(hospital.location.lat - center.lat) < 0.1 &&
+      Math.abs(hospital.location.lng - center.lng) < 0.1
     );
 
-    if (!currentCity) {
-      const nextCity = CITY_COORDINATES.find(city => city.location.lng < center.lng) || CITY_COORDINATES[0];
-      setCenter({ lat: nextCity.location.lat, lng: nextCity.location.lng });
-    } else {
-      const currentIndex = CITY_COORDINATES.findIndex(city => city.name === currentCity.name);
-      const nextIndex = (currentIndex + 1) % CITY_COORDINATES.length;
-      setCenter({
-        lat: CITY_COORDINATES[nextIndex].location.lat,
-        lng: CITY_COORDINATES[nextIndex].location.lng
-      });
-    }
+    // Move to the next hospital, or back to the first one
+    const nextIndex = currentHospitalIndex === -1 || currentHospitalIndex === hospitals.length - 1
+      ? 0
+      : currentHospitalIndex + 1;
+
+    setCenter(hospitals[nextIndex].location);
   };
 
   if (jobsError) {
@@ -288,10 +258,8 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Hospitals</SelectItem>
-                    {hospitalsData.map(hospital => {
-                      // Find if hospital is in current region for distance display
-                      const isInRegion = filteredHospitals.some(h => h.id === hospital.id);
-                      const distance = isInRegion && center && hospital.location ? 
+                    {hospitals.map(hospital => {
+                      const distance = center ? 
                         calculateDistance(
                           center.lat,
                           center.lng,
@@ -429,28 +397,3 @@ const SHIFT_TYPES = {
   "rotating": "Rotating",
   "swing": "Swing"
 } as const;
-
-const CITY_COORDINATES = [
-  // NYC and surrounding areas
-  { name: "New York", location: { lat: 40.7128, lng: -74.0060 } },
-  { name: "Long Island", location: { lat: 40.7539, lng: -73.7147 } },
-  { name: "Staten Island", location: { lat: 40.5850, lng: -74.0847 } },
-  { name: "Bronx", location: { lat: 40.8807, lng: -73.8780 } },
-  // East Coast Cities
-  { name: "Boston", location: { lat: 42.3601, lng: -71.0589 } },
-  { name: "Philadelphia", location: { lat: 39.9526, lng: -75.1652 } },
-  { name: "Baltimore", location: { lat: 39.2904, lng: -76.6122 } },
-  // Southeast
-  { name: "Miami", location: { lat: 25.7617, lng: -80.1918 } },
-  // Midwest & South
-  { name: "Cleveland", location: { lat: 41.4993, lng: -81.6944 } },
-  { name: "Chicago", location: { lat: 41.8781, lng: -87.6298 } },
-  { name: "Rochester", location: { lat: 44.0121, lng: -92.4802 } },
-  { name: "Nashville", location: { lat: 36.1627, lng: -86.7816 } },
-  { name: "Houston", location: { lat: 29.7604, lng: -95.3698 } },
-  // West
-  { name: "Denver", location: { lat: 39.7392, lng: -104.9903 } },
-  { name: "Seattle", location: { lat: 47.6062, lng: -122.3321 } },
-  { name: "San Francisco", location: { lat: 37.7749, lng: -122.4194 } },
-  { name: "Los Angeles", location: { lat: 34.0522, lng: -118.2437 } }
-];
