@@ -40,135 +40,63 @@ const CITIES = [
 const HOSPITALS = [
   {
     name: "Mount Sinai Hospital",
-    cityName: "New York",
     coordinates: { lat: 40.7900, lng: -73.9527 }
   },
   {
     name: "NYU Langone Medical Center",
-    cityName: "New York",
     coordinates: { lat: 40.7421, lng: -73.9740 }
   },
   {
     name: "NewYork-Presbyterian Hospital",
-    cityName: "New York",
     coordinates: { lat: 40.7644, lng: -73.9550 }
   },
   {
     name: "Memorial Sloan Kettering Cancer Center",
-    cityName: "New York",
     coordinates: { lat: 40.7644, lng: -73.9577 }
   },
   {
     name: "Massachusetts General Hospital",
-    cityName: "Boston",
     coordinates: { lat: 42.3626, lng: -71.0686 }
   },
   {
     name: "Brigham and Women's Hospital",
-    cityName: "Boston",
     coordinates: { lat: 42.3355, lng: -71.1070 }
   },
   {
     name: "Beth Israel Deaconess Medical Center",
-    cityName: "Boston",
     coordinates: { lat: 42.3389, lng: -71.1031 }
   },
-  // Add more hospitals for each city...
   {
     name: "Mayo Clinic Hospital - Saint Marys",
-    cityName: "Rochester",
     coordinates: { lat: 44.0201, lng: -92.4674 }
   },
   {
     name: "Mayo Clinic Hospital - Methodist",
-    cityName: "Rochester",
     coordinates: { lat: 44.0224, lng: -92.4666 }
   },
   {
     name: "Vanderbilt University Medical Center",
-    cityName: "Nashville",
     coordinates: { lat: 36.1447, lng: -86.8027 }
   },
   {
     name: "TriStar Centennial Medical Center",
-    cityName: "Nashville",
     coordinates: { lat: 36.1515, lng: -86.8096 }
   }
 ];
-
-function generateSampleJobs(hospitalId: number): InsertJob[] {
-  const sampleJobs: InsertJob[] = [];
-  const durations = ["13 weeks", "26 weeks", "8 weeks", "16 weeks"];
-  const shifts = ["Day", "Night", "Evening", "Rotating"];
-  const departments = ["Main", "ICU", "ER", "Surgical Unit", "Outpatient", "Specialty Unit"];
-
-  // Generate multiple jobs for each specialty
-  MEDICAL_SPECIALTIES.forEach(specialty => {
-    // Create more positions for Anesthesia
-    const numPositions = specialty === "Anesthesia" 
-      ? 6 + Math.floor(Math.random() * 3) // 6-8 positions for Anesthesia
-      : 3 + Math.floor(Math.random() * 3); // 3-5 positions for other specialties
-
-    for (let i = 0; i < numPositions; i++) {
-      const baseRate = specialty === "Anesthesia"
-        ? 3500 + Math.floor(Math.random() * 2000) // $3500-$5500 for Anesthesia
-        : 2500 + Math.floor(Math.random() * 1500); // $2500-$4000 for others
-
-      const duration = durations[Math.floor(Math.random() * durations.length)];
-      const shift = shifts[Math.floor(Math.random() * shifts.length)];
-      const department = departments[Math.floor(Math.random() * departments.length)];
-
-      const title = specialty === "Critical Care" ? "ICU Nurse" :
-                   specialty === "Emergency" ? "ER Nurse" :
-                   `${specialty} Nurse`;
-
-      const position: InsertJob = {
-        title: `${title} - ${shift} Shift`,
-        hospitalId: hospitalId,
-        description: `Join our ${department} team as a ${title}. We're seeking experienced professionals for our ${shift.toLowerCase()} shift position.`,
-        salary: baseRate.toString(),
-        duration: duration,
-        specialty: specialty,
-        requirements: `2+ years ${specialty} experience, Active RN License, BLS/ACLS Certification${specialty === "Anesthesia" ? ", CRNA Certification" : ""}`,
-        postedAt: new Date(),
-      };
-
-      sampleJobs.push(position);
-    }
-  });
-
-  return sampleJobs;
-}
 
 async function seed() {
   try {
     console.log("Starting database seeding...");
 
-    // Insert cities
-    console.log("Inserting cities...");
-    const cityInserts = await Promise.all(
-      CITIES.map(async city => {
-        const [insertedCity] = await db.insert(cities).values(city).returning();
-        return { id: insertedCity.id, name: insertedCity.name };
-      })
-    );
-    console.log(`Inserted ${cityInserts.length} cities`);
-
-    // Insert hospitals
+    // Insert hospitals directly from HOSPITALS array
     console.log("Inserting hospitals...");
     const hospitalInserts = await Promise.all(
       HOSPITALS.map(async hospital => {
-        const city = cityInserts.find(c => c.name === hospital.cityName);
-        if (!city) {
-          console.warn(`City not found for hospital: ${hospital.name}`);
-          return null;
-        }
-
         const [insertedHospital] = await db.insert(hospitals).values({
           name: hospital.name,
-          cityId: city.id,
           coordinates: hospital.coordinates,
           specialties: MEDICAL_SPECIALTIES,
+          departments: ['Emergency', 'Surgery', 'ICU', 'Administration', 'HR']
         }).returning();
 
         return insertedHospital;
@@ -176,15 +104,39 @@ async function seed() {
     );
     console.log(`Inserted ${hospitalInserts.filter(Boolean).length} hospitals`);
 
-    // Generate and insert jobs for each hospital
+    // Generate a reasonable number of jobs for each hospital
     console.log("Generating and inserting jobs...");
     let totalJobs = 0;
-    for (const hospital of hospitalInserts.filter(Boolean)) {
+
+    // Use pre-defined specialties and shifts for consistent job creation
+    const shifts = ["Day", "Night", "Evening", "Rotating"];
+    const durations = ["13 weeks", "26 weeks", "8 weeks", "16 weeks"];
+
+    for (const hospital of hospitalInserts) {
       if (!hospital) continue;
 
-      const jobsForHospital = generateSampleJobs(hospital.id);
-      await db.insert(jobs).values(jobsForHospital);
-      totalJobs += jobsForHospital.length;
+      // Create 3-5 positions per specialty for each hospital
+      for (const specialty of MEDICAL_SPECIALTIES) {
+        const numPositions = 3 + Math.floor(Math.random() * 3);
+
+        for (let i = 0; i < numPositions; i++) {
+          const shift = shifts[Math.floor(Math.random() * shifts.length)];
+          const duration = durations[Math.floor(Math.random() * durations.length)];
+          const baseRate = 2500 + Math.floor(Math.random() * 1500);
+
+          await db.insert(jobs).values({
+            title: `${specialty} Nurse - ${shift} Shift`,
+            hospitalId: hospital.id,
+            description: `Join our team as a ${specialty} Nurse. We're seeking experienced professionals for our ${shift.toLowerCase()} shift position.`,
+            salary: baseRate.toString(),
+            duration: duration,
+            specialty: specialty,
+            requirements: `2+ years ${specialty} experience, Active RN License, BLS/ACLS Certification`,
+            postedAt: new Date(),
+          });
+          totalJobs++;
+        }
+      }
     }
     console.log(`Inserted ${totalJobs} jobs`);
 
