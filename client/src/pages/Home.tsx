@@ -133,9 +133,12 @@ export default function Home() {
   const getLocationName = () => {
     if (!center) return "Select a Location";
     const nearestHospital = nearbyHospitals[0];
-    return nearestHospital
-      ? `Jobs near ${nearestHospital.name} (${radius} mile radius)`
-      : `Jobs in Selected Area (${radius} mile radius)`;
+    if (!nearestHospital) return `Jobs in Selected Area (${radius} mile radius)`;
+
+    // Extract city name from hospital name if possible
+    const hospitalNameParts = nearestHospital.name.split(',');
+    const cityName = hospitalNameParts.length > 1 ? hospitalNameParts[0].trim() : nearestHospital.name;
+    return `Jobs near ${cityName} (${radius} mile radius)`;
   };
 
   const toggleStats = () => {
@@ -151,17 +154,18 @@ export default function Home() {
     }
 
     // Find current hospital index based on exact coordinates match
-    const currentHospitalIndex = hospitals.findIndex(hospital => 
-      hospital.location.lat === center.lat && 
+    const currentHospitalIndex = hospitals.findIndex(hospital =>
+      hospital.location.lat === center.lat &&
       hospital.location.lng === center.lng
     );
 
     // Move to next hospital, or back to first if at end
     const nextIndex = currentHospitalIndex === -1 || currentHospitalIndex === hospitals.length - 1
-      ? 0 
+      ? 0
       : currentHospitalIndex + 1;
 
     console.log(`Moving from hospital ${currentHospitalIndex} to ${nextIndex}`);
+    setSelectedSpecialty("all"); // Reset specialty selection when changing regions
     setCenter(hospitals[nextIndex].location);
   };
 
