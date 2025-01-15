@@ -1,5 +1,6 @@
 import { db } from "../db";
 import { cities, hospitals, jobListings } from "../db/schema";
+import { calculateDistance } from "../server/routes";
 
 const MEDICAL_SPECIALTIES = [
   "Critical Care",
@@ -16,7 +17,7 @@ const MEDICAL_SPECIALTIES = [
   "Orthopedics"
 ];
 
-function generateSampleJobs(hospitalId: number) {
+function generateSampleJobs(hospitalId: number, specialtyMultiplier: number = 1) {
   const sampleJobs = [];
   const durations = ["13 weeks", "26 weeks", "8 weeks", "16 weeks"];
   const shifts = ["Day", "Night", "Evening", "Rotating"];
@@ -26,8 +27,8 @@ function generateSampleJobs(hospitalId: number) {
   MEDICAL_SPECIALTIES.forEach(specialty => {
     // Create more positions for critical specialties
     const numPositions = specialty === "Emergency" || specialty === "Critical Care"
-      ? 4 + Math.floor(Math.random() * 3) // 4-6 positions for critical specialties
-      : 2 + Math.floor(Math.random() * 3); // 2-4 positions for other specialties
+      ? Math.max(1, Math.floor((4 + Math.floor(Math.random() * 3)) * specialtyMultiplier)) // 4-6 positions for critical specialties
+      : Math.max(1, Math.floor((2 + Math.floor(Math.random() * 3)) * specialtyMultiplier)); // 2-4 positions for other specialties
 
     for (let i = 0; i < numPositions; i++) {
       const baseRate = specialty === "Critical Care" || specialty === "Emergency"
@@ -64,20 +65,52 @@ async function seed() {
   try {
     console.log("Starting database seeding...");
 
-    // Get all hospitals
-    const allHospitals = await db.select().from(hospitals);
-    console.log(`Found ${allHospitals.length} hospitals to generate jobs for`);
+    // Get all cities
+    const allCities = await db.select().from(cities);
+    console.log(`Found ${allCities.length} cities to generate hospitals and jobs for`);
 
-    // Generate and insert jobs for each hospital
+    // Generate and insert jobs for each city with proper distribution
     let totalJobs = 0;
-    for (const hospital of allHospitals) {
-      const jobsForHospital = generateSampleJobs(hospital.id);
-      await db.insert(jobListings).values(jobsForHospital);
-      totalJobs += jobsForHospital.length;
-      console.log(`Generated ${jobsForHospital.length} jobs for hospital: ${hospital.name}`);
+    let totalHospitals = 0;
+
+    for (const city of allCities) {
+      // Determine number of hospitals based on city size/importance
+      const isMetro = ["New York", "Los Angeles", "Chicago", "Houston", "San Francisco"].includes(city.name);
+      const numHospitals = isMetro ? 8 + Math.floor(Math.random() * 4) : 3 + Math.floor(Math.random() * 3);
+
+      // Generate hospitals for this city
+      for (let i = 0; i < numHospitals; i++) {
+        // Create a hospital with location slightly offset from city center
+        const offsetLat = (Math.random() - 0.5) * 0.1; // +/- 0.05 degrees lat
+        const offsetLng = (Math.random() - 0.5) * 0.1; // +/- 0.05 degrees lng
+
+        const hospitalLocation = {
+          lat: city.location.lat + offsetLat,
+          lng: city.location.lng + offsetLng
+        };
+
+        const [hospital] = await db.insert(hospitals).values({
+          name: `${city.name} Medical Center ${i + 1}`,
+          location: hospitalLocation,
+          specialties: MEDICAL_SPECIALTIES,
+          departments: ["Emergency", "Surgery", "ICU", "General"],
+          created_at: new Date(),
+          updated_at: new Date()
+        }).returning();
+
+        totalHospitals++;
+
+        // Generate more jobs for metro areas
+        const jobMultiplier = isMetro ? 1.5 : 1;
+        const jobsForHospital = generateSampleJobs(hospital.id, jobMultiplier);
+        await db.insert(jobListings).values(jobsForHospital);
+        totalJobs += jobsForHospital.length;
+
+        console.log(`Generated ${jobsForHospital.length} jobs for hospital: ${hospital.name}`);
+      }
     }
 
-    console.log(`Successfully seeded ${totalJobs} jobs for ${allHospitals.length} hospitals`);
+    console.log(`Successfully seeded ${totalJobs} jobs for ${totalHospitals} hospitals across ${allCities.length} cities`);
   } catch (error) {
     console.error("Error seeding database:", error);
     process.exit(1);
