@@ -47,6 +47,9 @@ const deg2rad = (deg: number): number => {
   return deg * (Math.PI / 180);
 };
 
+// Define AVAILABLE_CITIES here.  This was missing from the original code.  A sample is provided.  You'll need to replace this with the actual data.
+const AVAILABLE_CITIES = ["New York", "Los Angeles", "Chicago", "Houston"];
+
 export default function Home() {
   const { user } = useUser();
   const { center, setCenter, radius, setRadius } = useLocation();
@@ -132,13 +135,16 @@ export default function Home() {
 
   const getLocationName = () => {
     if (!center) return "Select a Location";
-    const nearestHospital = nearbyHospitals[0];
-    if (!nearestHospital) return `Jobs in Selected Area (${radius} mile radius)`;
 
-    // Extract city name from hospital name if possible
-    const hospitalNameParts = nearestHospital.name.split(',');
-    const cityName = hospitalNameParts.length > 1 ? hospitalNameParts[0].trim() : nearestHospital.name;
-    return `Jobs near ${cityName} (${radius} mile radius)`;
+    // Find the nearest city from our AVAILABLE_CITIES list
+    const nearestCity = AVAILABLE_CITIES.find(city => {
+      const nearestHospital = nearbyHospitals[0];
+      return nearestHospital?.name.includes(city);
+    });
+
+    return nearestCity 
+      ? `Jobs near ${nearestCity} (${radius} mile radius)`
+      : `Jobs in Selected Area (${radius} mile radius)`;
   };
 
   const toggleStats = () => {
@@ -149,24 +155,36 @@ export default function Home() {
     if (!hospitals.length) return;
 
     if (!center) {
-      setCenter(hospitals[0].location);
+      // Find the first hospital in our first city
+      const firstCityHospital = hospitals.find(h => h.name.includes(AVAILABLE_CITIES[0]));
+      if (firstCityHospital) {
+        setCenter(firstCityHospital.location);
+      }
       return;
     }
 
-    // Find current hospital index based on exact coordinates match
-    const currentHospitalIndex = hospitals.findIndex(hospital =>
-      hospital.location.lat === center.lat &&
-      hospital.location.lng === center.lng
+    // Find current city based on nearest hospital
+    const currentCity = AVAILABLE_CITIES.find(city => 
+      nearbyHospitals[0]?.name.includes(city)
     );
 
-    // Move to next hospital, or back to first if at end
-    const nextIndex = currentHospitalIndex === -1 || currentHospitalIndex === hospitals.length - 1
-      ? 0
-      : currentHospitalIndex + 1;
+    // Find index of current city
+    const currentCityIndex = currentCity ? AVAILABLE_CITIES.indexOf(currentCity) : -1;
 
-    console.log(`Moving from hospital ${currentHospitalIndex} to ${nextIndex}`);
+    // Move to next city, or back to first if at end
+    const nextCityIndex = currentCityIndex === -1 || currentCityIndex === AVAILABLE_CITIES.length - 1
+      ? 0
+      : currentCityIndex + 1;
+
+    // Find a hospital in the next city to center on
+    const nextCity = AVAILABLE_CITIES[nextCityIndex];
+    const nextCityHospital = hospitals.find(h => h.name.includes(nextCity));
+
+    console.log(`Moving from city ${currentCity} to ${nextCity}`);
     setSelectedSpecialty("all"); // Reset specialty selection when changing regions
-    setCenter(hospitals[nextIndex].location);
+    if (nextCityHospital) {
+      setCenter(nextCityHospital.location);
+    }
   };
 
   if (hospitalsLoading) {
