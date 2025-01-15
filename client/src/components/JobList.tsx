@@ -35,58 +35,16 @@ const JobList = ({
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
-  // Fetch hospitals to determine regions dynamically
-  const { data: hospitals = [] } = useQuery<Array<{ id: number; name: string; location: { lat: number; lng: number } }>>({
-    queryKey: ['/api/hospitals'],
-    enabled: true,
-    staleTime: 30000,
-  });
-
-  // Get nearest hospital based on coordinates to determine region
-  const determineRegion = (coords: { lat: number; lng: number }) => {
-    if (!coords || !hospitals.length) return undefined;
-
-    // Find the nearest hospital to determine the region
-    let nearestHospital = hospitals[0];
-    let minDistance = calculateDistance(
-      coords.lat,
-      coords.lng,
-      nearestHospital.location.lat,
-      nearestHospital.location.lng
-    );
-
-    hospitals.forEach(hospital => {
-      const distance = calculateDistance(
-        coords.lat,
-        coords.lng,
-        hospital.location.lat,
-        hospital.location.lng
-      );
-      if (distance < minDistance) {
-        minDistance = distance;
-        nearestHospital = hospital;
-      }
-    });
-
-    return nearestHospital.name;
-  };
-
-  // Get current region based on coordinates
-  const currentRegion = lat && lng ? determineRegion({ lat, lng }) : undefined;
-
-  // Construct the query URL with all filters
+  // Construct the query URL with all filters including location
   const selectedSpecialty = specialties[0];
-  const jobsQueryKey = [
-    currentRegion
-      ? `/api/jobs?region=${encodeURIComponent(currentRegion)}${
-          hospitalId ? `&hospitalId=${hospitalId}` : ''
-        }${
-          selectedSpecialty !== "all" ? `&specialty=${encodeURIComponent(selectedSpecialty)}` : ''
-        }${
-          shiftType !== "all" ? `&shiftType=${shiftType}` : ''
-        }`
-      : '/api/jobs'
-  ];
+  const jobsQueryKey = ['/api/jobs', {
+    lat,
+    lng,
+    radius,
+    specialty: selectedSpecialty !== "all" ? selectedSpecialty : undefined,
+    shiftType: shiftType !== "all" ? shiftType : undefined,
+    hospitalId
+  }];
 
   // First fetch applications to know which jobs to filter out
   const { data: applications = [], isLoading: applicationsLoading } = useQuery<{ jobId: number; status: string; id: number }[]>({
@@ -104,7 +62,7 @@ const JobList = ({
   // Then fetch jobs after we have applications data
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
     queryKey: jobsQueryKey,
-    enabled: !applicationsLoading, // Only fetch jobs after applications are loaded
+    enabled: !applicationsLoading && (!!lat || !!hospitalId), // Only fetch jobs if we have a location or hospital
     retry: 3,
     staleTime: 30000
   });
@@ -223,7 +181,7 @@ const JobList = ({
     });
   };
 
-  if (!lat && !lng && type === 'nurse') {
+  if (!lat && !lng && type === 'nurse' && !hospitalId) {
     return (
       <div className="flex flex-col items-center justify-center h-[400px] text-center text-muted-foreground">
         <MapPin className="h-12 w-12 mb-4 opacity-50" />

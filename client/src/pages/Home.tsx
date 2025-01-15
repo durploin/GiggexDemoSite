@@ -27,7 +27,7 @@ interface UserSpecialty {
 interface Hospital {
   id: number;
   name: string;
-  distance: number | null;
+  distance?: number;
   location: { lat: number; lng: number };
 }
 
@@ -56,58 +56,42 @@ export default function Home() {
   const [expandAll, setExpandAll] = useState(false);
   const [selectedHospital, setSelectedHospital] = useState<string>("all");
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>("all");
+  const [nearbyHospitals, setNearbyHospitals] = useState<Hospital[]>([]);
   const mapRef = useRef<MapViewHandle>(null);
 
-  // Fetch hospitals with their locations
+  // Fetch all hospitals for map markers and initial data
   const { data: hospitals = [], isLoading: hospitalsLoading } = useQuery<Hospital[]>({
     queryKey: ['/api/hospitals'],
     enabled: true,
     staleTime: 30000,
   });
 
-  // Get nearest hospital based on coordinates to determine region
-  const determineRegion = (coords: { lat: number; lng: number }) => {
-    if (!coords || !hospitals.length) return undefined;
-
-    // Find the nearest hospital to determine the region
-    let nearestHospital = hospitals[0];
-    let minDistance = calculateDistance(
-      coords.lat,
-      coords.lng,
-      nearestHospital.location.lat,
-      nearestHospital.location.lng
-    );
-
-    hospitals.forEach(hospital => {
-      const distance = calculateDistance(
-        coords.lat,
-        coords.lng,
-        hospital.location.lat,
-        hospital.location.lng
-      );
-      if (distance < minDistance) {
-        minDistance = distance;
-        nearestHospital = hospital;
-      }
-    });
-
-    return nearestHospital.name;
-  };
-
-  // Get current region based on coordinates
-  const currentRegion = center ? determineRegion(center) : undefined;
-
-  // Handler function for JobList callbacks
-  const handleHospitalsFound = (hospitals: Array<{ id: number; name: string; distance: number }>) => {
-    console.log('Available hospitals updated:', hospitals);
-  };
-
-  // Fetch user's profile from profile endpoint with specialties
+  // Fetch user's profile
   const { data: userProfile } = useQuery({
     queryKey: ['/api/user/profile'],
     enabled: !!user?.id,
     staleTime: 0,
   });
+
+  // Update nearby hospitals when center or radius changes
+  useEffect(() => {
+    if (center && hospitals.length > 0) {
+      const hospitalsWithDistance = hospitals.map(hospital => ({
+        ...hospital,
+        distance: calculateDistance(
+          center.lat,
+          center.lng,
+          hospital.location.lat,
+          hospital.location.lng
+        )
+      })).filter(hospital => hospital.distance <= radius)
+        .sort((a, b) => (a.distance || 0) - (b.distance || 0));
+
+      setNearbyHospitals(hospitalsWithDistance);
+    } else {
+      setNearbyHospitals([]);
+    }
+  }, [center, radius, hospitals]);
 
   // Update initial preferences when user profile loads
   useEffect(() => {
@@ -131,29 +115,6 @@ export default function Home() {
     }
   }, [userProfile, hospitals, setCenter, setRadius]);
 
-  // Update jobs query to use region
-  const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery({
-    queryKey: [
-      currentRegion
-        ? `/api/jobs?region=${encodeURIComponent(currentRegion)}${
-            selectedSpecialty !== "all" ? `&specialty=${encodeURIComponent(selectedSpecialty)}` : ''
-          }${
-            selectedHospital !== "all" ? `&hospitalId=${selectedHospital}` : ''
-          }`
-        : '/api/jobs'
-    ],
-    enabled: true,
-    retry: 3,
-    staleTime: 30000
-  });
-
-  // Update jobs count when data changes
-  useEffect(() => {
-    if (!jobsLoading && jobs) {
-      setJobCount(jobs.length);
-    }
-  }, [jobs, jobsLoading]);
-
   const handleResetToDefault = () => {
     if (userProfile?.defaultLocation) {
       setCenter(userProfile.defaultLocation);
@@ -171,9 +132,9 @@ export default function Home() {
 
   const getLocationName = () => {
     if (!center) return "Select a Location";
-    const nearestHospital = determineRegion(center);
+    const nearestHospital = nearbyHospitals[0];
     return nearestHospital
-      ? `Jobs near ${nearestHospital} (${radius} mile radius)`
+      ? `Jobs near ${nearestHospital.name} (${radius} mile radius)`
       : `Jobs in Selected Area (${radius} mile radius)`;
   };
 
@@ -189,13 +150,11 @@ export default function Home() {
       return;
     }
 
-    // Find the current hospital index
     const currentHospitalIndex = hospitals.findIndex(hospital =>
       Math.abs(hospital.location.lat - center.lat) < 0.1 &&
       Math.abs(hospital.location.lng - center.lng) < 0.1
     );
 
-    // Move to the next hospital, or back to the first one
     const nextIndex = currentHospitalIndex === -1 || currentHospitalIndex === hospitals.length - 1
       ? 0
       : currentHospitalIndex + 1;
@@ -203,16 +162,10 @@ export default function Home() {
     setCenter(hospitals[nextIndex].location);
   };
 
-  if (jobsError) {
+  if (hospitalsLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <Card className="w-full max-w-md mx-4">
-          <CardContent className="pt-6">
-            <p className="text-center text-destructive">
-              Error loading jobs. Please try again later.
-            </p>
-          </CardContent>
-        </Card>
+        <Loader2 className="h-8 w-8 animate-spin text-border" />
       </div>
     );
   }
@@ -230,14 +183,7 @@ export default function Home() {
                     {getLocationName()}
                   </CardTitle>
                   <p className="text-xs text-muted-foreground -mt-1">
-                    {jobsLoading ? (
-                      <span className="flex items-center gap-2">
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                        Loading jobs...
-                      </span>
-                    ) : (
-                      `${jobCount} Jobs Available`
-                    )}
+                    {jobCount} Jobs Available
                   </p>
                 </div>
                 <Button
@@ -258,21 +204,11 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Hospitals</SelectItem>
-                    {hospitals.map(hospital => {
-                      const distance = center ? 
-                        calculateDistance(
-                          center.lat,
-                          center.lng,
-                          hospital.location.lat,
-                          hospital.location.lng
-                        ) : null;
-
-                      return (
-                        <SelectItem key={hospital.id} value={hospital.id.toString()}>
-                          {hospital.name} {distance !== null ? `(${Math.round(distance)}mi)` : ''}
-                        </SelectItem>
-                      );
-                    })}
+                    {nearbyHospitals.map(hospital => (
+                      <SelectItem key={hospital.id} value={hospital.id.toString()}>
+                        {hospital.name} ({Math.round(hospital.distance || 0)}mi)
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
 
@@ -303,30 +239,18 @@ export default function Home() {
                   </SelectContent>
                 </Select>
               </div>
+
               <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-12rem)] overflow-y-auto overscroll-contain mt-4">
-                {jobsLoading ? (
-                  <div className="space-y-4">
-                    {Array(3).fill(0).map((_, i) => (
-                      <div key={i} className="p-4 rounded-lg border">
-                        <Skeleton className="h-6 w-3/4 mb-2" />
-                        <Skeleton className="h-4 w-1/2 mb-4" />
-                        <Skeleton className="h-20 w-full" />
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <JobList
-                    lat={center?.lat}
-                    lng={center?.lng}
-                    radius={radius}
-                    specialties={selectedSpecialty === "all" ? ["all"] : [selectedSpecialty]}
-                    shiftType={shiftType}
-                    expandAll={expandAll}
-                    hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
-                    onHospitalsFound={handleHospitalsFound}
-                    onJobsUpdate={setJobCount}
-                  />
-                )}
+                <JobList
+                  lat={center?.lat}
+                  lng={center?.lng}
+                  radius={radius}
+                  specialties={selectedSpecialty === "all" ? ["all"] : [selectedSpecialty]}
+                  shiftType={shiftType}
+                  expandAll={expandAll}
+                  hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
+                  onJobsUpdate={setJobCount}
+                />
               </div>
             </CardContent>
           </Card>
@@ -366,6 +290,7 @@ export default function Home() {
                         center={center}
                         radius={radius}
                         onCenterChange={handleCenterChange}
+                        hospitals={hospitals}
                       />
                     </MapErrorBoundary>
                   </div>
