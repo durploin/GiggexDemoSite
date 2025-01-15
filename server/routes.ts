@@ -26,17 +26,6 @@ const upload = multer({
   }
 });
 
-// Express user type declaration
-declare global {
-  namespace Express {
-    interface User {
-      id: number;
-      role: string;
-      hospitalId?: number;
-    }
-  }
-}
-
 export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
@@ -235,9 +224,38 @@ export function registerRoutes(app: Express): Server {
 
   app.get("/api/jobs", async (req, res) => {
     try {
-      const { lat, lng, radius = 50 } = req.query;
-      console.log("DEBUG: Fetching jobs with filters:", { lat, lng, radius });
+      const { lat, lng, radius = 50, specialty, shiftType } = req.query;
+      console.log("DEBUG: Fetching jobs with filters:", { lat, lng, radius, specialty, shiftType });
 
+      if (!lat || !lng) {
+        return res.status(400).json({ error: "Location coordinates required" });
+      }
+
+      // Convert coordinates and radius to proper types
+      const latitude = parseFloat(lat as string);
+      const longitude = parseFloat(lng as string);
+      const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
+
+      // First get the IDs of hospitals within range
+      const nearbyHospitals = await db
+        .select({ id: hospitals.id })
+        .from(hospitals)
+        .where(
+          sql`ST_DWithin(
+            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${longitude}, ${latitude}), 4326)::geography,
+            ${radiusInMeters}
+          )`
+        );
+
+      const hospitalIds = nearbyHospitals.map(h => h.id);
+      console.log(`DEBUG: Found ${hospitalIds.length} hospitals in range`);
+
+      if (hospitalIds.length === 0) {
+        return res.json([]);
+      }
+
+      // Build the base query for jobs from those hospitals
       let query = db
         .select({
           id: jobListings.id,
@@ -258,29 +276,23 @@ export function registerRoutes(app: Express): Server {
           }
         })
         .from(jobListings)
-        .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id));
+        .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
+        .where(inArray(jobListings.hospital_id, hospitalIds));
 
-      // If lat/lng provided, filter by hospitals in that region
-      if (lat && lng) {
-        const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
-        const point = sql`ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography`;
-
-        query = query.where(sql`
-          ST_DWithin(
-            ST_SetSRID(ST_MakePoint(
-              (${hospitals.location}->>'lng')::float,
-              (${hospitals.location}->>'lat')::float
-            ), 4326)::geography,
-            ${point},
-            ${radiusInMeters}
-          )
-        `);
+      // Add specialty filter if provided
+      if (specialty && specialty !== 'all') {
+        query = query.where(eq(jobListings.specialty, specialty as string));
       }
 
-      // Execute query and order by posted date
+      // Add shift type filter if provided
+      if (shiftType && shiftType !== 'all') {
+        query = query.where(eq(jobListings.shift_type, shiftType as string));
+      }
+
+      // Execute query with ordering
       const jobs = await query.orderBy(desc(jobListings.posted_at));
 
-      console.log("DEBUG: Query returned", jobs.length, "jobs");
+      console.log(`DEBUG: Found ${jobs.length} jobs in ${hospitalIds.length} nearby hospitals`);
       if (jobs.length > 0) {
         console.log("DEBUG: Sample job:", {
           id: jobs[0].id,
