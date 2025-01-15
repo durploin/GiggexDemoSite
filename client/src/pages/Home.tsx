@@ -19,6 +19,16 @@ import JobStats from "@/components/JobStats";
 import { NavigationControls, RadiusControl } from "@/components/SearchControls";
 import { Skeleton } from "@/components/ui/skeleton";
 
+// Add REGION_COORDINATES constant at the top of the file after imports
+const REGION_COORDINATES = {
+  'San Francisco': { lat: 37.7749, lng: -122.4194 },
+  'Los Angeles': { lat: 34.0522, lng: -118.2437 },
+  'New York': { lat: 40.7128, lng: -74.0060 },
+  'Boston': { lat: 42.3601, lng: -71.0589 },
+  'Philadelphia': { lat: 39.9526, lng: -75.1652 },
+  'Chicago': { lat: 41.8781, lng: -87.6298 },
+} as const;
+
 // Type for specialty from API
 interface UserSpecialty {
   id: number;
@@ -47,15 +57,6 @@ export default function Home() {
   // Determine region from coordinates
   const determineRegion = (coords: { lat: number; lng: number }) => {
     if (!coords) return undefined;
-
-    const REGION_COORDINATES = {
-      'San Francisco': { lat: 37.7749, lng: -122.4194 },
-      'Los Angeles': { lat: 34.0522, lng: -118.2437 },
-      'New York': { lat: 40.7128, lng: -74.0060 },
-      'Boston': { lat: 42.3601, lng: -71.0589 },
-      'Philadelphia': { lat: 39.9526, lng: -75.1652 },
-      'Chicago': { lat: 41.8781, lng: -87.6298 },
-    } as const;
 
     return Object.entries(REGION_COORDINATES).find(([_, cityCoords]) =>
       Math.abs(coords.lat - cityCoords.lat) < 0.1 &&
