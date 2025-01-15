@@ -6,12 +6,11 @@ import { setupAuth } from "./auth";
 import multer from "multer";
 import { 
   jobListings, 
-  hospitals, 
-  jobApplications,
-  userApplications,
-  cities
+  hospitals,
+  cities,
+  type InsertJobListing
 } from "@db/schema";
-import { eq, inArray, desc } from "drizzle-orm";
+import { eq, inArray, desc, sql } from "drizzle-orm";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -57,8 +56,7 @@ export function registerRoutes(app: Express): Server {
           name: cities.name,
           location: cities.location
         })
-        .from(cities)
-        .orderBy(cities.name);
+        .from(cities);
 
       res.json(cityList);
     } catch (error) {
@@ -87,8 +85,7 @@ export function registerRoutes(app: Express): Server {
           location: cities.location
         })
         .from(cities)
-        .where(eq(cities.name, region))
-        .limit(1);
+        .where(eq(cities.name, region));
 
       if (!cityData) {
         console.log(`No coordinates found for region: ${region}`);
@@ -126,7 +123,7 @@ export function registerRoutes(app: Express): Server {
 
       console.log(`Fetching jobs with filters:`, { hospitalId: targetHospitalId, region });
 
-      let query = db
+      const baseQuery = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -135,7 +132,6 @@ export function registerRoutes(app: Express): Server {
           duration: jobListings.duration,
           requirements: jobListings.requirements,
           status: jobListings.status,
-          shiftType: jobListings.shift_type,
           specialty: jobListings.specialty,
           postedAt: jobListings.posted_at,
           updatedAt: jobListings.updated_at,
@@ -146,15 +142,16 @@ export function registerRoutes(app: Express): Server {
         .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
         .where(eq(jobListings.status, 'open'));
 
+      let query = baseQuery;
+
       if (targetHospitalId) {
-        query = query.where(eq(jobListings.hospital_id, targetHospitalId));
+        query = baseQuery.where(eq(jobListings.hospital_id, targetHospitalId));
       } else if (region && typeof region === 'string') {
         // Get city coordinates
         const [cityData] = await db
           .select({ location: cities.location })
           .from(cities)
-          .where(eq(cities.name, region))
-          .limit(1);
+          .where(eq(cities.name, region));
 
         if (cityData) {
           // Get all hospitals first
@@ -174,7 +171,7 @@ export function registerRoutes(app: Express): Server {
             .map(h => h.id);
 
           if (nearbyHospitalIds.length > 0) {
-            query = query.where(inArray(jobListings.hospital_id, nearbyHospitalIds));
+            query = baseQuery.where(inArray(jobListings.hospital_id, nearbyHospitalIds));
           } else {
             return res.json([]);
           }
@@ -189,7 +186,6 @@ export function registerRoutes(app: Express): Server {
 
       const formattedJobs = jobs.map(job => ({
         ...job,
-        shiftType: job.shiftType || 'day',
         hospital: job.hospital ? {
           id: job.hospital.id,
           name: job.hospital.name,
