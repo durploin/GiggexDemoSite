@@ -14,7 +14,8 @@ import {
   specialties,
   userSpecialties,
   type SelectJobListing,
-  userApplications
+  userApplications,
+  cities
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull, sql } from "drizzle-orm";
 
@@ -37,177 +38,34 @@ declare global {
   }
 }
 
-const REGION_COORDINATES = {
-  'San Francisco': { lat: 37.7749, lng: -122.4194 },
-  'Los Angeles': { lat: 34.0522, lng: -118.2437 },
-  'New York': { lat: 40.7128, lng: -74.0060 },
-  'Boston': { lat: 42.3601, lng: -71.0589 },
-  'Philadelphia': { lat: 39.9526, lng: -75.1652 },
-  'Chicago': { lat: 41.8781, lng: -87.6298 },
-} as const;
-
 // Add hospital filtering logic
 export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
 
-  // Get user profile
-  app.get("/api/user/profile", async (req, res) => {
+  // Get all cities with their coordinates
+  app.get("/api/cities", async (req, res) => {
     try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      const [user] = await db
+      const cityList = await db
         .select({
-          id: users.id,
-          username: users.username,
-          email: users.email,
-          fullName: users.fullName,
-          professionId: users.professionId,
-          yearsOfExperience: users.yearsOfExperience,
-          certifications: users.certifications,
-          defaultLocationName: users.defaultLocationName,
-          defaultRadius: users.defaultRadius,
-          preferredShiftType: users.preferredShiftType,
-          role: users.role,
+          id: cities.id,
+          name: cities.name,
+          location: cities.location
         })
-        .from(users)
-        .where(eq(users.id, req.user.id))
-        .limit(1);
+        .from(cities)
+        .orderBy(cities.name);
 
-      if (!user) {
-        return res.status(404).json({ error: "User not found" });
-      }
-
-      // Get user's specialties with full specialty information
-      const userSpecialtiesList = await db
-        .select({
-          id: specialties.id,
-          name: specialties.name,
-        })
-        .from(userSpecialties)
-        .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
-        .where(eq(userSpecialties.userId, req.user.id));
-
-      res.json({
-        ...user,
-        specialties: userSpecialtiesList
-      });
+      res.json(cityList);
     } catch (error) {
-      console.error('Error fetching user profile:', error);
+      console.error('Error fetching cities:', error);
       res.status(500).json({
-        error: "Failed to fetch user profile",
+        error: "Failed to fetch cities",
         details: error instanceof Error ? error.message : String(error)
       });
     }
   });
 
-  // Update user profile
-  app.put("/api/user/profile", async (req, res) => {
-    try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      const {
-        email,
-        fullName,
-        professionId,
-        specialtyIds,
-        yearsOfExperience,
-        certifications,
-        defaultLocationName,
-        defaultRadius,
-        preferredShiftType,
-      } = req.body;
-
-      // Update user profile
-      const [updatedUser] = await db
-        .update(users)
-        .set({
-          email,
-          fullName,
-          professionId,
-          yearsOfExperience,
-          certifications,
-          defaultLocationName,
-          defaultRadius,
-          preferredShiftType,
-          updatedAt: new Date()
-        })
-        .where(eq(users.id, req.user.id))
-        .returning();
-
-      // Update specialties
-      if (specialtyIds) {
-        // Remove existing specialties
-        await db
-          .delete(userSpecialties)
-          .where(eq(userSpecialties.userId, req.user.id));
-
-        // Add new specialties
-        if (specialtyIds.length > 0) {
-          await db.insert(userSpecialties)
-            .values(
-              specialtyIds.map((specialtyId: number) => ({
-                userId: req.user.id,
-                specialtyId
-              }))
-            );
-        }
-      }
-
-      // Get updated specialties
-      const userSpecialtiesResult = await db
-        .select({
-          specialtyId: userSpecialties.specialtyId
-        })
-        .from(userSpecialties)
-        .where(eq(userSpecialties.userId, req.user.id));
-
-      const updatedSpecialtyIds = userSpecialtiesResult.map(s => s.specialtyId);
-
-      res.json({
-        ...updatedUser,
-        specialtyIds: updatedSpecialtyIds
-      });
-
-    } catch (error) {
-      console.error('Error updating user profile:', error);
-      res.status(500).json({
-        error: "Failed to update user profile",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Get profession specialties
-  app.get("/api/professions/:professionId/specialties", async (req, res) => {
-    try {
-      const professionId = parseInt(req.params.professionId);
-      if (isNaN(professionId)) {
-        return res.status(400).json({ error: "Invalid profession ID" });
-      }
-
-      const specialtiesList = await db
-        .select({
-          id: specialties.id,
-          name: specialties.name
-        })
-        .from(specialties)
-        .where(eq(specialties.professionId, professionId));
-
-      res.json(specialtiesList);
-    } catch (error) {
-      console.error('Error fetching specialties:', error);
-      res.status(500).json({
-        error: "Failed to fetch specialties",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
+  // Get hospitals with region filtering
   app.get("/api/hospitals", async (req, res) => {
     try {
       const { region } = req.query;
@@ -215,20 +73,33 @@ export function registerRoutes(app: Express): Server {
 
       let query = db.select().from(hospitals);
 
-      if (region && typeof region === 'string' && region in REGION_COORDINATES) {
-        const coords = REGION_COORDINATES[region as keyof typeof REGION_COORDINATES];
-        console.log(`Applying region filter with coordinates:`, coords);
+      if (region && typeof region === 'string') {
+        // Get city coordinates from database
+        const [cityData] = await db
+          .select({
+            location: cities.location
+          })
+          .from(cities)
+          .where(eq(cities.name, region))
+          .limit(1);
 
-        query = query.where(sql`
-          ST_DWithin(
-            ST_SetSRID(ST_MakePoint(
-              (${hospitals.location}->>'lng')::float,
-              (${hospitals.location}->>'lat')::float
-            ), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${coords.lng}, ${coords.lat}), 4326)::geography,
-            80467.2
-          )
-        `);
+        if (cityData) {
+          console.log(`Found coordinates for ${region}:`, cityData.location);
+
+          query = query.where(sql`
+            ST_DWithin(
+              ST_SetSRID(ST_MakePoint(
+                (${hospitals.location}->>'lng')::float,
+                (${hospitals.location}->>'lat')::float
+              ), 4326)::geography,
+              ST_SetSRID(ST_MakePoint(${cityData.location.lng}, ${cityData.location.lat}), 4326)::geography,
+              80467.2
+            )
+          `);
+        } else {
+          console.log(`No coordinates found for region: ${region}`);
+          return res.json([]);
+        }
       }
 
       const hospitalsList = await query;
@@ -273,42 +144,49 @@ export function registerRoutes(app: Express): Server {
 
       if (targetHospitalId) {
         query = query.where(eq(jobListings.hospital_id, targetHospitalId));
-      } else if (region && typeof region === 'string' && region in REGION_COORDINATES) {
-        const coords = REGION_COORDINATES[region as keyof typeof REGION_COORDINATES];
-        console.log(`Filtering jobs by region: ${region} with coordinates:`, coords);
+      } else if (region && typeof region === 'string') {
+        const [cityData] = await db
+          .select({ location: cities.location })
+          .from(cities)
+          .where(eq(cities.name, region))
+          .limit(1);
 
-        // First get hospitals in the region
-        const hospitalsInRegion = await db
-          .select({ id: hospitals.id })
-          .from(hospitals)
-          .where(sql`
-            ST_DWithin(
-              ST_SetSRID(ST_MakePoint(
-                (${hospitals.location}->>'lng')::float,
-                (${hospitals.location}->>'lat')::float
-              ), 4326)::geography,
-              ST_SetSRID(ST_MakePoint(${coords.lng}, ${coords.lat}), 4326)::geography,
-              80467.2
-            )
-          `);
+        if (cityData) {
+          console.log(`Filtering jobs by region: ${region} with coordinates:`, cityData.location);
 
-        const hospitalIds = hospitalsInRegion.map(h => h.id);
+          const hospitalsInRegion = await db
+            .select({ id: hospitals.id })
+            .from(hospitals)
+            .where(sql`
+              ST_DWithin(
+                ST_SetSRID(ST_MakePoint(
+                  (${hospitals.location}->>'lng')::float,
+                  (${hospitals.location}->>'lat')::float
+                ), 4326)::geography,
+                ST_SetSRID(ST_MakePoint(${cityData.location.lng}, ${cityData.location.lat}), 4326)::geography,
+                80467.2
+              )
+            `);
 
-        if (hospitalIds.length > 0) {
-          query = query.where(inArray(jobListings.hospital_id, hospitalIds));
+          const hospitalIds = hospitalsInRegion.map(h => h.id);
+
+          if (hospitalIds.length > 0) {
+            query = query.where(inArray(jobListings.hospital_id, hospitalIds));
+          } else {
+            return res.json([]);
+          }
         } else {
-          // If no hospitals found in region, return empty result
+          console.log(`No coordinates found for region: ${region}`);
           return res.json([]);
         }
       }
 
-      // Always order by most recently posted
       const jobs = await query.orderBy(desc(jobListings.posted_at));
       console.log(`Found ${jobs.length} jobs matching filters`);
 
       const formattedJobs = jobs.map(job => ({
         ...job,
-        shiftType: job.shiftType || 'day', // Ensure shiftType is never undefined
+        shiftType: job.shiftType || 'day', 
         hospital: job.hospital ? {
           id: job.hospital.id,
           name: job.hospital.name,

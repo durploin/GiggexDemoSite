@@ -14,6 +14,15 @@ export const documentTypeEnum = pgEnum('document_type', ['license', 'certificati
 export const locationTypeEnum = pgEnum('location_type', ['main', 'satellite', 'clinic', 'temporary']);
 export const interviewTypeEnum = pgEnum('interview_type', ['phone', 'video', 'in_person', 'group']);
 
+// Cities table
+export const cities = pgTable("cities", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  location: jsonb("location").$type<{lat: number, lng: number}>().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Professions table
 export const professions = pgTable("professions", {
   id: serial("id").primaryKey(),
@@ -114,7 +123,7 @@ export const jobListingsRelations = relations(jobListings, ({ one, many }) => ({
     references: [hospitals.id],
   }),
   specialty: one(specialties, {
-    fields: [jobListings.specialty], //Fixed this line
+    fields: [jobListings.specialty],
     references: [specialties.id],
   }),
   applications: many(jobApplications, { relationName: "jobListingsToApplications" }),
