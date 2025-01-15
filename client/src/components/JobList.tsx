@@ -31,15 +31,6 @@ const JobList = ({
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
-  // Construct the query URL with all filters
-  const selectedSpecialty = specialties[0];
-  const params = new URLSearchParams();
-  if (hospitalId) params.append('hospitalId', hospitalId.toString());
-  if (selectedSpecialty !== "all") params.append('specialty', selectedSpecialty);
-  if (shiftType !== "all") params.append('shiftType', shiftType);
-
-  const jobsQueryKey = ['/api/jobs', params.toString()];
-
   // First fetch applications to know which jobs to filter out
   const { data: applications = [], isLoading: applicationsLoading } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
@@ -53,10 +44,10 @@ const JobList = ({
       .map(app => app.jobId)
   );
 
-  // Then fetch jobs after we have applications data
+  // Fetch jobs with hospital filter
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
-    queryKey: jobsQueryKey,
-    enabled: !applicationsLoading && (!!lat || !!hospitalId), // Only fetch jobs if we have a location or hospital
+    queryKey: hospitalId ? [`/api/jobs?hospitalId=${hospitalId}`] : ['/api/jobs'],
+    enabled: !applicationsLoading && (!!hospitalId),
     retry: 3,
     staleTime: 30000
   });
