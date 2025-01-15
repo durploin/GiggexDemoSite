@@ -31,6 +31,22 @@ const JobList = ({
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
+  // Construct the query URL with all filters
+  const selectedSpecialty = specialties[0];
+  const params = new URLSearchParams();
+  if (hospitalId) {
+    params.append('hospitalId', hospitalId.toString());
+    console.log("DEBUG: Adding hospital ID to query:", hospitalId);
+  }
+  if (selectedSpecialty !== "all") {
+    params.append('specialty', selectedSpecialty);
+    console.log("DEBUG: Adding specialty to query:", selectedSpecialty);
+  }
+  if (shiftType !== "all") {
+    params.append('shiftType', shiftType);
+    console.log("DEBUG: Adding shift type to query:", shiftType);
+  }
+
   // First fetch applications to know which jobs to filter out
   const { data: applications = [], isLoading: applicationsLoading } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
@@ -44,13 +60,21 @@ const JobList = ({
       .map(app => app.jobId)
   );
 
-  // Fetch jobs with hospital filter
+  const queryString = params.toString();
+  console.log("DEBUG: Final query string:", queryString);
+
+  // Fetch jobs with filters
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
-    queryKey: hospitalId ? [`/api/jobs?hospitalId=${hospitalId}`] : ['/api/jobs'],
-    enabled: !applicationsLoading && (!!hospitalId),
+    queryKey: [`/api/jobs${queryString ? `?${queryString}` : ''}`],
+    enabled: !applicationsLoading && (!!hospitalId), // Only fetch jobs if we have a hospital ID
     retry: 3,
     staleTime: 30000
   });
+
+  console.log("DEBUG: Fetched jobs count:", jobs.length);
+  if (jobs.length > 0) {
+    console.log("DEBUG: Sample job:", jobs[0]);
+  }
 
   // Update jobs count whenever filtered jobs change
   useEffect(() => {
