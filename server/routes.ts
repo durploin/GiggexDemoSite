@@ -63,39 +63,46 @@ export function registerRoutes(app: Express): Server {
       const { region } = req.query;
       console.log(`Fetching hospitals for region:`, region);
 
-      if (!region || typeof region !== 'string') {
-        const allHospitals = await db.select().from(hospitals);
-        return res.json(allHospitals);
+      // Base query to get all hospitals
+      const query = db.select().from(hospitals);
+
+      // If region is specified, filter by region
+      if (region && typeof region === 'string') {
+        // Get city coordinates
+        const cityData = await db
+          .select({
+            location: cities.location
+          })
+          .from(cities)
+          .where(eq(cities.name, region))
+          .limit(1);
+
+        if (cityData.length > 0) {
+          const cityLocation = cityData[0].location;
+
+          // Get all hospitals
+          const allHospitals = await query;
+
+          // Filter hospitals by distance (50 miles radius)
+          const nearbyHospitals = allHospitals.filter(hospital => {
+            const distance = calculateDistance(
+              cityLocation.lat,
+              cityLocation.lng,
+              hospital.location.lat,
+              hospital.location.lng
+            );
+            return distance <= 50;
+          });
+
+          console.log(`Found ${nearbyHospitals.length} hospitals in ${region}`);
+          return res.json(nearbyHospitals);
+        }
       }
 
-      // Get city coordinates from database
-      const cityData = await db
-        .select({
-          location: cities.location
-        })
-        .from(cities)
-        .where(eq(cities.name, region))
-        .limit(1);
+      // If no region specified or city not found, return all hospitals
+      const allHospitals = await query;
+      return res.json(allHospitals);
 
-      if (!cityData.length) {
-        console.log(`No coordinates found for region: ${region}`);
-        return res.json([]);
-      }
-
-      // Get all hospitals and filter by distance
-      const allHospitals = await db.select().from(hospitals);
-      const nearbyHospitals = allHospitals.filter(hospital => {
-        const distance = calculateDistance(
-          cityData[0].location.lat,
-          cityData[0].location.lng,
-          hospital.location.lat,
-          hospital.location.lng
-        );
-        return distance <= 50; // 50 miles radius
-      });
-
-      console.log(`Found ${nearbyHospitals.length} hospitals in ${region}`);
-      return res.json(nearbyHospitals);
     } catch (error) {
       console.error('Error fetching hospitals:', error);
       res.status(500).json({
@@ -113,6 +120,7 @@ export function registerRoutes(app: Express): Server {
 
       console.log(`Fetching jobs with filters:`, { hospitalId: targetHospitalId, region });
 
+      // Base query to get jobs with hospital info
       let query = db
         .select({
           id: jobListings.id,
@@ -132,9 +140,12 @@ export function registerRoutes(app: Express): Server {
         .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
         .where(eq(jobListings.status, 'open'));
 
+      // Filter by specific hospital if provided
       if (targetHospitalId) {
         query = query.where(eq(jobListings.hospital_id, targetHospitalId));
-      } else if (region && typeof region === 'string') {
+      } 
+      // Filter by region if provided
+      else if (region && typeof region === 'string') {
         // Get city coordinates
         const cityData = await db
           .select({ location: cities.location })
@@ -143,48 +154,35 @@ export function registerRoutes(app: Express): Server {
           .limit(1);
 
         if (cityData.length > 0) {
+          const cityLocation = cityData[0].location;
+
           // Get all hospitals first
-          const allHospitals = await db.select().from(hospitals);
+          const allJobs = await query;
 
-          // Filter hospitals by distance
-          const nearbyHospitalIds = allHospitals
-            .filter(hospital => {
-              const distance = calculateDistance(
-                cityData[0].location.lat,
-                cityData[0].location.lng,
-                hospital.location.lat,
-                hospital.location.lng
-              );
-              return distance <= 50;
-            })
-            .map(h => h.id);
+          // Filter jobs by hospital distance
+          const nearbyJobs = allJobs.filter(job => {
+            if (!job.hospital?.location) return false;
 
-          if (nearbyHospitalIds.length > 0) {
-            query = query.where(inArray(jobListings.hospital_id, nearbyHospitalIds));
-          } else {
-            return res.json([]);
-          }
-        } else {
-          console.log(`No coordinates found for region: ${region}`);
-          return res.json([]);
+            const distance = calculateDistance(
+              cityLocation.lat,
+              cityLocation.lng,
+              job.hospital.location.lat,
+              job.hospital.location.lng
+            );
+            return distance <= 50;
+          });
+
+          console.log(`Found ${nearbyJobs.length} jobs matching filters`);
+          return res.json(nearbyJobs);
         }
       }
 
+      // If no filters or city not found, return all jobs
       const jobs = await query.orderBy(desc(jobListings.posted_at));
       console.log(`Found ${jobs.length} jobs matching filters`);
 
-      const formattedJobs = jobs.map(job => ({
-        ...job,
-        hospital: job.hospital ? {
-          id: job.hospital.id,
-          name: job.hospital.name,
-          location: job.hospital.location,
-          specialties: job.hospital.specialties || [],
-          departments: job.hospital.departments || []
-        } : null
-      }));
+      return res.json(jobs);
 
-      return res.json(formattedJobs);
     } catch (error) {
       console.error('Error in GET /api/jobs:', error);
       res.status(500).json({
