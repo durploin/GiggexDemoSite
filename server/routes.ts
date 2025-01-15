@@ -235,38 +235,14 @@ export function registerRoutes(app: Express): Server {
 
   app.get("/api/jobs", async (req, res) => {
     try {
-      const { hospitalId, specialty, shiftType } = req.query;
+      const { hospitalId } = req.query;
       const targetHospitalId = hospitalId ? parseInt(hospitalId as string) : undefined;
 
-      console.log(`Raw query params:`, req.query);
-      console.log(`Parsed hospitalId:`, targetHospitalId);
+      console.log(`DEBUG: Received hospital ID from query:`, hospitalId);
+      console.log(`DEBUG: Parsed hospital ID:`, targetHospitalId);
 
-      // Build where conditions
-      const conditions = [];
-
-      // Always include open status condition
-      conditions.push(eq(jobListings.status, 'open'));
-
-      // Add hospital filter if specified
-      if (targetHospitalId) {
-        conditions.push(eq(jobListings.hospital_id, targetHospitalId));
-        console.log(`Added hospital filter for ID:`, targetHospitalId);
-      }
-
-      // Add specialty filter if specified
-      if (specialty && specialty !== 'all') {
-        conditions.push(eq(jobListings.specialty, specialty as string));
-        console.log(`Added specialty filter:`, specialty);
-      }
-
-      // Add shift type filter if specified
-      if (shiftType && shiftType !== 'all') {
-        conditions.push(eq(jobListings.shift_type, shiftType as string));
-        console.log(`Added shift type filter:`, shiftType);
-      }
-
-      // Execute query with all conditions
-      const jobs = await db
+      // Build basic query with only hospital filter
+      const query = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -287,12 +263,14 @@ export function registerRoutes(app: Express): Server {
         })
         .from(jobListings)
         .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .where(and(...conditions))
+        .where(targetHospitalId ? eq(jobListings.hospital_id, targetHospitalId) : undefined)
         .orderBy(desc(jobListings.posted_at));
 
-      console.log(`Found ${jobs.length} jobs matching filters`);
+      const jobs = await query;
+
+      console.log(`DEBUG: Query returned ${jobs.length} jobs`);
       if (jobs.length > 0) {
-        console.log(`Sample job hospital ID:`, jobs[0].hospitalId);
+        console.log(`DEBUG: First job's hospital ID:`, jobs[0].hospitalId);
       }
 
       return res.json(jobs);
