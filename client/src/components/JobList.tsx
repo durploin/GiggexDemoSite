@@ -33,14 +33,12 @@ const JobList = ({
 
   // Construct the query URL with all filters
   const selectedSpecialty = specialties[0];
-  const jobsQueryKey = ['/api/jobs', {
-    lat,
-    lng,
-    radius,
-    specialty: selectedSpecialty !== "all" ? selectedSpecialty : undefined,
-    shiftType: shiftType !== "all" ? shiftType : undefined,
-    hospitalId
-  }];
+  const params = new URLSearchParams();
+  if (hospitalId) params.append('hospitalId', hospitalId.toString());
+  if (selectedSpecialty !== "all") params.append('specialty', selectedSpecialty);
+  if (shiftType !== "all") params.append('shiftType', shiftType);
+
+  const jobsQueryKey = ['/api/jobs', params.toString()];
 
   // First fetch applications to know which jobs to filter out
   const { data: applications = [], isLoading: applicationsLoading } = useQuery<{ jobId: number; status: string; id: number }[]>({

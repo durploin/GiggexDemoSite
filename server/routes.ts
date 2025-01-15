@@ -238,28 +238,35 @@ export function registerRoutes(app: Express): Server {
       const { hospitalId, specialty, shiftType } = req.query;
       const targetHospitalId = hospitalId ? parseInt(hospitalId as string) : undefined;
 
-      console.log(`Fetching jobs with filters:`, { hospitalId: targetHospitalId, specialty, shiftType });
+      console.log(`Raw query params:`, req.query);
+      console.log(`Parsed hospitalId:`, targetHospitalId);
 
-      // Base condition
-      const baseCondition = eq(jobListings.status, 'open');
+      // Build where conditions
+      const conditions = [];
 
-      // Build conditions array
-      let conditions = [baseCondition];
+      // Always include open status condition
+      conditions.push(eq(jobListings.status, 'open'));
 
       // Add hospital filter if specified
       if (targetHospitalId) {
         conditions.push(eq(jobListings.hospital_id, targetHospitalId));
+        console.log(`Added hospital filter for ID:`, targetHospitalId);
       }
+
+      // Add specialty filter if specified
       if (specialty && specialty !== 'all') {
         conditions.push(eq(jobListings.specialty, specialty as string));
+        console.log(`Added specialty filter:`, specialty);
       }
 
+      // Add shift type filter if specified
       if (shiftType && shiftType !== 'all') {
         conditions.push(eq(jobListings.shift_type, shiftType as string));
+        console.log(`Added shift type filter:`, shiftType);
       }
 
-      // Execute query with conditions
-      const query = db
+      // Execute query with all conditions
+      const jobs = await db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -283,10 +290,11 @@ export function registerRoutes(app: Express): Server {
         .where(and(...conditions))
         .orderBy(desc(jobListings.posted_at));
 
-      console.log('Executing query with conditions:', conditions);
-      const jobs = await query;
-
       console.log(`Found ${jobs.length} jobs matching filters`);
+      if (jobs.length > 0) {
+        console.log(`Sample job hospital ID:`, jobs[0].hospitalId);
+      }
+
       return res.json(jobs);
 
     } catch (error) {
