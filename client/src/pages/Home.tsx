@@ -25,11 +25,12 @@ interface UserSpecialty {
   name: string;
 }
 
-// Update hospital state type to include distance
+// Update hospital state type to include distance and location
 interface Hospital {
   id: number;
   name: string;
   distance: number | null;
+  location: { lat: number; lng: number };
 }
 
 export default function Home() {
@@ -65,10 +66,19 @@ export default function Home() {
   // Get current region based on center coordinates
   const currentRegion = center ? determineRegion(center) : undefined;
 
-  // Update hospitals query to use region
+  // Update hospitals query to use region and keep all hospitals
   const { data: hospitals = [] } = useQuery<Hospital[]>({
-    queryKey: [currentRegion ? `/api/hospitals?region=${encodeURIComponent(currentRegion)}` : null],
-    enabled: !!currentRegion,
+    queryKey: ['/api/hospitals'],
+    enabled: true, // Always fetch all hospitals
+    staleTime: 30000,
+  });
+
+  // Filter hospitals based on region for display
+  const filteredHospitals = hospitals.filter(hospital => {
+    if (!currentRegion || !hospital.location) return true;
+    const coords = REGION_COORDINATES[currentRegion as keyof typeof REGION_COORDINATES];
+    return Math.abs(hospital.location.lat - coords.lat) < 0.1 &&
+           Math.abs(hospital.location.lng - coords.lng) < 0.1;
   });
 
   // Handler function for JobList callbacks
@@ -190,6 +200,19 @@ export default function Home() {
     }
   };
 
+  const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+    const R = 6371; // Radius of the earth in km
+    const dLat = (lat2 - lat1) * Math.PI / 180;  // deg2rad below
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    const d = R * c; // Distance in km
+    return d * 0.621371; // Distance in miles
+  }
+
   if (jobsError) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -245,11 +268,23 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Hospitals</SelectItem>
-                    {hospitals.map(hospital => (
-                      <SelectItem key={hospital.id} value={hospital.id.toString()}>
-                        {hospital.name} ({Math.round(hospital.distance || 0)}mi)
-                      </SelectItem>
-                    ))}
+                    {hospitals.map(hospital => {
+                      // Find if hospital is in current region for distance display
+                      const isInRegion = filteredHospitals.some(h => h.id === hospital.id);
+                      const distance = isInRegion && center && hospital.location ? 
+                        calculateDistance(
+                          center.lat,
+                          center.lng,
+                          hospital.location.lat,
+                          hospital.location.lng
+                        ) : null;
+
+                      return (
+                        <SelectItem key={hospital.id} value={hospital.id.toString()}>
+                          {hospital.name} {distance !== null ? `(${Math.round(distance)}mi)` : ''}
+                        </SelectItem>
+                      );
+                    })}
                   </SelectContent>
                 </Select>
 
