@@ -235,8 +235,8 @@ export function registerRoutes(app: Express): Server {
 
   app.get("/api/jobs", async (req, res) => {
     try {
-      const { hospitalId } = req.query;
-      console.log("DEBUG: Raw hospitalId from query:", hospitalId);
+      const { lat, lng, radius = 50 } = req.query;
+      console.log("DEBUG: Fetching jobs with filters:", { lat, lng, radius });
 
       let query = db
         .select({
@@ -247,10 +247,10 @@ export function registerRoutes(app: Express): Server {
           duration: jobListings.duration,
           requirements: jobListings.requirements,
           status: jobListings.status,
-          shiftType: jobListings.shift_type,
+          shift_type: jobListings.shift_type,
           specialty: jobListings.specialty,
-          hospitalId: jobListings.hospital_id,
-          postedAt: jobListings.posted_at,
+          hospital_id: jobListings.hospital_id,
+          posted_at: jobListings.posted_at,
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
@@ -260,11 +260,21 @@ export function registerRoutes(app: Express): Server {
         .from(jobListings)
         .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id));
 
-      // Add hospital filter if provided
-      if (hospitalId && hospitalId !== 'undefined') {
-        const targetHospitalId = parseInt(hospitalId as string);
-        console.log("DEBUG: Filtering by hospital ID:", targetHospitalId);
-        query = query.where(eq(jobListings.hospital_id, targetHospitalId));
+      // If lat/lng provided, filter by hospitals in that region
+      if (lat && lng) {
+        const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
+        const point = sql`ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography`;
+
+        query = query.where(sql`
+          ST_DWithin(
+            ST_SetSRID(ST_MakePoint(
+              (${hospitals.location}->>'lng')::float,
+              (${hospitals.location}->>'lat')::float
+            ), 4326)::geography,
+            ${point},
+            ${radiusInMeters}
+          )
+        `);
       }
 
       // Execute query and order by posted date
@@ -274,7 +284,7 @@ export function registerRoutes(app: Express): Server {
       if (jobs.length > 0) {
         console.log("DEBUG: Sample job:", {
           id: jobs[0].id,
-          hospitalId: jobs[0].hospitalId,
+          hospital_id: jobs[0].hospital_id,
           title: jobs[0].title
         });
       }

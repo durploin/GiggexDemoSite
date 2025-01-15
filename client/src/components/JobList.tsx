@@ -25,7 +25,6 @@ const JobList = ({
   onJobsUpdate,
   shiftType,
   expandAll,
-  hospitalId,
 }: JobListProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -34,14 +33,19 @@ const JobList = ({
   // Construct the query URL with all filters
   const selectedSpecialty = specialties[0];
   const params = new URLSearchParams();
-  if (hospitalId) {
-    params.append('hospitalId', hospitalId.toString());
-    console.log("DEBUG: Adding hospital ID to query:", hospitalId);
+
+  if (lat && lng) {
+    params.append('lat', lat.toString());
+    params.append('lng', lng.toString());
+    params.append('radius', radius.toString());
+    console.log("DEBUG: Adding location to query:", { lat, lng, radius });
   }
+
   if (selectedSpecialty !== "all") {
     params.append('specialty', selectedSpecialty);
     console.log("DEBUG: Adding specialty to query:", selectedSpecialty);
   }
+
   if (shiftType !== "all") {
     params.append('shiftType', shiftType);
     console.log("DEBUG: Adding shift type to query:", shiftType);
@@ -66,7 +70,7 @@ const JobList = ({
   // Fetch jobs with filters
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
     queryKey: [`/api/jobs${queryString ? `?${queryString}` : ''}`],
-    enabled: !applicationsLoading && (!!hospitalId), // Only fetch jobs if we have a hospital ID
+    enabled: !applicationsLoading && (!!lat || !!lng), // Only fetch jobs if we have location
     retry: 3,
     staleTime: 30000
   });
