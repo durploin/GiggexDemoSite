@@ -224,38 +224,9 @@ export function registerRoutes(app: Express): Server {
 
   app.get("/api/jobs", async (req, res) => {
     try {
-      const { lat, lng, radius = 50, specialty, shiftType } = req.query;
-      console.log("DEBUG: Fetching jobs with filters:", { lat, lng, radius, specialty, shiftType });
+      const { lat, lng, radius = 50, specialty, shiftType, hospitalId } = req.query;
+      console.log("DEBUG: Fetching jobs with filters:", { lat, lng, radius, specialty, shiftType, hospitalId });
 
-      if (!lat || !lng) {
-        return res.status(400).json({ error: "Location coordinates required" });
-      }
-
-      // Convert coordinates and radius to proper types
-      const latitude = parseFloat(lat as string);
-      const longitude = parseFloat(lng as string);
-      const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
-
-      // First get the IDs of hospitals within range
-      const nearbyHospitals = await db
-        .select({ id: hospitals.id })
-        .from(hospitals)
-        .where(
-          sql`ST_DWithin(
-            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${longitude}, ${latitude}), 4326)::geography,
-            ${radiusInMeters}
-          )`
-        );
-
-      const hospitalIds = nearbyHospitals.map(h => h.id);
-      console.log(`DEBUG: Found ${hospitalIds.length} hospitals in range`);
-
-      if (hospitalIds.length === 0) {
-        return res.json([]);
-      }
-
-      // Build the base query for jobs from those hospitals
       let query = db
         .select({
           id: jobListings.id,
@@ -276,8 +247,26 @@ export function registerRoutes(app: Express): Server {
           }
         })
         .from(jobListings)
-        .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .where(inArray(jobListings.hospital_id, hospitalIds));
+        .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id));
+
+      // If hospitalId is provided, filter by that specific hospital
+      if (hospitalId) {
+        query = query.where(eq(jobListings.hospital_id, parseInt(hospitalId as string)));
+        console.log(`DEBUG: Filtering by hospital ID: ${hospitalId}`);
+      }
+      // Otherwise, if lat/lng provided, filter by location
+      else if (lat && lng) {
+        const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
+        query = query.where(
+          sql`ST_DWithin(
+            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+            ${radiusInMeters}
+          )`
+        );
+      } else {
+        return res.status(400).json({ error: "Either hospitalId or location coordinates (lat/lng) must be provided" });
+      }
 
       // Add specialty filter if provided
       if (specialty && specialty !== 'all') {
@@ -292,7 +281,7 @@ export function registerRoutes(app: Express): Server {
       // Execute query with ordering
       const jobs = await query.orderBy(desc(jobListings.posted_at));
 
-      console.log(`DEBUG: Found ${jobs.length} jobs in ${hospitalIds.length} nearby hospitals`);
+      console.log(`DEBUG: Found ${jobs.length} jobs${hospitalId ? ` for hospital ${hospitalId}` : ' in nearby hospitals'}`);
       if (jobs.length > 0) {
         console.log("DEBUG: Sample job:", {
           id: jobs[0].id,
