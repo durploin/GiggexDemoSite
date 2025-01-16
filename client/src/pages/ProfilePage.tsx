@@ -33,7 +33,7 @@ interface UserProfile {
 
 const profileSchema = z.object({
   username: z.string(),
-  email: z.string().email(),
+  email: z.string(),
   fullName: z.string(),
   professionId: z.number(),
   yearsOfExperience: z.number().nullable().optional(),
@@ -55,41 +55,40 @@ export default function ProfilePage() {
 
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
-    mode: "onSubmit",
     defaultValues: {
-      username: "",
-      email: "",
-      fullName: "",
-      professionId: 5,
-      yearsOfExperience: 0,
-      certifications: [],
-      defaultLocationName: "",
-      defaultRadius: 50,
-      preferredShiftTypeId: undefined,
+      username: profile?.username || "",
+      email: profile?.email || "",
+      fullName: profile?.fullName || "",
+      professionId: profile?.professionId || 5,
+      yearsOfExperience: profile?.yearsOfExperience || 0,
+      certifications: profile?.certifications || [],
+      defaultLocationName: profile?.defaultLocationName || "",
+      defaultRadius: profile?.defaultRadius || 50,
+      preferredShiftTypeId: profile?.preferredShiftTypeId,
     }
   });
 
+  // Update form when profile loads
   useEffect(() => {
     if (profile) {
-      console.log('Setting form data from profile:', profile);
       form.reset({
         username: profile.username,
         email: profile.email,
         fullName: profile.fullName,
-        professionId: profile.professionId ?? 5,
-        yearsOfExperience: profile.yearsOfExperience ?? 0,
-        certifications: profile.certifications ?? [],
-        defaultLocationName: profile.defaultLocationName ?? "",
-        defaultRadius: profile.defaultRadius ?? 50,
+        professionId: profile.professionId,
+        yearsOfExperience: profile.yearsOfExperience,
+        certifications: profile.certifications,
+        defaultLocationName: profile.defaultLocationName,
+        defaultRadius: profile.defaultRadius,
         preferredShiftTypeId: profile.preferredShiftTypeId,
       });
-      setSelectedSpecialtyIds(new Set(profile.specialties?.map(s => s.id) ?? []));
+      setSelectedSpecialtyIds(new Set(profile.specialties?.map(s => s.id) || []));
     }
   }, [profile, form]);
 
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof profileSchema>) => {
-      console.log('Submitting form with values:', values);
+      console.log('Submitting values:', values);
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -116,6 +115,7 @@ export default function ProfilePage() {
       });
     },
     onError: (error: Error) => {
+      console.error('Profile update error:', error);
       toast({
         title: "Error",
         description: error.message,
@@ -125,12 +125,8 @@ export default function ProfilePage() {
   });
 
   const onSubmit = async (data: z.infer<typeof profileSchema>) => {
-    try {
-      console.log('Form submitted with data:', data);
-      await updateProfile.mutateAsync(data);
-    } catch (error) {
-      console.error('Error updating profile:', error);
-    }
+    console.log('Form submitted:', data);
+    await updateProfile.mutateAsync(data);
   };
 
   if (isLoadingProfile) {
@@ -405,17 +401,16 @@ export default function ProfilePage() {
                         username: profile.username,
                         email: profile.email,
                         fullName: profile.fullName,
-                        professionId: profile.professionId ?? 5,
-                        yearsOfExperience: profile.yearsOfExperience ?? 0,
-                        certifications: profile.certifications ?? [],
-                        defaultLocationName: profile.defaultLocationName ?? "",
-                        defaultRadius: profile.defaultRadius ?? 50,
+                        professionId: profile.professionId,
+                        yearsOfExperience: profile.yearsOfExperience,
+                        certifications: profile.certifications,
+                        defaultLocationName: profile.defaultLocationName,
+                        defaultRadius: profile.defaultRadius,
                         preferredShiftTypeId: profile.preferredShiftTypeId,
                       });
-                      setSelectedSpecialtyIds(new Set(profile.specialties?.map(s => s.id) ?? []));
                     }
+                    setSelectedSpecialtyIds(new Set(profile.specialties?.map(s => s.id) || []));
                   }}
-                  disabled={updateProfile.isPending}
                 >
                   Cancel
                 </Button>
