@@ -98,6 +98,7 @@ function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
 
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState("basic-info");
+  const [selectedSpecialtyIds, setSelectedSpecialtyIds] = useState<Set<number>>(new Set());
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -133,51 +134,35 @@ export default function ProfilePage() {
         defaultRadius: profile.defaultRadius,
         preferredShiftType: profile.preferredShiftType,
       });
+      setSelectedSpecialtyIds(new Set(profile.specialties.map(s => s.id)));
     }
   }, [profile, form]);
-
-  useEffect(() => {
-    if (profile?.specialties) {
-      document.querySelectorAll('button[data-specialty-id]').forEach(btn => {
-        const button = btn as HTMLButtonElement;
-        button.classList.remove('bg-primary/25', 'text-primary', 'font-medium');
-      });
-
-      profile.specialties.forEach(specialty => {
-        const button = document.querySelector(`button[data-specialty-id="${specialty.id}"]`) as HTMLButtonElement;
-        if (button) {
-          button.classList.add('bg-primary/25', 'text-primary', 'font-medium');
-        }
-      });
-    }
-  }, [profile?.specialties]);
 
   const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
     queryKey: [`/api/professions/${form.getValues("professionId")}/specialties`],
     enabled: !!form.getValues("professionId")
   });
 
-  const handleSpecialtyClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const btn = e.currentTarget;
-    const specialtyId = parseInt(btn.dataset.specialtyId || '0', 10);
-
-    // Toggle selection classes
-    btn.classList.toggle('bg-primary/25');
-    btn.classList.toggle('text-primary');
-    btn.classList.toggle('font-medium');
+  const handleSpecialtyClick = (specialtyId: number) => {
+    setSelectedSpecialtyIds(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(specialtyId)) {
+        newSet.delete(specialtyId);
+      } else {
+        newSet.add(specialtyId);
+      }
+      return newSet;
+    });
   };
 
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof profileSchema>) => {
-      const selectedButtons = document.querySelectorAll<HTMLButtonElement>('button[data-specialty-id].bg-primary\\/25');
-      const specialtyIds = Array.from(selectedButtons).map(btn => parseInt(btn.dataset.specialtyId || '0', 10));
-
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ 
-          ...values, 
-          specialtyIds 
+        body: JSON.stringify({
+          ...values,
+          specialtyIds: Array.from(selectedSpecialtyIds)
         }),
         credentials: "include",
       });
@@ -305,10 +290,9 @@ export default function ProfilePage() {
                               <button
                                 key={specialty.id}
                                 type="button"
-                                data-specialty-id={specialty.id}
-                                onClick={handleSpecialtyClick}
+                                onClick={() => handleSpecialtyClick(specialty.id)}
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
-                                  profile?.specialties?.some(s => s.id === specialty.id)
+                                  selectedSpecialtyIds.has(specialty.id)
                                     ? "bg-primary/25 text-primary font-medium"
                                     : ""
                                 }`}
@@ -457,16 +441,9 @@ export default function ProfilePage() {
                   variant="outline"
                   onClick={() => {
                     form.reset();
-
-                    document.querySelectorAll('button[data-specialty-id]').forEach(btn => {
-                      const button = btn as HTMLButtonElement;
-                      const specialtyId = Number(button.dataset.specialtyId);
-                      const isSelected = profile?.specialties?.some(s => s.id === specialtyId);
-
-                      button.classList.toggle('bg-primary/25', isSelected);
-                      button.classList.toggle('text-primary', isSelected);
-                      button.classList.toggle('font-medium', isSelected);
-                    });
+                    if (profile) {
+                      setSelectedSpecialtyIds(new Set(profile.specialties.map(s => s.id)));
+                    }
                   }}
                   disabled={updateProfile.isPending}
                 >
