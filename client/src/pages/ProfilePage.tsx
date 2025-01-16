@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -36,7 +36,7 @@ const profileSchema = z.object({
   email: z.string(),
   fullName: z.string(),
   professionId: z.number(),
-  yearsOfExperience: z.number().optional(),
+  yearsOfExperience: z.number(),
   certifications: z.array(z.string()),
   defaultLocationName: z.string(),
   defaultRadius: z.number(),
@@ -51,6 +51,11 @@ export default function ProfilePage() {
 
   const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
+  });
+
+  const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
+    queryKey: [`/api/professions/${profile?.professionId || 5}/specialties`],
+    enabled: !!profile?.professionId,
   });
 
   const form = useForm<z.infer<typeof profileSchema>>({
@@ -76,7 +81,7 @@ export default function ProfilePage() {
         email: profile.email,
         fullName: profile.fullName,
         professionId: profile.professionId,
-        yearsOfExperience: profile.yearsOfExperience,
+        yearsOfExperience: profile.yearsOfExperience || 0,
         certifications: profile.certifications || [],
         defaultLocationName: profile.defaultLocationName || "",
         defaultRadius: profile.defaultRadius || 50,
@@ -126,20 +131,6 @@ export default function ProfilePage() {
     await updateProfile.mutateAsync(data);
   };
 
-  if (isLoadingProfile) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin text-border" />
-      </div>
-    );
-  }
-
-  // Get specialties for the selected profession
-  const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
-    queryKey: [`/api/professions/${form.getValues("professionId")}/specialties`],
-    enabled: !!form.getValues("professionId")
-  });
-
   // Handle specialty selection
   const handleSpecialtyClick = (specialtyId: number) => {
     setSelectedSpecialtyIds(prev => {
@@ -152,6 +143,14 @@ export default function ProfilePage() {
       return newSet;
     });
   };
+
+  if (isLoadingProfile) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-border" />
+      </div>
+    );
+  }
 
   return (
     <div className="container max-w-4xl mx-auto py-8 px-4">
@@ -404,7 +403,7 @@ export default function ProfilePage() {
                         email: profile.email,
                         fullName: profile.fullName,
                         professionId: profile.professionId,
-                        yearsOfExperience: profile.yearsOfExperience,
+                        yearsOfExperience: profile.yearsOfExperience || 0,
                         certifications: profile.certifications || [],
                         defaultLocationName: profile.defaultLocationName || "",
                         defaultRadius: profile.defaultRadius || 50,
@@ -433,7 +432,7 @@ export default function ProfilePage() {
 
 const PROFESSIONS = {
   1: "Nurse Practitioner",
-  2: "Physician",
+  2: "Physician", 
   3: "Physician Assistant",
   4: "Allied Health",
   5: "Registered Nurse",
@@ -449,7 +448,7 @@ const AVAILABLE_CITIES = [
 const SHIFT_TYPES = {
   1: "Day Shift",
   2: "Night Shift",
-  3: "Swing Shift",
+  3: "Swing Shift", 
   4: "Rotating Shift",
   5: "On-Call Shift"
 };
