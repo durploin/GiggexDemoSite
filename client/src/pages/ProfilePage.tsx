@@ -22,12 +22,12 @@ interface UserProfile {
   email: string;
   fullName: string;
   professionId: number;
-  specialties: Array<{ id: number; name: string; }>;
+  specialties: Specialty[];
   yearsOfExperience: number;
   certifications: string[];
   defaultLocationName?: string;
-  defaultRadius: number;
-  preferredShiftType: string;
+  defaultRadius?: number;
+  preferredShiftTypeId?: number;
   role: string;
 }
 
@@ -40,7 +40,7 @@ const profileSchema = z.object({
   certifications: z.array(z.string()).default([]),
   defaultLocationName: z.string().optional(),
   defaultRadius: z.number().default(50),
-  preferredShiftType: z.string().default('all'),
+  preferredShiftTypeId: z.number().optional(),
 });
 
 export default function ProfilePage() {
@@ -53,7 +53,7 @@ export default function ProfilePage() {
     queryKey: ['/api/user/profile'],
   });
 
-  const form = useForm({
+  const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
       username: "",
@@ -61,29 +61,28 @@ export default function ProfilePage() {
       fullName: "",
       professionId: 5,
       yearsOfExperience: 0,
-      certifications: [] as string[],
+      certifications: [],
       defaultLocationName: "",
       defaultRadius: 50,
-      preferredShiftType: "all",
+      preferredShiftTypeId: undefined,
     }
   });
 
   useEffect(() => {
     if (profile) {
-      // This properly loads all user data from the server response
       form.reset({
         username: profile.username,
         email: profile.email,
         fullName: profile.fullName,
         professionId: profile.professionId,
         yearsOfExperience: profile.yearsOfExperience,
-        certifications: profile.certifications ?? [],
-        defaultLocationName: profile.defaultLocationName ?? "",
-        defaultRadius: profile.defaultRadius ?? 50,
-        preferredShiftType: profile.preferredShiftType ?? "all",
+        certifications: profile.certifications || [],
+        defaultLocationName: profile.defaultLocationName || "",
+        defaultRadius: profile.defaultRadius || 50,
+        preferredShiftTypeId: profile.preferredShiftTypeId,
       });
-      // This sets the selected specialties from profile data
-      setSelectedSpecialtyIds(new Set(profile.specialties?.map(s => s.id) ?? []));
+
+      setSelectedSpecialtyIds(new Set(profile.specialties.map(s => s.id)));
     }
   }, [profile, form]);
 
@@ -280,7 +279,7 @@ export default function ProfilePage() {
                 <TabsContent value="work-preferences" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
-                    name="preferredShiftType"
+                    name="preferredShiftTypeId"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Preferred Shift Type</FormLabel>
@@ -290,9 +289,9 @@ export default function ProfilePage() {
                               <button
                                 key={key}
                                 type="button"
-                                onClick={() => field.onChange(key)}
+                                onClick={() => field.onChange(Number(key))} //changed to Number(key)
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  field.value === key
+                                  field.value === Number(key) //changed to Number(key)
                                     ? "bg-primary/25 text-primary font-medium"
                                     : "hover:bg-accent"
                                 }`}

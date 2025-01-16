@@ -80,36 +80,37 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get user profile
+  // Add this endpoint fix
   app.get("/api/user/profile", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const [user] = await db
+      // First get user data
+      const [userData] = await db
         .select({
           id: users.id,
           username: users.username,
           email: users.email,
-          fullName: users.fullName,
+          fullName: users.full_name,
+          role: users.role,
           professionId: users.professionId,
           yearsOfExperience: users.yearsOfExperience,
           certifications: users.certifications,
           defaultLocationName: users.defaultLocationName,
           defaultRadius: users.defaultRadius,
-          preferredShiftType: users.preferredShiftType,
-          role: users.role,
+          preferredShiftTypeId: users.preferredShiftTypeId,
         })
         .from(users)
         .where(eq(users.id, req.user.id))
         .limit(1);
 
-      if (!user) {
+      if (!userData) {
         return res.status(404).json({ error: "User not found" });
       }
 
-      // Get user's specialties with full specialty information
+      // Then get user's specialties
       const userSpecialtiesList = await db
         .select({
           id: specialties.id,
@@ -117,13 +118,15 @@ export function registerRoutes(app: Express): Server {
         })
         .from(userSpecialties)
         .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
-        .where(eq(userSpecialties.userId, req.user.id))
-        .orderBy(specialties.name);
+        .where(eq(userSpecialties.userId, req.user.id));
 
-      res.json({
-        ...user,
-        specialties: userSpecialtiesList
-      });
+      // Combine user data with specialties
+      const profileData = {
+        ...userData,
+        specialties: userSpecialtiesList,
+      };
+
+      res.json(profileData);
     } catch (error) {
       console.error('Error fetching user profile:', error);
       res.status(500).json({
