@@ -4,7 +4,7 @@ import { db } from "@db";
 import express from 'express';
 import { setupAuth } from "./auth";
 import multer from "multer";
-import { calculateDistance } from "./utils/distance";
+import { sql } from "drizzle-orm";
 import {
   jobListings,
   users,
@@ -17,7 +17,7 @@ import {
   type SelectJobListing,
   userApplications
 } from "@db/schema";
-import { eq, and, ne, desc, inArray, or, isNull, sql } from "drizzle-orm";
+import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -219,17 +219,13 @@ export function registerRoutes(app: Express): Server {
 
       if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
-
-        query = query.where(sql`
-          ST_DWithin(
-            ST_SetSRID(ST_MakePoint(
-              (${hospitals.location}->>'lng')::float,
-              (${hospitals.location}->>'lat')::float
-            ), 4326)::geography,
+        query = query.where(
+          sql`ST_DWithin(
+            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
             ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
             ${radiusInMeters}
-          )
-        `);
+          )`
+        );
       }
 
       const hospitalsList = await query;
