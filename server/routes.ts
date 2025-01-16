@@ -87,7 +87,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      // First get user data with explicit field selection
+      // First get user data
       const [userData] = await db
         .select({
           id: users.id,
@@ -95,12 +95,12 @@ export function registerRoutes(app: Express): Server {
           email: users.email,
           fullName: users.full_name,
           role: users.role,
-          professionId: users.professionId,
+          professionId: users.profession_id,
           yearsOfExperience: users.yearsOfExperience,
           certifications: users.certifications,
           defaultLocationName: users.defaultLocationName,
           defaultRadius: users.defaultRadius,
-          preferredShiftTypeId: users.preferredShiftTypeId,
+          preferredShiftTypeId: users.preferredShiftTypeId
         })
         .from(users)
         .where(eq(users.id, req.user.id));
@@ -110,7 +110,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Get user's specialties
-      const userSpecialtiesList = await db
+      const specialtiesList = await db
         .select({
           id: specialties.id,
           name: specialties.name,
@@ -119,13 +119,9 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
         .where(eq(userSpecialties.userId, req.user.id));
 
-      // Return combined profile data with explicit null handling
       const profileData = {
         ...userData,
-        specialties: userSpecialtiesList || [],
-        certifications: userData.certifications || [],
-        defaultLocationName: userData.defaultLocationName || "",
-        defaultRadius: userData.defaultRadius || 50,
+        specialties: specialtiesList,
       };
 
       res.json(profileData);
@@ -154,7 +150,7 @@ export function registerRoutes(app: Express): Server {
         certifications,
         defaultLocationName,
         defaultRadius,
-        preferredShiftType,
+        preferredShiftTypeId,
       } = req.body;
 
       // Update user profile
@@ -162,19 +158,19 @@ export function registerRoutes(app: Express): Server {
         .update(users)
         .set({
           email,
-          fullName,
-          professionId,
+          full_name: fullName,
+          profession_id: professionId,
           yearsOfExperience,
           certifications,
           defaultLocationName,
           defaultRadius,
-          preferredShiftType,
+          preferredShiftTypeId,
           updatedAt: new Date()
         })
         .where(eq(users.id, req.user.id))
         .returning();
 
-      // Update specialties
+      // Update specialties if provided
       if (specialtyIds) {
         // Remove existing specialties
         await db
@@ -194,18 +190,18 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Get updated specialties
-      const userSpecialtiesResult = await db
+      const specialtiesList = await db
         .select({
-          specialtyId: userSpecialties.specialtyId
+          id: specialties.id,
+          name: specialties.name,
         })
         .from(userSpecialties)
+        .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
         .where(eq(userSpecialties.userId, req.user.id));
-
-      const updatedSpecialtyIds = userSpecialtiesResult.map(s => s.specialtyId);
 
       res.json({
         ...updatedUser,
-        specialtyIds: updatedSpecialtyIds
+        specialties: specialtiesList
       });
 
     } catch (error) {
