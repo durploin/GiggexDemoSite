@@ -282,7 +282,7 @@ export default function Home() {
                   lat={center?.lat}
                   lng={center?.lng}
                   radius={radius}
-                  specialties={selectedSpecialty === "all" ? ["all"] : [selectedSpecialty]}
+                  specialties={selectedSpecialty === "all" ? undefined : [selectedSpecialty]}
                   shiftType={shiftType}
                   expandAll={expandAll}
                   hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
