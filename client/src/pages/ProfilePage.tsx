@@ -32,14 +32,14 @@ interface UserProfile {
 }
 
 const profileSchema = z.object({
-  username: z.string().min(1),
+  username: z.string(),
   email: z.string().email(),
-  fullName: z.string().min(1),
+  fullName: z.string(),
   professionId: z.number(),
-  yearsOfExperience: z.number().min(0),
-  certifications: z.array(z.string()).default([]),
+  yearsOfExperience: z.number().nullable().optional(),
+  certifications: z.array(z.string()).optional().default([]),
   defaultLocationName: z.string().optional(),
-  defaultRadius: z.number().min(1).max(500).default(50),
+  defaultRadius: z.number().optional().default(50),
   preferredShiftTypeId: z.number().optional(),
 });
 
@@ -55,7 +55,7 @@ export default function ProfilePage() {
 
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
-    mode: "onChange",
+    mode: "onSubmit",
     defaultValues: {
       username: "",
       email: "",
@@ -87,27 +87,9 @@ export default function ProfilePage() {
     }
   }, [profile, form]);
 
-  // Get specialties for the selected profession
-  const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
-    queryKey: [`/api/professions/${form.getValues("professionId")}/specialties`],
-    enabled: !!form.getValues("professionId")
-  });
-
-  // Handle specialty selection
-  const handleSpecialtyClick = (specialtyId: number) => {
-    setSelectedSpecialtyIds(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(specialtyId)) {
-        newSet.delete(specialtyId);
-      } else {
-        newSet.add(specialtyId);
-      }
-      return newSet;
-    });
-  };
-
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof profileSchema>) => {
+      console.log('Submitting form with values:', values);
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -143,7 +125,12 @@ export default function ProfilePage() {
   });
 
   const onSubmit = async (data: z.infer<typeof profileSchema>) => {
-    await updateProfile.mutateAsync(data);
+    try {
+      console.log('Form submitted with data:', data);
+      await updateProfile.mutateAsync(data);
+    } catch (error) {
+      console.error('Error updating profile:', error);
+    }
   };
 
   if (isLoadingProfile) {
@@ -153,6 +140,25 @@ export default function ProfilePage() {
       </div>
     );
   }
+
+  // Get specialties for the selected profession
+  const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
+    queryKey: [`/api/professions/${form.getValues("professionId")}/specialties`],
+    enabled: !!form.getValues("professionId")
+  });
+
+  // Handle specialty selection
+  const handleSpecialtyClick = (specialtyId: number) => {
+    setSelectedSpecialtyIds(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(specialtyId)) {
+        newSet.delete(specialtyId);
+      } else {
+        newSet.add(specialtyId);
+      }
+      return newSet;
+    });
+  };
 
   return (
     <div className="container max-w-4xl mx-auto py-8 px-4">
@@ -399,14 +405,14 @@ export default function ProfilePage() {
                         username: profile.username,
                         email: profile.email,
                         fullName: profile.fullName,
-                        professionId: profile.professionId || 5,
-                        yearsOfExperience: profile.yearsOfExperience || 0,
-                        certifications: profile.certifications || [],
-                        defaultLocationName: profile.defaultLocationName || "",
-                        defaultRadius: profile.defaultRadius || 50,
+                        professionId: profile.professionId ?? 5,
+                        yearsOfExperience: profile.yearsOfExperience ?? 0,
+                        certifications: profile.certifications ?? [],
+                        defaultLocationName: profile.defaultLocationName ?? "",
+                        defaultRadius: profile.defaultRadius ?? 50,
                         preferredShiftTypeId: profile.preferredShiftTypeId,
                       });
-                      setSelectedSpecialtyIds(new Set(profile.specialties.map(s => s.id)));
+                      setSelectedSpecialtyIds(new Set(profile.specialties?.map(s => s.id) ?? []));
                     }
                   }}
                   disabled={updateProfile.isPending}
@@ -415,7 +421,7 @@ export default function ProfilePage() {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={updateProfile.isPending} 
+                  disabled={updateProfile.isPending}
                 >
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -434,21 +440,21 @@ export default function ProfilePage() {
 const PROFESSIONS = {
   1: "Nurse Practitioner",
   2: "Physician",
-  3: "Physician Assistant", 
+  3: "Physician Assistant",
   4: "Allied Health",
   5: "Registered Nurse",
   6: "Medical Technologist"
 };
 
 const AVAILABLE_CITIES = [
-  "Baltimore", "Boston", "Chicago", "Cleveland", "Denver", 
+  "Baltimore", "Boston", "Chicago", "Cleveland", "Denver",
   "Houston", "Los Angeles", "Miami", "Nashville", "New York",
   "Philadelphia", "Rochester", "San Francisco", "Seattle"
 ];
 
 const SHIFT_TYPES = {
   1: "Day Shift",
-  2: "Night Shift", 
+  2: "Night Shift",
   3: "Swing Shift",
   4: "Rotating Shift",
   5: "On-Call Shift"
