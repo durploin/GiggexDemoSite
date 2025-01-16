@@ -55,6 +55,7 @@ export default function ProfilePage() {
 
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
+    mode: "onChange",
     defaultValues: {
       username: "",
       email: "",
@@ -70,20 +71,19 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (profile) {
-      // Explicitly set all form values including fullName
+      console.log('Setting form data from profile:', profile);
       form.reset({
         username: profile.username,
         email: profile.email,
         fullName: profile.fullName,
-        professionId: profile.professionId || 5,
-        yearsOfExperience: profile.yearsOfExperience || 0,
-        certifications: profile.certifications || [],
-        defaultLocationName: profile.defaultLocationName || "",
-        defaultRadius: profile.defaultRadius || 50,
+        professionId: profile.professionId ?? 5,
+        yearsOfExperience: profile.yearsOfExperience ?? 0,
+        certifications: profile.certifications ?? [],
+        defaultLocationName: profile.defaultLocationName ?? "",
+        defaultRadius: profile.defaultRadius ?? 50,
         preferredShiftTypeId: profile.preferredShiftTypeId,
-      }, { keepDefaultValues: false });
-
-      setSelectedSpecialtyIds(new Set(profile.specialties?.map(s => s.id) || []));
+      });
+      setSelectedSpecialtyIds(new Set(profile.specialties?.map(s => s.id) ?? []));
     }
   }, [profile, form]);
 
@@ -415,7 +415,7 @@ export default function ProfilePage() {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={updateProfile.isPending || !form.formState.isValid}
+                  disabled={updateProfile.isPending} 
                 >
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
