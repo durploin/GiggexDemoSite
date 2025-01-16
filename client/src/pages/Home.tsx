@@ -65,6 +65,11 @@ export default function Home() {
   const [nearbyHospitals, setNearbyHospitals] = useState<Hospital[]>([]);
   const mapRef = useRef<MapViewHandle>(null);
 
+  // Add handleCenterChange function
+  const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
+    setCenter(newCenter);
+  };
+
   // Fetch cities for navigation
   const { data: cities = [] } = useQuery<City[]>({
     queryKey: ['/api/cities'],
@@ -142,7 +147,7 @@ export default function Home() {
     if (!center || !nearbyHospitals.length || !cities.length) return null;
 
     // Find the city closest to the current center
-    return cities.find(city => 
+    return cities.find(city =>
       calculateDistance(
         center.lat,
         center.lng,
@@ -156,7 +161,7 @@ export default function Home() {
     if (!center) return "Select a Location";
 
     const currentCity = getCurrentCity();
-    return currentCity 
+    return currentCity
       ? `Jobs near ${currentCity.name} (${radius} mile radius)`
       : `Jobs in Selected Area (${radius} mile radius)`;
   };
@@ -321,6 +326,9 @@ export default function Home() {
                         center={center}
                         radius={radius}
                         onCenterChange={handleCenterChange}
+                        onZoomChange={(zoom: number) => {
+                          console.log('Zoom changed:', zoom);
+                        }}
                         hospitals={hospitals}
                       />
                     </MapErrorBoundary>
