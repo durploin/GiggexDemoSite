@@ -18,8 +18,6 @@ import { MapErrorBoundary } from "@/components/MapErrorBoundary";
 import JobStats from "@/components/JobStats";
 import { NavigationControls, RadiusControl } from "@/components/SearchControls";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
 import type { ShiftTypeDetail } from "@/lib/types";
 
 interface UserSpecialty {

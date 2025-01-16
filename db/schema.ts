@@ -1,6 +1,7 @@
 import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum, uuid, date } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
-import { relations } from 'drizzle-orm';
+import { relations, type RelationBuilder } from 'drizzle-orm';
+import type { Many } from 'drizzle-orm';
 
 // Define all enums first
 export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call', 'all']);
@@ -129,7 +130,7 @@ export const userSpecialties = pgTable("user_specialties", {
 });
 
 // Relations definitions
-export const jobListingsRelations = relations(jobListings, ({ one }) => ({
+export const jobListingsRelations = relations(jobListings, ({ one, many }) => ({
   hospital: one(hospitals, {
     fields: [jobListings.hospital_id],
     references: [hospitals.id],
@@ -142,7 +143,7 @@ export const jobListingsRelations = relations(jobListings, ({ one }) => ({
     fields: [jobListings.shift_type_id],
     references: [shiftTypes.id],
   }),
-  applications: many(jobApplications, { relationName: "jobListingsToApplications" }),
+  applications: many(jobApplications),
 }));
 
 export const jobApplicationsRelations = relations(jobApplications, ({ one }) => ({
@@ -182,7 +183,7 @@ export const specialtyRelations = relations(specialties, ({ one }) => ({
   }),
 }));
 
-export const shiftTypeRelations = relations(shiftTypes, ({ many }) => ({
+export const shiftTypeRelations = relations(shiftTypes, ({ one, many }) => ({
   jobs: many(jobListings),
   users: many(users),
 }));
