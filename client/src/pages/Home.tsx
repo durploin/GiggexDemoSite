@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useLocation } from "@/contexts/LocationContext";
 import { useUser } from "@/hooks/use-user";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query"; // Added useQueryClient
 import { Loader2 } from "lucide-react";
 import JobList from "@/components/JobList";
 import MapView, { type MapViewHandle } from "@/components/MapView";
@@ -65,6 +65,7 @@ export default function Home() {
   const [nearbyHospitals, setNearbyHospitals] = useState<Hospital[]>([]);
   const mapRef = useRef<MapViewHandle>(null);
   const [selectedShiftTypeId, setSelectedShiftTypeId] = useState<string>("all");
+  const queryClient = useQueryClient(); // Added queryClient
 
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
@@ -200,6 +201,11 @@ export default function Home() {
     setCenter(nextCity.location);
   };
 
+  const handleShiftTypeChange = (value: string) => {
+    setSelectedShiftTypeId(value);
+    queryClient.invalidateQueries({ queryKey: ['/api/jobs'] });
+  };
+
   if (hospitalsLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -263,7 +269,7 @@ export default function Home() {
                   </SelectContent>
                 </Select>
 
-                <Select value={selectedShiftTypeId} onValueChange={setSelectedShiftTypeId}>
+                <Select value={selectedShiftTypeId} onValueChange={handleShiftTypeChange}>
                   <SelectTrigger className="w-[110px]">
                     <SelectValue placeholder="Select shift type" />
                   </SelectTrigger>
@@ -284,7 +290,7 @@ export default function Home() {
                   lng={center?.lng}
                   radius={radius}
                   specialties={selectedSpecialty === "all" ? undefined : [selectedSpecialty]}
-                  shiftTypeId={selectedShiftTypeId === "all" ? undefined : selectedShiftTypeId}
+                  shiftTypeId={selectedShiftTypeId === "all" ? undefined : parseInt(selectedShiftTypeId)}
                   expandAll={expandAll}
                   hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
                   onJobsUpdate={setJobCount}
