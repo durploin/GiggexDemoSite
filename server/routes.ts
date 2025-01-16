@@ -254,7 +254,7 @@ export function registerRoutes(app: Express): Server {
         hospitalId 
       });
 
-      let query = db
+      let baseQuery = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -276,15 +276,18 @@ export function registerRoutes(app: Express): Server {
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id));
 
+      // Build where conditions array
+      const conditions = [];
+
       // If hospitalId is provided, filter by that specific hospital
       if (hospitalId) {
-        query = query.where(eq(jobListings.hospital_id, parseInt(hospitalId as string)));
+        conditions.push(eq(jobListings.hospital_id, parseInt(hospitalId as string)));
         console.log(`DEBUG: Filtering by hospital ID: ${hospitalId}`);
       }
       // Otherwise, if lat/lng provided, filter by location
       else if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
-        query = query.where(
+        conditions.push(
           sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
             ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
@@ -299,14 +302,19 @@ export function registerRoutes(app: Express): Server {
       // Add specialty filter if provided
       if (specialty && specialty !== 'all') {
         console.log(`DEBUG: Adding specialty filter: ${specialty}`);
-        query = query.where(eq(jobListings.specialty, specialty as string));
+        conditions.push(eq(jobListings.specialty, specialty as string));
       }
 
       // Add shift type filter if provided
       if (shiftType && shiftType !== 'all') {
         console.log(`DEBUG: Adding shift type filter: ${shiftType}`);
-        query = query.where(eq(jobListings.shift_type, shiftType as string));
+        conditions.push(eq(jobListings.shift_type, shiftType as string));
       }
+
+      // Apply all conditions using AND
+      const query = conditions.length > 0
+        ? baseQuery.where(and(...conditions))
+        : baseQuery;
 
       // Execute query with ordering
       const jobs = await query.orderBy(desc(jobListings.posted_at));
