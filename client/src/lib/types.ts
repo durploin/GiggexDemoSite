@@ -21,9 +21,11 @@ export interface Hospital {
   distance?: number;
 }
 
-export type ShiftType = 'day' | 'night' | 'swing' | 'rotating' | 'call' | 'unknown';
+// Update to match database enum
+export type ShiftType = 'day' | 'night' | 'swing' | 'rotating' | 'on_call' | 'all';
 
-export type ApplicationStatus = 'applied' | 'reviewing' | 'interviewed' | 'accepted' | 'rejected' | 'withdrawn';
+export type ApplicationStatus = 'pending' | 'reviewing' | 'shortlisted' | 'interviewing' | 'reference_check' | 
+  'offer_pending' | 'offered' | 'accepted' | 'rejected' | 'withdrawn' | 'expired';
 
 export interface Application {
   id: number;
@@ -72,4 +74,4 @@ export interface Job {
 
 export type ViewType = 'nurse' | 'hospital';
 
-export const SHIFT_TYPES = ['day', 'night', 'swing', 'rotating', 'call'] as const;
+// Remove SHIFT_TYPES constant as it should come from the API
