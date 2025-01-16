@@ -86,6 +86,25 @@ export default function ProfilePage() {
     }
   }, [profile, form]);
 
+  // Get specialties for the selected profession
+  const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
+    queryKey: [`/api/professions/${form.getValues("professionId")}/specialties`],
+    enabled: !!form.getValues("professionId")
+  });
+
+  // Handle specialty selection
+  const handleSpecialtyClick = (specialtyId: number) => {
+    setSelectedSpecialtyIds(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(specialtyId)) {
+        newSet.delete(specialtyId);
+      } else {
+        newSet.add(specialtyId);
+      }
+      return newSet;
+    });
+  };
+
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof profileSchema>) => {
       const response = await fetch("/api/user/profile", {
@@ -134,30 +153,6 @@ export default function ProfilePage() {
     );
   }
 
-  const PROFESSIONS = {
-    1: "Nurse Practitioner",
-    2: "Physician",
-    3: "Physician Assistant",
-    4: "Allied Health",
-    5: "Registered Nurse",
-    6: "Medical Technologist"
-  };
-
-  const SHIFT_TYPES = {
-    "all": "All Types",
-    "day": "Day",
-    "night": "Night",
-    "on_call": "Call",
-    "rotating": "Rotating",
-    "swing": "Swing"
-  };
-
-  const AVAILABLE_CITIES = [
-    "Baltimore", "Boston", "Chicago", "Cleveland", "Denver",
-    "Houston", "Los Angeles", "Miami", "Nashville", "New York",
-    "Philadelphia", "Rochester", "San Francisco", "Seattle"
-  ];
-
   return (
     <div className="container max-w-4xl mx-auto py-8 px-4">
       <Card>
@@ -175,35 +170,6 @@ export default function ProfilePage() {
                 </TabsList>
 
                 <TabsContent value="basic-info" className="space-y-4 mt-4">
-                  <FormField
-                    control={form.control}
-                    name="professionId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Profession</FormLabel>
-                        <FormControl>
-                          <div className="grid grid-cols-3 gap-2">
-                            {Object.entries(PROFESSIONS).map(([id, name]) => (
-                              <button
-                                key={id}
-                                type="button"
-                                onClick={() => field.onChange(Number(id))}
-                                className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  field.value === Number(id)
-                                    ? "bg-primary/25 text-primary font-medium"
-                                    : "hover:bg-accent"
-                                }`}
-                              >
-                                {name}
-                              </button>
-                            ))}
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
                   <FormField
                     control={form.control}
                     name="fullName"
@@ -240,24 +206,19 @@ export default function ProfilePage() {
                     </div>
                   ) : (
                     <div className="grid grid-cols-5 gap-4">
-                      {groupSpecialtiesByRange(specialties).map((range) => (
-                        <div key={range.range} className="space-y-1">
-                          <h3 className="text-sm font-semibold">{range.range}</h3>
-                          {range.items.map((specialty) => (
-                            <button
-                              key={specialty.id}
-                              type="button"
-                              onClick={() => handleSpecialtyClick(specialty.id)}
-                              className={`w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
-                                selectedSpecialtyIds.has(specialty.id)
-                                  ? "bg-primary/25 text-primary font-medium"
-                                  : ""
-                              }`}
-                            >
-                              {specialty.name}
-                            </button>
-                          ))}
-                        </div>
+                      {specialties.map((specialty) => (
+                        <button
+                          key={specialty.id}
+                          type="button"
+                          onClick={() => handleSpecialtyClick(specialty.id)}
+                          className={`w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
+                            selectedSpecialtyIds.has(specialty.id)
+                              ? "bg-primary/25 text-primary font-medium"
+                              : ""
+                          }`}
+                        >
+                          {specialty.name}
+                        </button>
                       ))}
                     </div>
                   )}
@@ -422,6 +383,20 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+const AVAILABLE_CITIES = [
+  "Baltimore", "Boston", "Chicago", "Cleveland", "Denver", 
+  "Houston", "Los Angeles", "Miami", "Nashville", "New York",
+  "Philadelphia", "Rochester", "San Francisco", "Seattle"
+];
+
+const SHIFT_TYPES = {
+  1: "Day Shift",
+  2: "Night Shift", 
+  3: "Swing Shift",
+  4: "Rotating Shift",
+  5: "On-Call Shift"
+};
 
 function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
   range: string;
