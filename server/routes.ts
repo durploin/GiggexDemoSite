@@ -117,7 +117,8 @@ export function registerRoutes(app: Express): Server {
         })
         .from(userSpecialties)
         .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
-        .where(eq(userSpecialties.userId, req.user.id));
+        .where(eq(userSpecialties.userId, req.user.id))
+        .orderBy(specialties.name);
 
       res.json({
         ...user,
