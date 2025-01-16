@@ -193,7 +193,8 @@ export default function Home() {
     const nextCity = cities[nextCityIndex];
     console.log(`Moving from city ${currentCity?.name || 'unknown'} to ${nextCity.name}`);
 
-    // Reset specialty selection when changing regions
+    // Reset all filters when changing regions
+    setSelectedHospital("all");
     setSelectedSpecialty("all");
     setCenter(nextCity.location);
   };
