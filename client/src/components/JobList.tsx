@@ -31,35 +31,6 @@ const JobList = ({
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
-  // Construct the query URL with all filters
-  const params = new URLSearchParams();
-
-  // Always add location parameters first if they exist
-  if (lat && lng) {
-    params.append('lat', lat.toString());
-    params.append('lng', lng.toString());
-    params.append('radius', radius.toString());
-    console.log("DEBUG: Adding location to query:", { lat, lng, radius });
-  }
-
-  // Add specialty filter if it exists and is not "all"
-  if (specialties?.length && specialties[0] !== "all") {
-    params.append('specialty', specialties[0]);
-    console.log("DEBUG: Adding specialty to query:", specialties[0]);
-  }
-
-  // Add shift type filter if it's not "all"
-  if (shiftType !== "all") {
-    params.append('shiftType', shiftType);
-    console.log("DEBUG: Adding shift type to query:", shiftType);
-  }
-
-  // Add hospital filter if it exists
-  if (hospitalId) {
-    params.append('hospitalId', hospitalId.toString());
-    console.log("DEBUG: Adding hospital filter:", hospitalId);
-  }
-
   // First fetch applications to know which jobs to filter out
   const { data: applications = [], isLoading: applicationsLoading } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
@@ -73,16 +44,53 @@ const JobList = ({
       .map(app => app.jobId)
   );
 
-  const queryString = params.toString();
-  console.log("DEBUG: Final query string:", queryString);
+  // Construct query parameters
+  const buildQueryParams = () => {
+    const params = new URLSearchParams();
 
-  // Only fetch jobs if we have location parameters or a specific hospital
-  const shouldFetchJobs = (!lat && !lng && !hospitalId) ? false : true;
+    // Location parameters are required unless we're filtering by hospital
+    if (!hospitalId && (!lat || !lng)) {
+      return null;
+    }
+
+    // Always add location parameters if they exist
+    if (lat && lng) {
+      params.append('lat', lat.toString());
+      params.append('lng', lng.toString());
+      params.append('radius', radius.toString());
+      console.log("DEBUG: Adding location parameters:", { lat, lng, radius });
+    }
+
+    // Add hospital filter if it exists
+    if (hospitalId) {
+      params.append('hospitalId', hospitalId.toString());
+      console.log("DEBUG: Adding hospital filter:", hospitalId);
+    }
+
+    // Add specialty filter if it exists and is not "all"
+    if (specialties?.length && specialties[0] !== "all") {
+      params.append('specialty', specialties[0]);
+      console.log("DEBUG: Adding specialty filter:", specialties[0]);
+    }
+
+    // Add shift type filter if it's not "all"
+    if (shiftType !== "all") {
+      params.append('shiftType', shiftType);
+      console.log("DEBUG: Adding shift type filter:", shiftType);
+    }
+
+    return params;
+  };
+
+  // Build the query parameters
+  const queryParams = buildQueryParams();
+  const queryString = queryParams?.toString() || '';
+  console.log("DEBUG: Final query string:", queryString);
 
   // Fetch jobs with filters
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
     queryKey: [`/api/jobs${queryString ? `?${queryString}` : ''}`],
-    enabled: !applicationsLoading && shouldFetchJobs,
+    enabled: !applicationsLoading && !!queryParams,
     retry: 3,
     staleTime: 30000
   });
@@ -148,7 +156,7 @@ const JobList = ({
     });
   };
 
-  if (!lat && !lng && !hospitalId) {
+  if (!queryParams) {
     return (
       <div className="flex flex-col items-center justify-center h-[400px] text-center text-muted-foreground">
         <MapPin className="h-12 w-12 mb-4 opacity-50" />
