@@ -32,7 +32,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import type { Job } from "@/lib/types";
+import type { Job, ShiftTypeDetail } from "@/lib/types"; // Assuming ShiftTypeDetail is defined here
 import { useLocation } from "wouter";
 import { formatCurrency } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -168,6 +168,12 @@ function JobForm({ form, onSubmit, isSubmitting, submitText }: JobFormProps) {
 
 const formatJobStatus = (status: string) => {
   return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
+};
+
+// Helper function to format shift type
+const formatShiftType = (shiftType: ShiftTypeDetail | undefined): string => {
+  if (!shiftType) return 'Day Shift';
+  return shiftType.name;
 };
 
 export default function JobManagementPage() {
@@ -477,7 +483,7 @@ export default function JobManagementPage() {
                   <TableCell className="py-1.5">{job.title}</TableCell>
                   <TableCell className="py-1.5">{job.specialty}</TableCell>
                   <TableCell className="py-1.5">
-                    {job.shiftType.charAt(0).toUpperCase() + job.shiftType.slice(1)}
+                    {formatShiftType(job.shiftType)}
                   </TableCell>
                   <TableCell className="py-1.5">{formatCurrency(job.salary)}</TableCell>
                   <TableCell className="py-1.5">{job.duration}</TableCell>

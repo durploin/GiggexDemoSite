@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { MapPin, DollarSign, Calendar } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { Job, ApplicationStatus, ShiftType } from "@/lib/types";
+import type { Job, ApplicationStatus, ShiftTypeDetail } from "@/lib/types";
 import { useState, useEffect } from "react";
 import {
   AlertDialog,
@@ -35,10 +35,9 @@ const STATUS_COLORS = {
 } as const;
 
 // Helper function to format shift type
-const formatShiftType = (shiftType: ShiftType): string => {
-  if (!shiftType || shiftType === 'unknown') return 'Day';
-  return shiftType === 'call' ? 'Call' : 
-    shiftType.charAt(0).toUpperCase() + shiftType.slice(1).toLowerCase();
+const formatShiftType = (shiftType: ShiftTypeDetail | undefined): string => {
+  if (!shiftType) return 'Day Shift';
+  return shiftType.name;
 };
 
 export default function JobCard({
