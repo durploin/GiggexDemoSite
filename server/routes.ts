@@ -245,10 +245,18 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add more detailed logging for specialty filter
   app.get("/api/jobs", async (req, res) => {
     try {
       const { lat, lng, radius = 50, specialty, shiftType, hospitalId } = req.query;
-      console.log("DEBUG: Fetching jobs with filters:", { lat, lng, radius, specialty, shiftType, hospitalId });
+      console.log("DEBUG: Received job search parameters:", { 
+        lat, 
+        lng, 
+        radius, 
+        specialty,
+        shiftType,
+        hospitalId 
+      });
 
       let query = db
         .select({
@@ -287,17 +295,20 @@ export function registerRoutes(app: Express): Server {
             ${radiusInMeters}
           )`
         );
+        console.log(`DEBUG: Filtering by location: lat=${lat}, lng=${lng}, radius=${radius} miles`);
       } else {
         return res.status(400).json({ error: "Either hospitalId or location coordinates (lat/lng) must be provided" });
       }
 
       // Add specialty filter if provided
       if (specialty && specialty !== 'all') {
+        console.log(`DEBUG: Adding specialty filter: ${specialty}`);
         query = query.where(eq(jobListings.specialty, specialty as string));
       }
 
       // Add shift type filter if provided
       if (shiftType && shiftType !== 'all') {
+        console.log(`DEBUG: Adding shift type filter: ${shiftType}`);
         query = query.where(eq(jobListings.shift_type, shiftType as string));
       }
 
@@ -309,7 +320,8 @@ export function registerRoutes(app: Express): Server {
         console.log("DEBUG: Sample job:", {
           id: jobs[0].id,
           hospital_id: jobs[0].hospital_id,
-          title: jobs[0].title
+          title: jobs[0].title,
+          specialty: jobs[0].specialty
         });
       }
 
