@@ -61,7 +61,7 @@ export default function ProfilePage() {
       fullName: "",
       professionId: 5,
       yearsOfExperience: 0,
-      certifications: [],
+      certifications: [] as string[],
       defaultLocationName: "",
       defaultRadius: 50,
       preferredShiftType: "all",
@@ -70,18 +70,20 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (profile) {
+      // This properly loads all user data from the server response
       form.reset({
         username: profile.username,
         email: profile.email,
         fullName: profile.fullName,
         professionId: profile.professionId,
         yearsOfExperience: profile.yearsOfExperience,
-        certifications: profile.certifications,
-        defaultLocationName: profile.defaultLocationName,
-        defaultRadius: profile.defaultRadius,
-        preferredShiftType: profile.preferredShiftType,
+        certifications: profile.certifications ?? [],
+        defaultLocationName: profile.defaultLocationName ?? "",
+        defaultRadius: profile.defaultRadius ?? 50,
+        preferredShiftType: profile.preferredShiftType ?? "all",
       });
-      setSelectedSpecialtyIds(new Set(profile.specialties.map(s => s.id)));
+      // This sets the selected specialties from profile data
+      setSelectedSpecialtyIds(new Set(profile.specialties?.map(s => s.id) ?? []));
     }
   }, [profile, form]);
 
