@@ -172,6 +172,35 @@ export default function ProfilePage() {
                 <TabsContent value="basic-info" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
+                    name="professionId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Profession</FormLabel>
+                        <FormControl>
+                          <div className="grid grid-cols-3 gap-2">
+                            {Object.entries(PROFESSIONS).map(([id, name]) => (
+                              <button
+                                key={id}
+                                type="button"
+                                onClick={() => field.onChange(Number(id))}
+                                className={`w-full text-left px-2 py-1 text-xs transition-colors ${
+                                  field.value === Number(id)
+                                    ? "bg-primary/25 text-primary font-medium"
+                                    : "hover:bg-accent"
+                                }`}
+                              >
+                                {name}
+                              </button>
+                            ))}
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
                     name="fullName"
                     render={({ field }) => (
                       <FormItem>
@@ -205,20 +234,27 @@ export default function ProfilePage() {
                       <Loader2 className="h-6 w-6 animate-spin" />
                     </div>
                   ) : (
-                    <div className="grid grid-cols-5 gap-4">
-                      {specialties.map((specialty) => (
-                        <button
-                          key={specialty.id}
-                          type="button"
-                          onClick={() => handleSpecialtyClick(specialty.id)}
-                          className={`w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
-                            selectedSpecialtyIds.has(specialty.id)
-                              ? "bg-primary/25 text-primary font-medium"
-                              : ""
-                          }`}
-                        >
-                          {specialty.name}
-                        </button>
+                    <div className="space-y-4">
+                      {groupSpecialtiesByRange(specialties).map((range) => (
+                        <div key={range.range} className="space-y-2">
+                          <h3 className="text-sm font-semibold">{range.range}</h3>
+                          <div className="grid grid-cols-5 gap-2">
+                            {range.items.map((specialty) => (
+                              <button
+                                key={specialty.id}
+                                type="button"
+                                onClick={() => handleSpecialtyClick(specialty.id)}
+                                className={`w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
+                                  selectedSpecialtyIds.has(specialty.id)
+                                    ? "bg-primary/25 text-primary font-medium"
+                                    : ""
+                                }`}
+                              >
+                                {specialty.name}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
                       ))}
                     </div>
                   )}
@@ -383,6 +419,15 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+const PROFESSIONS = {
+  1: "Nurse Practitioner",
+  2: "Physician",
+  3: "Physician Assistant", 
+  4: "Allied Health",
+  5: "Registered Nurse",
+  6: "Medical Technologist"
+};
 
 const AVAILABLE_CITIES = [
   "Baltimore", "Boston", "Chicago", "Cleveland", "Denver", 
