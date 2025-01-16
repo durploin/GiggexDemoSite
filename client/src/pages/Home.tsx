@@ -358,7 +358,7 @@ const SHIFT_TYPES = {
   "all": "All Types",
   "day": "Day",
   "night": "Night",
-  "on_call": "Call",
+  "call": "Call",
   "rotating": "Rotating",
   "swing": "Swing"
 } as const;
