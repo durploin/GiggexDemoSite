@@ -159,6 +159,8 @@ export default function ProfilePage() {
 
   const handleSpecialtyClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     const btn = e.currentTarget;
+    const specialtyId = parseInt(btn.dataset.specialtyId || '0', 10);
+
     // Toggle selection classes
     btn.classList.toggle('bg-primary/25');
     btn.classList.toggle('text-primary');
@@ -173,13 +175,18 @@ export default function ProfilePage() {
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, specialtyIds }),
+        body: JSON.stringify({ 
+          ...values, 
+          specialtyIds 
+        }),
         credentials: "include",
       });
 
       if (!response.ok) {
-        throw new Error(await response.text());
+        const errorText = await response.text();
+        throw new Error(errorText);
       }
+
       return response.json();
     },
     onSuccess: (data) => {
