@@ -32,14 +32,14 @@ interface UserProfile {
 }
 
 const profileSchema = z.object({
-  username: z.string(),
+  username: z.string().min(1),
   email: z.string().email(),
-  fullName: z.string(),
+  fullName: z.string().min(1),
   professionId: z.number(),
-  yearsOfExperience: z.number().default(0),
+  yearsOfExperience: z.number().min(0),
   certifications: z.array(z.string()).default([]),
   defaultLocationName: z.string().optional(),
-  defaultRadius: z.number().default(50),
+  defaultRadius: z.number().min(1).max(500).default(50),
   preferredShiftTypeId: z.number().optional(),
 });
 
@@ -71,18 +71,18 @@ export default function ProfilePage() {
   useEffect(() => {
     if (profile) {
       form.reset({
-        username: profile.username,
-        email: profile.email,
-        fullName: profile.fullName,
-        professionId: profile.professionId,
-        yearsOfExperience: profile.yearsOfExperience,
+        username: profile.username || "",
+        email: profile.email || "",
+        fullName: profile.fullName || "",
+        professionId: profile.professionId || 5,
+        yearsOfExperience: profile.yearsOfExperience || 0,
         certifications: profile.certifications || [],
         defaultLocationName: profile.defaultLocationName || "",
         defaultRadius: profile.defaultRadius || 50,
         preferredShiftTypeId: profile.preferredShiftTypeId,
       });
 
-      setSelectedSpecialtyIds(new Set(profile.specialties.map(s => s.id)));
+      setSelectedSpecialtyIds(new Set(profile.specialties?.map(s => s.id) || []));
     }
   }, [profile, form]);
 
@@ -289,9 +289,9 @@ export default function ProfilePage() {
                               <button
                                 key={key}
                                 type="button"
-                                onClick={() => field.onChange(Number(key))} //changed to Number(key)
+                                onClick={() => field.onChange(Number(key))}
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  field.value === Number(key) //changed to Number(key)
+                                  field.value === Number(key)
                                     ? "bg-primary/25 text-primary font-medium"
                                     : "hover:bg-accent"
                                 }`}

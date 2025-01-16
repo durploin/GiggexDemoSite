@@ -87,7 +87,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      // First get user data
+      // First get user data with explicit field selection
       const [userData] = await db
         .select({
           id: users.id,
@@ -103,14 +103,13 @@ export function registerRoutes(app: Express): Server {
           preferredShiftTypeId: users.preferredShiftTypeId,
         })
         .from(users)
-        .where(eq(users.id, req.user.id))
-        .limit(1);
+        .where(eq(users.id, req.user.id));
 
       if (!userData) {
         return res.status(404).json({ error: "User not found" });
       }
 
-      // Then get user's specialties
+      // Get user's specialties
       const userSpecialtiesList = await db
         .select({
           id: specialties.id,
@@ -120,10 +119,13 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
         .where(eq(userSpecialties.userId, req.user.id));
 
-      // Combine user data with specialties
+      // Return combined profile data with explicit null handling
       const profileData = {
         ...userData,
-        specialties: userSpecialtiesList,
+        specialties: userSpecialtiesList || [],
+        certifications: userData.certifications || [],
+        defaultLocationName: userData.defaultLocationName || "",
+        defaultRadius: userData.defaultRadius || 50,
       };
 
       res.json(profileData);
