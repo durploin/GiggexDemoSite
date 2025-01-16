@@ -1,7 +1,6 @@
 import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum, uuid, date } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
-import { relations, type RelationBuilder } from 'drizzle-orm';
-import type { Many } from 'drizzle-orm';
+import { relations } from 'drizzle-orm';
 
 // Define all enums first
 export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call', 'all']);
@@ -84,7 +83,7 @@ export const hospitals = pgTable("hospitals", {
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Job listings table with correct column names matching the database
+// Job listings table
 export const jobListings = pgTable("jobs", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
@@ -101,7 +100,7 @@ export const jobListings = pgTable("jobs", {
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// User applications table for storing user-specific application data
+// User applications table
 export const userApplications = pgTable("user_applications", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
@@ -111,7 +110,7 @@ export const userApplications = pgTable("user_applications", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Job applications table for storing job-specific application data
+// Job applications table
 export const jobApplications = pgTable("job_applications", {
   id: serial("id").primaryKey(),
   userApplicationId: integer("user_application_id").notNull().references(() => userApplications.id),
@@ -130,7 +129,7 @@ export const userSpecialties = pgTable("user_specialties", {
 });
 
 // Relations definitions
-export const jobListingsRelations = relations(jobListings, ({ one, many }) => ({
+export const jobListingsRelations = relations(jobListings, ({ one }) => ({
   hospital: one(hospitals, {
     fields: [jobListings.hospital_id],
     references: [hospitals.id],
@@ -143,7 +142,6 @@ export const jobListingsRelations = relations(jobListings, ({ one, many }) => ({
     fields: [jobListings.shift_type_id],
     references: [shiftTypes.id],
   }),
-  applications: many(jobApplications),
 }));
 
 export const jobApplicationsRelations = relations(jobApplications, ({ one }) => ({
@@ -157,12 +155,11 @@ export const jobApplicationsRelations = relations(jobApplications, ({ one }) => 
   }),
 }));
 
-export const userApplicationsRelations = relations(userApplications, ({ one, many }) => ({
+export const userApplicationsRelations = relations(userApplications, ({ one }) => ({
   user: one(users, {
     fields: [userApplications.userId],
     references: [users.id],
   }),
-  jobApplications: many(jobApplications),
 }));
 
 export const userSpecialtiesRelations = relations(userSpecialties, ({ one }) => ({
@@ -183,7 +180,7 @@ export const specialtyRelations = relations(specialties, ({ one }) => ({
   }),
 }));
 
-export const shiftTypeRelations = relations(shiftTypes, ({ one, many }) => ({
+export const shiftTypesRelations = relations(shiftTypes, ({ many }) => ({
   jobs: many(jobListings),
   users: many(users),
 }));
