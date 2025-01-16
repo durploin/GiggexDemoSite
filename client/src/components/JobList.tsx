@@ -12,7 +12,7 @@ interface JobListProps {
   radius?: number;
   specialties?: string[];
   onJobsUpdate?: (count: number) => void;
-  shiftTypeId?: number;
+  shiftTypeId?: string;
   expandAll: boolean;
   hospitalId?: number;
 }
@@ -73,9 +73,9 @@ const JobList = ({
       console.log("DEBUG: Adding specialty filter:", specialties[0]);
     }
 
-    // Add shift type filter if provided
-    if (shiftTypeId) {
-      params.append('shiftTypeId', shiftTypeId.toString());
+    // Add shift type filter if provided and not "all"
+    if (shiftTypeId && shiftTypeId !== "all") {
+      params.append('shiftTypeId', shiftTypeId);
       console.log("DEBUG: Adding shift type filter:", shiftTypeId);
     }
 
