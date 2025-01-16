@@ -70,6 +70,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (profile) {
+      // Explicitly set all form values including fullName
       form.reset({
         username: profile.username,
         email: profile.email,
@@ -80,7 +81,7 @@ export default function ProfilePage() {
         defaultLocationName: profile.defaultLocationName || "",
         defaultRadius: profile.defaultRadius || 50,
         preferredShiftTypeId: profile.preferredShiftTypeId,
-      });
+      }, { keepDefaultValues: false });
 
       setSelectedSpecialtyIds(new Set(profile.specialties?.map(s => s.id) || []));
     }
@@ -393,8 +394,18 @@ export default function ProfilePage() {
                   type="button"
                   variant="outline"
                   onClick={() => {
-                    form.reset();
                     if (profile) {
+                      form.reset({
+                        username: profile.username,
+                        email: profile.email,
+                        fullName: profile.fullName,
+                        professionId: profile.professionId || 5,
+                        yearsOfExperience: profile.yearsOfExperience || 0,
+                        certifications: profile.certifications || [],
+                        defaultLocationName: profile.defaultLocationName || "",
+                        defaultRadius: profile.defaultRadius || 50,
+                        preferredShiftTypeId: profile.preferredShiftTypeId,
+                      });
                       setSelectedSpecialtyIds(new Set(profile.specialties.map(s => s.id)));
                     }
                   }}
@@ -404,7 +415,7 @@ export default function ProfilePage() {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={updateProfile.isPending}
+                  disabled={updateProfile.isPending || !form.formState.isValid}
                 >
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
