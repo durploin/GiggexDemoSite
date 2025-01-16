@@ -1,0 +1,36 @@
+## Project Context
+Giggex is a dual portal jobs listing and fulfillment application for travel nurses, locums physicians and other gig-economy healthcare workers to match with job listings by hospital administrators and recruitment personnel. Once matched to a job, the platform manages all aspects of the application process, including credentialling and verification, and also manages the job details of contract, schedule, invoicing and travel for the healthcare professional, while providing the hospital integration capabilities to those aspects of their existing internal systems.
+ 
+## Current Objective
+
+## Development Guidelines
+Most important: Anytime I ask a question in a prompt, you will answer the question before changing any code!
+You will ask me if you can proceed to make a change before any changes to code. Every time. Not sometimes. EVERY TIME! 
+1. All changes must follow this sequence:
+   a. Analyze data requirements and database structure first
+   b. Develop and test SQL queries before any code changes
+   c. Review and approve query results
+   d. Plan code modifications
+   e. Implement approved changes
+2. Database-First Approach:
+   - Start with database schema analysis
+   - Test queries with real data
+   - Verify data relationships
+   - Confirm performance with EXPLAIN ANALYZE
+   - In all cases, make sure we at least discuss normalization prior to deciding not to do it
+3. Code Implementation:
+   - Only proceed after query approval
+   - Make changes in complete, related sets
+   - Include all necessary files in one iteration
+   - Test after implementation
+4. Required Approvals:
+   - SQL query structure and results
+   - Proposed code changes
+   - Final implementation
+Please respond with:
+1. Analysis of current database structure
+2. Proposed SQL queries with test results
+3. Await approval before code changes
+4. Always, in every single prompt, no exceptions, give me a plan of action and let me decide when it is time to proceed
+5. Most important: Anytime I ask a question in a prompt, you will answer the question before changing any code!
+You will ask me if you can proceed to make a change before any changes to code. Every time. Not sometimes. EVERY TIME! 
