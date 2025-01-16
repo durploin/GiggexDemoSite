@@ -10,7 +10,7 @@ interface JobListProps {
   lat?: number;
   lng?: number;
   radius?: number;
-  specialties: string[];
+  specialties?: string[];
   onJobsUpdate?: (count: number) => void;
   shiftType: string;
   expandAll: boolean;
@@ -32,7 +32,6 @@ const JobList = ({
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
   // Construct the query URL with all filters
-  const selectedSpecialty = specialties[0];
   const params = new URLSearchParams();
 
   if (lat && lng) {
@@ -42,9 +41,9 @@ const JobList = ({
     console.log("DEBUG: Adding location to query:", { lat, lng, radius });
   }
 
-  if (selectedSpecialty !== "all") {
-    params.append('specialty', selectedSpecialty);
-    console.log("DEBUG: Adding specialty to query:", selectedSpecialty);
+  if (specialties?.length && specialties[0] !== "all") {
+    params.append('specialty', specialties[0]);
+    console.log("DEBUG: Adding specialty to query:", specialties[0]);
   }
 
   if (shiftType !== "all") {
