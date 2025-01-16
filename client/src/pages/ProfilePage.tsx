@@ -11,30 +11,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
 
-const PROFESSIONS = {
-  1: "Nurse Practitioner",
-  2: "Physician",
-  3: "Physician Assistant",
-  4: "Allied Health",
-  5: "Registered Nurse",
-  6: "Medical Technologist"
-};
-
-const SHIFT_TYPES = {
-  "all": "All Types",
-  "day": "Day",
-  "night": "Night",
-  "on_call": "Call",
-  "rotating": "Rotating",
-  "swing": "Swing"
-};
-
-const AVAILABLE_CITIES = [
-  "Baltimore", "Boston", "Chicago", "Cleveland", "Denver",
-  "Houston", "Los Angeles", "Miami", "Nashville", "New York",
-  "Philadelphia", "Rochester", "San Francisco", "Seattle"
-];
-
 interface Specialty {
   id: number;
   name: string;
@@ -66,35 +42,6 @@ const profileSchema = z.object({
   defaultRadius: z.number().default(50),
   preferredShiftType: z.string().default('all'),
 });
-
-function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
-  range: string;
-  items: Specialty[];
-}> {
-  const ranges = [
-    { range: 'A-E', items: [] as Specialty[] },
-    { range: 'F-J', items: [] as Specialty[] },
-    { range: 'K-O', items: [] as Specialty[] },
-    { range: 'P-T', items: [] as Specialty[] },
-    { range: 'U-Z', items: [] as Specialty[] }
-  ];
-
-  specialties.forEach(specialty => {
-    const firstLetter = specialty.name[0].toUpperCase();
-    let targetRange = ranges[0];
-    if (firstLetter >= 'F' && firstLetter <= 'J') targetRange = ranges[1];
-    else if (firstLetter >= 'K' && firstLetter <= 'O') targetRange = ranges[2];
-    else if (firstLetter >= 'P' && firstLetter <= 'T') targetRange = ranges[3];
-    else if (firstLetter >= 'U' && firstLetter <= 'Z') targetRange = ranges[4];
-    targetRange.items.push(specialty);
-  });
-
-  ranges.forEach(range => {
-    range.items.sort((a, b) => a.name.localeCompare(b.name));
-  });
-
-  return ranges;
-}
 
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState("basic-info");
@@ -199,6 +146,30 @@ export default function ProfilePage() {
     );
   }
 
+  const PROFESSIONS = {
+    1: "Nurse Practitioner",
+    2: "Physician",
+    3: "Physician Assistant",
+    4: "Allied Health",
+    5: "Registered Nurse",
+    6: "Medical Technologist"
+  };
+
+  const SHIFT_TYPES = {
+    "all": "All Types",
+    "day": "Day",
+    "night": "Night",
+    "on_call": "Call",
+    "rotating": "Rotating",
+    "swing": "Swing"
+  };
+
+  const AVAILABLE_CITIES = [
+    "Baltimore", "Boston", "Chicago", "Cleveland", "Denver",
+    "Houston", "Los Angeles", "Miami", "Nashville", "New York",
+    "Philadelphia", "Rochester", "San Francisco", "Seattle"
+  ];
+
   return (
     <div className="container max-w-4xl mx-auto py-8 px-4">
       <Card>
@@ -275,36 +246,33 @@ export default function ProfilePage() {
                 </TabsContent>
 
                 <TabsContent value="specialties" className="space-y-4 mt-4">
-                  <div>
-                    <FormLabel>Select Specialties</FormLabel>
-                    {isLoadingSpecialties ? (
-                      <div className="flex justify-center py-4">
-                        <Loader2 className="h-6 w-6 animate-spin" />
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-5 gap-4">
-                        {groupSpecialtiesByRange(specialties).map((range) => (
-                          <div key={range.range} className="space-y-1">
-                            <h3 className="text-sm font-semibold">{range.range}</h3>
-                            {range.items.map((specialty) => (
-                              <button
-                                key={specialty.id}
-                                type="button"
-                                onClick={() => handleSpecialtyClick(specialty.id)}
-                                className={`w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
-                                  selectedSpecialtyIds.has(specialty.id)
-                                    ? "bg-primary/25 text-primary font-medium"
-                                    : ""
-                                }`}
-                              >
-                                {specialty.name}
-                              </button>
-                            ))}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  {isLoadingSpecialties ? (
+                    <div className="flex justify-center py-4">
+                      <Loader2 className="h-6 w-6 animate-spin" />
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-5 gap-4">
+                      {groupSpecialtiesByRange(specialties).map((range) => (
+                        <div key={range.range} className="space-y-1">
+                          <h3 className="text-sm font-semibold">{range.range}</h3>
+                          {range.items.map((specialty) => (
+                            <button
+                              key={specialty.id}
+                              type="button"
+                              onClick={() => handleSpecialtyClick(specialty.id)}
+                              className={`w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
+                                selectedSpecialtyIds.has(specialty.id)
+                                  ? "bg-primary/25 text-primary font-medium"
+                                  : ""
+                              }`}
+                            >
+                              {specialty.name}
+                            </button>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </TabsContent>
 
                 <TabsContent value="work-preferences" className="space-y-4 mt-4">
@@ -465,4 +433,33 @@ export default function ProfilePage() {
       </Card>
     </div>
   );
+}
+
+function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
+  range: string;
+  items: Specialty[];
+}> {
+  const ranges = [
+    { range: 'A-E', items: [] as Specialty[] },
+    { range: 'F-J', items: [] as Specialty[] },
+    { range: 'K-O', items: [] as Specialty[] },
+    { range: 'P-T', items: [] as Specialty[] },
+    { range: 'U-Z', items: [] as Specialty[] }
+  ];
+
+  specialties.forEach(specialty => {
+    const firstLetter = specialty.name[0].toUpperCase();
+    let targetRange = ranges[0];
+    if (firstLetter >= 'F' && firstLetter <= 'J') targetRange = ranges[1];
+    else if (firstLetter >= 'K' && firstLetter <= 'O') targetRange = ranges[2];
+    else if (firstLetter >= 'P' && firstLetter <= 'T') targetRange = ranges[3];
+    else if (firstLetter >= 'U' && firstLetter <= 'Z') targetRange = ranges[4];
+    targetRange.items.push(specialty);
+  });
+
+  ranges.forEach(range => {
+    range.items.sort((a, b) => a.name.localeCompare(b.name));
+  });
+
+  return ranges;
 }
