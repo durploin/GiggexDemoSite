@@ -80,7 +80,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add this endpoint fix
+  // Get user profile
   app.get("/api/user/profile", async (req, res) => {
     try {
       if (!req.isAuthenticated()) {
@@ -88,28 +88,16 @@ export function registerRoutes(app: Express): Server {
       }
 
       // First get user data
-      const [userData] = await db
-        .select({
-          id: users.id,
-          username: users.username,
-          email: users.email,
-          fullName: users.full_name,
-          role: users.role,
-          professionId: users.profession_id,
-          yearsOfExperience: users.yearsOfExperience,
-          certifications: users.certifications,
-          defaultLocationName: users.defaultLocationName,
-          defaultRadius: users.defaultRadius,
-          preferredShiftTypeId: users.preferredShiftTypeId
-        })
+      const [user] = await db
+        .select()
         .from(users)
         .where(eq(users.id, req.user.id));
 
-      if (!userData) {
+      if (!user) {
         return res.status(404).json({ error: "User not found" });
       }
 
-      // Get user's specialties
+      // Get user's specialties with their names
       const specialtiesList = await db
         .select({
           id: specialties.id,
@@ -119,8 +107,19 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
         .where(eq(userSpecialties.userId, req.user.id));
 
+      // Format response
       const profileData = {
-        ...userData,
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        fullName: user.full_name,
+        role: user.role,
+        professionId: user.profession_id,
+        yearsOfExperience: user.yearsOfExperience,
+        certifications: user.certifications || [],
+        defaultLocationName: user.defaultLocationName,
+        defaultRadius: user.defaultRadius,
+        preferredShiftTypeId: user.preferredShiftTypeId,
         specialties: specialtiesList,
       };
 
@@ -181,7 +180,7 @@ export function registerRoutes(app: Express): Server {
         if (specialtyIds.length > 0) {
           await db.insert(userSpecialties)
             .values(
-              specialtyIds.map((specialtyId: number) => ({
+              specialtyIds.map(specialtyId => ({
                 userId: req.user.id,
                 specialtyId
               }))
@@ -199,10 +198,12 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
         .where(eq(userSpecialties.userId, req.user.id));
 
-      res.json({
+      const responseData = {
         ...updatedUser,
-        specialties: specialtiesList
-      });
+        specialties: specialtiesList,
+      };
+
+      res.json(responseData);
 
     } catch (error) {
       console.error('Error updating user profile:', error);
