@@ -36,10 +36,10 @@ const profileSchema = z.object({
   email: z.string(),
   fullName: z.string(),
   professionId: z.number(),
-  yearsOfExperience: z.number().nullable().optional(),
-  certifications: z.array(z.string()).optional().default([]),
-  defaultLocationName: z.string().optional(),
-  defaultRadius: z.number().optional().default(50),
+  yearsOfExperience: z.number().optional(),
+  certifications: z.array(z.string()),
+  defaultLocationName: z.string(),
+  defaultRadius: z.number(),
   preferredShiftTypeId: z.number().optional(),
 });
 
@@ -56,16 +56,16 @@ export default function ProfilePage() {
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
-      username: profile?.username || "",
-      email: profile?.email || "",
-      fullName: profile?.fullName || "",
-      professionId: profile?.professionId || 5,
-      yearsOfExperience: profile?.yearsOfExperience || 0,
-      certifications: profile?.certifications || [],
-      defaultLocationName: profile?.defaultLocationName || "",
-      defaultRadius: profile?.defaultRadius || 50,
-      preferredShiftTypeId: profile?.preferredShiftTypeId,
-    }
+      username: "",
+      email: "",
+      fullName: "",
+      professionId: 5,
+      yearsOfExperience: 0,
+      certifications: [],
+      defaultLocationName: "",
+      defaultRadius: 50,
+      preferredShiftTypeId: undefined,
+    },
   });
 
   // Update form when profile loads
@@ -77,18 +77,17 @@ export default function ProfilePage() {
         fullName: profile.fullName,
         professionId: profile.professionId,
         yearsOfExperience: profile.yearsOfExperience,
-        certifications: profile.certifications,
-        defaultLocationName: profile.defaultLocationName,
-        defaultRadius: profile.defaultRadius,
+        certifications: profile.certifications || [],
+        defaultLocationName: profile.defaultLocationName || "",
+        defaultRadius: profile.defaultRadius || 50,
         preferredShiftTypeId: profile.preferredShiftTypeId,
       });
       setSelectedSpecialtyIds(new Set(profile.specialties?.map(s => s.id) || []));
     }
-  }, [profile, form]);
+  }, [profile]);
 
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof profileSchema>) => {
-      console.log('Submitting values:', values);
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -115,7 +114,6 @@ export default function ProfilePage() {
       });
     },
     onError: (error: Error) => {
-      console.error('Profile update error:', error);
       toast({
         title: "Error",
         description: error.message,
@@ -125,7 +123,6 @@ export default function ProfilePage() {
   });
 
   const onSubmit = async (data: z.infer<typeof profileSchema>) => {
-    console.log('Form submitted:', data);
     await updateProfile.mutateAsync(data);
   };
 
@@ -343,11 +340,16 @@ export default function ProfilePage() {
                   <FormField
                     control={form.control}
                     name="yearsOfExperience"
-                    render={({ field }) => (
+                    render={({ field: { onChange, ...field } }) => (
                       <FormItem>
                         <FormLabel>Years of Experience</FormLabel>
                         <FormControl>
-                          <Input {...field} type="number" min="0" />
+                          <Input 
+                            {...field} 
+                            type="number" 
+                            min="0"
+                            onChange={e => onChange(e.target.value ? Number(e.target.value) : 0)}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -403,21 +405,18 @@ export default function ProfilePage() {
                         fullName: profile.fullName,
                         professionId: profile.professionId,
                         yearsOfExperience: profile.yearsOfExperience,
-                        certifications: profile.certifications,
-                        defaultLocationName: profile.defaultLocationName,
-                        defaultRadius: profile.defaultRadius,
+                        certifications: profile.certifications || [],
+                        defaultLocationName: profile.defaultLocationName || "",
+                        defaultRadius: profile.defaultRadius || 50,
                         preferredShiftTypeId: profile.preferredShiftTypeId,
                       });
+                      setSelectedSpecialtyIds(new Set(profile.specialties?.map(s => s.id) || []));
                     }
-                    setSelectedSpecialtyIds(new Set(profile.specialties?.map(s => s.id) || []));
                   }}
                 >
                   Cancel
                 </Button>
-                <Button
-                  type="submit"
-                  disabled={updateProfile.isPending}
-                >
+                <Button type="submit">
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   )}
