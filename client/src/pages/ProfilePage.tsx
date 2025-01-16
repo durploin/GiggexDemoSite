@@ -71,9 +71,9 @@ export default function ProfilePage() {
   useEffect(() => {
     if (profile) {
       form.reset({
-        username: profile.username || "",
-        email: profile.email || "",
-        fullName: profile.fullName || "",
+        username: profile.username,
+        email: profile.email,
+        fullName: profile.fullName,
         professionId: profile.professionId || 5,
         yearsOfExperience: profile.yearsOfExperience || 0,
         certifications: profile.certifications || [],
@@ -85,23 +85,6 @@ export default function ProfilePage() {
       setSelectedSpecialtyIds(new Set(profile.specialties?.map(s => s.id) || []));
     }
   }, [profile, form]);
-
-  const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
-    queryKey: [`/api/professions/${form.getValues("professionId")}/specialties`],
-    enabled: !!form.getValues("professionId")
-  });
-
-  const handleSpecialtyClick = (specialtyId: number) => {
-    setSelectedSpecialtyIds(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(specialtyId)) {
-        newSet.delete(specialtyId);
-      } else {
-        newSet.add(specialtyId);
-      }
-      return newSet;
-    });
-  };
 
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof profileSchema>) => {
@@ -138,6 +121,10 @@ export default function ProfilePage() {
       });
     },
   });
+
+  const onSubmit = async (data: z.infer<typeof profileSchema>) => {
+    await updateProfile.mutateAsync(data);
+  };
 
   if (isLoadingProfile) {
     return (
@@ -176,7 +163,7 @@ export default function ProfilePage() {
       <Card>
         <CardContent className="p-6">
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(updateProfile.mutateAsync)} className="space-y-6">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <Tabs value={activeTab} onValueChange={setActiveTab}>
                 <TabsList className="grid w-full grid-cols-6">
                   <TabsTrigger value="basic-info">Basic Info</TabsTrigger>
