@@ -15,7 +15,8 @@ import {
   userSpecialties,
   cities,
   type SelectJobListing,
-  userApplications
+  userApplications,
+  shiftTypes
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
 
@@ -48,6 +49,32 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching cities:', error);
       res.status(500).json({
         error: "Failed to fetch cities",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add new endpoint to get all shift types
+  app.get("/api/shift-types", async (req, res) => {
+    try {
+      const shiftTypesList = await db
+        .select({
+          id: shiftTypes.id,
+          name: shiftTypes.name,
+          code: shiftTypes.code,
+          description: shiftTypes.description,
+          isActive: shiftTypes.isActive,
+          displayOrder: shiftTypes.displayOrder,
+        })
+        .from(shiftTypes)
+        .where(eq(shiftTypes.isActive, true))
+        .orderBy(shiftTypes.displayOrder);
+
+      return res.json(shiftTypesList);
+    } catch (error) {
+      console.error('Error fetching shift types:', error);
+      res.status(500).json({
+        error: "Failed to fetch shift types",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -244,14 +271,14 @@ export function registerRoutes(app: Express): Server {
   // Add more detailed logging for specialty filter
   app.get("/api/jobs", async (req, res) => {
     try {
-      const { lat, lng, radius = 50, specialty, shiftType, hospitalId } = req.query;
-      console.log("DEBUG: Received job search parameters:", { 
-        lat, 
-        lng, 
-        radius, 
+      const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
+      console.log("DEBUG: Received job search parameters:", {
+        lat,
+        lng,
+        radius,
         specialty,
-        shiftType,
-        hospitalId 
+        shiftTypeId,
+        hospitalId
       });
 
       let baseQuery = db
@@ -263,7 +290,12 @@ export function registerRoutes(app: Express): Server {
           duration: jobListings.duration,
           requirements: jobListings.requirements,
           status: jobListings.status,
-          shift_type: jobListings.shift_type,
+          shiftTypeId: jobListings.shift_type_id,
+          shiftType: {
+            id: shiftTypes.id,
+            name: shiftTypes.name,
+            code: shiftTypes.code,
+          },
           specialty: jobListings.specialty,
           hospital_id: jobListings.hospital_id,
           posted_at: jobListings.posted_at,
@@ -274,7 +306,8 @@ export function registerRoutes(app: Express): Server {
           }
         })
         .from(jobListings)
-        .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id));
+        .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
+        .innerJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id));
 
       // Build where conditions array
       const conditions = [];
@@ -306,9 +339,9 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Add shift type filter if provided
-      if (shiftType && shiftType !== 'all') {
-        console.log(`DEBUG: Adding shift type filter: ${shiftType}`);
-        conditions.push(eq(jobListings.shift_type, shiftType as string));
+      if (shiftTypeId && shiftTypeId !== 'all') {
+        console.log(`DEBUG: Adding shift type filter: ${shiftTypeId}`);
+        conditions.push(eq(jobListings.shift_type_id, parseInt(shiftTypeId as string)));
       }
 
       // Apply all conditions using AND
@@ -351,7 +384,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
 
-      const { title, description, salary, duration, requirements, specialty_id } = req.body;
+      const { title, description, salary, duration, requirements, specialty_id, shiftTypeId } = req.body;
 
       // Create the job listing with proper type checking
       const [newJob] = await db.insert(jobListings)
@@ -364,7 +397,7 @@ export function registerRoutes(app: Express): Server {
           specialty_id,
           hospitalId: req.user.hospitalId!,
           status: 'open',
-          shiftType: 'day',
+          shift_type_id: shiftTypeId,
           postedBy: req.user.id,
           postedAt: new Date(),
           updatedAt: new Date(),

@@ -14,6 +14,18 @@ export const documentTypeEnum = pgEnum('document_type', ['license', 'certificati
 export const locationTypeEnum = pgEnum('location_type', ['main', 'satellite', 'clinic', 'temporary']);
 export const interviewTypeEnum = pgEnum('interview_type', ['phone', 'video', 'in_person', 'group']);
 
+// Define shift types table
+export const shiftTypes = pgTable("shift_types", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  code: text("code").notNull().unique(),
+  description: text("description"),
+  isActive: boolean("is_active").notNull().default(true),
+  displayOrder: integer("display_order").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Cities table - define it first since other tables might reference it
 export const cities = pgTable("cities", {
   id: serial("id").primaryKey(),
@@ -56,7 +68,7 @@ export const users = pgTable("users", {
   position: text("position").default(''),
   defaultLocationName: text("default_location_name"),
   defaultRadius: integer("default_radius").default(50),
-  preferredShiftType: text("preferred_shift_type").default('all'),
+  preferredShiftTypeId: integer("preferred_shift_type_id").references(() => shiftTypes.id),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
@@ -80,7 +92,7 @@ export const jobListings = pgTable("jobs", {
   duration: text("duration").notNull(),
   requirements: text("requirements").notNull(),
   status: text("status").notNull().default('open'),
-  shift_type: shiftTypeEnum("shift_type").notNull().default('day'),
+  shift_type_id: integer("shift_type_id").notNull().references(() => shiftTypes.id),
   specialty: text("specialty").notNull(),
   hospital_id: integer("hospital_id").notNull().references(() => hospitals.id),
   posted_by: integer("posted_by").references(() => users.id),
@@ -117,7 +129,7 @@ export const userSpecialties = pgTable("user_specialties", {
 });
 
 // Relations definitions
-export const jobListingsRelations = relations(jobListings, ({ one, many }) => ({
+export const jobListingsRelations = relations(jobListings, ({ one }) => ({
   hospital: one(hospitals, {
     fields: [jobListings.hospital_id],
     references: [hospitals.id],
@@ -125,6 +137,10 @@ export const jobListingsRelations = relations(jobListings, ({ one, many }) => ({
   specialty: one(specialties, {
     fields: [jobListings.specialty],
     references: [specialties.id],
+  }),
+  shiftType: one(shiftTypes, {
+    fields: [jobListings.shift_type_id],
+    references: [shiftTypes.id],
   }),
   applications: many(jobApplications, { relationName: "jobListingsToApplications" }),
 }));
@@ -166,6 +182,11 @@ export const specialtyRelations = relations(specialties, ({ one }) => ({
   }),
 }));
 
+export const shiftTypeRelations = relations(shiftTypes, ({ many }) => ({
+  jobs: many(jobListings),
+  users: many(users),
+}));
+
 // Schema validation
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
@@ -186,3 +207,8 @@ export const insertJobApplicationSchema = createInsertSchema(jobApplications);
 export const selectJobApplicationSchema = createSelectSchema(jobApplications);
 export type InsertJobApplication = typeof jobApplications.$inferInsert;
 export type SelectJobApplication = typeof jobApplications.$inferSelect;
+
+export const insertShiftTypeSchema = createInsertSchema(shiftTypes);
+export const selectShiftTypeSchema = createSelectSchema(shiftTypes);
+export type InsertShiftType = typeof shiftTypes.$inferInsert;
+export type SelectShiftType = typeof shiftTypes.$inferSelect;

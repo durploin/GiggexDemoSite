@@ -18,6 +18,9 @@ import { MapErrorBoundary } from "@/components/MapErrorBoundary";
 import JobStats from "@/components/JobStats";
 import { NavigationControls, RadiusControl } from "@/components/SearchControls";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import type { ShiftTypeDetail } from "@/lib/types";
 
 interface UserSpecialty {
   id: number;
@@ -58,39 +61,40 @@ export default function Home() {
   const { center, setCenter, radius, setRadius } = useLocation();
   const [showStats, setShowStats] = useState(false);
   const [jobCount, setJobCount] = useState(0);
-  const [shiftType, setShiftType] = useState<string>("all");
   const [expandAll, setExpandAll] = useState(false);
   const [selectedHospital, setSelectedHospital] = useState<string>("all");
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>("all");
   const [nearbyHospitals, setNearbyHospitals] = useState<Hospital[]>([]);
   const mapRef = useRef<MapViewHandle>(null);
+  const [selectedShiftTypeId, setSelectedShiftTypeId] = useState<string>("all");
 
-  // Add handleCenterChange function
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
   };
 
-  // Fetch cities for navigation
   const { data: cities = [] } = useQuery<City[]>({
     queryKey: ['/api/cities'],
     staleTime: 30000,
   });
 
-  // Fetch all hospitals for map markers and initial data
   const { data: hospitals = [], isLoading: hospitalsLoading } = useQuery<Hospital[]>({
     queryKey: ['/api/hospitals'],
     enabled: true,
     staleTime: 30000,
   });
 
-  // Fetch user's profile
   const { data: userProfile } = useQuery({
     queryKey: ['/api/user/profile'],
     enabled: !!user?.id,
     staleTime: 0,
   });
 
-  // Update nearby hospitals when center or radius changes
+  const { data: shiftTypes = [] } = useQuery<ShiftTypeDetail[]>({
+    queryKey: ['/api/shift-types'],
+    staleTime: 30000,
+  });
+
+
   useEffect(() => {
     if (center && hospitals.length > 0) {
       const hospitalsWithDistance = hospitals.map(hospital => ({
@@ -110,11 +114,10 @@ export default function Home() {
     }
   }, [center, radius, hospitals]);
 
-  // Update initial preferences when user profile loads
   useEffect(() => {
     if (userProfile) {
       if (userProfile.preferredShiftType) {
-        setShiftType(userProfile.preferredShiftType);
+        setSelectedShiftTypeId(userProfile.preferredShiftType);
       }
 
       if (userProfile.defaultLocationName) {
@@ -211,7 +214,6 @@ export default function Home() {
     <div className="min-h-screen bg-background">
       <main>
         <div className="grid md:grid-cols-2 gap-2 p-2 md:gap-4 md:p-4">
-          {/* Jobs List Section */}
           <Card className="shadow-none border-0 md:border order-2 md:order-1">
             <CardHeader className="px-4 py-3">
               <div className="flex items-center justify-between">
@@ -263,14 +265,15 @@ export default function Home() {
                   </SelectContent>
                 </Select>
 
-                <Select value={shiftType} onValueChange={setShiftType}>
+                <Select value={selectedShiftTypeId} onValueChange={setSelectedShiftTypeId}>
                   <SelectTrigger className="w-[110px]">
                     <SelectValue placeholder="Select shift type" />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.entries(SHIFT_TYPES).map(([key, label]) => (
-                      <SelectItem key={key} value={key}>
-                        {label}
+                    <SelectItem value="all">All Shifts</SelectItem>
+                    {shiftTypes.map((shiftType) => (
+                      <SelectItem key={shiftType.id} value={shiftType.id.toString()}>
+                        {shiftType.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -283,7 +286,7 @@ export default function Home() {
                   lng={center?.lng}
                   radius={radius}
                   specialties={selectedSpecialty === "all" ? undefined : [selectedSpecialty]}
-                  shiftType={shiftType}
+                  shiftTypeId={selectedShiftTypeId === "all" ? undefined : selectedShiftTypeId}
                   expandAll={expandAll}
                   hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
                   onJobsUpdate={setJobCount}
@@ -292,7 +295,6 @@ export default function Home() {
             </CardContent>
           </Card>
 
-          {/* Map Section */}
           <Card className="shadow-none border-0 md:border order-1 md:order-2">
             <CardHeader className="px-2 py-2 md:px-4 md:py-3">
               <div className="w-full px-2 flex items-center justify-between">
@@ -352,13 +354,3 @@ export default function Home() {
     </div>
   );
 }
-
-// Update shift types to match database values
-const SHIFT_TYPES = {
-  "all": "All Types",
-  "day": "Day",
-  "night": "Night",
-  "call": "Call",
-  "rotating": "Rotating",
-  "swing": "Swing"
-} as const;

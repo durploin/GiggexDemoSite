@@ -21,10 +21,19 @@ export interface Hospital {
   distance?: number;
 }
 
-// Update to match database enum
-export type ShiftType = 'day' | 'night' | 'swing' | 'rotating' | 'on_call' | 'all';
+// Update ShiftType to match database values
+export type ShiftType = 'day' | 'night' | 'swing' | 'rotating' | 'on_call';
 
-export type ApplicationStatus = 'pending' | 'reviewing' | 'shortlisted' | 'interviewing' | 'reference_check' | 
+export interface ShiftTypeDetail {
+  id: number;
+  name: string;
+  code: ShiftType;
+  description: string;
+  isActive: boolean;
+  displayOrder: number;
+}
+
+export type ApplicationStatus = 'pending' | 'reviewing' | 'shortlisted' | 'interviewing' | 'reference_check' |
   'offer_pending' | 'offered' | 'accepted' | 'rejected' | 'withdrawn' | 'expired';
 
 export interface Application {
@@ -56,6 +65,7 @@ export interface Application {
 
 export type JobStatus = 'open' | 'closed' | 'filled' | 'expired' | 'draft';
 
+// Update Job interface
 export interface Job {
   id: number;
   title: string;
@@ -66,7 +76,8 @@ export interface Job {
   duration: string;
   specialty: string;
   requirements: string;
-  shiftType: ShiftType;
+  shiftTypeId: number;
+  shiftType?: ShiftTypeDetail;
   status: JobStatus;
   postedAt: string;
   applications?: Application[];
@@ -74,4 +85,18 @@ export interface Job {
 
 export type ViewType = 'nurse' | 'hospital';
 
-// Remove SHIFT_TYPES constant as it should come from the API
+// Update user profile interface
+export interface UserProfile {
+  id: number;
+  username: string;
+  email: string;
+  fullName: string;
+  role: string;
+  professionId?: number;
+  yearsOfExperience: number;
+  certifications: string[];
+  defaultLocationName?: string;
+  defaultRadius?: number;
+  preferredShiftTypeId?: number;
+  preferredShiftType?: ShiftTypeDetail;
+}
