@@ -176,24 +176,47 @@ export default function Home() {
     if (!cities.length) return;
 
     if (!center) {
-      // Start with the first city
-      setCenter(cities[0].location);
+      // Start with user's default location if available
+      if (userProfile?.defaultLocationName) {
+        const defaultCity = cities.find(city =>
+          calculateDistance(
+            city.location.lat,
+            city.location.lng,
+            userProfile.defaultLocation.lat,
+            userProfile.defaultLocation.lng
+          ) < 10
+        );
+        if (defaultCity) {
+          setCenter(defaultCity.location);
+          return;
+        }
+      }
+      // Otherwise start with the easternmost city
+      const sortedCities = [...cities].sort((a, b) => a.location.lng - b.location.lng);
+      setCenter(sortedCities[0].location);
       return;
     }
 
-    // Find current city
-    const currentCity = getCurrentCity();
+    // Sort cities by longitude (east to west)
+    const sortedCities = [...cities].sort((a, b) => a.location.lng - b.location.lng);
 
-    // Find index of current city
-    const currentCityIndex = currentCity ? cities.findIndex(c => c.id === currentCity.id) : -1;
+    // Find current city index
+    const currentCityIndex = sortedCities.findIndex(city =>
+      calculateDistance(
+        center.lat,
+        center.lng,
+        city.location.lat,
+        city.location.lng
+      ) < 10
+    );
 
-    // Move to next city, or back to first if at end
-    const nextCityIndex = currentCityIndex === -1 || currentCityIndex === cities.length - 1
+    // If current city not found or at westernmost city, wrap to easternmost
+    const nextCityIndex = currentCityIndex === -1 || currentCityIndex === sortedCities.length - 1
       ? 0
       : currentCityIndex + 1;
 
-    const nextCity = cities[nextCityIndex];
-    console.log(`Moving from city ${currentCity?.name || 'unknown'} to ${nextCity.name}`);
+    const nextCity = sortedCities[nextCityIndex];
+    console.log(`Moving from longitude ${center.lng} to ${nextCity.location.lng}`);
 
     // Reset all filters when changing regions
     setSelectedHospital("all");
