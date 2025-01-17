@@ -12,24 +12,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
 
 // Type definitions
-interface Specialty {
-  id: number;
-  name: string;
-}
-
 interface UserProfile {
   id: number;
   username: string;
   email: string;
   fullName: string;
-  professionId: number;
-  specialties: Specialty[];
+  role: string;
+  professionId?: number;
   yearsOfExperience: number;
-  certifications: string[];
   defaultLocationName?: string;
   defaultRadius?: number;
   preferredShiftTypeId?: number;
-  role: string;
 }
 
 // Form validation schema
@@ -37,17 +30,17 @@ const profileSchema = z.object({
   username: z.string().min(1, "Username is required"),
   email: z.string().email("Invalid email address"),
   fullName: z.string().min(1, "Full name is required"),
-  professionId: z.number(),
+  professionId: z.number().optional(),
   yearsOfExperience: z.number().min(0),
-  certifications: z.array(z.string()),
-  defaultLocationName: z.string(),
-  defaultRadius: z.number().min(1),
+  defaultLocationName: z.string().optional(),
+  defaultRadius: z.number().min(1).optional(),
   preferredShiftTypeId: z.number().optional(),
 });
 
+type ProfileFormValues = z.infer<typeof profileSchema>;
+
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState("basic-info");
-  const [selectedSpecialtyIds, setSelectedSpecialtyIds] = useState<Set<number>>(new Set());
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -57,15 +50,14 @@ export default function ProfilePage() {
   });
 
   // Initialize form with default values
-  const form = useForm<z.infer<typeof profileSchema>>({
+  const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
       username: "",
       email: "",
       fullName: "",
-      professionId: 5,
+      professionId: undefined,
       yearsOfExperience: 0,
-      certifications: [],
       defaultLocationName: "",
       defaultRadius: 50,
       preferredShiftTypeId: undefined,
@@ -79,27 +71,22 @@ export default function ProfilePage() {
         username: profile.username || "",
         email: profile.email || "",
         fullName: profile.fullName || "",
-        professionId: profile.professionId || 5,
+        professionId: profile.professionId,
         yearsOfExperience: profile.yearsOfExperience || 0,
-        certifications: profile.certifications || [],
         defaultLocationName: profile.defaultLocationName || "",
         defaultRadius: profile.defaultRadius || 50,
         preferredShiftTypeId: profile.preferredShiftTypeId,
       });
-      setSelectedSpecialtyIds(new Set(profile.specialties?.map(s => s.id) || []));
     }
-  }, [profile]);
+  }, [profile, form.reset]);
 
   // Handle form submission
   const updateProfile = useMutation({
-    mutationFn: async (values: z.infer<typeof profileSchema>) => {
+    mutationFn: async (values: ProfileFormValues) => {
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...values,
-          specialtyIds: Array.from(selectedSpecialtyIds)
-        }),
+        body: JSON.stringify(values),
         credentials: "include",
       });
 
@@ -126,7 +113,7 @@ export default function ProfilePage() {
     },
   });
 
-  const onSubmit = async (data: z.infer<typeof profileSchema>) => {
+  const onSubmit = async (data: ProfileFormValues) => {
     await updateProfile.mutateAsync(data);
   };
 
@@ -139,7 +126,6 @@ export default function ProfilePage() {
     );
   }
 
-  // Render form
   return (
     <div className="container max-w-4xl mx-auto py-8 px-4">
       <Card>
@@ -249,12 +235,10 @@ export default function ProfilePage() {
                         fullName: profile.fullName,
                         professionId: profile.professionId,
                         yearsOfExperience: profile.yearsOfExperience || 0,
-                        certifications: profile.certifications || [],
                         defaultLocationName: profile.defaultLocationName || "",
                         defaultRadius: profile.defaultRadius || 50,
                         preferredShiftTypeId: profile.preferredShiftTypeId,
                       });
-                      setSelectedSpecialtyIds(new Set(profile.specialties?.map(s => s.id) || []));
                     }
                   }}
                 >
