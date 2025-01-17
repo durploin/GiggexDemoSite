@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useLocation } from "@/contexts/LocationContext";
 import { useUser } from "@/hooks/use-user";
-import { useQuery, useQueryClient } from "@tanstack/react-query"; // Added useQueryClient
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import JobList from "@/components/JobList";
 import MapView, { type MapViewHandle } from "@/components/MapView";
@@ -65,11 +65,43 @@ export default function Home() {
   const [nearbyHospitals, setNearbyHospitals] = useState<Hospital[]>([]);
   const mapRef = useRef<MapViewHandle>(null);
   const [selectedShiftTypeId, setSelectedShiftTypeId] = useState<string>("all");
-  const queryClient = useQueryClient(); // Added queryClient
+  const queryClient = useQueryClient();
 
-  const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
-    setCenter(newCenter);
-  };
+  const { data: userProfile } = useQuery({
+    queryKey: ['/api/user/profile'],
+    enabled: !!user?.id,
+    staleTime: 0,
+  });
+
+  const { data: userShiftTypes } = useQuery({
+    queryKey: ['/api/user/shift-types'],
+    enabled: !!user?.id,
+  });
+
+  const { data: shiftTypes = [] } = useQuery<ShiftTypeDetail[]>({
+    queryKey: ['/api/shift-types'],
+    staleTime: 30000,
+  });
+
+  useEffect(() => {
+    if (userProfile) {
+      if (userProfile.preferredShiftType) {
+        setSelectedShiftTypeId(userProfile.preferredShiftType.toString());
+      }
+
+      if (userProfile.defaultLocation) {
+        setCenter(userProfile.defaultLocation);
+      }
+
+      if (userProfile.defaultRadius) {
+        setRadius(userProfile.defaultRadius);
+      }
+
+      if (userProfile.defaultSpecialty) {
+        setSelectedSpecialty(userProfile.defaultSpecialty);
+      }
+    }
+  }, [userProfile, setCenter, setRadius]);
 
   const { data: cities = [] } = useQuery<City[]>({
     queryKey: ['/api/cities'],
@@ -79,17 +111,6 @@ export default function Home() {
   const { data: hospitals = [], isLoading: hospitalsLoading } = useQuery<Hospital[]>({
     queryKey: ['/api/hospitals'],
     enabled: true,
-    staleTime: 30000,
-  });
-
-  const { data: userProfile } = useQuery({
-    queryKey: ['/api/user/profile'],
-    enabled: !!user?.id,
-    staleTime: 0,
-  });
-
-  const { data: shiftTypes = [] } = useQuery<ShiftTypeDetail[]>({
-    queryKey: ['/api/shift-types'],
     staleTime: 30000,
   });
 
@@ -113,26 +134,9 @@ export default function Home() {
     }
   }, [center, radius, hospitals]);
 
-  useEffect(() => {
-    if (userProfile) {
-      if (userProfile.preferredShiftType) {
-        setSelectedShiftTypeId(userProfile.preferredShiftType);
-      }
-
-      if (userProfile.defaultLocationName) {
-        const hospital = hospitals.find(h => h.name === userProfile.defaultLocationName);
-        if (hospital) {
-          setCenter(hospital.location);
-        }
-      }
-
-      if (userProfile.defaultRadius) {
-        setRadius(userProfile.defaultRadius);
-      }
-
-      setSelectedSpecialty("all");
-    }
-  }, [userProfile, hospitals, setCenter, setRadius]);
+  const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
+    setCenter(newCenter);
+  };
 
   const handleResetToDefault = () => {
     if (userProfile?.defaultLocation) {
@@ -148,14 +152,13 @@ export default function Home() {
   const getCurrentCity = () => {
     if (!center || !nearbyHospitals.length || !cities.length) return null;
 
-    // Find the city closest to the current center
     return cities.find(city =>
       calculateDistance(
         center.lat,
         center.lng,
         city.location.lat,
         city.location.lng
-      ) < 10 // Within 10 miles of city center
+      ) < 10 
     );
   };
 
@@ -176,7 +179,6 @@ export default function Home() {
     if (!cities.length) return;
 
     if (!center) {
-      // Start with user's default location if available
       if (userProfile?.defaultLocationName) {
         const defaultCity = cities.find(city =>
           calculateDistance(
@@ -191,16 +193,13 @@ export default function Home() {
           return;
         }
       }
-      // Otherwise start with the easternmost city
       const sortedCities = [...cities].sort((a, b) => a.location.lng - b.location.lng);
       setCenter(sortedCities[0].location);
       return;
     }
 
-    // Sort cities by longitude (east to west)
     const sortedCities = [...cities].sort((a, b) => a.location.lng - b.location.lng);
 
-    // Find current city index
     const currentCityIndex = sortedCities.findIndex(city =>
       calculateDistance(
         center.lat,
@@ -210,7 +209,6 @@ export default function Home() {
       ) < 10
     );
 
-    // If current city not found or at westernmost city, wrap to easternmost
     const nextCityIndex = currentCityIndex === -1 || currentCityIndex === sortedCities.length - 1
       ? 0
       : currentCityIndex + 1;
@@ -218,7 +216,6 @@ export default function Home() {
     const nextCity = sortedCities[nextCityIndex];
     console.log(`Moving from longitude ${center.lng} to ${nextCity.location.lng}`);
 
-    // Reset all filters when changing regions
     setSelectedHospital("all");
     setSelectedSpecialty("all");
     setCenter(nextCity.location);
@@ -284,7 +281,7 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Specialties</SelectItem>
-                    {userProfile?.specialties?.map((specialty: UserSpecialty) => (
+                    {userProfile?.specialties?.map((specialty) => (
                       <SelectItem key={specialty.id} value={specialty.name}>
                         {specialty.name}
                       </SelectItem>
@@ -298,7 +295,7 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Shifts</SelectItem>
-                    {shiftTypes.map((shiftType) => (
+                    {userShiftTypes?.map((shiftType) => (
                       <SelectItem key={shiftType.id} value={shiftType.id.toString()}>
                         {shiftType.name}
                       </SelectItem>
