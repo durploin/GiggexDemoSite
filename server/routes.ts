@@ -87,18 +87,30 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      // First get user data
       const [user] = await db
-        .select()
+        .select({
+          id: users.id,
+          username: users.username,
+          email: users.email,
+          fullName: users.fullName,
+          professionId: users.professionId,
+          yearsOfExperience: users.yearsOfExperience,
+          certifications: users.certifications,
+          defaultLocationName: users.defaultLocationName,
+          defaultRadius: users.defaultRadius,
+          preferredShiftType: users.preferredShiftType,
+          role: users.role,
+        })
         .from(users)
-        .where(eq(users.id, req.user.id));
+        .where(eq(users.id, req.user.id))
+        .limit(1);
 
       if (!user) {
         return res.status(404).json({ error: "User not found" });
       }
 
-      // Get user's specialties with their names
-      const specialtiesList = await db
+      // Get user's specialties with full specialty information
+      const userSpecialtiesList = await db
         .select({
           id: specialties.id,
           name: specialties.name,
@@ -107,23 +119,10 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
         .where(eq(userSpecialties.userId, req.user.id));
 
-      // Format response
-      const profileData = {
-        id: user.id,
-        username: user.username,
-        email: user.email,
-        fullName: user.full_name,
-        role: user.role,
-        professionId: user.profession_id,
-        yearsOfExperience: user.yearsOfExperience,
-        certifications: user.certifications || [],
-        defaultLocationName: user.defaultLocationName,
-        defaultRadius: user.defaultRadius,
-        preferredShiftTypeId: user.preferredShiftTypeId,
-        specialties: specialtiesList,
-      };
-
-      res.json(profileData);
+      res.json({
+        ...user,
+        specialties: userSpecialtiesList
+      });
     } catch (error) {
       console.error('Error fetching user profile:', error);
       res.status(500).json({
@@ -149,7 +148,7 @@ export function registerRoutes(app: Express): Server {
         certifications,
         defaultLocationName,
         defaultRadius,
-        preferredShiftTypeId,
+        preferredShiftType,
       } = req.body;
 
       // Update user profile
@@ -157,19 +156,19 @@ export function registerRoutes(app: Express): Server {
         .update(users)
         .set({
           email,
-          full_name: fullName,
-          profession_id: professionId,
+          fullName,
+          professionId,
           yearsOfExperience,
           certifications,
           defaultLocationName,
           defaultRadius,
-          preferredShiftTypeId,
+          preferredShiftType,
           updatedAt: new Date()
         })
         .where(eq(users.id, req.user.id))
         .returning();
 
-      // Update specialties if provided
+      // Update specialties
       if (specialtyIds) {
         // Remove existing specialties
         await db
@@ -180,7 +179,7 @@ export function registerRoutes(app: Express): Server {
         if (specialtyIds.length > 0) {
           await db.insert(userSpecialties)
             .values(
-              specialtyIds.map(specialtyId => ({
+              specialtyIds.map((specialtyId: number) => ({
                 userId: req.user.id,
                 specialtyId
               }))
@@ -189,21 +188,19 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Get updated specialties
-      const specialtiesList = await db
+      const userSpecialtiesResult = await db
         .select({
-          id: specialties.id,
-          name: specialties.name,
+          specialtyId: userSpecialties.specialtyId
         })
         .from(userSpecialties)
-        .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
         .where(eq(userSpecialties.userId, req.user.id));
 
-      const responseData = {
-        ...updatedUser,
-        specialties: specialtiesList,
-      };
+      const updatedSpecialtyIds = userSpecialtiesResult.map(s => s.specialtyId);
 
-      res.json(responseData);
+      res.json({
+        ...updatedUser,
+        specialtyIds: updatedSpecialtyIds
+      });
 
     } catch (error) {
       console.error('Error updating user profile:', error);
