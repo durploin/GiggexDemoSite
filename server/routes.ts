@@ -16,7 +16,8 @@ import {
   cities,
   type SelectJobListing,
   userApplications,
-  shiftTypes
+  shiftTypes,
+  userShiftTypes,
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
 
@@ -54,7 +55,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add new endpoint to get all shift types
+  // Modify the shift-types endpoint to include user's selected shift types when authenticated
   app.get("/api/shift-types", async (req, res) => {
     try {
       const shiftTypesList = await db
@@ -65,9 +66,17 @@ export function registerRoutes(app: Express): Server {
           description: shiftTypes.description,
           isActive: shiftTypes.isActive,
           displayOrder: shiftTypes.displayOrder,
+          isPrimary: userShiftTypes.isPrimary,
         })
         .from(shiftTypes)
         .where(eq(shiftTypes.isActive, true))
+        .leftJoin(
+          userShiftTypes,
+          and(
+            eq(userShiftTypes.shiftTypeId, shiftTypes.id),
+            eq(userShiftTypes.userId, req.user?.id || 0)
+          )
+        )
         .orderBy(shiftTypes.displayOrder);
 
       return res.json(shiftTypesList);
@@ -75,6 +84,58 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching shift types:', error);
       res.status(500).json({
         error: "Failed to fetch shift types",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add new endpoint to manage user shift types
+  app.post("/api/user/shift-types", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { shiftTypeIds } = req.body;
+
+      // Begin transaction
+      await db.transaction(async (tx) => {
+        // Remove existing shift types for user
+        await tx.delete(userShiftTypes)
+          .where(eq(userShiftTypes.userId, req.user.id));
+
+        // Add new shift types
+        if (shiftTypeIds && shiftTypeIds.length > 0) {
+          await tx.insert(userShiftTypes)
+            .values(
+              shiftTypeIds.map((shiftTypeId: number, index: number) => ({
+                userId: req.user.id,
+                shiftTypeId,
+                isPrimary: index === 0 // First one is primary
+              }))
+            );
+        }
+      });
+
+      // Fetch updated shift types
+      const updatedShiftTypes = await db
+        .select({
+          id: shiftTypes.id,
+          name: shiftTypes.name,
+          code: shiftTypes.code,
+          isPrimary: userShiftTypes.isPrimary,
+        })
+        .from(userShiftTypes)
+        .innerJoin(shiftTypes, eq(userShiftTypes.shiftTypeId, shiftTypes.id))
+        .where(eq(userShiftTypes.userId, req.user.id))
+        .orderBy(userShiftTypes.isPrimary);
+
+      res.json(updatedShiftTypes);
+
+    } catch (error) {
+      console.error('Error updating user shift types:', error);
+      res.status(500).json({
+        error: "Failed to update user shift types",
         details: error instanceof Error ? error.message : String(error)
       });
     }
