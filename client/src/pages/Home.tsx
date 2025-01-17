@@ -85,20 +85,30 @@ export default function Home() {
 
   useEffect(() => {
     if (userProfile) {
-      if (userProfile.preferredShiftType) {
-        setSelectedShiftTypeId(userProfile.preferredShiftType.toString());
-      }
-
+      // Set the default location from user profile immediately when available
       if (userProfile.defaultLocation) {
-        setCenter(userProfile.defaultLocation);
+        const defaultLocation = {
+          lat: userProfile.defaultLocation.lat,
+          lng: userProfile.defaultLocation.lng
+        };
+        setCenter(defaultLocation);
+        console.log("Setting default location from profile:", defaultLocation);
       }
 
+      // Set default radius
       if (userProfile.defaultRadius) {
         setRadius(userProfile.defaultRadius);
       }
 
+      // Set default specialty
       if (userProfile.defaultSpecialty) {
         setSelectedSpecialty(userProfile.defaultSpecialty);
+      }
+
+      // Set default shift type from user's preferred shift type
+      if (userProfile.preferredShiftType) {
+        setSelectedShiftTypeId(userProfile.preferredShiftType.toString());
+        console.log("Setting preferred shift type:", userProfile.preferredShiftType);
       }
     }
   }, [userProfile, setCenter, setRadius]);
@@ -158,7 +168,7 @@ export default function Home() {
         center.lng,
         city.location.lat,
         city.location.lng
-      ) < 10 
+      ) < 10
     );
   };
 
@@ -222,6 +232,7 @@ export default function Home() {
   };
 
   const handleShiftTypeChange = (value: string) => {
+    console.log("Changing shift type to:", value);
     setSelectedShiftTypeId(value);
     queryClient.invalidateQueries({ queryKey: ['/api/jobs'] });
   };
@@ -295,7 +306,7 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Shifts</SelectItem>
-                    {userShiftTypes?.map((shiftType) => (
+                    {shiftTypes.map((shiftType) => (
                       <SelectItem key={shiftType.id} value={shiftType.id.toString()}>
                         {shiftType.name}
                       </SelectItem>
