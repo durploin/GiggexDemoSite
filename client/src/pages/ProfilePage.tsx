@@ -102,6 +102,24 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Initialize form first
+  const form = useForm({
+    resolver: zodResolver(profileSchema),
+    defaultValues: {
+      username: "",
+      email: "",
+      fullName: "",
+      professionId: 5,
+      yearsOfExperience: 0,
+      certifications: [],
+      defaultLocationName: "",
+      defaultRadius: 50,
+    }
+  });
+
+  // Watch for profession changes
+  const currentProfessionId = form.watch("professionId");
+
   // Fetch profile data
   const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
@@ -115,22 +133,8 @@ export default function ProfilePage() {
 
   // Fetch specialties based on profession
   const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
-    queryKey: [`/api/professions/${form.getValues("professionId")}/specialties`],
-    enabled: !!form.getValues("professionId")
-  });
-
-  const form = useForm({
-    resolver: zodResolver(profileSchema),
-    defaultValues: {
-      username: "",
-      email: "",
-      fullName: "",
-      professionId: 5,
-      yearsOfExperience: 0,
-      certifications: [],
-      defaultLocationName: "",
-      defaultRadius: 50,
-    }
+    queryKey: [`/api/professions/${currentProfessionId}/specialties`],
+    enabled: !!currentProfessionId
   });
 
   // Update form values and specialties when profile loads
