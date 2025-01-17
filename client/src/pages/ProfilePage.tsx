@@ -135,11 +135,13 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (profile?.specialties) {
+      // Reset all specialty buttons first
       document.querySelectorAll('button[data-specialty-id]').forEach(btn => {
         const button = btn as HTMLButtonElement;
         button.classList.remove('bg-primary/25', 'text-primary', 'font-medium');
       });
 
+      // Then highlight all selected specialties
       profile.specialties.forEach(specialty => {
         const button = document.querySelector(`button[data-specialty-id="${specialty.id}"]`) as HTMLButtonElement;
         if (button) {
@@ -199,6 +201,7 @@ export default function ProfilePage() {
 
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof profileSchema>) => {
+      // Get all selected specialties
       const selectedButtons = document.querySelectorAll<HTMLButtonElement>('button[data-specialty-id].bg-primary\\/25');
       const specialtyIds = Array.from(selectedButtons).map(btn => parseInt(btn.dataset.specialtyId || '0', 10));
 
