@@ -128,6 +128,16 @@ export const userSpecialties = pgTable("user_specialties", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Add user_shifttypes table after the shiftTypes table
+export const userShiftTypes = pgTable("user_shifttypes", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  shiftTypeId: integer("shift_type_id").notNull().references(() => shiftTypes.id),
+  isPrimary: boolean("is_primary").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Relations definitions
 export const jobListingsRelations = relations(jobListings, ({ one }) => ({
   hospital: one(hospitals, {
@@ -180,9 +190,23 @@ export const specialtyRelations = relations(specialties, ({ one }) => ({
   }),
 }));
 
+// Add to existing shiftTypesRelations
 export const shiftTypesRelations = relations(shiftTypes, ({ many }) => ({
   jobs: many(jobListings),
   users: many(users),
+  userShiftTypes: many(userShiftTypes),
+}));
+
+// Add new relations for userShiftTypes
+export const userShiftTypesRelations = relations(userShiftTypes, ({ one }) => ({
+  user: one(users, {
+    fields: [userShiftTypes.userId],
+    references: [users.id],
+  }),
+  shiftType: one(shiftTypes, {
+    fields: [userShiftTypes.shiftTypeId],
+    references: [shiftTypes.id],
+  }),
 }));
 
 // Schema validation
@@ -210,3 +234,9 @@ export const insertShiftTypeSchema = createInsertSchema(shiftTypes);
 export const selectShiftTypeSchema = createSelectSchema(shiftTypes);
 export type InsertShiftType = typeof shiftTypes.$inferInsert;
 export type SelectShiftType = typeof shiftTypes.$inferSelect;
+
+// Add schema validation for the new table at the end of the file
+export const insertUserShiftTypeSchema = createInsertSchema(userShiftTypes);
+export const selectUserShiftTypeSchema = createSelectSchema(userShiftTypes);
+export type InsertUserShiftType = typeof userShiftTypes.$inferInsert;
+export type SelectUserShiftType = typeof userShiftTypes.$inferSelect;
