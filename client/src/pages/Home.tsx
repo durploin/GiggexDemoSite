@@ -10,8 +10,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { useLocation } from "@/contexts/LocationContext";
 import { useUser } from "@/hooks/use-user";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, View, Map } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query"; // Added useQueryClient
+import { Loader2 } from "lucide-react";
 import JobList from "@/components/JobList";
 import MapView, { type MapViewHandle } from "@/components/MapView";
 import { MapErrorBoundary } from "@/components/MapErrorBoundary";
@@ -19,7 +19,6 @@ import JobStats from "@/components/JobStats";
 import { NavigationControls, RadiusControl } from "@/components/SearchControls";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ShiftTypeDetail } from "@/lib/types";
-import MapPreview3D from '@/components/MapPreview3D';
 
 interface UserSpecialty {
   id: number;
@@ -66,8 +65,7 @@ export default function Home() {
   const [nearbyHospitals, setNearbyHospitals] = useState<Hospital[]>([]);
   const mapRef = useRef<MapViewHandle>(null);
   const [selectedShiftTypeId, setSelectedShiftTypeId] = useState<string>("all");
-  const queryClient = useQueryClient();
-  const [mapMode, setMapMode] = useState<'2d' | '3d'>('2d');
+  const queryClient = useQueryClient(); // Added queryClient
 
   const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
     setCenter(newCenter);
@@ -330,26 +328,14 @@ export default function Home() {
                 <CardTitle className="text-base font-medium">
                   {showStats ? "Job Statistics" : "Job Selection Map"}
                 </CardTitle>
-                <div className="flex gap-2">
-                  {!showStats && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-8 px-3 touch-manipulation"
-                      onClick={() => setMapMode(mode => mode === '2d' ? '3d' : '2d')}
-                    >
-                      {mapMode === '2d' ? <View className="h-4 w-4" /> : <Map className="h-4 w-4" />}
-                    </Button>
-                  )}
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="h-8 px-3 touch-manipulation"
-                    onClick={toggleStats}
-                  >
-                    {showStats ? "Show Map" : "Show Stats"}
-                  </Button>
-                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="h-8 px-3 touch-manipulation"
+                  onClick={toggleStats}
+                >
+                  {showStats ? "Show Map" : "Show Stats"}
+                </Button>
               </div>
             </CardHeader>
             <CardContent className="space-y-2 p-2 md:p-4">
@@ -365,23 +351,16 @@ export default function Home() {
                   </div>
                   <div className="h-[250px] md:h-[400px] touch-manipulation">
                     <MapErrorBoundary>
-                      {mapMode === '2d' ? (
-                        <MapView
-                          ref={mapRef}
-                          center={center}
-                          radius={radius}
-                          onCenterChange={handleCenterChange}
-                          onZoomChange={(zoom: number) => {
-                            console.log('Zoom changed:', zoom);
-                          }}
-                          hospitals={hospitals}
-                        />
-                      ) : (
-                        <MapPreview3D
-                          center={center}
-                          hospitals={hospitals}
-                        />
-                      )}
+                      <MapView
+                        ref={mapRef}
+                        center={center}
+                        radius={radius}
+                        onCenterChange={handleCenterChange}
+                        onZoomChange={(zoom: number) => {
+                          console.log('Zoom changed:', zoom);
+                        }}
+                        hospitals={hospitals}
+                      />
                     </MapErrorBoundary>
                   </div>
                   <RadiusControl
