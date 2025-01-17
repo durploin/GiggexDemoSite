@@ -20,14 +20,7 @@ const PROFESSIONS = {
   6: "Medical Technologist"
 };
 
-const SHIFT_TYPES = {
-  "all": "All Types",
-  "day": "Day",
-  "night": "Night",
-  "on_call": "Call",
-  "rotating": "Rotating",
-  "swing": "Swing"
-};
+// SHIFT_TYPES object is removed because preferredShiftType is now preferredShiftTypeId (number)
 
 const AVAILABLE_CITIES = [
   "Baltimore", "Boston", "Chicago", "Cleveland", "Denver",
@@ -51,7 +44,7 @@ interface UserProfile {
   certifications: string[];
   defaultLocationName?: string;
   defaultRadius: number;
-  preferredShiftType: string;
+  preferredShiftTypeId: number | null;
   role: string;
 }
 
@@ -64,7 +57,7 @@ const profileSchema = z.object({
   certifications: z.array(z.string()).default([]),
   defaultLocationName: z.string().optional(),
   defaultRadius: z.number().default(50),
-  preferredShiftType: z.string().default('all'),
+  preferredShiftTypeId: z.number().nullable(),
 });
 
 function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
@@ -116,7 +109,7 @@ export default function ProfilePage() {
       certifications: [],
       defaultLocationName: "",
       defaultRadius: 50,
-      preferredShiftType: "all",
+      preferredShiftTypeId: null, // Updated default value
     }
   });
 
@@ -131,7 +124,7 @@ export default function ProfilePage() {
         certifications: profile.certifications,
         defaultLocationName: profile.defaultLocationName,
         defaultRadius: profile.defaultRadius,
-        preferredShiftType: profile.preferredShiftType,
+        preferredShiftTypeId: profile.preferredShiftTypeId, // Updated field name
       });
     }
   }, [profile, form]);
@@ -317,33 +310,20 @@ export default function ProfilePage() {
                 </TabsContent>
 
                 <TabsContent value="work-preferences" className="space-y-4 mt-4">
+                  {/* Removed SHIFT_TYPES related section.  No direct replacement is possible without more information. */}
+                  {/* Consider adding a new Input field for preferredShiftTypeId or a select dropdown if you have a list of shift type IDs. */}
                   <FormField
-                    control={form.control}
-                    name="preferredShiftType"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Preferred Shift Type</FormLabel>
-                        <FormControl>
-                          <div className="grid grid-cols-3 gap-2">
-                            {Object.entries(SHIFT_TYPES).map(([key, label]) => (
-                              <button
-                                key={key}
-                                type="button"
-                                onClick={() => field.onChange(key)}
-                                className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  field.value === key
-                                    ? "bg-primary/25 text-primary font-medium"
-                                    : "hover:bg-accent"
-                                }`}
-                              >
-                                {label}
-                              </button>
-                            ))}
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+                      control={form.control}
+                      name="preferredShiftTypeId" // Changed field name
+                      render={({ field }) => (
+                          <FormItem>
+                              <FormLabel>Preferred Shift Type ID</FormLabel>
+                              <FormControl>
+                                  <Input {...field} type="number" />
+                              </FormControl>
+                              <FormMessage />
+                          </FormItem>
+                      )}
                   />
                 </TabsContent>
 

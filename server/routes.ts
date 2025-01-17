@@ -98,7 +98,7 @@ export function registerRoutes(app: Express): Server {
           certifications: users.certifications,
           defaultLocationName: users.defaultLocationName,
           defaultRadius: users.defaultRadius,
-          preferredShiftType: users.preferredShiftType,
+          preferredShiftTypeId: users.preferredShiftTypeId,
           role: users.role,
         })
         .from(users)
@@ -148,7 +148,7 @@ export function registerRoutes(app: Express): Server {
         certifications,
         defaultLocationName,
         defaultRadius,
-        preferredShiftType,
+        preferredShiftTypeId,
       } = req.body;
 
       // Update user profile
@@ -162,7 +162,7 @@ export function registerRoutes(app: Express): Server {
           certifications,
           defaultLocationName,
           defaultRadius,
-          preferredShiftType,
+          preferredShiftTypeId,
           updatedAt: new Date()
         })
         .where(eq(users.id, req.user.id))
@@ -188,18 +188,18 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Get updated specialties
-      const userSpecialtiesResult = await db
+      const userSpecialtiesList = await db
         .select({
-          specialtyId: userSpecialties.specialtyId
+          id: specialties.id,
+          name: specialties.name,
         })
         .from(userSpecialties)
+        .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
         .where(eq(userSpecialties.userId, req.user.id));
-
-      const updatedSpecialtyIds = userSpecialtiesResult.map(s => s.specialtyId);
 
       res.json({
         ...updatedUser,
-        specialtyIds: updatedSpecialtyIds
+        specialties: userSpecialtiesList
       });
 
     } catch (error) {
