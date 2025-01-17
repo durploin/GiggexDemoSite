@@ -52,7 +52,7 @@ export const specialties = pgTable("specialties", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Users table with updated fields
+// Users table with restored preferredShiftTypeId
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").unique().notNull(),
