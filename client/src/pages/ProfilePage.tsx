@@ -156,16 +156,20 @@ export default function ProfilePage() {
   });
 
   useEffect(() => {
-    // Mirror the specialties effect for shift types
+    // Reset all shift type buttons first
+    document.querySelectorAll('button[data-shift-type-id]').forEach(btn => {
+      const button = btn as HTMLButtonElement;
+      button.classList.remove('bg-primary/25', 'text-primary', 'font-medium');
+    });
+
+    // Then highlight all selected shift types (both primary and non-primary)
     if (shiftTypes) {
-      document.querySelectorAll('button[data-shift-type-id]').forEach(btn => {
-        const button = btn as HTMLButtonElement;
-        button.classList.remove('bg-primary/25', 'text-primary', 'font-medium');
-      });
-      shiftTypes.filter(st => st.isPrimary).forEach(shiftType => {
-        const button = document.querySelector(`button[data-shift-type-id="${shiftType.id}"]`) as HTMLButtonElement;
-        if (button) {
-          button.classList.add('bg-primary/25', 'text-primary', 'font-medium');
+      shiftTypes.forEach(shiftType => {
+        if (shiftType.isPrimary !== null) { // If it's in the user's selection
+          const button = document.querySelector(`button[data-shift-type-id="${shiftType.id}"]`) as HTMLButtonElement;
+          if (button) {
+            button.classList.add('bg-primary/25', 'text-primary', 'font-medium');
+          }
         }
       });
     }
@@ -187,7 +191,7 @@ export default function ProfilePage() {
 
   const handleShiftTypeClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     const btn = e.currentTarget;
-    // Mirror specialties toggle behavior exactly
+    // Toggle selection classes
     btn.classList.toggle('bg-primary/25');
     btn.classList.toggle('text-primary');
     btn.classList.toggle('font-medium');
@@ -198,10 +202,11 @@ export default function ProfilePage() {
       const selectedButtons = document.querySelectorAll<HTMLButtonElement>('button[data-specialty-id].bg-primary\\/25');
       const specialtyIds = Array.from(selectedButtons).map(btn => parseInt(btn.dataset.specialtyId || '0', 10));
 
-      // Get selected shift types
+      // Get all selected shift types, not just primary
       const selectedShiftTypes = document.querySelectorAll<HTMLButtonElement>('button[data-shift-type-id].bg-primary\\/25');
       const shiftTypeIds = Array.from(selectedShiftTypes).map(btn => parseInt(btn.dataset.shiftTypeId || '0', 10));
 
+      // Update profile first
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -213,7 +218,7 @@ export default function ProfilePage() {
         throw new Error(await response.text());
       }
 
-      // Update shift types separately
+      // Update shift types in a separate call
       const shiftTypesResponse = await fetch("/api/user/shift-types", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
