@@ -20,8 +20,6 @@ const PROFESSIONS = {
   6: "Medical Technologist"
 };
 
-// SHIFT_TYPES object is removed because preferredShiftType is now preferredShiftTypeId (number)
-
 const AVAILABLE_CITIES = [
   "Baltimore", "Boston", "Chicago", "Cleveland", "Denver",
   "Houston", "Los Angeles", "Miami", "Nashville", "New York",
@@ -31,6 +29,16 @@ const AVAILABLE_CITIES = [
 interface Specialty {
   id: number;
   name: string;
+}
+
+interface ShiftType {
+  id: number;
+  name: string;
+  code: string;
+  description: string;
+  isActive: boolean;
+  displayOrder: number;
+  isPrimary?: boolean;
 }
 
 interface UserProfile {
@@ -44,7 +52,6 @@ interface UserProfile {
   certifications: string[];
   defaultLocationName?: string;
   defaultRadius: number;
-  preferredShiftTypeId: number | null;
   role: string;
 }
 
@@ -57,7 +64,6 @@ const profileSchema = z.object({
   certifications: z.array(z.string()).default([]),
   defaultLocationName: z.string().optional(),
   defaultRadius: z.number().default(50),
-  preferredShiftTypeId: z.number().nullable(),
 });
 
 function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
@@ -109,7 +115,6 @@ export default function ProfilePage() {
       certifications: [],
       defaultLocationName: "",
       defaultRadius: 50,
-      preferredShiftTypeId: null, // Updated default value
     }
   });
 
@@ -124,7 +129,6 @@ export default function ProfilePage() {
         certifications: profile.certifications,
         defaultLocationName: profile.defaultLocationName,
         defaultRadius: profile.defaultRadius,
-        preferredShiftTypeId: profile.preferredShiftTypeId, // Updated field name
       });
     }
   }, [profile, form]);
@@ -145,6 +149,29 @@ export default function ProfilePage() {
     }
   }, [profile?.specialties]);
 
+  // Get shift types and sync UI with selected shift types
+  const { data: shiftTypes = [], isLoading: isLoadingShiftTypes } = useQuery<ShiftType[]>({
+    queryKey: ['/api/shift-types'],
+    staleTime: 30000,
+  });
+
+  useEffect(() => {
+    // Mirror the specialties effect for shift types
+    if (shiftTypes) {
+      document.querySelectorAll('button[data-shift-type-id]').forEach(btn => {
+        const button = btn as HTMLButtonElement;
+        button.classList.remove('bg-primary/25', 'text-primary', 'font-medium');
+      });
+      shiftTypes.filter(st => st.isPrimary).forEach(shiftType => {
+        const button = document.querySelector(`button[data-shift-type-id="${shiftType.id}"]`) as HTMLButtonElement;
+        if (button) {
+          button.classList.add('bg-primary/25', 'text-primary', 'font-medium');
+        }
+      });
+    }
+  }, [shiftTypes]);
+
+
   const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
     queryKey: [`/api/professions/${form.getValues("professionId")}/specialties`],
     enabled: !!form.getValues("professionId")
@@ -158,10 +185,22 @@ export default function ProfilePage() {
     btn.classList.toggle('font-medium');
   };
 
+  const handleShiftTypeClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const btn = e.currentTarget;
+    // Mirror specialties toggle behavior exactly
+    btn.classList.toggle('bg-primary/25');
+    btn.classList.toggle('text-primary');
+    btn.classList.toggle('font-medium');
+  };
+
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof profileSchema>) => {
       const selectedButtons = document.querySelectorAll<HTMLButtonElement>('button[data-specialty-id].bg-primary\\/25');
       const specialtyIds = Array.from(selectedButtons).map(btn => parseInt(btn.dataset.specialtyId || '0', 10));
+
+      // Get selected shift types
+      const selectedShiftTypes = document.querySelectorAll<HTMLButtonElement>('button[data-shift-type-id].bg-primary\\/25');
+      const shiftTypeIds = Array.from(selectedShiftTypes).map(btn => parseInt(btn.dataset.shiftTypeId || '0', 10));
 
       const response = await fetch("/api/user/profile", {
         method: "PUT",
@@ -173,11 +212,25 @@ export default function ProfilePage() {
       if (!response.ok) {
         throw new Error(await response.text());
       }
+
+      // Update shift types separately
+      const shiftTypesResponse = await fetch("/api/user/shift-types", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shiftTypeIds }),
+        credentials: "include",
+      });
+
+      if (!shiftTypesResponse.ok) {
+        throw new Error(await shiftTypesResponse.text());
+      }
+
       return response.json();
     },
     onSuccess: (data) => {
       queryClient.setQueryData(['/api/user/profile'], data);
       queryClient.invalidateQueries({ queryKey: ['/api/user'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/shift-types'] });
       toast({
         title: "Success",
         description: "Profile updated successfully",
@@ -192,7 +245,7 @@ export default function ProfilePage() {
     },
   });
 
-  if (isLoadingProfile) {
+  if (isLoadingProfile || isLoadingShiftTypes) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-border" />
@@ -210,12 +263,13 @@ export default function ProfilePage() {
                 <TabsList className="grid w-full grid-cols-6">
                   <TabsTrigger value="basic-info">Basic Info</TabsTrigger>
                   <TabsTrigger value="specialties">Specialties</TabsTrigger>
-                  <TabsTrigger value="work-preferences">Work Preferences</TabsTrigger>
+                  <TabsTrigger value="shift-types">Shift Types</TabsTrigger>
                   <TabsTrigger value="locations">Locations</TabsTrigger>
                   <TabsTrigger value="credentials">Credentials</TabsTrigger>
                   <TabsTrigger value="security">Security</TabsTrigger>
                 </TabsList>
 
+                {/* Keep all existing tabs content unchanged */}
                 <TabsContent value="basic-info" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -309,24 +363,34 @@ export default function ProfilePage() {
                   </div>
                 </TabsContent>
 
-                <TabsContent value="work-preferences" className="space-y-4 mt-4">
-                  {/* Removed SHIFT_TYPES related section.  No direct replacement is possible without more information. */}
-                  {/* Consider adding a new Input field for preferredShiftTypeId or a select dropdown if you have a list of shift type IDs. */}
-                  <FormField
-                      control={form.control}
-                      name="preferredShiftTypeId" // Changed field name
-                      render={({ field }) => (
-                          <FormItem>
-                              <FormLabel>Preferred Shift Type ID</FormLabel>
-                              <FormControl>
-                                  <Input {...field} type="number" />
-                              </FormControl>
-                              <FormMessage />
-                          </FormItem>
-                      )}
-                  />
+                {/* New shift types tab that mirrors specialties exactly */}
+                <TabsContent value="shift-types" className="space-y-4 mt-4">
+                  <div>
+                    <FormLabel>Select Shift Types</FormLabel>
+                    <div className="grid grid-cols-3 gap-4">
+                      {shiftTypes.map((shiftType) => (
+                        <button
+                          key={shiftType.id}
+                          type="button"
+                          data-shift-type-id={shiftType.id}
+                          onClick={handleShiftTypeClick}
+                          className={`w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
+                            shiftType.isPrimary !== null
+                              ? "bg-primary/25 text-primary font-medium"
+                              : ""
+                          }`}
+                        >
+                          {shiftType.name}
+                          <span className="block text-xs text-muted-foreground">
+                            {shiftType.description}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </TabsContent>
 
+                {/* Keep all other existing tabs content unchanged */}
                 <TabsContent value="locations" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -431,14 +495,16 @@ export default function ProfilePage() {
                   onClick={() => {
                     form.reset();
 
+                    // Reset specialty selections
                     document.querySelectorAll('button[data-specialty-id]').forEach(btn => {
                       const button = btn as HTMLButtonElement;
-                      const specialtyId = Number(button.dataset.specialtyId);
-                      const isSelected = profile?.specialties?.some(s => s.id === specialtyId);
+                      button.classList.remove('bg-primary/25', 'text-primary', 'font-medium');
+                    });
 
-                      button.classList.toggle('bg-primary/25', isSelected);
-                      button.classList.toggle('text-primary', isSelected);
-                      button.classList.toggle('font-medium', isSelected);
+                    // Reset shift type selections
+                    document.querySelectorAll('button[data-shift-type-id]').forEach(btn => {
+                      const button = btn as HTMLButtonElement;
+                      button.classList.remove('bg-primary/25', 'text-primary', 'font-medium');
                     });
                   }}
                   disabled={updateProfile.isPending}
