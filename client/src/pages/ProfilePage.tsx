@@ -97,6 +97,8 @@ function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
 
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState("basic-info");
+  const [selectedSpecialties, setSelectedSpecialties] = useState<Set<number>>(new Set());
+  const [selectedShiftTypes, setSelectedShiftTypes] = useState<Set<number>>(new Set());
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -118,6 +120,7 @@ export default function ProfilePage() {
     }
   });
 
+  // Update form values when profile loads
   useEffect(() => {
     if (profile) {
       form.reset({
@@ -130,84 +133,64 @@ export default function ProfilePage() {
         defaultLocationName: profile.defaultLocationName,
         defaultRadius: profile.defaultRadius,
       });
+
+      // Update selected specialties
+      const specialtyIds = new Set(profile.specialties.map(s => s.id));
+      setSelectedSpecialties(specialtyIds);
     }
   }, [profile, form]);
 
+  // Update selected shift types when data loads
   useEffect(() => {
-    if (profile?.specialties) {
-      // Reset all specialty buttons first
-      document.querySelectorAll('button[data-specialty-id]').forEach(btn => {
-        const button = btn as HTMLButtonElement;
-        button.classList.remove('bg-primary/25', 'text-primary', 'font-medium');
-      });
-
-      // Then highlight all selected specialties
-      profile.specialties.forEach(specialty => {
-        const button = document.querySelector(`button[data-specialty-id="${specialty.id}"]`) as HTMLButtonElement;
-        if (button) {
-          button.classList.add('bg-primary/25', 'text-primary', 'font-medium');
-        }
-      });
+    if (shiftTypes) {
+      const selectedIds = new Set(
+        shiftTypes
+          .filter(st => st.isPrimary !== null)
+          .map(st => st.id)
+      );
+      setSelectedShiftTypes(selectedIds);
     }
-  }, [profile?.specialties]);
+  }, [shiftTypes]);
 
-  // Get shift types and sync UI with selected shift types
   const { data: shiftTypes = [], isLoading: isLoadingShiftTypes } = useQuery<ShiftType[]>({
     queryKey: ['/api/shift-types'],
     staleTime: 30000,
   });
-
-  useEffect(() => {
-    // Reset all shift type buttons first
-    document.querySelectorAll('button[data-shift-type-id]').forEach(btn => {
-      const button = btn as HTMLButtonElement;
-      button.classList.remove('bg-primary/25', 'text-primary', 'font-medium');
-    });
-
-    // Then highlight all selected shift types (both primary and non-primary)
-    if (shiftTypes) {
-      shiftTypes.forEach(shiftType => {
-        if (shiftType.isPrimary !== null) { // If it's in the user's selection
-          const button = document.querySelector(`button[data-shift-type-id="${shiftType.id}"]`) as HTMLButtonElement;
-          if (button) {
-            button.classList.add('bg-primary/25', 'text-primary', 'font-medium');
-          }
-        }
-      });
-    }
-  }, [shiftTypes]);
-
 
   const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
     queryKey: [`/api/professions/${form.getValues("professionId")}/specialties`],
     enabled: !!form.getValues("professionId")
   });
 
-  const handleSpecialtyClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const btn = e.currentTarget;
-    // Toggle selection classes
-    btn.classList.toggle('bg-primary/25');
-    btn.classList.toggle('text-primary');
-    btn.classList.toggle('font-medium');
+  const handleSpecialtyClick = (specialtyId: number) => {
+    setSelectedSpecialties(prev => {
+      const next = new Set(prev);
+      if (next.has(specialtyId)) {
+        next.delete(specialtyId);
+      } else {
+        next.add(specialtyId);
+      }
+      return next;
+    });
   };
 
-  const handleShiftTypeClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const btn = e.currentTarget;
-    // Toggle selection classes
-    btn.classList.toggle('bg-primary/25');
-    btn.classList.toggle('text-primary');
-    btn.classList.toggle('font-medium');
+  const handleShiftTypeClick = (shiftTypeId: number) => {
+    setSelectedShiftTypes(prev => {
+      const next = new Set(prev);
+      if (next.has(shiftTypeId)) {
+        next.delete(shiftTypeId);
+      } else {
+        next.add(shiftTypeId);
+      }
+      return next;
+    });
   };
 
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof profileSchema>) => {
-      // Get all selected specialties
-      const selectedButtons = document.querySelectorAll<HTMLButtonElement>('button[data-specialty-id].bg-primary\\/25');
-      const specialtyIds = Array.from(selectedButtons).map(btn => parseInt(btn.dataset.specialtyId || '0', 10));
-
-      // Get all selected shift types, not just primary
-      const selectedShiftTypes = document.querySelectorAll<HTMLButtonElement>('button[data-shift-type-id].bg-primary\\/25');
-      const shiftTypeIds = Array.from(selectedShiftTypes).map(btn => parseInt(btn.dataset.shiftTypeId || '0', 10));
+      // Use state for selected specialties and shift types
+      const specialtyIds = Array.from(selectedSpecialties);
+      const shiftTypeIds = Array.from(selectedShiftTypes);
 
       // Update profile first
       const response = await fetch("/api/user/profile", {
@@ -277,7 +260,7 @@ export default function ProfilePage() {
                   <TabsTrigger value="security">Security</TabsTrigger>
                 </TabsList>
 
-                {/* Keep all existing tabs content unchanged */}
+                {/* Keep Basic Info tab content unchanged */}
                 <TabsContent value="basic-info" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -353,10 +336,9 @@ export default function ProfilePage() {
                               <button
                                 key={specialty.id}
                                 type="button"
-                                data-specialty-id={specialty.id}
-                                onClick={handleSpecialtyClick}
+                                onClick={() => handleSpecialtyClick(specialty.id)}
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
-                                  profile?.specialties?.some(s => s.id === specialty.id)
+                                  selectedSpecialties.has(specialty.id)
                                     ? "bg-primary/25 text-primary font-medium"
                                     : ""
                                 }`}
@@ -371,7 +353,6 @@ export default function ProfilePage() {
                   </div>
                 </TabsContent>
 
-                {/* New shift types tab that mirrors specialties exactly */}
                 <TabsContent value="shift-types" className="space-y-4 mt-4">
                   <div>
                     <FormLabel>Select Shift Types</FormLabel>
@@ -380,10 +361,9 @@ export default function ProfilePage() {
                         <button
                           key={shiftType.id}
                           type="button"
-                          data-shift-type-id={shiftType.id}
-                          onClick={handleShiftTypeClick}
+                          onClick={() => handleShiftTypeClick(shiftType.id)}
                           className={`w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
-                            shiftType.isPrimary !== null
+                            selectedShiftTypes.has(shiftType.id)
                               ? "bg-primary/25 text-primary font-medium"
                               : ""
                           }`}
@@ -398,7 +378,7 @@ export default function ProfilePage() {
                   </div>
                 </TabsContent>
 
-                {/* Keep all other existing tabs content unchanged */}
+                {/* Keep other tabs content unchanged */}
                 <TabsContent value="locations" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -502,18 +482,17 @@ export default function ProfilePage() {
                   variant="outline"
                   onClick={() => {
                     form.reset();
-
-                    // Reset specialty selections
-                    document.querySelectorAll('button[data-specialty-id]').forEach(btn => {
-                      const button = btn as HTMLButtonElement;
-                      button.classList.remove('bg-primary/25', 'text-primary', 'font-medium');
-                    });
-
-                    // Reset shift type selections
-                    document.querySelectorAll('button[data-shift-type-id]').forEach(btn => {
-                      const button = btn as HTMLButtonElement;
-                      button.classList.remove('bg-primary/25', 'text-primary', 'font-medium');
-                    });
+                    // Reset specialty and shift type selections to their initial state
+                    if (profile) {
+                      setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
+                    }
+                    if (shiftTypes) {
+                      setSelectedShiftTypes(new Set(
+                        shiftTypes
+                          .filter(st => st.isPrimary !== null)
+                          .map(st => st.id)
+                      ));
+                    }
                   }}
                   disabled={updateProfile.isPending}
                 >
