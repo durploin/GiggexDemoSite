@@ -102,8 +102,21 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Fetch profile data
   const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
+  });
+
+  // Fetch shift types
+  const { data: shiftTypes = [], isLoading: isLoadingShiftTypes } = useQuery<ShiftType[]>({
+    queryKey: ['/api/shift-types'],
+    staleTime: 30000,
+  });
+
+  // Fetch specialties based on profession
+  const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
+    queryKey: [`/api/professions/${form.getValues("professionId")}/specialties`],
+    enabled: !!form.getValues("professionId")
   });
 
   const form = useForm({
@@ -120,7 +133,7 @@ export default function ProfilePage() {
     }
   });
 
-  // Update form values when profile loads
+  // Update form values and specialties when profile loads
   useEffect(() => {
     if (profile) {
       form.reset({
@@ -142,7 +155,7 @@ export default function ProfilePage() {
 
   // Update selected shift types when data loads
   useEffect(() => {
-    if (shiftTypes) {
+    if (shiftTypes?.length > 0) {
       const selectedIds = new Set(
         shiftTypes
           .filter(st => st.isPrimary !== null)
@@ -151,16 +164,6 @@ export default function ProfilePage() {
       setSelectedShiftTypes(selectedIds);
     }
   }, [shiftTypes]);
-
-  const { data: shiftTypes = [], isLoading: isLoadingShiftTypes } = useQuery<ShiftType[]>({
-    queryKey: ['/api/shift-types'],
-    staleTime: 30000,
-  });
-
-  const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
-    queryKey: [`/api/professions/${form.getValues("professionId")}/specialties`],
-    enabled: !!form.getValues("professionId")
-  });
 
   const handleSpecialtyClick = (specialtyId: number) => {
     setSelectedSpecialties(prev => {
@@ -249,7 +252,7 @@ export default function ProfilePage() {
       <Card>
         <CardContent className="p-6">
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(updateProfile.mutateAsync)} className="space-y-6">
+            <form onSubmit={form.handleSubmit((data) => updateProfile.mutateAsync(data))} className="space-y-6">
               <Tabs value={activeTab} onValueChange={setActiveTab}>
                 <TabsList className="grid w-full grid-cols-6">
                   <TabsTrigger value="basic-info">Basic Info</TabsTrigger>
@@ -260,7 +263,7 @@ export default function ProfilePage() {
                   <TabsTrigger value="security">Security</TabsTrigger>
                 </TabsList>
 
-                {/* Keep Basic Info tab content unchanged */}
+                {/* Basic Info tab */}
                 <TabsContent value="basic-info" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -320,6 +323,7 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
+                {/* Specialties tab */}
                 <TabsContent value="specialties" className="space-y-4 mt-4">
                   <div>
                     <FormLabel>Select Specialties</FormLabel>
@@ -353,6 +357,7 @@ export default function ProfilePage() {
                   </div>
                 </TabsContent>
 
+                {/* Shift Types tab */}
                 <TabsContent value="shift-types" className="space-y-4 mt-4">
                   <div>
                     <FormLabel>Select Shift Types</FormLabel>
@@ -378,7 +383,7 @@ export default function ProfilePage() {
                   </div>
                 </TabsContent>
 
-                {/* Keep other tabs content unchanged */}
+                {/* Locations tab */}
                 <TabsContent value="locations" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -424,6 +429,7 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
+                {/* Credentials tab */}
                 <TabsContent value="credentials" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -459,6 +465,7 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
+                {/* Security tab */}
                 <TabsContent value="security" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
