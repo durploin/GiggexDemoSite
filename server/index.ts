@@ -40,6 +40,8 @@ app.use((req, res, next) => {
 
 (async () => {
   try {
+    // Register routes before creating server
+    registerRoutes(app);
     const server = createServer(app);
 
     // Global error handler
@@ -51,15 +53,14 @@ app.use((req, res, next) => {
       res.status(status).json({ message });
     });
 
-    // Register routes and setup Vite/static serving
-    registerRoutes(app);
+    // Setup Vite/static serving
     if (app.get("env") === "development") {
       await setupVite(app, server);
     } else {
       serveStatic(app);
     }
 
-    // Always use port 5000
+    // Always use port 5000 and bind to all interfaces
     const PORT = 5000;
     server.listen(PORT, "0.0.0.0", () => {
       log(`Server started successfully on port ${PORT}`);
