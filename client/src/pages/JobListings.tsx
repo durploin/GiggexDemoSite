@@ -46,8 +46,18 @@ type Job = {
 };
 
 export function JobListings() {
-  const { data: jobs = [], isLoading } = useQuery<Job[]>({
-    queryKey: ['/api/jobs'],
+  // Get profile data which includes default location
+  const { data: profile } = useQuery({
+    queryKey: ['/api/user/profile'],
+  });
+
+  // Get jobs based on location from profile
+  const { data: jobs = [], isLoading } = useQuery({
+    queryKey: ['/api/jobs', { 
+      location: profile?.defaultLocationName,
+      radius: profile?.defaultRadius || 50
+    }],
+    enabled: !!profile
   });
 
   // Filter jobs to only those with active applications
