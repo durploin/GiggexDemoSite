@@ -15,15 +15,29 @@ import ScrollToTop from "@/components/ScrollToTop";
 import { LocationProvider } from "@/contexts/LocationContext";
 import { useQuery } from "@tanstack/react-query";
 
+interface UserProfile {
+  id: number;
+  defaultLocationName?: string;
+  defaultRadius?: number;
+  role: string;
+}
+
+interface CityLocation {
+  location?: {
+    lat: number;
+    lng: number;
+  };
+}
+
 function App() {
   const { user, isLoading } = useUser();
-  const { data: profile } = useQuery({
+  const { data: profile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
     enabled: !!user
   });
 
   // Get city coordinates based on default_location_name
-  const { data: cityLocation } = useQuery({
+  const { data: cityLocation } = useQuery<CityLocation>({
     queryKey: ['/api/cities', profile?.defaultLocationName],
     enabled: !!profile?.defaultLocationName
   });

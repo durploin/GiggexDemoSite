@@ -107,7 +107,7 @@ export default function ProfilePage() {
     queryKey: ['/api/cities'],
   });
 
-  const form = useForm({
+  const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
       username: "",
