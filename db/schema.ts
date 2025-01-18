@@ -84,6 +84,63 @@ export const hospitals = pgTable("hospitals", {
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Add credential categories table
+export const credentialCategories = pgTable("credential_categories", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  required: boolean("required").default(false),
+  displayOrder: integer("display_order").default(0),
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Add credentials table
+export const credentials = pgTable("credentials", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  categoryId: integer("category_id").notNull().references(() => credentialCategories.id),
+  title: text("title").notNull(),
+  description: text("description"),
+  status: credentialStatusEnum("status").notNull().default('pending'),
+  issuingAuthority: text("issuing_authority"),
+  issueDate: timestamp("issue_date"),
+  expirationDate: timestamp("expiration_date"),
+  identifier: text("identifier"),
+  verificationStatus: verificationStatusEnum("verification_status").default('pending'),
+  verificationNotes: text("verification_notes"),
+  verifiedBy: integer("verified_by").references(() => users.id),
+  verifiedAt: timestamp("verified_at"),
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Add credential documents table
+export const credentialDocuments = pgTable("credential_documents", {
+  id: serial("id").primaryKey(),
+  credentialId: integer("credential_id").notNull().references(() => credentials.id),
+  documentType: documentTypeEnum("document_type").notNull(),
+  fileName: text("file_name").notNull(),
+  fileUrl: text("file_url").notNull(),
+  mimeType: text("mime_type").notNull(),
+  fileSize: integer("file_size").notNull(),
+  uploadedBy: integer("uploaded_by").notNull().references(() => users.id),
+  verificationStatus: verificationStatusEnum("verification_status").default('pending'),
+  verifiedBy: integer("verified_by").references(() => users.id),
+  verifiedAt: timestamp("verified_at"),
+  metadata: jsonb("metadata"),
+  guid: uuid("guid"),
+  storagePath: text("storage_path"),
+  checksumMd5: text("checksum_md5"),
+  blobUrl: text("blob_url"),
+  blobContainer: text("blob_container"),
+  blobPath: text("blob_path"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Add city_hospitals table after cities and hospitals tables
 export const cityHospitals = pgTable("city_hospitals", {
   id: serial("id").primaryKey(),
@@ -155,68 +212,32 @@ export const jobListingsRelations = relations(jobListings, ({ one }) => ({
     fields: [jobListings.hospital_id],
     references: [hospitals.id],
   }),
-  specialty: one(specialties, {
-    fields: [jobListings.specialty],
-    references: [specialties.id],
-  }),
   shiftType: one(shiftTypes, {
     fields: [jobListings.shift_type_id],
     references: [shiftTypes.id],
   }),
 }));
 
-export const jobApplicationsRelations = relations(jobApplications, ({ one }) => ({
-  userApplication: one(userApplications, {
-    fields: [jobApplications.userApplicationId],
-    references: [userApplications.id],
-  }),
-  jobListing: one(jobListings, {
-    fields: [jobApplications.jobId],
-    references: [jobListings.id],
-  }),
-}));
-
-export const userApplicationsRelations = relations(userApplications, ({ one }) => ({
+export const credentialsRelations = relations(credentials, ({ one, many }) => ({
   user: one(users, {
-    fields: [userApplications.userId],
+    fields: [credentials.userId],
     references: [users.id],
   }),
+  category: one(credentialCategories, {
+    fields: [credentials.categoryId],
+    references: [credentialCategories.id],
+  }),
+  documents: many(credentialDocuments),
 }));
 
-export const userSpecialtiesRelations = relations(userSpecialties, ({ one }) => ({
-  user: one(users, {
-    fields: [userSpecialties.userId],
+export const credentialDocumentsRelations = relations(credentialDocuments, ({ one }) => ({
+  credential: one(credentials, {
+    fields: [credentialDocuments.credentialId],
+    references: [credentials.id],
+  }),
+  uploadedByUser: one(users, {
+    fields: [credentialDocuments.uploadedBy],
     references: [users.id],
-  }),
-  specialty: one(specialties, {
-    fields: [userSpecialties.specialtyId],
-    references: [specialties.id],
-  }),
-}));
-
-export const specialtyRelations = relations(specialties, ({ one }) => ({
-  profession: one(professions, {
-    fields: [specialties.professionId],
-    references: [professions.id],
-  }),
-}));
-
-// Add to existing shiftTypesRelations
-export const shiftTypesRelations = relations(shiftTypes, ({ many }) => ({
-  jobs: many(jobListings),
-  users: many(users),
-  userShiftTypes: many(userShiftTypes),
-}));
-
-// Add new relations for userShiftTypes
-export const userShiftTypesRelations = relations(userShiftTypes, ({ one }) => ({
-  user: one(users, {
-    fields: [userShiftTypes.userId],
-    references: [users.id],
-  }),
-  shiftType: one(shiftTypes, {
-    fields: [userShiftTypes.shiftTypeId],
-    references: [shiftTypes.id],
   }),
 }));
 
@@ -244,38 +265,17 @@ export const hospitalsRelations = relations(hospitals, ({ many }) => ({
 
 
 // Schema validation
-export const insertUserSchema = createInsertSchema(users);
-export const selectUserSchema = createSelectSchema(users);
-export type InsertUser = typeof users.$inferInsert;
-export type SelectUser = typeof users.$inferSelect;
+export const insertCredentialCategorySchema = createInsertSchema(credentialCategories);
+export const selectCredentialCategorySchema = createSelectSchema(credentialCategories);
+export type InsertCredentialCategory = typeof credentialCategories.$inferInsert;
+export type SelectCredentialCategory = typeof credentialCategories.$inferSelect;
 
-export const insertJobListingSchema = createInsertSchema(jobListings);
-export const selectJobListingSchema = createSelectSchema(jobListings);
-export type InsertJobListing = typeof jobListings.$inferInsert;
-export type SelectJobListing = typeof jobListings.$inferSelect;
+export const insertCredentialSchema = createInsertSchema(credentials);
+export const selectCredentialSchema = createSelectSchema(credentials);
+export type InsertCredential = typeof credentials.$inferInsert;
+export type SelectCredential = typeof credentials.$inferSelect;
 
-export const insertUserApplicationSchema = createInsertSchema(userApplications);
-export const selectUserApplicationSchema = createSelectSchema(userApplications);
-export type InsertUserApplication = typeof userApplications.$inferInsert;
-export type SelectUserApplication = typeof userApplications.$inferSelect;
-
-export const insertJobApplicationSchema = createInsertSchema(jobApplications);
-export const selectJobApplicationSchema = createSelectSchema(jobApplications);
-export type InsertJobApplication = typeof jobApplications.$inferInsert;
-export type SelectJobApplication = typeof jobApplications.$inferSelect;
-
-export const insertShiftTypeSchema = createInsertSchema(shiftTypes);
-export const selectShiftTypeSchema = createSelectSchema(shiftTypes);
-export type InsertShiftType = typeof shiftTypes.$inferInsert;
-export type SelectShiftType = typeof shiftTypes.$inferSelect;
-
-// Add schema validation for the new table at the end of the file
-export const insertUserShiftTypeSchema = createInsertSchema(userShiftTypes);
-export const selectUserShiftTypeSchema = createSelectSchema(userShiftTypes);
-export type InsertUserShiftType = typeof userShiftTypes.$inferInsert;
-export type SelectUserShiftType = typeof userShiftTypes.$inferSelect;
-
-export const insertCityHospitalSchema = createInsertSchema(cityHospitals);
-export const selectCityHospitalSchema = createSelectSchema(cityHospitals);
-export type InsertCityHospital = typeof cityHospitals.$inferInsert;
-export type SelectCityHospital = typeof cityHospitals.$inferSelect;
+export const insertCredentialDocumentSchema = createInsertSchema(credentialDocuments);
+export const selectCredentialDocumentSchema = createSelectSchema(credentialDocuments);
+export type InsertCredentialDocument = typeof credentialDocuments.$inferInsert;
+export type SelectCredentialDocument = typeof credentialDocuments.$inferSelect;

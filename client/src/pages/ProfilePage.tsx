@@ -396,9 +396,9 @@ export default function ProfilePage() {
                                 key={city.id}
                                 type="button"
                                 onClick={() => field.onChange(city.id)}
-                                className={`w-full text-left px-2 py-1 text-xs transition-colors ${
+                                className={`w-full text-left px-2 py-1 text-xs transition-colors rounded ${
                                   field.value === city.id
-                                    ? "bg-primary/25 text-primary font-medium"
+                                    ? "bg-primary text-primary-foreground font-medium"
                                     : "hover:bg-accent"
                                 }`}
                               >
