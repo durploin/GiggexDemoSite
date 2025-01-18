@@ -70,7 +70,6 @@ export default function Home() {
   const { data: userProfile } = useQuery({
     queryKey: ['/api/user/profile'],
     enabled: !!user?.id,
-    staleTime: 0,
   });
 
   const { data: userShiftTypes } = useQuery({
@@ -87,33 +86,36 @@ export default function Home() {
     if (userProfile) {
       console.log("User profile loaded:", userProfile);
 
-      // Set default location from profile
-      if (userProfile.defaultLocation) {
+      // Set default location from users table
+      if (userProfile.default_location) {
         const defaultLocation = {
-          lat: userProfile.defaultLocation.lat,
-          lng: userProfile.defaultLocation.lng
+          lat: parseFloat(userProfile.default_location.lat),
+          lng: parseFloat(userProfile.default_location.lng)
         };
-        console.log("Setting default location to:", defaultLocation);
+        console.log("Setting default location from profile:", defaultLocation);
         setCenter(defaultLocation);
       }
 
       // Set default radius
-      if (userProfile.defaultRadius) {
-        setRadius(userProfile.defaultRadius);
+      if (userProfile.default_radius) {
+        setRadius(userProfile.default_radius);
       }
 
       // Set default specialty
-      if (userProfile.defaultSpecialty) {
-        setSelectedSpecialty(userProfile.defaultSpecialty);
+      if (userProfile.specialties?.[0]) {
+        setSelectedSpecialty(userProfile.specialties[0].name);
       }
 
-      // Set default shift type from user's preferred shift type
-      if (userProfile.preferredShiftType) {
-        setSelectedShiftTypeId(userProfile.preferredShiftType.toString());
-        console.log("Setting preferred shift type:", userProfile.preferredShiftType);
+      // Set default shift type from user's preferred shift types
+      if (userShiftTypes?.length > 0) {
+        const primaryShiftType = userShiftTypes.find(st => st.isPrimary);
+        if (primaryShiftType) {
+          setSelectedShiftTypeId(primaryShiftType.id.toString());
+          console.log("Setting primary shift type:", primaryShiftType.id);
+        }
       }
     }
-  }, [userProfile, setCenter, setRadius]);
+  }, [userProfile, userShiftTypes, setCenter, setRadius]);
 
   const { data: cities = [] } = useQuery<City[]>({
     queryKey: ['/api/cities'],
@@ -151,12 +153,12 @@ export default function Home() {
   };
 
   const handleResetToDefault = () => {
-    if (userProfile?.defaultLocation) {
-      setCenter(userProfile.defaultLocation);
+    if (userProfile?.default_location) {
+      setCenter(userProfile.default_location);
     } else if (hospitals.length > 0) {
       setCenter(hospitals[0].location);
     }
-    setRadius(userProfile?.defaultRadius || 50);
+    setRadius(userProfile?.default_radius || 50);
     setSelectedHospital("all");
     setSelectedSpecialty("all");
   };
@@ -191,13 +193,13 @@ export default function Home() {
     if (!cities.length) return;
 
     if (!center) {
-      if (userProfile?.defaultLocationName) {
+      if (userProfile?.default_location) {
         const defaultCity = cities.find(city =>
           calculateDistance(
             city.location.lat,
             city.location.lng,
-            userProfile.defaultLocation.lat,
-            userProfile.defaultLocation.lng
+            userProfile.default_location.lat,
+            userProfile.default_location.lng
           ) < 10
         );
         if (defaultCity) {
