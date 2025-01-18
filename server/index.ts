@@ -1,7 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
+import { createServer } from "http";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
-import { createServer } from "http";
 
 const app = express();
 app.use(express.json());
@@ -40,8 +40,10 @@ app.use((req, res, next) => {
 
 (async () => {
   try {
-    // Register routes before creating server
+    // Register routes first
     registerRoutes(app);
+
+    // Create server after routes are registered
     const server = createServer(app);
 
     // Global error handler
@@ -62,6 +64,17 @@ app.use((req, res, next) => {
 
     // Always use port 5000 and bind to all interfaces
     const PORT = 5000;
+
+    // Handle port already in use more gracefully
+    server.on('error', (error: any) => {
+      if (error.code === 'EADDRINUSE') {
+        console.error(`Port ${PORT} is already in use. Please make sure no other instance is running.`);
+        process.exit(1);
+      } else {
+        throw error;
+      }
+    });
+
     server.listen(PORT, "0.0.0.0", () => {
       log(`Server started successfully on port ${PORT}`);
     });
