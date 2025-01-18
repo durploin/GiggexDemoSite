@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -138,10 +138,16 @@ export default function ProfilePage() {
     enabled: !!currentProfessionId
   });
 
+  // Track whether this is the initial profile load
+  const initialProfileLoadRef = useRef(true);
+
   // Add effect to clear specialties when profession changes
   useEffect(() => {
-    setSelectedSpecialties(new Set());
-  }, [currentProfessionId]);
+    // Skip clearing on initial load
+    if (!initialProfileLoadRef.current && profile && currentProfessionId !== profile.professionId) {
+      setSelectedSpecialties(new Set());
+    }
+  }, [currentProfessionId, profile]);
 
   useEffect(() => {
     if (profile) {
@@ -156,11 +162,15 @@ export default function ProfilePage() {
         defaultRadius: profile.defaultRadius || 50,
       });
 
+      // Set selected specialties from profile
       const specialtyIds = new Set(profile.specialties.map(s => s.id));
       setSelectedSpecialties(specialtyIds);
 
       const shiftTypeIds = new Set(profile.shiftTypes.map(s => s.id));
       setSelectedShiftTypes(shiftTypeIds);
+
+      // Mark initial load as complete
+      initialProfileLoadRef.current = false;
     }
   }, [profile, form]);
 
