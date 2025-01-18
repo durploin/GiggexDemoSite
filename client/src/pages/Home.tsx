@@ -38,6 +38,7 @@ interface UserProfile {
   };
   default_radius?: number;
   specialties?: { id: number; name: string }[];
+  shiftTypes?: UserShiftType[];
 }
 
 interface Hospital {
@@ -71,12 +72,6 @@ export default function Home() {
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>("all");
   const [selectedShiftTypeId, setSelectedShiftTypeId] = useState<string>("all");
   const mapRef = useRef(null);
-
-  // Fetch shift types - updated query
-  const { data: shiftTypes = [] } = useQuery<ShiftTypeDetail[]>({
-    queryKey: ['/api/shift-types'],
-    enabled: !!user?.id,
-  });
 
   // Fetch user profile  
   const { data: profile } = useQuery<UserProfile>({
@@ -306,7 +301,7 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Shifts</SelectItem>
-                    {shiftTypes.map((type) => (
+                    {profile?.shiftTypes?.map((type) => (
                       <SelectItem key={type.id} value={type.id.toString()}>
                         {type.name}
                       </SelectItem>
