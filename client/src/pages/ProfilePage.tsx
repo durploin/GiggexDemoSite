@@ -478,11 +478,7 @@ export default function ProfilePage() {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={!form.formState.isDirty || 
-                    selectedSpecialties.size === (profile?.specialties?.length || 0) &&
-                    selectedShiftTypes.size === (profile?.shiftTypes?.length || 0) &&
-                    Array.from(selectedSpecialties).every(id => profile?.specialties.some(s => s.id === id)) &&
-                    Array.from(selectedShiftTypes).every(id => profile?.shiftTypes.some(s => s.id === id))}
+                  disabled={updateProfile.isPending}
                 >
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
