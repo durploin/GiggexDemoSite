@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2 } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Loader2, MapPin } from "lucide-react";
 
 // Keep interfaces simple and match database schema
 interface Specialty {
@@ -103,7 +104,7 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: cities = [] } = useQuery<City[]>({
+  const { data: cities = [], isLoading: isLoadingCities } = useQuery<City[]>({
     queryKey: ['/api/cities'],
   });
 
@@ -222,7 +223,7 @@ export default function ProfilePage() {
     },
   });
 
-  if (isLoadingProfile || isLoadingShiftTypes || isLoadingSpecialties) {
+  if (isLoadingProfile || isLoadingShiftTypes || isLoadingSpecialties || isLoadingCities) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-border" />
@@ -369,25 +370,43 @@ export default function ProfilePage() {
                     name="preferred_city_id"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Default City</FormLabel>
-                        <FormControl>
-                          <div className="grid grid-cols-3 gap-2">
+                        <FormLabel>Preferred Location</FormLabel>
+                        <Select
+                          value={field.value?.toString()}
+                          onValueChange={(value) => field.onChange(parseInt(value))}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="flex items-center">
+                              <MapPin className="h-4 w-4 mr-2 text-muted-foreground" />
+                              <SelectValue>
+                                {field.value
+                                  ? cities.find(city => city.id === field.value)?.name || "Select a city"
+                                  : "Select a city"
+                                }
+                              </SelectValue>
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
                             {cities.map((city) => (
-                              <button
+                              <SelectItem
                                 key={city.id}
-                                type="button"
-                                onClick={() => field.onChange(city.id)}
-                                className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  field.value === city.id
-                                    ? "bg-primary/25 text-primary font-medium"
-                                    : "hover:bg-accent"
-                                }`}
+                                value={city.id.toString()}
+                                className="flex items-center justify-between py-2"
                               >
-                                {city.name}
-                              </button>
+                                <div className="flex items-center gap-2">
+                                  <MapPin className="h-4 w-4 text-muted-foreground" />
+                                  <span>{city.name}</span>
+                                </div>
+                                {field.value === city.id && (
+                                  <span className="ml-auto text-primary font-medium">Current</span>
+                                )}
+                              </SelectItem>
                             ))}
-                          </div>
-                        </FormControl>
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          This location will be used as the default center for job searches
+                        </p>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -398,10 +417,23 @@ export default function ProfilePage() {
                     name="defaultRadius"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Default Search Radius (miles)</FormLabel>
+                        <FormLabel>Search Radius (miles)</FormLabel>
                         <FormControl>
-                          <Input {...field} type="number" min="1" max="500" />
+                          <Input
+                            {...field}
+                            type="number"
+                            min="1"
+                            max="500"
+                            className="w-32"
+                            onChange={e => {
+                              const value = parseInt(e.target.value);
+                              field.onChange(Math.min(500, Math.max(1, value || 1)));
+                            }}
+                          />
                         </FormControl>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Jobs within this radius of your preferred location will be shown by default
+                        </p>
                         <FormMessage />
                       </FormItem>
                     )}
