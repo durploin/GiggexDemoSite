@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
+import type { ShiftType, ShiftTypeDetail, UserProfile } from "@/lib/types";
 
 const PROFESSIONS = {
   1: "Nurse Practitioner",
@@ -53,6 +54,7 @@ interface UserProfile {
   defaultLocationName?: string;
   defaultRadius: number;
   role: string;
+  shiftTypes?: ShiftType[]; // Added shiftTypes to UserProfile
 }
 
 const profileSchema = z.object({
@@ -117,7 +119,6 @@ export default function ProfilePage() {
     }
   });
 
-  // Watch for profession changes
   const currentProfessionId = form.watch("professionId");
 
   // Fetch profile data
@@ -126,7 +127,7 @@ export default function ProfilePage() {
   });
 
   // Fetch shift types
-  const { data: shiftTypes = [], isLoading: isLoadingShiftTypes } = useQuery<ShiftType[]>({
+  const { data: shiftTypes = [], isLoading: isLoadingShiftTypes } = useQuery<ShiftTypeDetail[]>({
     queryKey: ['/api/shift-types'],
     staleTime: 30000,
   });
@@ -137,7 +138,7 @@ export default function ProfilePage() {
     enabled: !!currentProfessionId
   });
 
-  // Update form values and specialties when profile loads
+  // Update form values when profile loads
   useEffect(() => {
     if (profile) {
       form.reset({
@@ -157,17 +158,13 @@ export default function ProfilePage() {
     }
   }, [profile, form]);
 
-  // Update selected shift types when data loads
+  // Update selected shift types when profile data loads
   useEffect(() => {
-    if (shiftTypes?.length > 0) {
-      const selectedIds = new Set(
-        shiftTypes
-          .filter(st => st.isPrimary === true)  // Only select where isPrimary is explicitly true
-          .map(st => st.id)
-      );
+    if (profile?.shiftTypes) {
+      const selectedIds = new Set(profile.shiftTypes.map(st => st.id));
       setSelectedShiftTypes(selectedIds);
     }
-  }, [shiftTypes]);
+  }, [profile]);
 
   const handleSpecialtyClick = (specialtyId: number) => {
     setSelectedSpecialties(prev => {
@@ -203,24 +200,12 @@ export default function ProfilePage() {
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, specialtyIds }),
+        body: JSON.stringify({ ...values, specialtyIds, shiftTypeIds }), // Added shiftTypeIds
         credentials: "include",
       });
 
       if (!response.ok) {
         throw new Error(await response.text());
-      }
-
-      // Update shift types in a separate call
-      const shiftTypesResponse = await fetch("/api/user/shift-types", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ shiftTypeIds }),
-        credentials: "include",
-      });
-
-      if (!shiftTypesResponse.ok) {
-        throw new Error(await shiftTypesResponse.text());
       }
 
       return response.json();
@@ -243,7 +228,7 @@ export default function ProfilePage() {
     },
   });
 
-  if (isLoadingProfile || isLoadingShiftTypes) {
+  if (isLoadingProfile || isLoadingShiftTypes || isLoadingSpecialties) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-border" />

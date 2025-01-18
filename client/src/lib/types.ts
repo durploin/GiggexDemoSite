@@ -97,8 +97,8 @@ export interface UserProfile {
   certifications: string[];
   defaultLocationName?: string;
   defaultRadius?: number;
-  preferredShiftTypeId?: number;
-  preferredShiftType?: ShiftTypeDetail;
+  specialties: Array<{ id: number; name: string; }>;
+  shiftTypes: Array<{ id: number; name: string; }>;
 }
 
 // Update ShiftType interface to match database schema
