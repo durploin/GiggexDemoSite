@@ -17,6 +17,33 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { Application, Job, ApplicationStatus } from "@/lib/types";
 
+interface Application {
+  application: {
+    id: number;
+    appliedAt: string;
+    updatedAt: string;
+  };
+  userApplication: {
+    id: number;
+    status: ApplicationStatus;
+    coverLetter: string | null;
+  };
+  job: Job;
+  hospital: {
+    id: number;
+    name: string;
+    location: {
+      lat: number;
+      lng: number;
+    } | null;
+    specialties: string[];
+  };
+  specialty: {
+    id: number;
+    name: string;
+  } | null;
+}
+
 export default function ApplicationsPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -27,7 +54,6 @@ export default function ApplicationsPage() {
   const { data: applications = [], isLoading, error } = useQuery<Application[]>({
     queryKey: ['/api/applications/current'],
     retry: false,
-    staleTime: 0,
   });
 
   const withdrawMutation = useMutation({
@@ -88,8 +114,8 @@ export default function ApplicationsPage() {
     );
   }
 
-  const activeApplications = applications.filter(app => app.status !== 'withdrawn');
-  const withdrawnApplications = applications.filter(app => app.status === 'withdrawn');
+  const activeApplications = applications.filter(app => app.userApplication.status !== 'withdrawn');
+  const withdrawnApplications = applications.filter(app => app.userApplication.status === 'withdrawn');
 
   const noApplicationsMessage = (
     <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
@@ -125,8 +151,8 @@ export default function ApplicationsPage() {
       title: application.job.title,
       hospitalId: application.job.hospitalId,
       description: application.job.description,
-      salary: typeof application.job.salary === 'string' 
-        ? parseInt(application.job.salary) 
+      salary: typeof application.job.salary === 'string'
+        ? parseInt(application.job.salary)
         : application.job.salary,
       duration: application.job.duration,
       specialty: application.job.specialty,
@@ -172,7 +198,7 @@ export default function ApplicationsPage() {
                   key={`${application.application.id}-${application.job?.id}`}
                   job={formatJobForCard(application)}
                   expandAll={expandAll}
-                  onApply={() => {}} 
+                  onApply={() => {}}
                   onWithdraw={() => setApplicationToWithdraw(application.application.id)}
                   isApplying={withdrawMutation.isPending}
                   hasApplied={true}
@@ -191,7 +217,7 @@ export default function ApplicationsPage() {
                   key={`${application.application.id}-${application.job?.id}`}
                   job={formatJobForCard(application)}
                   expandAll={expandAll}
-                  onApply={() => {}} 
+                  onApply={() => {}}
                   isApplying={false}
                   hasApplied={true}
                   applicationStatus={application.userApplication.status as ApplicationStatus}
@@ -202,7 +228,7 @@ export default function ApplicationsPage() {
         </TabsContent>
       </Tabs>
 
-      <AlertDialog 
+      <AlertDialog
         open={applicationToWithdraw !== null}
         onOpenChange={(open) => !open && setApplicationToWithdraw(null)}
       >

@@ -596,7 +596,7 @@ export function registerRoutes(app: Express): Server {
   // Get current applications
   app.get("/api/applications/current", requireAuth, async (req, res) => {
     try {
-      const isAdmin = req.user.role === 'admin' || req.user.role === 'hospital_recruiter';
+      const isAdmin = req.user?.role === 'admin' || req.user?.role === 'hospital_recruiter';
 
       const applications = await db
         .select({
@@ -610,41 +610,19 @@ export function registerRoutes(app: Express): Server {
             status: userApplications.status,
             coverLetter: userApplications.coverLetter,
           },
-          job: {
-            id: jobListings.id,
-            title: jobListings.title,
-            description: jobListings.description,
-            salary: jobListings.salary,
-            duration: jobListings.duration,
-            requirements: jobListings.requirements,
-            status: jobListings.status,
-            shiftType: jobListings.shiftType,
-            startDate: jobListings.startDate,
-            endDate: jobListings.endDate,
-            postedAt: jobListings.postedAt,
-            specialty_id: jobListings.specialty_id,
-          },
-          hospital: {
-            id: hospitals.id,
-            name: hospitals.name,
-            location: hospitals.location,
-            specialties: hospitals.specialties,
-            departments: hospitals.departments,
-          },
-          specialty: {
-            id: specialties.id,
-            name: specialties.name,
-          }
+          job: jobListings, // Select all job fields
+          hospital: hospitals, // Select all hospital fields
+          specialty: specialties // Select all specialty fields
         })
         .from(jobApplications)
         .innerJoin(userApplications, eq(jobApplications.userApplicationId, userApplications.id))
         .innerJoin(jobListings, eq(jobApplications.jobId, jobListings.id))
-        .leftJoin(hospitals, eq(jobListings.hospitalId, hospitals.id))
-        .leftJoin(specialties, eq(jobListings.specialty_id, specialties.id))
+        .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
+        .leftJoin(specialties, eq(jobListings.specialty, specialties.name))
         .where(
           isAdmin
-            ? eq(jobListings.hospitalId, req.user.hospitalId!)
-            : eq(userApplications.userId, req.user.id)
+            ? eq(jobListings.hospital_id, req.user?.hospitalId!)
+            : eq(userApplications.userId, req.user?.id!)
         )
         .orderBy(desc(jobApplications.updatedAt));
 
