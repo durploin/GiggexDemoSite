@@ -255,6 +255,7 @@ export function registerRoutes(app: Express): Server {
         certifications,
         defaultLocationName,
         defaultRadius,
+        preferred_city_id, // Added to destructuring
       } = req.body;
 
       // Begin transaction
@@ -270,6 +271,7 @@ export function registerRoutes(app: Express): Server {
             certifications,
             defaultLocationName,
             defaultRadius,
+            preferred_city_id, // Added to update
             updatedAt: new Date()
           })
           .where(eq(users.id, req.user.id));
@@ -326,6 +328,7 @@ export function registerRoutes(app: Express): Server {
           certifications: users.certifications,
           defaultLocationName: users.defaultLocationName,
           defaultRadius: users.defaultRadius,
+          preferred_city_id: users.preferred_city_id, // Added to return data
           role: users.role,
         })
         .from(users)
