@@ -149,16 +149,15 @@ export default function ProfilePage() {
 
       const specialtyIds = new Set(profile.specialties.map(s => s.id));
       setSelectedSpecialties(specialtyIds);
+
+      // Handle shift types exactly like specialties
+      if (profile.shiftTypes) {
+        const shiftTypeIds = new Set(profile.shiftTypes.map(s => s.id));
+        setSelectedShiftTypes(shiftTypeIds);
+      }
     }
   }, [profile, form]);
 
-  useEffect(() => {
-    if (profile?.shiftTypes) {
-      const shiftTypeIds = new Set(profile.shiftTypes.map(st => st.id));
-      setSelectedShiftTypes(shiftTypeIds);
-      console.log("Setting initial shift types:", shiftTypeIds);
-    }
-  }, [profile]);
 
   const handleSpecialtyClick = (specialtyId: number) => {
     setSelectedSpecialties(prev => {
