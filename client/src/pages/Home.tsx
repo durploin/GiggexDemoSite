@@ -32,10 +32,6 @@ interface UserProfile {
   username: string;
   email: string;
   fullName: string;
-  default_location?: {
-    lat: number;
-    lng: number;
-  };
   defaultRadius?: number;
   preferred_city_id?: number;
   specialties?: { id: number; name: string }[];
@@ -55,14 +51,6 @@ interface City {
   location: { lat: number; lng: number };
 }
 
-// Assuming ShiftTypeDetail is defined elsewhere and imported
-interface ShiftTypeDetail {
-  id: number;
-  name: string;
-  // ... other properties
-}
-
-
 export default function Home() {
   const { user } = useUser();
   const { center, setCenter, radius, setRadius } = useLocation();
@@ -74,28 +62,30 @@ export default function Home() {
   const [selectedShiftTypeId, setSelectedShiftTypeId] = useState<string>("all");
   const mapRef = useRef(null);
 
-  // Fetch user profile  
-  const { data: profile } = useQuery<UserProfile>({
+  // First fetch cities data
+  const { data: cities = [], isLoading: citiesLoading } = useQuery<City[]>({
+    queryKey: ['/api/cities'],
+    staleTime: 30000,
+  });
+
+  // Then fetch user profile  
+  const { data: profile, isLoading: profileLoading } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
     enabled: !!user?.id,
   });
 
+  // Only run this effect after both cities and profile are loaded
   useEffect(() => {
-    if (profile?.preferred_city_id && cities.length > 0) {
+    if (!citiesLoading && !profileLoading && profile?.preferred_city_id && cities.length > 0) {
       // Find the preferred city from the cities list
       const preferredCity = cities.find(city => city.id === profile.preferred_city_id);
       if (preferredCity) {
+        console.log('Setting center to preferred city:', preferredCity.name);
         setCenter(preferredCity.location);
         setRadius(profile.defaultRadius || 50);
       }
     }
-  }, [profile, cities, setCenter, setRadius]);
-
-
-  const { data: cities = [] } = useQuery<City[]>({
-    queryKey: ['/api/cities'],
-    staleTime: 30000,
-  });
+  }, [profile, cities, setCenter, setRadius, citiesLoading, profileLoading]);
 
   const { data: hospitals = [], isLoading: hospitalsLoading } = useQuery<Hospital[]>({
     queryKey: ['/api/hospitals'],
@@ -232,7 +222,7 @@ export default function Home() {
 
   const [nearbyHospitals, setNearbyHospitals] = useState<Hospital[]>([]);
 
-  if (hospitalsLoading) {
+  if (hospitalsLoading || citiesLoading || profileLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-border" />
