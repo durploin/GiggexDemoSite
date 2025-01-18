@@ -38,6 +38,26 @@ interface City {
   location: { lat: number; lng: number };
 }
 
+interface UserProfile {
+  id: number;
+  username: string;
+  email: string;
+  fullName: string;
+  default_location?: {
+    lat: number;
+    lng: number;
+  };
+  default_radius?: number;
+  specialties?: UserSpecialty[];
+}
+
+interface ShiftType {
+  id: number;
+  name: string;
+  code: string;
+  isPrimary?: boolean;
+}
+
 const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
   const R = 3959; // Radius of the earth in miles
   const dLat = deg2rad(lat2 - lat1);
@@ -67,12 +87,12 @@ export default function Home() {
   const [selectedShiftTypeId, setSelectedShiftTypeId] = useState<string>("all");
   const queryClient = useQueryClient();
 
-  const { data: userProfile } = useQuery({
+  const { data: userProfile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
     enabled: !!user?.id,
   });
 
-  const { data: userShiftTypes } = useQuery({
+  const { data: userShiftTypes = [] } = useQuery<ShiftType[]>({
     queryKey: ['/api/user/shift-types'],
     enabled: !!user?.id,
   });
@@ -83,23 +103,14 @@ export default function Home() {
   });
 
   useEffect(() => {
-    if (userProfile) {
-      console.log("User profile loaded:", userProfile);
+    if (userProfile?.default_location) {
+      console.log("Setting default location from profile:", userProfile.default_location);
+      setCenter(userProfile.default_location);
+    }
 
-      // Set default location from users table
-      if (userProfile.default_location) {
-        const defaultLocation = {
-          lat: parseFloat(userProfile.default_location.lat),
-          lng: parseFloat(userProfile.default_location.lng)
-        };
-        console.log("Setting default location from profile:", defaultLocation);
-        setCenter(defaultLocation);
-      }
-
-      // Set default radius
-      if (userProfile.default_radius) {
-        setRadius(userProfile.default_radius);
-      }
+    if (userProfile?.default_radius) {
+      console.log("Setting default radius from profile:", userProfile.default_radius);
+      setRadius(userProfile.default_radius);
     }
   }, [userProfile, setCenter, setRadius]);
 
@@ -296,7 +307,7 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Shifts</SelectItem>
-                    {userShiftTypes?.map((shiftType) => (
+                    {userShiftTypes.map((shiftType) => (
                       <SelectItem key={shiftType.id} value={shiftType.id.toString()}>
                         {shiftType.name}
                       </SelectItem>
