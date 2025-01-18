@@ -1,8 +1,8 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { setupAuth } from "./auth";  // Ensure auth is imported
+import express from "express";
 import { db } from "@db";
-import express from 'express';
-import { setupAuth } from "./auth";
 import multer from "multer";
 import { sql } from "drizzle-orm";
 import {
@@ -14,7 +14,6 @@ import {
   specialties,
   userSpecialties,
   cities,
-  type SelectJobListing,
   userApplications,
   shiftTypes,
   userShiftTypes,
@@ -30,8 +29,16 @@ const upload = multer({
 });
 
 export function registerRoutes(app: Express): Server {
-  // Setup authentication first
+  // Setup authentication first - ensure this runs before other routes
   setupAuth(app);
+
+  // Middleware to ensure user is authenticated for protected routes
+  const requireAuth = (req: any, res: any, next: any) => {
+    if (req.isAuthenticated()) {
+      return next();
+    }
+    res.status(401).json({ error: "Not authenticated" });
+  };
 
   // Get all cities
   app.get("/api/cities", async (req, res) => {
@@ -55,8 +62,37 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Protected route example
+  app.get("/api/user", requireAuth, async (req, res) => {
+    try {
+      const [user] = await db
+        .select({
+          id: users.id,
+          username: users.username,
+          email: users.email,
+          role: users.role,
+          hospitalId: users.hospitalId
+        })
+        .from(users)
+        .where(eq(users.id, req.user.id))
+        .limit(1);
+
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      res.json(user);
+    } catch (error) {
+      console.error('Error fetching user:', error);
+      res.status(500).json({
+        error: "Failed to fetch user",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Shift Types Routes - Should mirror specialties exactly
-  app.get("/api/shift-types", async (req, res) => {
+  app.get("/api/shift-types", requireAuth, async (req, res) => {
     try {
       // If user is authenticated, include their selected shift types
       const userId = req.isAuthenticated() ? req.user.id : null;
@@ -97,12 +133,8 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Add new endpoint to manage user shift types
-  app.post("/api/user/shift-types", async (req, res) => {
+  app.post("/api/user/shift-types", requireAuth, async (req, res) => {
     try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
       const { shiftTypeIds } = req.body;
 
       // Begin transaction
@@ -149,12 +181,8 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Get user profile
-  app.get("/api/user/profile", async (req, res) => {
+  app.get("/api/user/profile", requireAuth, async (req, res) => {
     try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
       const [user] = await db
         .select({
           id: users.id,
@@ -215,12 +243,8 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Update user profile
-  app.put("/api/user/profile", async (req, res) => {
+  app.put("/api/user/profile", requireAuth, async (req, res) => {
     try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
       const {
         email,
         fullName,
@@ -508,12 +532,8 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Create new job
-  app.post("/api/jobs", async (req, res) => {
+  app.post("/api/jobs", requireAuth, async (req, res) => {
     try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
       if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
@@ -549,12 +569,8 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Get current applications
-  app.get("/api/applications/current", async (req, res) => {
+  app.get("/api/applications/current", requireAuth, async (req, res) => {
     try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
       const isAdmin = req.user.role === 'admin' || req.user.role === 'hospital_recruiter';
 
       const applications = await db
@@ -619,12 +635,8 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Submit job application
-  app.post("/api/jobs/:jobId/apply", async (req, res) => {
+  app.post("/api/jobs/:jobId/apply", requireAuth, async (req, res) => {
     try {
-      if (!req.isAuthenticated()) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
       const jobId = parseInt(req.params.jobId);
       if (isNaN(jobId)) {
         return res.status(400).json({ error: "Invalid job ID" });
