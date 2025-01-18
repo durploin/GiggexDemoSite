@@ -101,12 +101,7 @@ export default function Home() {
         setRadius(userProfile.default_radius);
       }
 
-      // Set default specialty
-      if (userProfile.specialties?.[0]) {
-        setSelectedSpecialty(userProfile.specialties[0].name);
-      }
-
-      // Set default shift type from user's preferred shift types
+      // Set default shift type from user's shift types
       if (userShiftTypes?.length > 0) {
         const primaryShiftType = userShiftTypes.find(st => st.isPrimary);
         if (primaryShiftType) {
