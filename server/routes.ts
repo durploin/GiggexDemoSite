@@ -55,26 +55,43 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Modify the shift-types endpoint to include user's selected shift types when authenticated
+  // Shift Types Routes - Should mirror specialties exactly
   app.get("/api/shift-types", async (req, res) => {
     try {
-      // First get all active shift types
-      const shiftTypesList = await db
+      // If user is authenticated, include their selected shift types
+      const userId = req.isAuthenticated() ? req.user.id : null;
+
+      const query = db
         .select({
           id: shiftTypes.id,
           name: shiftTypes.name,
           code: shiftTypes.code,
+          description: shiftTypes.description,
+          // Only include isPrimary if user is authenticated
+          ...(userId ? { isPrimary: userShiftTypes.isPrimary } : {})
         })
         .from(shiftTypes)
-        .where(eq(shiftTypes.isActive, true))
-        .orderBy(shiftTypes.displayOrder);
+        .where(eq(shiftTypes.isActive, true));
 
-      return res.json(shiftTypesList);
+      // If authenticated, join with user's shift types
+      if (userId) {
+        query.leftJoin(
+          userShiftTypes,
+          and(
+            eq(userShiftTypes.shiftTypeId, shiftTypes.id),
+            eq(userShiftTypes.userId, userId)
+          )
+        );
+      }
+
+      const shiftTypesList = await query.orderBy(shiftTypes.displayOrder);
+      res.json(shiftTypesList);
+
     } catch (error) {
       console.error('Error fetching shift types:', error);
       res.status(500).json({
         error: "Failed to fetch shift types",
-        details: error instanceof Error ? error.message : String(error)  
+        details: error instanceof Error ? error.message : String(error)
       });
     }
   });
@@ -170,9 +187,23 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
         .where(eq(userSpecialties.userId, req.user.id));
 
+      //Get User Shift Types
+      const userShiftTypesList = await db
+        .select({
+          id: shiftTypes.id,
+          name: shiftTypes.name,
+          code: shiftTypes.code,
+          isPrimary: userShiftTypes.isPrimary,
+        })
+        .from(userShiftTypes)
+        .innerJoin(shiftTypes, eq(userShiftTypes.shiftTypeId, shiftTypes.id))
+        .where(eq(userShiftTypes.userId, req.user.id));
+
+
       res.json({
         ...user,
-        specialties: userSpecialtiesList
+        specialties: userSpecialtiesList,
+        shiftTypes: userShiftTypesList
       });
     } catch (error) {
       console.error('Error fetching user profile:', error);
@@ -194,49 +225,88 @@ export function registerRoutes(app: Express): Server {
         email,
         fullName,
         professionId,
-        specialtyIds,
+        specialtyIds, // For specialties
+        shiftTypeIds, // For shift types - should work exactly like specialtyIds
         yearsOfExperience,
         certifications,
         defaultLocationName,
         defaultRadius,
-        preferredShiftTypeId,
       } = req.body;
 
-      // Update user profile
-      const [updatedUser] = await db
-        .update(users)
-        .set({
-          email,
-          fullName,
-          professionId,
-          yearsOfExperience,
-          certifications,
-          defaultLocationName,
-          defaultRadius,
-          preferredShiftTypeId,
-          updatedAt: new Date()
-        })
-        .where(eq(users.id, req.user.id))
-        .returning();
+      // Begin transaction
+      await db.transaction(async (tx) => {
+        // Update user profile
+        await tx
+          .update(users)
+          .set({
+            email,
+            fullName,
+            professionId,
+            yearsOfExperience,
+            certifications,
+            defaultLocationName,
+            defaultRadius,
+            updatedAt: new Date()
+          })
+          .where(eq(users.id, req.user.id));
 
-      // Update specialties
-      if (specialtyIds) {
-        // Remove existing specialties
-        await db
-          .delete(userSpecialties)
-          .where(eq(userSpecialties.userId, req.user.id));
+        // Update specialties - WORKING CORRECTLY
+        if (specialtyIds) {
+          // Remove existing specialties
+          await tx
+            .delete(userSpecialties)
+            .where(eq(userSpecialties.userId, req.user.id));
 
-        // Add new specialties
-        if (specialtyIds.length > 0) {
-          await db.insert(userSpecialties)
-            .values(
-              specialtyIds.map((specialtyId: number) => ({
-                userId: req.user.id,
-                specialtyId
-              }))
-            );
+          // Add new specialties
+          if (specialtyIds.length > 0) {
+            await tx.insert(userSpecialties)
+              .values(
+                specialtyIds.map((specialtyId: number) => ({
+                  userId: req.user.id,
+                  specialtyId
+                }))
+              );
+          }
         }
-      }
+
+        // Update shift types - Should mirror specialties exactly
+        if (shiftTypeIds) {
+          // Remove existing shift types
+          await tx
+            .delete(userShiftTypes)
+            .where(eq(userShiftTypes.userId, req.user.id));
+
+          // Add new shift types
+          if (shiftTypeIds.length > 0) {
+            await tx.insert(userShiftTypes)
+              .values(
+                shiftTypeIds.map((shiftTypeId: number, index: number) => ({
+                  userId: req.user.id,
+                  shiftTypeId,
+                  isPrimary: index === 0 // First one is primary
+                }))
+              );
+          }
+        }
+      });
+
+      // Get updated user data including both specialties and shift types
+      const [updatedUser] = await db
+        .select({
+          id: users.id,
+          username: users.username,
+          email: users.email,
+          fullName: users.fullName,
+          professionId: users.professionId,
+          yearsOfExperience: users.yearsOfExperience,
+          certifications: users.certifications,
+          defaultLocationName: users.defaultLocationName,
+          defaultRadius: users.defaultRadius,
+          role: users.role,
+        })
+        .from(users)
+        .where(eq(users.id, req.user.id))
+        .limit(1);
 
       // Get updated specialties
       const userSpecialtiesList = await db
@@ -248,9 +318,22 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
         .where(eq(userSpecialties.userId, req.user.id));
 
+      // Get updated shift types - mirror specialties pattern
+      const userShiftTypesList = await db
+        .select({
+          id: shiftTypes.id,
+          name: shiftTypes.name,
+          code: shiftTypes.code,
+          isPrimary: userShiftTypes.isPrimary,
+        })
+        .from(userShiftTypes)
+        .innerJoin(shiftTypes, eq(userShiftTypes.shiftTypeId, shiftTypes.id))
+        .where(eq(userShiftTypes.userId, req.user.id));
+
       res.json({
         ...updatedUser,
-        specialties: userSpecialtiesList
+        specialties: userSpecialtiesList,
+        shiftTypes: userShiftTypesList
       });
 
     } catch (error) {
