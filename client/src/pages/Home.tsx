@@ -19,7 +19,7 @@ import JobStats from "@/components/JobStats";
 import { NavigationControls, RadiusControl } from "@/components/SearchControls";
 import { Skeleton } from "@/components/ui/skeleton";
 
-// Keep interfaces simple and match API response
+// Keep interfaces simple and match database schema
 interface UserShiftType {
   id: number;
   name: string;
@@ -115,79 +115,26 @@ export default function Home() {
     return deg * (Math.PI / 180);
   };
 
-  useEffect(() => {
-    if (center && hospitals.length > 0) {
-      const hospitalsWithDistance = hospitals.map(hospital => ({
-        ...hospital,
-        distance: calculateDistance(
-          center.lat,
-          center.lng,
-          hospital.location.lat,
-          hospital.location.lng
-        )
-      })).filter(hospital => hospital.distance <= radius)
-        .sort((a, b) => (a.distance || 0) - (b.distance || 0));
-
-      setNearbyHospitals(hospitalsWithDistance);
-    } else {
-      setNearbyHospitals([]);
-    }
-  }, [center, radius, hospitals]);
-
-  const handleCenterChange = (newCenter: { lat: number; lng: number }) => {
-    setCenter(newCenter);
-  };
-
   const handleResetToDefault = () => {
-    if (profile?.default_location) {
-      setCenter(profile.default_location);
-    } else if (hospitals.length > 0) {
-      setCenter(hospitals[0].location);
+    if (profile?.preferred_city_id && cities.length > 0) {
+      const defaultCity = cities.find(city => city.id === profile.preferred_city_id);
+      if (defaultCity) {
+        setCenter(defaultCity.location);
+      }
+    } else if (cities.length > 0) {
+      setCenter(cities[0].location);
     }
-    setRadius(profile?.default_radius || 50);
+    setRadius(profile?.defaultRadius || 50);
     setSelectedHospital("all");
     setSelectedSpecialty("all");
-  };
-
-  const getCurrentCity = () => {
-    if (!center || !nearbyHospitals.length || !cities.length) return null;
-
-    return cities.find(city =>
-      calculateDistance(
-        center.lat,
-        center.lng,
-        city.location.lat,
-        city.location.lng
-      ) < 10
-    );
-  };
-
-  const getLocationName = () => {
-    if (!center) return "Select a Location";
-
-    const currentCity = getCurrentCity();
-    return currentCity
-      ? `Jobs near ${currentCity.name} (${radius} mile radius)`
-      : `Jobs in Selected Area (${radius} mile radius)`;
-  };
-
-  const toggleStats = () => {
-    setShowStats(!showStats);
   };
 
   const handleNextRegion = () => {
     if (!cities.length) return;
 
     if (!center) {
-      if (profile?.default_location) {
-        const defaultCity = cities.find(city =>
-          calculateDistance(
-            city.location.lat,
-            city.location.lng,
-            profile.default_location.lat,
-            profile.default_location.lng
-          ) < 10
-        );
+      if (profile?.preferred_city_id) {
+        const defaultCity = cities.find(city => city.id === profile.preferred_city_id);
         if (defaultCity) {
           setCenter(defaultCity.location);
           return;
@@ -228,6 +175,25 @@ export default function Home() {
 
   const [nearbyHospitals, setNearbyHospitals] = useState<Hospital[]>([]);
 
+  useEffect(() => {
+    if (center && hospitals.length > 0) {
+      const hospitalsWithDistance = hospitals.map(hospital => ({
+        ...hospital,
+        distance: calculateDistance(
+          center.lat,
+          center.lng,
+          hospital.location.lat,
+          hospital.location.lng
+        )
+      })).filter(hospital => hospital.distance <= radius)
+        .sort((a, b) => (a.distance || 0) - (b.distance || 0));
+
+      setNearbyHospitals(hospitalsWithDistance);
+    } else {
+      setNearbyHospitals([]);
+    }
+  }, [center, radius, hospitals]);
+
   if (hospitalsLoading || citiesLoading || profileLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -235,6 +201,32 @@ export default function Home() {
       </div>
     );
   }
+
+  const getCurrentCity = () => {
+    if (!center || !nearbyHospitals.length || !cities.length) return null;
+
+    return cities.find(city =>
+      calculateDistance(
+        center.lat,
+        center.lng,
+        city.location.lat,
+        city.location.lng
+      ) < 10
+    );
+  };
+
+  const getLocationName = () => {
+    if (!center) return "Select a Location";
+
+    const currentCity = getCurrentCity();
+    return currentCity
+      ? `Jobs near ${currentCity.name} (${radius} mile radius)`
+      : `Jobs in Selected Area (${radius} mile radius)`;
+  };
+
+  const toggleStats = () => {
+    setShowStats(!showStats);
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -344,8 +336,14 @@ export default function Home() {
                     <NavigationControls
                       onResetLocation={handleResetToDefault}
                       onNextRegion={handleNextRegion}
-                      onZoomIn={() => mapRef.current?.zoomIn()}
-                      onZoomOut={() => mapRef.current?.zoomOut()}
+                      onZoomIn={() => {
+                        const map = mapRef.current as any;
+                        if (map?.zoomIn) map.zoomIn();
+                      }}
+                      onZoomOut={() => {
+                        const map = mapRef.current as any;
+                        if (map?.zoomOut) map.zoomOut();
+                      }}
                     />
                   </div>
                   <div className="h-[250px] md:h-[400px] touch-manipulation">
@@ -354,7 +352,9 @@ export default function Home() {
                         ref={mapRef}
                         center={center}
                         radius={radius}
-                        onCenterChange={handleCenterChange}
+                        onCenterChange={(newCenter) => {
+                          if (newCenter) setCenter(newCenter);
+                        }}
                         onZoomChange={(zoom: number) => {
                           console.log('Zoom changed:', zoom);
                         }}
