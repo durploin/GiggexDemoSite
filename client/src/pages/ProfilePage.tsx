@@ -54,7 +54,7 @@ interface UserProfile {
   defaultLocationName?: string;
   defaultRadius: number;
   role: string;
-  shiftTypes?: ShiftType[]; // Added shiftTypes to UserProfile
+  shiftTypes?: ShiftType[];
 }
 
 const profileSchema = z.object({
@@ -104,7 +104,6 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Initialize form first
   const form = useForm({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -121,24 +120,20 @@ export default function ProfilePage() {
 
   const currentProfessionId = form.watch("professionId");
 
-  // Fetch profile data
   const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
   });
 
-  // Fetch shift types
   const { data: shiftTypes = [], isLoading: isLoadingShiftTypes } = useQuery<ShiftTypeDetail[]>({
     queryKey: ['/api/shift-types'],
     staleTime: 30000,
   });
 
-  // Fetch specialties based on profession
   const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
     queryKey: [`/api/professions/${currentProfessionId}/specialties`],
     enabled: !!currentProfessionId
   });
 
-  // Update form values when profile loads
   useEffect(() => {
     if (profile) {
       form.reset({
@@ -152,17 +147,16 @@ export default function ProfilePage() {
         defaultRadius: profile.defaultRadius,
       });
 
-      // Update selected specialties
       const specialtyIds = new Set(profile.specialties.map(s => s.id));
       setSelectedSpecialties(specialtyIds);
     }
   }, [profile, form]);
 
-  // Update selected shift types when profile data loads
   useEffect(() => {
     if (profile?.shiftTypes) {
-      const selectedIds = new Set(profile.shiftTypes.map(st => st.id));
-      setSelectedShiftTypes(selectedIds);
+      const shiftTypeIds = new Set(profile.shiftTypes.map(st => st.id));
+      setSelectedShiftTypes(shiftTypeIds);
+      console.log("Setting initial shift types:", shiftTypeIds);
     }
   }, [profile]);
 
@@ -192,15 +186,13 @@ export default function ProfilePage() {
 
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof profileSchema>) => {
-      // Use state for selected specialties and shift types
       const specialtyIds = Array.from(selectedSpecialties);
       const shiftTypeIds = Array.from(selectedShiftTypes);
 
-      // Update profile first
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, specialtyIds, shiftTypeIds }), // Added shiftTypeIds
+        body: JSON.stringify({ ...values, specialtyIds, shiftTypeIds }),
         credentials: "include",
       });
 
@@ -213,7 +205,6 @@ export default function ProfilePage() {
     onSuccess: (data) => {
       queryClient.setQueryData(['/api/user/profile'], data);
       queryClient.invalidateQueries({ queryKey: ['/api/user'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/shift-types'] });
       toast({
         title: "Success",
         description: "Profile updated successfully",
@@ -252,7 +243,6 @@ export default function ProfilePage() {
                   <TabsTrigger value="security">Security</TabsTrigger>
                 </TabsList>
 
-                {/* Basic Info tab */}
                 <TabsContent value="basic-info" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -312,7 +302,6 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
-                {/* Specialties tab */}
                 <TabsContent value="specialties" className="space-y-4 mt-4">
                   <div>
                     <FormLabel>Select Specialties</FormLabel>
@@ -346,7 +335,6 @@ export default function ProfilePage() {
                   </div>
                 </TabsContent>
 
-                {/* Shift Types tab */}
                 <TabsContent value="shift-types" className="space-y-4 mt-4">
                   <div>
                     <FormLabel>Select Shift Types</FormLabel>
@@ -372,7 +360,6 @@ export default function ProfilePage() {
                   </div>
                 </TabsContent>
 
-                {/* Locations tab */}
                 <TabsContent value="locations" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -418,7 +405,6 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
-                {/* Credentials tab */}
                 <TabsContent value="credentials" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -454,7 +440,6 @@ export default function ProfilePage() {
                   />
                 </TabsContent>
 
-                {/* Security tab */}
                 <TabsContent value="security" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -478,7 +463,6 @@ export default function ProfilePage() {
                   variant="outline"
                   onClick={() => {
                     form.reset();
-                    // Reset specialty and shift type selections to their initial state
                     if (profile) {
                       setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
                     }
