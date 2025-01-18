@@ -716,6 +716,52 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Withdraw application
+  app.post("/api/applications/:applicationId/withdraw", requireAuth, async (req, res) => {
+    try {
+      const applicationId = parseInt(req.params.applicationId);
+      if (isNaN(applicationId)) {
+        return res.status(400).json({ error: "Invalid application ID" });
+      }
+
+      // Find the application and ensure it belongs to the user
+      const [application] = await db
+        .select()
+        .from(jobApplications)
+        .innerJoin(userApplications, eq(jobApplications.userApplicationId, userApplications.id))
+        .where(and(
+          eq(jobApplications.id, applicationId),
+          eq(userApplications.userId, req.user?.id!)
+        ))
+        .limit(1);
+
+      if (!application) {
+        return res.status(404).json({ error: "Application not found" });
+      }
+
+      // Update the application status to withdrawn
+      await db
+        .update(userApplications)
+        .set({
+          status: 'withdrawn',
+          updatedAt: new Date()
+        })
+        .where(eq(userApplications.id, application.userApplications.id));
+
+      res.json({
+        success: true,
+        message: "Application withdrawn successfully"
+      });
+
+    } catch (error) {
+      console.error('Error withdrawing application:', error);
+      res.status(500).json({
+        error: "Failed to withdraw application",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Create the HTTP server
   const httpServer = createServer(app);
   return httpServer;
