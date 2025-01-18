@@ -162,7 +162,7 @@ export default function ProfilePage() {
     if (shiftTypes?.length > 0) {
       const selectedIds = new Set(
         shiftTypes
-          .filter(st => st.isPrimary !== null)
+          .filter(st => st.isPrimary === true)  // Only select where isPrimary is explicitly true
           .map(st => st.id)
       );
       setSelectedShiftTypes(selectedIds);
@@ -500,7 +500,7 @@ export default function ProfilePage() {
                     if (shiftTypes) {
                       setSelectedShiftTypes(new Set(
                         shiftTypes
-                          .filter(st => st.isPrimary !== null)
+                          .filter(st => st.isPrimary === true)
                           .map(st => st.id)
                       ));
                     }
