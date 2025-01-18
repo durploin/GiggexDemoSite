@@ -726,7 +726,10 @@ export function registerRoutes(app: Express): Server {
 
       // Find the application and ensure it belongs to the user
       const [application] = await db
-        .select()
+        .select({
+          id: jobApplications.id,
+          userApplicationId: jobApplications.userApplicationId,
+        })
         .from(jobApplications)
         .innerJoin(userApplications, eq(jobApplications.userApplicationId, userApplications.id))
         .where(and(
@@ -746,7 +749,7 @@ export function registerRoutes(app: Express): Server {
           status: 'withdrawn',
           updatedAt: new Date()
         })
-        .where(eq(userApplications.id, application.userApplications.id));
+        .where(eq(userApplications.id, application.userApplicationId));
 
       res.json({
         success: true,
