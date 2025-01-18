@@ -138,6 +138,11 @@ export default function ProfilePage() {
     enabled: !!currentProfessionId
   });
 
+  // Add effect to clear specialties when profession changes
+  useEffect(() => {
+    setSelectedSpecialties(new Set());
+  }, [currentProfessionId]);
+
   useEffect(() => {
     if (profile) {
       form.reset({
