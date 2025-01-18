@@ -13,13 +13,14 @@ import { HospitalPortalLayout } from "@/components/layout/HospitalPortalLayout";
 import { NursePortalLayout } from "@/components/layout/NursePortalLayout";
 import ScrollToTop from "@/components/ScrollToTop";
 import { LocationProvider } from "@/contexts/LocationContext";
-
-// NYC coordinates as fallback
-const DEFAULT_CENTER = { lat: 40.7128, lng: -73.9060 };
-const DEFAULT_RADIUS = 50;
+import { useQuery } from "@tanstack/react-query";
 
 function App() {
   const { user, isLoading } = useUser();
+  const { data: profile } = useQuery({
+    queryKey: ['/api/user/profile'],
+    enabled: !!user
+  });
 
   // Show loading spinner while checking auth state
   if (isLoading) {
@@ -35,11 +36,15 @@ function App() {
     return <AuthPage />;
   }
 
+  // Get location from profile or use NYC as fallback
+  const initialCenter = profile?.default_location || { lat: 40.7128, lng: -73.9060 };
+  const initialRadius = profile?.default_radius || 50;
+
   // Show appropriate layout based on user role
   return (
     <>
       {user.role === 'nurse' ? (
-        <LocationProvider initialCenter={DEFAULT_CENTER} initialRadius={DEFAULT_RADIUS}>
+        <LocationProvider initialCenter={initialCenter} initialRadius={initialRadius}>
           <NursePortalLayout>
             <ScrollToTop />
             <Switch>
