@@ -63,21 +63,14 @@ app.use((req, res, next) => {
     }
 
     // Always use port 5000 and bind to all interfaces
-    const PORT = 5000;
+    const PORT = process.env.PORT || 5000;
+    const HOST = '0.0.0.0';
 
-    // Handle port already in use more gracefully
-    server.on('error', (error: any) => {
-      if (error.code === 'EADDRINUSE') {
-        console.error(`Port ${PORT} is already in use. Please make sure no other instance is running.`);
-        process.exit(1);
-      } else {
-        throw error;
-      }
+    server.listen(PORT, HOST, () => {
+      log(`Server is running on http://${HOST}:${PORT}`);
+      log(`Try accessing the app at http://${HOST}:${PORT}`);
     });
 
-    server.listen(PORT, "0.0.0.0", () => {
-      log(`Server started successfully on port ${PORT}`);
-    });
   } catch (err) {
     console.error('Fatal server error:', err);
     process.exit(1);
