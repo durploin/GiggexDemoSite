@@ -316,7 +316,7 @@ export function registerRoutes(app: Express): Server {
         }
       });
 
-      // Get updated user data including both specialties and shift types
+      // Update the select query to properly handle preferred_city_id
       const [updatedUser] = await db
         .select({
           id: users.id,
@@ -328,7 +328,7 @@ export function registerRoutes(app: Express): Server {
           certifications: users.certifications,
           defaultLocationName: users.defaultLocationName,
           defaultRadius: users.defaultRadius,
-          preferred_city_id: users.preferred_city_id, // Added to return data
+          preferredCityId: users.preferred_city_id,
           role: users.role,
         })
         .from(users)
@@ -345,7 +345,7 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
         .where(eq(userSpecialties.userId, req.user.id));
 
-      // Get updated shift types - mirror specialties pattern
+      // Get updated shift types
       const userShiftTypesList = await db
         .select({
           id: shiftTypes.id,
@@ -360,7 +360,8 @@ export function registerRoutes(app: Express): Server {
       res.json({
         ...updatedUser,
         specialties: userSpecialtiesList,
-        shiftTypes: userShiftTypesList
+        shiftTypes: userShiftTypesList,
+        preferred_city_id: updatedUser.preferredCityId // Map back to the expected property name
       });
 
     } catch (error) {
