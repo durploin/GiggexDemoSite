@@ -407,7 +407,6 @@ export default function ProfilePage() {
                       </FormItem>
                     )}
                   />
-
                 </TabsContent>
 
                 <TabsContent value="credentials" className="space-y-4 mt-4">
