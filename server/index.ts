@@ -2,10 +2,16 @@ import express, { type Request, Response, NextFunction } from "express";
 import { createServer } from "http";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { exec } from "child_process";
 
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+  res.json({ status: 'healthy', timestamp: new Date().toISOString() });
+});
 
 // Add request logging middleware
 app.use((req, res, next) => {
@@ -38,8 +44,44 @@ app.use((req, res, next) => {
   next();
 });
 
+// Function to check if port is in use
+const isPortInUse = (port: number): Promise<boolean> => {
+  return new Promise((resolve) => {
+    const server = createServer()
+      .once('error', () => resolve(true))
+      .once('listening', () => {
+        server.close();
+        resolve(false);
+      })
+      .listen(port);
+  });
+};
+
+// Function to kill existing process on port
+const killProcessOnPort = async (port: number): Promise<void> => {
+  return new Promise((resolve, reject) => {
+    exec(`lsof -i :${port} -t | xargs kill -9`, (error) => {
+      if (error && error.code !== 1) {
+        console.warn('No process found on port or error killing process:', error);
+      }
+      resolve();
+    });
+  });
+};
+
 (async () => {
   try {
+    const PORT = process.env.PORT || 5000;
+
+    // Check if port is in use and kill process if needed
+    const portInUse = await isPortInUse(PORT);
+    if (portInUse) {
+      log(`Port ${PORT} is in use. Attempting to kill existing process...`);
+      await killProcessOnPort(PORT);
+      // Wait a moment for the port to be released
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+
     // Register routes first
     registerRoutes(app);
 
@@ -62,14 +104,29 @@ app.use((req, res, next) => {
       serveStatic(app);
     }
 
-    // Always use port 5000 and bind to all interfaces
-    const PORT = process.env.PORT || 5000;
-    const HOST = '0.0.0.0';
-
-    server.listen(PORT, HOST, () => {
-      log(`Server is running on http://${HOST}:${PORT}`);
-      log(`Try accessing the app at http://${HOST}:${PORT}`);
+    // Start server with proper error handling
+    server.listen(PORT, () => {
+      log(`Server is running on port ${PORT}`);
+      log(`Health check available at http://0.0.0.0:${PORT}/health`);
+    }).on('error', async (error: any) => {
+      if (error.code === 'EADDRINUSE') {
+        log(`Port ${PORT} is still in use after cleanup attempt. Please check manually.`);
+        process.exit(1);
+      } else {
+        console.error('Server error:', error);
+        process.exit(1);
+      }
     });
+
+    // Cleanup on process termination
+    const cleanup = async () => {
+      log('Cleaning up...');
+      await killProcessOnPort(PORT);
+      process.exit(0);
+    };
+
+    process.on('SIGTERM', cleanup);
+    process.on('SIGINT', cleanup);
 
   } catch (err) {
     console.error('Fatal server error:', err);
