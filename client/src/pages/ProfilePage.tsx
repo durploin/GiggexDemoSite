@@ -149,11 +149,11 @@ export default function ProfilePage() {
         username: profile.username,
         email: profile.email,
         fullName: profile.fullName,
-        professionId: profile.professionId,
+        professionId: profile.professionId || 5,
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
         preferred_city_id: profile.preferred_city_id,
-        defaultRadius: profile.defaultRadius,
+        defaultRadius: profile.defaultRadius || 50,
       });
 
       const specialtyIds = new Set(profile.specialties.map(s => s.id));
@@ -477,14 +477,10 @@ export default function ProfilePage() {
                       setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
                     }
                   }}
-                  disabled={updateProfile.isPending}
                 >
                   Cancel
                 </Button>
-                <Button
-                  type="submit"
-                  disabled={updateProfile.isPending}
-                >
+                <Button type="submit">
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   )}
