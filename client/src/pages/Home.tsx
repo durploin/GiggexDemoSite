@@ -100,17 +100,8 @@ export default function Home() {
       if (userProfile.default_radius) {
         setRadius(userProfile.default_radius);
       }
-
-      // Set default shift type from user's shift types
-      if (userShiftTypes?.length > 0) {
-        const primaryShiftType = userShiftTypes.find(st => st.isPrimary);
-        if (primaryShiftType) {
-          setSelectedShiftTypeId(primaryShiftType.id.toString());
-          console.log("Setting primary shift type:", primaryShiftType.id);
-        }
-      }
     }
-  }, [userProfile, userShiftTypes, setCenter, setRadius]);
+  }, [userProfile, setCenter, setRadius]);
 
   const { data: cities = [] } = useQuery<City[]>({
     queryKey: ['/api/cities'],
