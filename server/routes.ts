@@ -62,6 +62,27 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add professions endpoint after the cities endpoint
+  app.get("/api/professions", async (req, res) => {
+    try {
+      const professionsList = await db
+        .select({
+          id: professions.id,
+          name: professions.name,
+        })
+        .from(professions)
+        .orderBy(professions.name);
+
+      return res.json(professionsList);
+    } catch (error) {
+      console.error('Error fetching professions:', error);
+      res.status(500).json({
+        error: "Failed to fetch professions",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Protected route example
   app.get("/api/user", requireAuth, async (req, res) => {
     try {
