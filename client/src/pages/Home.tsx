@@ -82,7 +82,10 @@ export default function Home() {
   useEffect(() => {
     if (profile?.default_location) {
       console.log("Setting default location from profile:", profile.default_location);
-      setCenter(profile.default_location);
+      setCenter({
+        lat: profile.default_location.lat,
+        lng: profile.default_location.lng
+      });
     }
 
     if (profile?.default_radius) {
@@ -316,7 +319,7 @@ export default function Home() {
                   lng={center?.lng}
                   radius={radius}
                   specialties={selectedSpecialty === "all" ? undefined : [selectedSpecialty]}
-                  shiftTypeId={selectedShiftTypeId === "all" ? undefined : parseInt(selectedShiftTypeId)}
+                  shiftTypeId={selectedShiftTypeId === "all" ? undefined : selectedShiftTypeId}
                   expandAll={expandAll}
                   hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
                   onJobsUpdate={setJobCount}
