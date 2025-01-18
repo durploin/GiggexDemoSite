@@ -14,7 +14,7 @@ interface MapViewProps {
   radius: number;
   onCenterChange: (center: { lat: number; lng: number }) => void;
   onZoomChange?: (zoom: number) => void;
-  hospitals?: Hospital[];  // Added hospitals prop
+  hospitals?: Hospital[];
 }
 
 export interface MapViewHandle {
@@ -150,18 +150,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         setError('Failed to update map visualization');
       }
     }, [center, radius, createCircleData, calculateZoomLevel, isInitialized]);
-
-    function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
-      const R = 3959; // Earth's radius in miles
-      const dLat = (lat2 - lat1) * Math.PI / 180;
-      const dLon = (lon2 - lon1) * Math.PI / 180;
-      const a =
-        Math.sin(dLat/2) * Math.sin(dLat/2) +
-        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-        Math.sin(dLon/2) * Math.sin(dLon/2);
-      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-      return R * c;
-    }
 
     const handleZoomIn = useCallback(() => {
       if (!map.current) return;
