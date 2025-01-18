@@ -42,7 +42,7 @@ interface UserProfile {
   shiftTypes: Array<{ id: number; name: string }>;
   yearsOfExperience: number;
   certifications: string[];
-  defaultCityId?: number;
+  preferred_city_id?: number;
   defaultRadius: number;
   role: string;
 }
@@ -54,7 +54,7 @@ const profileSchema = z.object({
   professionId: z.number(),
   yearsOfExperience: z.number().default(0),
   certifications: z.array(z.string()).default([]),
-  defaultCityId: z.number().optional(),
+  preferred_city_id: z.number().optional(),
   defaultRadius: z.number().default(50),
 });
 
@@ -116,7 +116,7 @@ export default function ProfilePage() {
       professionId: 5,
       yearsOfExperience: 0,
       certifications: [],
-      defaultCityId: undefined,
+      preferred_city_id: undefined,
       defaultRadius: 50,
     }
   });
@@ -146,7 +146,7 @@ export default function ProfilePage() {
         professionId: profile.professionId,
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
-        defaultCityId: profile.defaultCityId,
+        preferred_city_id: profile.preferred_city_id,
         defaultRadius: profile.defaultRadius,
       });
 
@@ -194,7 +194,7 @@ export default function ProfilePage() {
           ...values,
           specialtyIds,
           shiftTypeIds,
-          defaultCityId: values.defaultCityId || null,
+          preferred_city_id: values.preferred_city_id || null,
         }),
         credentials: "include",
       });
@@ -366,7 +366,7 @@ export default function ProfilePage() {
                 <TabsContent value="locations" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
-                    name="defaultCityId"
+                    name="preferred_city_id"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Default City</FormLabel>
