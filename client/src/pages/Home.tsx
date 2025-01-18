@@ -80,19 +80,11 @@ export default function Home() {
   });
 
   useEffect(() => {
-    if (profile?.default_location && !center) {
-      console.log("Setting default location from profile:", profile.default_location);
-      setCenter({
-        lat: profile.default_location.lat,
-        lng: profile.default_location.lng
-      });
+    if (profile?.default_location) {
+      setCenter(profile.default_location);
+      setRadius(profile.default_radius || 50);
     }
-
-    if (profile?.default_radius && !radius) {
-      console.log("Setting default radius from profile:", profile.default_radius);
-      setRadius(profile.default_radius);
-    }
-  }, [profile, center, radius, setCenter, setRadius]);
+  }, [profile, setCenter, setRadius]);
 
 
   const { data: cities = [] } = useQuery<City[]>({
