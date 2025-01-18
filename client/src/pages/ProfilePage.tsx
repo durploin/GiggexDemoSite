@@ -384,7 +384,10 @@ export default function ProfilePage() {
                                     : "hover:bg-accent"
                                 }`}
                               >
-                                {city.name}
+                                <div className="flex items-center gap-1">
+                                  <MapPin className="h-3 w-3" />
+                                  <span>{city.name}</span>
+                                </div>
                               </button>
                             ))}
                           </div>
