@@ -23,6 +23,15 @@ interface ShiftType {
   description: string;
 }
 
+interface City {
+  id: number;
+  name: string;
+  location: {
+    lat: number;
+    lng: number;
+  };
+}
+
 interface UserProfile {
   id: number;
   username: string;
@@ -33,7 +42,7 @@ interface UserProfile {
   shiftTypes: Array<{ id: number; name: string }>;
   yearsOfExperience: number;
   certifications: string[];
-  defaultLocationName?: string;
+  defaultCityId?: number;
   defaultRadius: number;
   role: string;
 }
@@ -45,7 +54,7 @@ const profileSchema = z.object({
   professionId: z.number(),
   yearsOfExperience: z.number().default(0),
   certifications: z.array(z.string()).default([]),
-  defaultLocationName: z.string().optional(),
+  defaultCityId: z.number().optional(),
   defaultRadius: z.number().default(50),
 });
 
@@ -57,12 +66,6 @@ const PROFESSIONS = {
   5: "Registered Nurse",
   6: "Medical Technologist"
 };
-
-const AVAILABLE_CITIES = [
-  "Baltimore", "Boston", "Chicago", "Cleveland", "Denver",
-  "Houston", "Los Angeles", "Miami", "Nashville", "New York",
-  "Philadelphia", "Rochester", "San Francisco", "Seattle"
-];
 
 function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
   range: string;
@@ -100,6 +103,10 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  const { data: cities = [] } = useQuery<City[]>({
+    queryKey: ['/api/cities'],
+  });
+
   const form = useForm({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -109,7 +116,7 @@ export default function ProfilePage() {
       professionId: 5,
       yearsOfExperience: 0,
       certifications: [],
-      defaultLocationName: "",
+      defaultCityId: undefined,
       defaultRadius: 50,
     }
   });
@@ -132,7 +139,6 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (profile) {
-      // Set form values
       form.reset({
         username: profile.username,
         email: profile.email,
@@ -140,15 +146,13 @@ export default function ProfilePage() {
         professionId: profile.professionId,
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
-        defaultLocationName: profile.defaultLocationName,
+        defaultCityId: profile.defaultCityId,
         defaultRadius: profile.defaultRadius,
       });
 
-      // Set specialties - keep this exactly as is
       const specialtyIds = new Set(profile.specialties.map(s => s.id));
       setSelectedSpecialties(specialtyIds);
 
-      // Set shift types - mirror specialties pattern exactly
       const shiftTypeIds = new Set(profile.shiftTypes.map(s => s.id));
       setSelectedShiftTypes(shiftTypeIds);
     }
@@ -357,24 +361,24 @@ export default function ProfilePage() {
                 <TabsContent value="locations" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
-                    name="defaultLocationName"
+                    name="defaultCityId"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Default City</FormLabel>
                         <FormControl>
                           <div className="grid grid-cols-3 gap-2">
-                            {AVAILABLE_CITIES.map((city) => (
+                            {cities.map((city) => (
                               <button
-                                key={city}
+                                key={city.id}
                                 type="button"
-                                onClick={() => field.onChange(city)}
+                                onClick={() => field.onChange(city.id)}
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  field.value === city
+                                  field.value === city.id
                                     ? "bg-primary/25 text-primary font-medium"
                                     : "hover:bg-accent"
                                 }`}
                               >
-                                {city}
+                                {city.name}
                               </button>
                             ))}
                           </div>
