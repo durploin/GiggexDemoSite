@@ -65,7 +65,7 @@ export default function Home() {
   const [selectedShiftTypeId, setSelectedShiftTypeId] = useState<string>("all");
   const mapRef = useRef(null);
 
-  // Fetch shift types
+  // Fetch shift types - use user-specific endpoint
   const { data: shiftTypes = [] } = useQuery<UserShiftType[]>({
     queryKey: ['/api/user/shift-types'],
     enabled: !!user?.id,

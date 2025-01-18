@@ -58,25 +58,15 @@ export function registerRoutes(app: Express): Server {
   // Modify the shift-types endpoint to include user's selected shift types when authenticated
   app.get("/api/shift-types", async (req, res) => {
     try {
+      // First get all active shift types
       const shiftTypesList = await db
         .select({
           id: shiftTypes.id,
           name: shiftTypes.name,
           code: shiftTypes.code,
-          description: shiftTypes.description,
-          isActive: shiftTypes.isActive,
-          displayOrder: shiftTypes.displayOrder,
-          isPrimary: userShiftTypes.isPrimary,
         })
         .from(shiftTypes)
         .where(eq(shiftTypes.isActive, true))
-        .leftJoin(
-          userShiftTypes,
-          and(
-            eq(userShiftTypes.shiftTypeId, shiftTypes.id),
-            eq(userShiftTypes.userId, req.user?.id || 0)
-          )
-        )
         .orderBy(shiftTypes.displayOrder);
 
       return res.json(shiftTypesList);
@@ -84,7 +74,7 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching shift types:', error);
       res.status(500).json({
         error: "Failed to fetch shift types",
-        details: error instanceof Error ? error.message : String(error)
+        details: error instanceof Error ? error.message : String(error)  
       });
     }
   });
