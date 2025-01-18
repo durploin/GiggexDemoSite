@@ -84,6 +84,16 @@ export const hospitals = pgTable("hospitals", {
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Add city_hospitals table after cities and hospitals tables
+export const cityHospitals = pgTable("city_hospitals", {
+  id: serial("id").primaryKey(),
+  city_id: integer("city_id").references(() => cities.id).notNull(),
+  hospital_id: integer("hospital_id").references(() => hospitals.id).notNull(),
+  distance: numeric("distance").notNull(),
+  created_at: timestamp("created_at").defaultNow().notNull(),
+  updated_at: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Job listings table
 export const jobListings = pgTable("jobs", {
   id: serial("id").primaryKey(),
@@ -210,6 +220,29 @@ export const userShiftTypesRelations = relations(userShiftTypes, ({ one }) => ({
   }),
 }));
 
+// Add relationships
+export const cityHospitalsRelations = relations(cityHospitals, ({ one }) => ({
+  city: one(cities, {
+    fields: [cityHospitals.city_id],
+    references: [cities.id],
+  }),
+  hospital: one(hospitals, {
+    fields: [cityHospitals.hospital_id],
+    references: [hospitals.id],
+  }),
+}));
+
+// Add relations to cities table
+export const citiesRelations = relations(cities, ({ many }) => ({
+  hospitals: many(cityHospitals),
+}));
+
+// Add relations to hospitals table
+export const hospitalsRelations = relations(hospitals, ({ many }) => ({
+  cities: many(cityHospitals),
+}));
+
+
 // Schema validation
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
@@ -241,3 +274,8 @@ export const insertUserShiftTypeSchema = createInsertSchema(userShiftTypes);
 export const selectUserShiftTypeSchema = createSelectSchema(userShiftTypes);
 export type InsertUserShiftType = typeof userShiftTypes.$inferInsert;
 export type SelectUserShiftType = typeof userShiftTypes.$inferSelect;
+
+export const insertCityHospitalSchema = createInsertSchema(cityHospitals);
+export const selectCityHospitalSchema = createSelectSchema(cityHospitals);
+export type InsertCityHospital = typeof cityHospitals.$inferInsert;
+export type SelectCityHospital = typeof cityHospitals.$inferSelect;
