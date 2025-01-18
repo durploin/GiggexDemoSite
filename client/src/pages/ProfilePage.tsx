@@ -190,7 +190,12 @@ export default function ProfilePage() {
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, specialtyIds, shiftTypeIds }),
+        body: JSON.stringify({
+          ...values,
+          specialtyIds,
+          shiftTypeIds,
+          defaultCityId: values.defaultCityId || null,
+        }),
         credentials: "include",
       });
 
