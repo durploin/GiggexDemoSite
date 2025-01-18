@@ -1,6 +1,6 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
-import { setupAuth } from "./auth";  // Ensure auth is imported
+import { setupAuth } from "./auth";
 import express from "express";
 import { db } from "@db";
 import multer from "multer";
@@ -28,20 +28,30 @@ const upload = multer({
   }
 });
 
+// Extend Request type to include authenticated user properties
+interface AuthenticatedRequest extends Request {
+  user?: {
+    id: number;
+    role?: string;
+    hospitalId?: number | null;
+  } | null;
+  isAuthenticated(): boolean;
+}
+
 export function registerRoutes(app: Express): Server {
-  // Setup authentication first - ensure this runs before other routes
+  // Setup authentication first
   setupAuth(app);
 
-  // Middleware to ensure user is authenticated for protected routes
-  const requireAuth = (req: any, res: any, next: any) => {
-    if (req.isAuthenticated()) {
-      return next();
+  // Middleware to ensure user is authenticated
+  const requireAuth = (req: AuthenticatedRequest, res: Response, next: Function) => {
+    if (!req.isAuthenticated() || !req.user) {
+      return res.status(401).json({ error: "Not authenticated" });
     }
-    res.status(401).json({ error: "Not authenticated" });
+    return next();
   };
 
   // Get all cities
-  app.get("/api/cities", async (req, res) => {
+  app.get("/api/cities", async (_req, res) => {
     try {
       const citiesList = await db
         .select({
@@ -83,9 +93,13 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Protected route example
-  app.get("/api/user", requireAuth, async (req, res) => {
+  // Protected routes using AuthenticatedRequest
+  app.get("/api/user", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
+      if (!req.user?.id) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+
       const [user] = await db
         .select({
           id: users.id,
@@ -111,12 +125,11 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
   // Shift Types Routes - Should mirror specialties exactly
-  app.get("/api/shift-types", requireAuth, async (req, res) => {
+  app.get("/api/shift-types", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       // If user is authenticated, include their selected shift types
-      const userId = req.isAuthenticated() ? req.user.id : null;
+      const userId = req.isAuthenticated() ? req.user?.id : null;
 
       const query = db
         .select({
@@ -154,7 +167,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Add new endpoint to manage user shift types
-  app.post("/api/user/shift-types", requireAuth, async (req, res) => {
+  app.post("/api/user/shift-types", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const { shiftTypeIds } = req.body;
 
@@ -162,14 +175,14 @@ export function registerRoutes(app: Express): Server {
       await db.transaction(async (tx) => {
         // Remove existing shift types for user
         await tx.delete(userShiftTypes)
-          .where(eq(userShiftTypes.userId, req.user.id));
+          .where(eq(userShiftTypes.userId, req.user?.id));
 
         // Add new shift types
         if (shiftTypeIds && shiftTypeIds.length > 0) {
           await tx.insert(userShiftTypes)
             .values(
               shiftTypeIds.map((shiftTypeId: number, index: number) => ({
-                userId: req.user.id,
+                userId: req.user?.id,
                 shiftTypeId,
                 isPrimary: index === 0 // First one is primary
               }))
@@ -187,7 +200,7 @@ export function registerRoutes(app: Express): Server {
         })
         .from(userShiftTypes)
         .innerJoin(shiftTypes, eq(userShiftTypes.shiftTypeId, shiftTypes.id))
-        .where(eq(userShiftTypes.userId, req.user.id))
+        .where(eq(userShiftTypes.userId, req.user?.id))
         .orderBy(userShiftTypes.isPrimary);
 
       res.json(updatedShiftTypes);
@@ -202,7 +215,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Get user profile
-  app.get("/api/user/profile", requireAuth, async (req, res) => {
+  app.get("/api/user/profile", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const [user] = await db
         .select({
@@ -219,7 +232,7 @@ export function registerRoutes(app: Express): Server {
           role: users.role,
         })
         .from(users)
-        .where(eq(users.id, req.user.id))
+        .where(eq(users.id, req.user?.id))
         .limit(1);
 
       if (!user) {
@@ -234,7 +247,7 @@ export function registerRoutes(app: Express): Server {
         })
         .from(userSpecialties)
         .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
-        .where(eq(userSpecialties.userId, req.user.id));
+        .where(eq(userSpecialties.userId, req.user?.id));
 
       //Get User Shift Types
       const userShiftTypesList = await db
@@ -246,7 +259,7 @@ export function registerRoutes(app: Express): Server {
         })
         .from(userShiftTypes)
         .innerJoin(shiftTypes, eq(userShiftTypes.shiftTypeId, shiftTypes.id))
-        .where(eq(userShiftTypes.userId, req.user.id));
+        .where(eq(userShiftTypes.userId, req.user?.id));
 
 
       res.json({
@@ -264,7 +277,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Update user profile
-  app.put("/api/user/profile", requireAuth, async (req, res) => {
+  app.put("/api/user/profile", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const {
         email,
@@ -295,19 +308,19 @@ export function registerRoutes(app: Express): Server {
             preferred_city_id: preferred_city_id || null,
             updatedAt: new Date()
           })
-          .where(eq(users.id, req.user.id));
+          .where(eq(users.id, req.user?.id));
 
         // Update specialties
         if (specialtyIds) {
           await tx
             .delete(userSpecialties)
-            .where(eq(userSpecialties.userId, req.user.id));
+            .where(eq(userSpecialties.userId, req.user?.id));
 
           if (specialtyIds.length > 0) {
             await tx.insert(userSpecialties)
               .values(
                 specialtyIds.map((specialtyId: number) => ({
-                  userId: req.user.id,
+                  userId: req.user?.id,
                   specialtyId
                 }))
               );
@@ -318,13 +331,13 @@ export function registerRoutes(app: Express): Server {
         if (shiftTypeIds) {
           await tx
             .delete(userShiftTypes)
-            .where(eq(userShiftTypes.userId, req.user.id));
+            .where(eq(userShiftTypes.userId, req.user?.id));
 
           if (shiftTypeIds.length > 0) {
             await tx.insert(userShiftTypes)
               .values(
                 shiftTypeIds.map((shiftTypeId: number, index: number) => ({
-                  userId: req.user.id,
+                  userId: req.user?.id,
                   shiftTypeId,
                   isPrimary: index === 0
                 }))
@@ -349,7 +362,7 @@ export function registerRoutes(app: Express): Server {
           role: users.role,
         })
         .from(users)
-        .where(eq(users.id, req.user.id))
+        .where(eq(users.id, req.user?.id))
         .limit(1);
 
       if (!updatedUser) {
@@ -364,7 +377,7 @@ export function registerRoutes(app: Express): Server {
         })
         .from(userSpecialties)
         .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
-        .where(eq(userSpecialties.userId, req.user.id));
+        .where(eq(userSpecialties.userId, req.user?.id));
 
       // Get updated shift types
       const userShiftTypesList = await db
@@ -376,7 +389,7 @@ export function registerRoutes(app: Express): Server {
         })
         .from(userShiftTypes)
         .innerJoin(shiftTypes, eq(userShiftTypes.shiftTypeId, shiftTypes.id))
-        .where(eq(userShiftTypes.userId, req.user.id));
+        .where(eq(userShiftTypes.userId, req.user?.id));
 
       // Return the complete user object with relations
       res.json({
@@ -557,13 +570,13 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Create new job
-  app.post("/api/jobs", requireAuth, async (req, res) => {
+  app.post("/api/jobs", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
 
-      const { title, description, salary, duration, requirements, specialty_id, shiftTypeId } = req.body;
+      const { title, description, salary, duration, requirements, specialty, shiftTypeId } = req.body;
 
       // Create the job listing with proper type checking
       const [newJob] = await db.insert(jobListings)
@@ -573,13 +586,13 @@ export function registerRoutes(app: Express): Server {
           salary,
           duration,
           requirements,
-          specialty_id,
-          hospitalId: req.user.hospitalId!,
+          specialty,
+          hospital_id: req.user?.hospitalId,
           status: 'open',
           shift_type_id: shiftTypeId,
-          postedBy: req.user.id,
-          postedAt: new Date(),
-          updatedAt: new Date(),
+          posted_by: req.user?.id,
+          posted_at: new Date(),
+          updated_at: new Date(),
         })
         .returning();
 
@@ -594,9 +607,9 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Get current applications
-  app.get("/api/applications/current", requireAuth, async (req, res) => {
+  app.get("/api/applications/current", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const isAdmin = req.user.role === 'admin' || req.user.role === 'hospital_recruiter';
+      const isAdmin = req.user?.role === 'admin' || req.user?.role === 'hospital_recruiter';
 
       const applications = await db
         .select({
@@ -643,8 +656,8 @@ export function registerRoutes(app: Express): Server {
         .leftJoin(specialties, eq(jobListings.specialty_id, specialties.id))
         .where(
           isAdmin
-            ? eq(jobListings.hospitalId, req.user.hospitalId!)
-            : eq(userApplications.userId, req.user.id)
+            ? eq(jobListings.hospitalId, req.user?.hospitalId)
+            : eq(userApplications.userId, req.user?.id)
         )
         .orderBy(desc(jobApplications.updatedAt));
 
@@ -660,7 +673,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Submit job application
-  app.post("/api/jobs/:jobId/apply", requireAuth, async (req, res) => {
+  app.post("/api/jobs/:jobId/apply", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const jobId = parseInt(req.params.jobId);
       if (isNaN(jobId)) {
@@ -692,7 +705,7 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(userApplications, eq(jobApplications.userApplicationId, userApplications.id))
         .where(and(
           eq(jobApplications.jobId, jobId),
-          eq(userApplications.userId, req.user.id)
+          eq(userApplications.userId, req.user?.id)
         ))
         .limit(1);
 
@@ -705,7 +718,7 @@ export function registerRoutes(app: Express): Server {
       const [userApplication] = await db
         .insert(userApplications)
         .values({
-          userId: req.user.id,
+          userId: req.user?.id,
           status: 'pending',
           coverLetter: coverLetter || null,
         })

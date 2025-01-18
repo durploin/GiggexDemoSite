@@ -61,16 +61,15 @@ app.use((req, res, next) => {
       serveStatic(app);
     }
 
-    // Always use port 5000 and bind to all interfaces
-    const PORT = process.env.PORT || 5000;
-    const HOST = '0.0.0.0';
-
-    server.listen(PORT, HOST, () => {
-      log(`Server is running on http://${HOST}:${PORT}`);
+    // Use port 3000 instead
+    const PORT = Number(process.env.PORT) || 3000;
+    server.listen(PORT, '0.0.0.0', () => {
+      log(`Server is running on http://0.0.0.0:${PORT}`);
     }).on('error', async (error: any) => {
       if (error.code === 'EADDRINUSE') {
-        log(`Port ${PORT} is in use. Please check manually.`);
-        process.exit(1);
+        const nextPort = PORT + 1;
+        log(`Port ${PORT} is in use, trying port ${nextPort}`);
+        server.listen(nextPort, '0.0.0.0');
       } else {
         console.error('Server error:', error);
         process.exit(1);
