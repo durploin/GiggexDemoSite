@@ -370,43 +370,25 @@ export default function ProfilePage() {
                     name="preferred_city_id"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Preferred Location</FormLabel>
-                        <Select
-                          value={field.value?.toString()}
-                          onValueChange={(value) => field.onChange(parseInt(value))}
-                        >
-                          <FormControl>
-                            <SelectTrigger className="flex items-center">
-                              <MapPin className="h-4 w-4 mr-2 text-muted-foreground" />
-                              <SelectValue>
-                                {field.value
-                                  ? cities.find(city => city.id === field.value)?.name || "Select a city"
-                                  : "Select a city"
-                                }
-                              </SelectValue>
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
+                        <FormLabel>Default City</FormLabel>
+                        <FormControl>
+                          <div className="grid grid-cols-3 gap-2">
                             {cities.map((city) => (
-                              <SelectItem
+                              <button
                                 key={city.id}
-                                value={city.id.toString()}
-                                className="flex items-center justify-between py-2"
+                                type="button"
+                                onClick={() => field.onChange(city.id)}
+                                className={`w-full text-left px-2 py-1 text-xs transition-colors ${
+                                  field.value === city.id
+                                    ? "bg-primary/25 text-primary font-medium"
+                                    : "hover:bg-accent"
+                                }`}
                               >
-                                <div className="flex items-center gap-2">
-                                  <MapPin className="h-4 w-4 text-muted-foreground" />
-                                  <span>{city.name}</span>
-                                </div>
-                                {field.value === city.id && (
-                                  <span className="ml-auto text-primary font-medium">Current</span>
-                                )}
-                              </SelectItem>
+                                {city.name}
+                              </button>
                             ))}
-                          </SelectContent>
-                        </Select>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          This location will be used as the default center for job searches
-                        </p>
+                          </div>
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -417,27 +399,15 @@ export default function ProfilePage() {
                     name="defaultRadius"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Search Radius (miles)</FormLabel>
+                        <FormLabel>Default Search Radius (miles)</FormLabel>
                         <FormControl>
-                          <Input
-                            {...field}
-                            type="number"
-                            min="1"
-                            max="500"
-                            className="w-32"
-                            onChange={e => {
-                              const value = parseInt(e.target.value);
-                              field.onChange(Math.min(500, Math.max(1, value || 1)));
-                            }}
-                          />
+                          <Input {...field} type="number" min="1" max="500" />
                         </FormControl>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Jobs within this radius of your preferred location will be shown by default
-                        </p>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
+
                 </TabsContent>
 
                 <TabsContent value="credentials" className="space-y-4 mt-4">
