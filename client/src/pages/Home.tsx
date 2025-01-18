@@ -224,6 +224,7 @@ export default function Home() {
   };
 
   const handleShiftTypeChange = (value: string) => {
+    console.log('Setting shift type:', value);
     setSelectedShiftTypeId(value);
   };
 
@@ -299,7 +300,7 @@ export default function Home() {
                   <SelectContent>
                     <SelectItem value="all">All Shifts</SelectItem>
                     {shiftTypes.map((type) => (
-                      <SelectItem key={type.id} value={type.id.toString()}>
+                      <SelectItem key={type.id} value={type.id}>
                         {type.name}
                       </SelectItem>
                     ))}
@@ -313,7 +314,7 @@ export default function Home() {
                   lng={center?.lng}
                   radius={radius}
                   specialties={selectedSpecialty === "all" ? undefined : [selectedSpecialty]}
-                  shiftTypeId={selectedShiftTypeId === "all" ? undefined : selectedShiftTypeId}
+                  shiftTypeId={selectedShiftTypeId === "all" ? undefined : parseInt(selectedShiftTypeId)}
                   expandAll={expandAll}
                   hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
                   onJobsUpdate={setJobCount}
