@@ -65,7 +65,7 @@ export default function Home() {
   const [selectedShiftTypeId, setSelectedShiftTypeId] = useState<string>("all");
   const mapRef = useRef(null);
 
-  // Fetch shift types - use user-specific endpoint
+  // Fetch shift types - already using user-specific endpoint
   const { data: shiftTypes = [] } = useQuery<UserShiftType[]>({
     queryKey: ['/api/user/shift-types'],
     enabled: !!user?.id,
@@ -313,7 +313,7 @@ export default function Home() {
                   lng={center?.lng}
                   radius={radius}
                   specialties={selectedSpecialty === "all" ? undefined : [selectedSpecialty]}
-                  shiftTypeId={selectedShiftTypeId === "all" ? undefined : parseInt(selectedShiftTypeId)}
+                  shiftTypeId={selectedShiftTypeId === "all" ? undefined : selectedShiftTypeId}
                   expandAll={expandAll}
                   hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
                   onJobsUpdate={setJobCount}

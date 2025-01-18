@@ -73,7 +73,7 @@ const JobList = ({
       console.log("DEBUG: Adding specialty filter:", specialties[0]);
     }
 
-    // Add shift type filter if provided and not "all"
+    // Add shift type filter if provided
     if (shiftTypeId && shiftTypeId !== "all") {
       params.append('shiftTypeId', shiftTypeId);
       console.log("DEBUG: Adding shift type filter:", shiftTypeId);
