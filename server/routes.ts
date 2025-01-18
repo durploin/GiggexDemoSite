@@ -316,24 +316,18 @@ export function registerRoutes(app: Express): Server {
         }
       });
 
-      // Update the select query to properly handle preferred_city_id
-      const [updatedUser] = await db
-        .select({
-          id: users.id,
-          username: users.username,
-          email: users.email,
-          fullName: users.fullName,
-          professionId: users.professionId,
-          yearsOfExperience: users.yearsOfExperience,
-          certifications: users.certifications,
-          defaultLocationName: users.defaultLocationName,
-          defaultRadius: users.defaultRadius,
-          preferredCityId: users.preferred_city_id,
-          role: users.role,
-        })
+      // Get updated user data
+      const userResult = await db
+        .select()
         .from(users)
         .where(eq(users.id, req.user.id))
         .limit(1);
+
+      if (!userResult.length) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const [updatedUser] = userResult;
 
       // Get updated specialties
       const userSpecialtiesList = await db
@@ -361,7 +355,6 @@ export function registerRoutes(app: Express): Server {
         ...updatedUser,
         specialties: userSpecialtiesList,
         shiftTypes: userShiftTypesList,
-        preferred_city_id: updatedUser.preferredCityId // Map back to the expected property name
       });
 
     } catch (error) {
