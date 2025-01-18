@@ -10,7 +10,44 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
-import type { ShiftType, ShiftTypeDetail, UserProfile } from "@/lib/types";
+
+// Keep interfaces simple and match database schema
+interface Specialty {
+  id: number;
+  name: string;
+}
+
+interface ShiftType {
+  id: number;
+  name: string;
+  description: string;
+}
+
+interface UserProfile {
+  id: number;
+  username: string;
+  email: string;
+  fullName: string;
+  professionId: number;
+  specialties: Array<{ id: number; name: string }>;
+  shiftTypes: Array<{ id: number; name: string }>;
+  yearsOfExperience: number;
+  certifications: string[];
+  defaultLocationName?: string;
+  defaultRadius: number;
+  role: string;
+}
+
+const profileSchema = z.object({
+  username: z.string(),
+  email: z.string().email(),
+  fullName: z.string(),
+  professionId: z.number(),
+  yearsOfExperience: z.number().default(0),
+  certifications: z.array(z.string()).default([]),
+  defaultLocationName: z.string().optional(),
+  defaultRadius: z.number().default(50),
+});
 
 const PROFESSIONS = {
   1: "Nurse Practitioner",
@@ -26,47 +63,6 @@ const AVAILABLE_CITIES = [
   "Houston", "Los Angeles", "Miami", "Nashville", "New York",
   "Philadelphia", "Rochester", "San Francisco", "Seattle"
 ];
-
-interface Specialty {
-  id: number;
-  name: string;
-}
-
-interface ShiftType {
-  id: number;
-  name: string;
-  code: string;
-  description: string;
-  isActive: boolean;
-  displayOrder: number;
-  isPrimary?: boolean;
-}
-
-interface UserProfile {
-  id: number;
-  username: string;
-  email: string;
-  fullName: string;
-  professionId: number;
-  specialties: Array<{ id: number; name: string; }>;
-  yearsOfExperience: number;
-  certifications: string[];
-  defaultLocationName?: string;
-  defaultRadius: number;
-  role: string;
-  shiftTypes?: ShiftType[];
-}
-
-const profileSchema = z.object({
-  username: z.string(),
-  email: z.string().email(),
-  fullName: z.string(),
-  professionId: z.number(),
-  yearsOfExperience: z.number().default(0),
-  certifications: z.array(z.string()).default([]),
-  defaultLocationName: z.string().optional(),
-  defaultRadius: z.number().default(50),
-});
 
 function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
   range: string;
@@ -121,18 +117,11 @@ export default function ProfilePage() {
   const currentProfessionId = form.watch("professionId");
 
   const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
-    queryKey: ['/api/user/profile'],
-    onSuccess: (data) => {
-      console.log("Profile data:", data);
-      console.log("Profile shift types:", data?.shiftTypes);
-    }
+    queryKey: ['/api/user/profile']
   });
 
-  const { data: shiftTypes = [], isLoading: isLoadingShiftTypes } = useQuery<ShiftTypeDetail[]>({
+  const { data: shiftTypes = [], isLoading: isLoadingShiftTypes } = useQuery<ShiftType[]>({
     queryKey: ['/api/shift-types'],
-    onSuccess: (data) => {
-      console.log("All shift types:", data);
-    },
     staleTime: 30000,
   });
 
@@ -143,6 +132,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (profile) {
+      // Set form values
       form.reset({
         username: profile.username,
         email: profile.email,
@@ -154,17 +144,15 @@ export default function ProfilePage() {
         defaultRadius: profile.defaultRadius,
       });
 
+      // Set specialties - keep this exactly as is
       const specialtyIds = new Set(profile.specialties.map(s => s.id));
       setSelectedSpecialties(specialtyIds);
 
-      // Handle shift types exactly like specialties
-      if (profile.shiftTypes) {
-        const shiftTypeIds = new Set(profile.shiftTypes.map(s => s.id));
-        setSelectedShiftTypes(shiftTypeIds);
-      }
+      // Set shift types - mirror specialties pattern exactly
+      const shiftTypeIds = new Set(profile.shiftTypes.map(s => s.id));
+      setSelectedShiftTypes(shiftTypeIds);
     }
   }, [profile, form]);
-
 
   const handleSpecialtyClick = (specialtyId: number) => {
     setSelectedSpecialties(prev => {
@@ -471,13 +459,7 @@ export default function ProfilePage() {
                     form.reset();
                     if (profile) {
                       setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
-                    }
-                    if (shiftTypes) {
-                      setSelectedShiftTypes(new Set(
-                        shiftTypes
-                          .filter(st => st.isPrimary === true)
-                          .map(st => st.id)
-                      ));
+                      setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
                     }
                   }}
                   disabled={updateProfile.isPending}
