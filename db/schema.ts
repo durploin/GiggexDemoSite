@@ -2,19 +2,19 @@ import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgE
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from 'drizzle-orm';
 
-// Define all enums
-export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call', 'all']);
-export const applicationStatusEnum = pgEnum('application_status', [
+// Keep existing enum definitions
+const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call', 'all']);
+const applicationStatusEnum = pgEnum('application_status', [
   'pending', 'reviewing', 'shortlisted', 'interviewing', 'reference_check',
   'offer_pending', 'offered', 'accepted', 'rejected', 'withdrawn', 'expired'
 ]);
-export const credentialStatusEnum = pgEnum('credential_status', ['pending', 'active', 'expired', 'revoked', 'requires_renewal']);
-export const verificationStatusEnum = pgEnum('verification_status', ['pending', 'verified', 'rejected', 'requires_additional_info']);
-export const documentTypeEnum = pgEnum('document_type', ['license', 'certification', 'education', 'employment', 'health_record', 'reference', 'other']);
-export const locationTypeEnum = pgEnum('location_type', ['main', 'satellite', 'clinic', 'temporary']);
-export const interviewTypeEnum = pgEnum('interview_type', ['phone', 'video', 'in_person', 'group']);
+const credentialStatusEnum = pgEnum('credential_status', ['pending', 'active', 'expired', 'revoked', 'requires_renewal']);
+const verificationStatusEnum = pgEnum('verification_status', ['pending', 'verified', 'rejected', 'requires_additional_info']);
+const documentTypeEnum = pgEnum('document_type', ['license', 'certification', 'education', 'employment', 'health_record', 'reference', 'other']);
+const locationTypeEnum = pgEnum('location_type', ['main', 'satellite', 'clinic', 'temporary']);
+const interviewTypeEnum = pgEnum('interview_type', ['phone', 'video', 'in_person', 'group']);
 
-// Define tables
+// Keep all existing table definitions as is
 const shiftTypes = pgTable("shift_types", {
   id: serial("id").primaryKey(),
   name: text("name").notNull().unique(),
@@ -79,6 +79,7 @@ const hospitals = pgTable("hospitals", {
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Credential-related tables
 const credentialCategories = pgTable("credential_categories", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
@@ -246,30 +247,31 @@ const hospitalsRelations = relations(hospitals, ({ many }) => ({
   cities: many(cityHospitals),
 }));
 
-// Schema validation
-export const insertCredentialCategorySchema = createInsertSchema(credentialCategories);
-export const selectCredentialCategorySchema = createSelectSchema(credentialCategories);
-export type InsertCredentialCategory = typeof credentialCategories.$inferInsert;
-export type SelectCredentialCategory = typeof credentialCategories.$inferSelect;
+// Schema validation for credentials
+const insertCredentialCategorySchema = createInsertSchema(credentialCategories);
+const selectCredentialCategorySchema = createSelectSchema(credentialCategories);
+type InsertCredentialCategory = typeof credentialCategories.$inferInsert;
+type SelectCredentialCategory = typeof credentialCategories.$inferSelect;
 
-export const insertCredentialSchema = createInsertSchema(credentials);
-export const selectCredentialSchema = createSelectSchema(credentials);
-export type InsertCredential = typeof credentials.$inferInsert;
-export type SelectCredential = typeof credentials.$inferSelect;
+const insertCredentialSchema = createInsertSchema(credentials);
+const selectCredentialSchema = createSelectSchema(credentials);
+type InsertCredential = typeof credentials.$inferInsert;
+type SelectCredential = typeof credentials.$inferSelect;
 
-export const insertCredentialDocumentSchema = createInsertSchema(credentialDocuments);
-export const selectCredentialDocumentSchema = createSelectSchema(credentialDocuments);
-export type InsertCredentialDocument = typeof credentialDocuments.$inferInsert;
-export type SelectCredentialDocument = typeof credentialDocuments.$inferSelect;
+const insertCredentialDocumentSchema = createInsertSchema(credentialDocuments);
+const selectCredentialDocumentSchema = createSelectSchema(credentialDocuments);
+type InsertCredentialDocument = typeof credentialDocuments.$inferInsert;
+type SelectCredentialDocument = typeof credentialDocuments.$inferSelect;
 
 // User schema exports
-export const insertUserSchema = createInsertSchema(users);
-export const selectUserSchema = createSelectSchema(users);
-export type InsertUser = typeof users.$inferInsert;
-export type SelectUser = typeof users.$inferSelect;
+const insertUserSchema = createInsertSchema(users);
+const selectUserSchema = createSelectSchema(users);
+type InsertUser = typeof users.$inferInsert;
+type SelectUser = typeof users.$inferSelect;
 
-// Single export statement for all schema entities
+// Export everything in a single statement
 export {
+  // Tables
   shiftTypes,
   cities,
   professions,
@@ -285,17 +287,39 @@ export {
   userShiftTypes,
   cityHospitals,
   userSpecialties,
+
+  // Relations
   jobListingsRelations,
   credentialsRelations,
   credentialDocumentsRelations,
   cityHospitalsRelations,
   citiesRelations,
   hospitalsRelations,
+
+  // Enums
   shiftTypeEnum,
   applicationStatusEnum,
   credentialStatusEnum,
   verificationStatusEnum,
   documentTypeEnum,
   locationTypeEnum,
-  interviewTypeEnum
+  interviewTypeEnum,
+
+  // Schemas and Types
+  insertUserSchema,
+  selectUserSchema,
+  InsertUser,
+  SelectUser,
+  insertCredentialCategorySchema,
+  selectCredentialCategorySchema,
+  InsertCredentialCategory,
+  SelectCredentialCategory,
+  insertCredentialSchema,
+  selectCredentialSchema,
+  InsertCredential,
+  SelectCredential,
+  insertCredentialDocumentSchema,
+  selectCredentialDocumentSchema,
+  InsertCredentialDocument,
+  SelectCredentialDocument,
 };
