@@ -122,10 +122,17 @@ export default function ProfilePage() {
 
   const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
+    onSuccess: (data) => {
+      console.log("Profile data:", data);
+      console.log("Profile shift types:", data?.shiftTypes);
+    }
   });
 
   const { data: shiftTypes = [], isLoading: isLoadingShiftTypes } = useQuery<ShiftTypeDetail[]>({
     queryKey: ['/api/shift-types'],
+    onSuccess: (data) => {
+      console.log("All shift types:", data);
+    },
     staleTime: 30000,
   });
 
