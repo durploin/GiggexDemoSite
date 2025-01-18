@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { setupAuth } from "./auth";  // Ensure auth is imported
+import { setupAuth } from "./auth";
 import express from "express";
 import { db } from "@db";
 import multer from "multer";
@@ -17,8 +17,14 @@ import {
   userApplications,
   shiftTypes,
   userShiftTypes,
+  credentials,
+  credentialDocuments,
+  credentialCategories
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
+import { uploadDocument, generateSasUrl, deleteDocument } from "./services/azure-storage";
+import { analyzeDocument } from "./services/documentAnalysis";
+import { processDocument } from "./services/documentProcessing";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -29,10 +35,10 @@ const upload = multer({
 });
 
 export function registerRoutes(app: Express): Server {
-  // Setup authentication first - ensure this runs before other routes
+  // Setup authentication first
   setupAuth(app);
 
-  // Middleware to ensure user is authenticated for protected routes
+  // Middleware to ensure user is authenticated
   const requireAuth = (req: any, res: any, next: any) => {
     if (req.isAuthenticated()) {
       return next();
@@ -760,6 +766,279 @@ export function registerRoutes(app: Express): Server {
       console.error('Error withdrawing application:', error);
       res.status(500).json({
         error: "Failed to withdraw application",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Credentials Management Routes
+  app.get("/api/credentials", requireAuth, async (req, res) => {
+    try {
+      const userCredentials = await db
+        .select({
+          credential: {
+            id: credentials.id,
+            title: credentials.title,
+            description: credentials.description,
+            status: credentials.status,
+            issuingAuthority: credentials.issuingAuthority,
+            issueDate: credentials.issueDate,
+            expirationDate: credentials.expirationDate,
+            identifier: credentials.identifier,
+            verificationStatus: credentials.verificationStatus,
+            createdAt: credentials.createdAt,
+            updatedAt: credentials.updatedAt,
+          },
+          category: {
+            id: credentialCategories.id,
+            name: credentialCategories.name,
+            description: credentialCategories.description,
+            required: credentialCategories.required,
+          },
+        })
+        .from(credentials)
+        .innerJoin(credentialCategories, eq(credentials.categoryId, credentialCategories.id))
+        .where(eq(credentials.userId, req.user.id))
+        .orderBy(desc(credentials.updatedAt));
+
+      res.json(userCredentials);
+    } catch (error) {
+      console.error('Error fetching credentials:', error);
+      res.status(500).json({
+        error: "Failed to fetch credentials",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get credential categories
+  app.get("/api/credential-categories", requireAuth, async (req, res) => {
+    try {
+      const categories = await db
+        .select()
+        .from(credentialCategories)
+        .orderBy(credentialCategories.displayOrder);
+
+      res.json(categories);
+    } catch (error) {
+      console.error('Error fetching credential categories:', error);
+      res.status(500).json({
+        error: "Failed to fetch credential categories",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Create new credential
+  app.post("/api/credentials", requireAuth, async (req, res) => {
+    try {
+      const {
+        title,
+        description,
+        categoryId,
+        issuingAuthority,
+        issueDate,
+        expirationDate,
+        identifier,
+      } = req.body;
+
+      const [newCredential] = await db
+        .insert(credentials)
+        .values({
+          userId: req.user.id,
+          title,
+          description,
+          categoryId,
+          issuingAuthority,
+          issueDate: issueDate ? new Date(issueDate) : null,
+          expirationDate: expirationDate ? new Date(expirationDate) : null,
+          identifier,
+          status: 'pending',
+          verificationStatus: 'pending',
+        })
+        .returning();
+
+      res.json(newCredential);
+    } catch (error) {
+      console.error('Error creating credential:', error);
+      res.status(500).json({
+        error: "Failed to create credential",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Upload document for a credential
+  app.post("/api/credentials/:credentialId/documents", requireAuth, upload.single('file'), async (req, res) => {
+    try {
+      const credentialId = parseInt(req.params.credentialId);
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+
+      // Verify credential belongs to user
+      const [credential] = await db
+        .select()
+        .from(credentials)
+        .where(and(
+          eq(credentials.id, credentialId),
+          eq(credentials.userId, req.user.id)
+        ))
+        .limit(1);
+
+      if (!credential) {
+        return res.status(404).json({ error: "Credential not found" });
+      }
+
+      // Create document record first
+      const [document] = await db
+        .insert(credentialDocuments)
+        .values({
+          credentialId,
+          documentType: 'license', // Default type, can be updated later
+          fileName: req.file.originalname,
+          fileUrl: '', // Will be updated after upload
+          mimeType: req.file.mimetype,
+          fileSize: req.file.size,
+          uploadedBy: req.user.id,
+          verificationStatus: 'pending',
+        })
+        .returning();
+
+      // Upload to Azure Blob Storage
+      const uploadResult = await uploadDocument(req.file, {
+        userId: req.user.id,
+        credentialId,
+        documentId: document.id,
+      });
+
+      // Update document record with blob details
+      await db
+        .update(credentialDocuments)
+        .set({
+          blobUrl: uploadResult.blobUrl,
+          blobContainer: uploadResult.blobContainer,
+          blobPath: uploadResult.blobPath,
+          fileUrl: uploadResult.blobUrl,
+        })
+        .where(eq(credentialDocuments.id, document.id));
+
+      // Process document with Form Recognizer
+      const analysisResult = await analyzeDocument(req.file.buffer);
+
+      // Update metadata with extracted information
+      await db
+        .update(credentialDocuments)
+        .set({
+          metadata: analysisResult,
+        })
+        .where(eq(credentialDocuments.id, document.id));
+
+      res.json({
+        ...document,
+        blobUrl: uploadResult.blobUrl,
+        analysisResult,
+      });
+
+    } catch (error) {
+      console.error('Error uploading document:', error);
+      res.status(500).json({
+        error: "Failed to upload document",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get documents for a credential
+  app.get("/api/credentials/:credentialId/documents", requireAuth, async (req, res) => {
+    try {
+      const credentialId = parseInt(req.params.credentialId);
+
+      // Verify credential belongs to user
+      const [credential] = await db
+        .select()
+        .from(credentials)
+        .where(and(
+          eq(credentials.id, credentialId),
+          eq(credentials.userId, req.user.id)
+        ))
+        .limit(1);
+
+      if (!credential) {
+        return res.status(404).json({ error: "Credential not found" });
+      }
+
+      // Get all documents for this credential
+      const documents = await db
+        .select()
+        .from(credentialDocuments)
+        .where(eq(credentialDocuments.credentialId, credentialId))
+        .orderBy(desc(credentialDocuments.createdAt));
+
+      // Generate SAS URLs for each document
+      const documentsWithUrls = await Promise.all(
+        documents.map(async (doc) => {
+          if (doc.blobPath) {
+            const sasUrl = await generateSasUrl(doc.blobPath, {
+              permissions: 'read',
+              expiresInMinutes: 60,
+            });
+            return { ...doc, sasUrl };
+          }
+          return doc;
+        })
+      );
+
+      res.json(documentsWithUrls);
+    } catch (error) {
+      console.error('Error fetching documents:', error);
+      res.status(500).json({
+        error: "Failed to fetch documents",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Delete a document
+  app.delete("/api/credentials/:credentialId/documents/:documentId", requireAuth, async (req, res) => {
+    try {
+      const credentialId = parseInt(req.params.credentialId);
+      const documentId = parseInt(req.params.documentId);
+
+      // Verify credential and document belong to user
+      const [document] = await db
+        .select()
+        .from(credentialDocuments)
+        .innerJoin(credentials, eq(credentialDocuments.credentialId, credentials.id))
+        .where(and(
+          eq(credentialDocuments.id, documentId),
+          eq(credentialDocuments.credentialId, credentialId),
+          eq(credentials.userId, req.user.id)
+        ))
+        .limit(1);
+
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      // Delete from Azure Blob Storage
+      if (document.blobPath) {
+        const deleteResult = await deleteDocument(document.blobPath);
+        if (!deleteResult.deleted) {
+          console.warn('Failed to delete blob:', deleteResult.error);
+        }
+      }
+
+      // Delete document record
+      await db
+        .delete(credentialDocuments)
+        .where(eq(credentialDocuments.id, documentId));
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error deleting document:', error);
+      res.status(500).json({
+        error: "Failed to delete document",
         details: error instanceof Error ? error.message : String(error)
       });
     }

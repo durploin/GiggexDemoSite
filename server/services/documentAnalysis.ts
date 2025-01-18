@@ -9,7 +9,18 @@ const client = new DocumentAnalysisClient(
   new AzureKeyCredential(process.env.AZURE_FORM_RECOGNIZER_KEY)
 );
 
-type DriversLicenseInfo = {
+export interface AnalysisResult {
+  content: string;
+  textLength: number;
+  extractedFields: number;
+  datesFound: string[];
+  licensesFound: string[];
+  keyInformation: Array<{ key: string; value: string }>;
+  driversLicense?: DriversLicenseInfo;
+  confidence: number;
+}
+
+export interface DriversLicenseInfo {
   state?: string;
   licenseNumber?: string;
   fullName?: string;
@@ -24,16 +35,9 @@ type DriversLicenseInfo = {
   sex?: string;
   height?: string;
   eyeColor?: string;
-};
+}
 
-export async function analyzePage(buffer: Buffer): Promise<{
-  content: string;
-  confidence: number;
-  keyValuePairs: Array<{ key: string; value: string }>;
-  dates: string[];
-  licenses: string[];
-  driversLicense?: DriversLicenseInfo;
-}> {
+export async function analyzeDocument(buffer: Buffer): Promise<AnalysisResult> {
   try {
     console.log('Starting document analysis with Form Recognizer...');
 
@@ -45,48 +49,49 @@ export async function analyzePage(buffer: Buffer): Promise<{
     const result = await poller.pollUntilDone();
     console.log('Document analysis completed, processing results...');
 
-    // Extract key information
-    const content = result.content || '';
-    let confidence = 0;
-
-    // Calculate overall confidence
-    if (result.pages && result.pages.length > 0) {
-      confidence = result.pages.reduce((sum, page) => sum + (page.confidence || 0), 0) / result.pages.length;
-    }
-
-    // Extract key-value pairs
-    const keyValuePairs = (result.keyValuePairs || []).map(kvp => ({
-      key: kvp.key?.content || '',
-      value: kvp.value?.content || ''
-    })).filter(pair => pair.key && pair.value);
-
     // Extract dates using regex patterns
-    const dates = extractDates(content);
+    const dates = extractDates(result.content || '');
 
     // Extract licenses and certifications
-    const licenses = extractLicensesAndCertifications(content);
+    const licenses = extractLicensesAndCertifications(result.content || '');
+
+    // Process key-value pairs
+    const keyValuePairs = (result.keyValuePairs || [])
+      .filter(kvp => kvp.key?.content && kvp.value?.content)
+      .map(kvp => ({
+        key: kvp.key?.content || '',
+        value: kvp.value?.content || ''
+      }));
+
+    // Calculate overall confidence
+    const confidence = result.pages?.reduce((sum, page) => 
+      sum + (page.spans?.[0]?.confidence || 0), 0) / (result.pages?.length || 1);
 
     // Try to extract driver's license information
-    const driversLicense = extractDriversLicenseInfo(content, keyValuePairs);
+    const driversLicense = extractDriversLicenseInfo(result.content || '', keyValuePairs);
+
+    const analysisResult: AnalysisResult = {
+      content: result.content || '',
+      textLength: (result.content || '').length,
+      extractedFields: keyValuePairs.length,
+      datesFound: dates,
+      licensesFound: licenses,
+      keyInformation: keyValuePairs,
+      driversLicense,
+      confidence
+    };
 
     // Log successful analysis
     console.log('Document analysis processed successfully:', {
-      contentLength: content.length,
-      confidence,
-      keyValuePairsCount: keyValuePairs.length,
-      datesFound: dates.length,
-      licensesFound: licenses.length,
-      driversLicenseFound: !!driversLicense
+      contentLength: analysisResult.textLength,
+      confidence: analysisResult.confidence,
+      keyValuePairsCount: analysisResult.keyInformation.length,
+      datesFound: analysisResult.datesFound.length,
+      licensesFound: analysisResult.licensesFound.length,
+      driversLicenseFound: !!analysisResult.driversLicense
     });
 
-    return {
-      content,
-      confidence,
-      keyValuePairs,
-      dates,
-      licenses,
-      driversLicense
-    };
+    return analysisResult;
   } catch (error) {
     console.error('Error analyzing document:', error);
     throw new Error(`Failed to analyze document: ${error instanceof Error ? error.message : String(error)}`);
@@ -172,9 +177,9 @@ function extractDriversLicenseInfo(text: string, keyValuePairs: Array<{ key: str
     }
   }
 
-  // Extract name components (various formats, including NC format with number prefixes)
+  // Extract name components
   const namePatterns = [
-    /(?:\d+\s+)?([A-Z]+)(?:\s+\d+\s+)([A-Z\s]+)/,  // NC format: "1 NELSON 2 LINDSEY ALLAN"
+    /(?:\d+\s+)?([A-Z]+)(?:\s+\d+\s+)([A-Z\s]+)/, // NC format: "1 NELSON 2 LINDSEY ALLAN"
     /(?:NAME|LN,\s*FN)[:.]?\s*([A-Z\s,]+)/i,
     /(\b[A-Z]+,\s+[A-Z\s]+?\b)/
   ];
@@ -182,7 +187,7 @@ function extractDriversLicenseInfo(text: string, keyValuePairs: Array<{ key: str
   for (const pattern of namePatterns) {
     const match = text.match(pattern);
     if (match) {
-      if (match[2]) {  // NC format
+      if (match[2]) { // NC format
         info.lastName = match[1].trim();
         info.firstName = match[2].trim();
         info.fullName = `${info.lastName}, ${info.firstName}`;
@@ -203,7 +208,7 @@ function extractDriversLicenseInfo(text: string, keyValuePairs: Array<{ key: str
     }
   }
 
-  // Extract address (enhanced for NC format with number prefix)
+  // Extract address
   const addressPatterns = [
     /(?:\d+\s+)?(\d+[A-Z0-9\s,.-]+(?:ROAD|RD|STREET|ST|AVENUE|AVE|DRIVE|DR|HIGHWAY|HWY|LANE|LN|CIRCLE|CIR|COURT|CT)[A-Z0-9\s,.-]+\d{5}(?:-\d{4})?)/i,
     /(?:ADD?R?(?:ESS)?|STR?E?E?T)[:.]?\s*([A-Z0-9\s,.-]+)/i
@@ -217,7 +222,7 @@ function extractDriversLicenseInfo(text: string, keyValuePairs: Array<{ key: str
     }
   }
 
-  // Extract dates with enhanced patterns
+  // Extract dates
   const dobPattern = /(?:DOB|BIRTH|BORN|3\|DOB)[:.]?\s*(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})/i;
   const dobMatch = text.match(dobPattern);
   if (dobMatch) {
@@ -236,21 +241,19 @@ function extractDriversLicenseInfo(text: string, keyValuePairs: Array<{ key: str
     info.issueDate = issMatch[1];
   }
 
-  // Extract class with enhanced pattern for NC format
+  // Extract additional information
   const classPattern = /(?:CLASS|9\s+CLASS)\s*[:.]?\s*([A-Z0-9]+)/i;
   const classMatch = text.match(classPattern);
   if (classMatch) {
     info.class = classMatch[1];
   }
 
-  // Extract restrictions with enhanced pattern for NC format
   const restrPattern = /(?:REST(?:RICTION)?S?|12\s+RESTR)\s*[:.]?\s*([A-Z0-9]+)/i;
   const restrMatch = text.match(restrPattern);
   if (restrMatch) {
     info.restrictions = restrMatch[1];
   }
 
-  // Extract physical characteristics with enhanced patterns for NC format
   const sexPattern = /(?:SEX|15\s+SEX)\s*[:.]?\s*([MF])/i;
   const sexMatch = text.match(sexPattern);
   if (sexMatch) {
@@ -269,7 +272,7 @@ function extractDriversLicenseInfo(text: string, keyValuePairs: Array<{ key: str
     info.eyeColor = eyesMatch[1];
   }
 
-  // Also check key-value pairs for any missing information
+  // Check key-value pairs for any missing information
   keyValuePairs.forEach(({ key, value }) => {
     const k = key.toLowerCase();
     if (!info.dateOfBirth && (k.includes('dob') || k.includes('3|dob'))) info.dateOfBirth = value;
@@ -280,6 +283,5 @@ function extractDriversLicenseInfo(text: string, keyValuePairs: Array<{ key: str
     if (!info.restrictions && (k.includes('rest') || k.includes('12 restr'))) info.restrictions = value;
   });
 
-  console.log('Extracted driver\'s license info:', info);
   return Object.keys(info).length > 0 ? info : undefined;
 }
