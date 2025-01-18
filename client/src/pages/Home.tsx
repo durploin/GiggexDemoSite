@@ -53,6 +53,13 @@ interface City {
   location: { lat: number; lng: number };
 }
 
+// Assuming ShiftTypeDetail is defined elsewhere and imported
+interface ShiftTypeDetail {
+  id: number;
+  name: string;
+  // ... other properties
+}
+
 
 export default function Home() {
   const { user } = useUser();
@@ -65,9 +72,9 @@ export default function Home() {
   const [selectedShiftTypeId, setSelectedShiftTypeId] = useState<string>("all");
   const mapRef = useRef(null);
 
-  // Fetch shift types - already using user-specific endpoint
-  const { data: shiftTypes = [] } = useQuery<UserShiftType[]>({
-    queryKey: ['/api/user/shift-types'],
+  // Fetch shift types - updated query
+  const { data: shiftTypes = [] } = useQuery<ShiftTypeDetail[]>({
+    queryKey: ['/api/shift-types'],
     enabled: !!user?.id,
   });
 
@@ -300,7 +307,7 @@ export default function Home() {
                   <SelectContent>
                     <SelectItem value="all">All Shifts</SelectItem>
                     {shiftTypes.map((type) => (
-                      <SelectItem key={type.id} value={type.id}>
+                      <SelectItem key={type.id} value={type.id.toString()}>
                         {type.name}
                       </SelectItem>
                     ))}
