@@ -249,13 +249,13 @@ export function registerRoutes(app: Express): Server {
         email,
         fullName,
         professionId,
-        specialtyIds, // For specialties
-        shiftTypeIds, // For shift types - should work exactly like specialtyIds
+        specialtyIds,
+        shiftTypeIds,
         yearsOfExperience,
         certifications,
         defaultLocationName,
         defaultRadius,
-        preferred_city_id, // Added to destructuring
+        preferred_city_id,
       } = req.body;
 
       // Begin transaction
@@ -271,19 +271,17 @@ export function registerRoutes(app: Express): Server {
             certifications,
             defaultLocationName,
             defaultRadius,
-            preferred_city_id: preferred_city_id || null, // Added to update
+            preferred_city_id: preferred_city_id || null,
             updatedAt: new Date()
           })
           .where(eq(users.id, req.user.id));
 
-        // Update specialties - WORKING CORRECTLY
+        // Update specialties
         if (specialtyIds) {
-          // Remove existing specialties
           await tx
             .delete(userSpecialties)
             .where(eq(userSpecialties.userId, req.user.id));
 
-          // Add new specialties
           if (specialtyIds.length > 0) {
             await tx.insert(userSpecialties)
               .values(
@@ -295,39 +293,47 @@ export function registerRoutes(app: Express): Server {
           }
         }
 
-        // Update shift types - Should mirror specialties exactly
+        // Update shift types
         if (shiftTypeIds) {
-          // Remove existing shift types
           await tx
             .delete(userShiftTypes)
             .where(eq(userShiftTypes.userId, req.user.id));
 
-          // Add new shift types
           if (shiftTypeIds.length > 0) {
             await tx.insert(userShiftTypes)
               .values(
                 shiftTypeIds.map((shiftTypeId: number, index: number) => ({
                   userId: req.user.id,
                   shiftTypeId,
-                  isPrimary: index === 0 // First one is primary
+                  isPrimary: index === 0
                 }))
               );
           }
         }
       });
 
-      // Get updated user data
-      const userResult = await db
-        .select()
+      // Fetch updated user data with all relations
+      const [updatedUser] = await db
+        .select({
+          id: users.id,
+          username: users.username,
+          email: users.email,
+          fullName: users.fullName,
+          professionId: users.professionId,
+          yearsOfExperience: users.yearsOfExperience,
+          certifications: users.certifications,
+          defaultLocationName: users.defaultLocationName,
+          defaultRadius: users.defaultRadius,
+          preferred_city_id: users.preferred_city_id,
+          role: users.role,
+        })
         .from(users)
         .where(eq(users.id, req.user.id))
         .limit(1);
 
-      if (!userResult.length) {
+      if (!updatedUser) {
         return res.status(404).json({ error: "User not found" });
       }
-
-      const [updatedUser] = userResult;
 
       // Get updated specialties
       const userSpecialtiesList = await db
@@ -351,10 +357,11 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(shiftTypes, eq(userShiftTypes.shiftTypeId, shiftTypes.id))
         .where(eq(userShiftTypes.userId, req.user.id));
 
+      // Return the complete user object with relations
       res.json({
         ...updatedUser,
         specialties: userSpecialtiesList,
-        shiftTypes: userShiftTypesList,
+        shiftTypes: userShiftTypesList
       });
 
     } catch (error) {

@@ -52,7 +52,7 @@ export const specialties = pgTable("specialties", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Users table with restored preferredShiftTypeId
+// Users table with restored preferredShiftTypeId and added preferred_city_id
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").unique().notNull(),
@@ -68,6 +68,7 @@ export const users = pgTable("users", {
   position: text("position").default(''),
   defaultLocationName: text("default_location_name"),
   defaultRadius: integer("default_radius").default(50),
+  preferred_city_id: integer("preferred_city_id").references(() => cities.id),
   preferredShiftTypeId: integer("preferred_shift_type_id").references(() => shiftTypes.id),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
