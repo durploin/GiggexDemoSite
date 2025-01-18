@@ -85,14 +85,16 @@ export default function Home() {
 
   useEffect(() => {
     if (userProfile) {
-      // Set the default location from user profile immediately when available
+      console.log("User profile loaded:", userProfile);
+
+      // Set default location from profile
       if (userProfile.defaultLocation) {
         const defaultLocation = {
           lat: userProfile.defaultLocation.lat,
           lng: userProfile.defaultLocation.lng
         };
+        console.log("Setting default location to:", defaultLocation);
         setCenter(defaultLocation);
-        console.log("Setting default location from profile:", defaultLocation);
       }
 
       // Set default radius
@@ -306,7 +308,7 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Shifts</SelectItem>
-                    {shiftTypes.map((shiftType) => (
+                    {userShiftTypes?.map((shiftType) => (
                       <SelectItem key={shiftType.id} value={shiftType.id.toString()}>
                         {shiftType.name}
                       </SelectItem>
