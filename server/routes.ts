@@ -271,7 +271,7 @@ export function registerRoutes(app: Express): Server {
             certifications,
             defaultLocationName,
             defaultRadius,
-            preferred_city_id, // Added to update
+            preferred_city_id: preferred_city_id || null, // Added to update
             updatedAt: new Date()
           })
           .where(eq(users.id, req.user.id));
