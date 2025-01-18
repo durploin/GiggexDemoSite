@@ -36,7 +36,8 @@ interface UserProfile {
     lat: number;
     lng: number;
   };
-  default_radius?: number;
+  defaultRadius?: number;
+  preferred_city_id?: number;
   specialties?: { id: number; name: string }[];
   shiftTypes?: UserShiftType[];
 }
@@ -80,11 +81,15 @@ export default function Home() {
   });
 
   useEffect(() => {
-    if (profile?.default_location) {
-      setCenter(profile.default_location);
-      setRadius(profile.default_radius || 50);
+    if (profile?.preferred_city_id && cities.length > 0) {
+      // Find the preferred city from the cities list
+      const preferredCity = cities.find(city => city.id === profile.preferred_city_id);
+      if (preferredCity) {
+        setCenter(preferredCity.location);
+        setRadius(profile.defaultRadius || 50);
+      }
     }
-  }, [profile, setCenter, setRadius]);
+  }, [profile, cities, setCenter, setRadius]);
 
 
   const { data: cities = [] } = useQuery<City[]>({

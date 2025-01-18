@@ -151,6 +151,9 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (profile) {
+      // Get the last selected city from JobSearch if available
+      const lastSelectedCity = queryClient.getQueryData(['selectedCity']);
+
       form.reset({
         username: profile.username,
         email: profile.email,
@@ -158,11 +161,11 @@ export default function ProfilePage() {
         professionId: profile.professionId || 5,
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
-        preferred_city_id: profile.preferred_city_id,
+        // Use the last selected city if available, otherwise use profile's preferred city
+        preferred_city_id: lastSelectedCity?.id || profile.preferred_city_id,
         defaultRadius: profile.defaultRadius || 50,
       });
 
-      // Set selected specialties from profile
       const specialtyIds = new Set(profile.specialties.map(s => s.id));
       setSelectedSpecialties(specialtyIds);
 
@@ -172,7 +175,7 @@ export default function ProfilePage() {
       // Mark initial load as complete
       initialProfileLoadRef.current = false;
     }
-  }, [profile, form]);
+  }, [profile, form, queryClient]);
 
   const handleSpecialtyClick = (specialtyId: number) => {
     setSelectedSpecialties(prev => {
