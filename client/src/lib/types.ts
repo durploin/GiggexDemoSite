@@ -100,3 +100,12 @@ export interface UserProfile {
   preferredShiftTypeId?: number;
   preferredShiftType?: ShiftTypeDetail;
 }
+
+// Update ShiftType interface to match database schema
+export interface UserShiftType {
+  id: number;
+  userId: number;
+  shiftTypeId: number; 
+  isPrimary: boolean;
+  shiftType?: ShiftTypeDetail;
+}
