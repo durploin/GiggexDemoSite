@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum, uuid, date } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from 'drizzle-orm';
 
@@ -14,22 +14,15 @@ export const documentTypeEnum = pgEnum('document_type', ['license', 'certificati
 export const locationTypeEnum = pgEnum('location_type', ['main', 'satellite', 'clinic', 'temporary']);
 export const interviewTypeEnum = pgEnum('interview_type', ['phone', 'video', 'in_person', 'group']);
 
-// Users table with removed deprecated fields
-export const users = pgTable("users", {
+// Define shift types table
+export const shiftTypes = pgTable("shift_types", {
   id: serial("id").primaryKey(),
-  username: text("username").unique().notNull(),
-  password: text("password").notNull(),
-  email: text("email").notNull().default(''),
-  fullName: text("full_name").notNull().default(''),
-  role: text("role").notNull().default('nurse'),
-  professionId: integer("profession_id").references(() => professions.id),
-  yearsOfExperience: integer("years_of_experience").notNull().default(0),
-  certifications: text("certifications").array().notNull().default([]),
-  hospitalId: integer("hospital_id").references(() => hospitals.id),
-  department: text("department").default(''),
-  position: text("position").default(''),
-  defaultLocationName: text("default_location_name"),
-  defaultRadius: integer("default_radius").default(50),
+  name: text("name").notNull().unique(),
+  code: text("code").notNull().unique(),
+  description: text("description"),
+  isActive: boolean("is_active").notNull().default(true),
+  displayOrder: integer("display_order").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
@@ -59,6 +52,25 @@ export const specialties = pgTable("specialties", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Users table with restored preferredShiftTypeId
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").unique().notNull(),
+  password: text("password").notNull(),
+  email: text("email").notNull().default(''),
+  fullName: text("full_name").notNull().default(''),
+  role: text("role").notNull().default('nurse'),
+  professionId: integer("profession_id").references(() => professions.id),
+  yearsOfExperience: integer("years_of_experience").notNull().default(0),
+  certifications: text("certifications").array().notNull().default([]),
+  hospitalId: integer("hospital_id").references(() => hospitals.id),
+  department: text("department").default(''),
+  position: text("position").default(''),
+  defaultLocationName: text("default_location_name"),
+  defaultRadius: integer("default_radius").default(50),
+  preferredShiftTypeId: integer("preferred_shift_type_id").references(() => shiftTypes.id),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
 // Hospitals table with correct column structure
 export const hospitals = pgTable("hospitals", {
@@ -122,18 +134,6 @@ export const userShiftTypes = pgTable("user_shifttypes", {
   userId: integer("user_id").notNull().references(() => users.id),
   shiftTypeId: integer("shift_type_id").notNull().references(() => shiftTypes.id),
   isPrimary: boolean("is_primary").notNull().default(false),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
-// Define shift types table
-export const shiftTypes = pgTable("shift_types", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull().unique(),
-  code: text("code").notNull().unique(),
-  description: text("description"),
-  isActive: boolean("is_active").notNull().default(true),
-  displayOrder: integer("display_order").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
