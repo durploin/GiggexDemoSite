@@ -22,6 +22,12 @@ function App() {
     enabled: !!user
   });
 
+  // Get city coordinates based on default_location_name
+  const { data: cityLocation } = useQuery({
+    queryKey: ['/api/cities', profile?.defaultLocationName],
+    enabled: !!profile?.defaultLocationName
+  });
+
   // Show loading spinner while checking auth state
   if (isLoading) {
     return (
@@ -36,9 +42,9 @@ function App() {
     return <AuthPage />;
   }
 
-  // Get location from profile or use NYC as fallback
-  const initialCenter = profile?.default_location || { lat: 40.7128, lng: -73.9060 };
-  const initialRadius = profile?.default_radius || 50;
+  // Use city coordinates if available, otherwise fallback to NYC
+  const initialCenter = cityLocation?.location || { lat: 40.7128, lng: -73.9060 };
+  const initialRadius = profile?.defaultRadius || 50;
 
   // Show appropriate layout based on user role
   return (
