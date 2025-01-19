@@ -80,7 +80,7 @@ const hospitals = pgTable("hospitals", {
 });
 
 // Credential-related tables
-const credentialCategories = pgTable("credential_categories", {
+export const credentialCategories = pgTable("credential_categories", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description"),
@@ -91,7 +91,8 @@ const credentialCategories = pgTable("credential_categories", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-const credentials = pgTable("credentials", {
+// Enhanced credentials table with version tracking
+export const credentials = pgTable("credentials", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
   categoryId: integer("category_id").notNull().references(() => credentialCategories.id),
@@ -109,9 +110,13 @@ const credentials = pgTable("credentials", {
   metadata: jsonb("metadata"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  isActive: boolean("is_active").notNull().default(true),
+  replacedById: integer("replaced_by_id").references(() => credentials.id),
+  replacedAt: timestamp("replaced_at"),
 });
 
-const credentialDocuments = pgTable("credential_documents", {
+// Enhanced credential documents table
+export const credentialDocuments = pgTable("credential_documents", {
   id: serial("id").primaryKey(),
   credentialId: integer("credential_id").notNull().references(() => credentials.id),
   documentType: documentTypeEnum("document_type").notNull(),
@@ -124,7 +129,7 @@ const credentialDocuments = pgTable("credential_documents", {
   verifiedBy: integer("verified_by").references(() => users.id),
   verifiedAt: timestamp("verified_at"),
   metadata: jsonb("metadata"),
-  guid: uuid("guid"),
+  guid: uuid("guid").notNull().defaultRandom(),
   storagePath: text("storage_path"),
   checksumMd5: text("checksum_md5"),
   blobUrl: text("blob_url"),
@@ -132,6 +137,7 @@ const credentialDocuments = pgTable("credential_documents", {
   blobPath: text("blob_path"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  isActive: boolean("is_active").notNull().default(true),
 });
 
 const cityHospitals = pgTable("city_hospitals", {
@@ -205,7 +211,7 @@ const jobListingsRelations = relations(jobListings, ({ one }) => ({
   }),
 }));
 
-const credentialsRelations = relations(credentials, ({ one, many }) => ({
+export const credentialsRelations = relations(credentials, ({ one, many }) => ({
   user: one(users, {
     fields: [credentials.userId],
     references: [users.id],
@@ -215,9 +221,13 @@ const credentialsRelations = relations(credentials, ({ one, many }) => ({
     references: [credentialCategories.id],
   }),
   documents: many(credentialDocuments),
+  replacedBy: one(credentials, {
+    fields: [credentials.replacedById],
+    references: [credentials.id],
+  }),
 }));
 
-const credentialDocumentsRelations = relations(credentialDocuments, ({ one }) => ({
+export const credentialDocumentsRelations = relations(credentialDocuments, ({ one }) => ({
   credential: one(credentials, {
     fields: [credentialDocuments.credentialId],
     references: [credentials.id],
@@ -248,26 +258,26 @@ const hospitalsRelations = relations(hospitals, ({ many }) => ({
 }));
 
 // Schema validation for credentials
-const insertCredentialCategorySchema = createInsertSchema(credentialCategories);
-const selectCredentialCategorySchema = createSelectSchema(credentialCategories);
-type InsertCredentialCategory = typeof credentialCategories.$inferInsert;
-type SelectCredentialCategory = typeof credentialCategories.$inferSelect;
+export const insertCredentialCategorySchema = createInsertSchema(credentialCategories);
+export const selectCredentialCategorySchema = createSelectSchema(credentialCategories);
+export type InsertCredentialCategory = typeof credentialCategories.$inferInsert;
+export type SelectCredentialCategory = typeof credentialCategories.$inferSelect;
 
-const insertCredentialSchema = createInsertSchema(credentials);
-const selectCredentialSchema = createSelectSchema(credentials);
-type InsertCredential = typeof credentials.$inferInsert;
-type SelectCredential = typeof credentials.$inferSelect;
+export const insertCredentialSchema = createInsertSchema(credentials);
+export const selectCredentialSchema = createSelectSchema(credentials);
+export type InsertCredential = typeof credentials.$inferInsert;
+export type SelectCredential = typeof credentials.$inferSelect;
 
-const insertCredentialDocumentSchema = createInsertSchema(credentialDocuments);
-const selectCredentialDocumentSchema = createSelectSchema(credentialDocuments);
-type InsertCredentialDocument = typeof credentialDocuments.$inferInsert;
-type SelectCredentialDocument = typeof credentialDocuments.$inferSelect;
+export const insertCredentialDocumentSchema = createInsertSchema(credentialDocuments);
+export const selectCredentialDocumentSchema = createSelectSchema(credentialDocuments);
+export type InsertCredentialDocument = typeof credentialDocuments.$inferInsert;
+export type SelectCredentialDocument = typeof credentialDocuments.$inferSelect;
 
 // User schema exports
-const insertUserSchema = createInsertSchema(users);
-const selectUserSchema = createSelectSchema(users);
-type InsertUser = typeof users.$inferInsert;
-type SelectUser = typeof users.$inferSelect;
+export const insertUserSchema = createInsertSchema(users);
+export const selectUserSchema = createSelectSchema(users);
+export type InsertUser = typeof users.$inferInsert;
+export type SelectUser = typeof users.$inferSelect;
 
 // Export everything in a single statement
 export {
