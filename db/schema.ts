@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, numeric, jsonb, integer, boolean, pgEnum, uuid, date } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, jsonb, integer, boolean, pgEnum, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from 'drizzle-orm';
 
@@ -116,25 +116,25 @@ export const credentials = pgTable("credentials", {
 
 export const credentialDocuments = pgTable("credential_documents", {
   id: serial("id").primaryKey(),
-  credentialId: integer("credential_id").notNull().references(() => credentials.id),
-  documentType: documentTypeEnum("document_type").notNull(),
-  fileName: text("file_name").notNull(),
-  fileUrl: text("file_url").notNull(),
-  mimeType: text("mime_type").notNull(),
-  fileSize: integer("file_size").notNull(),
-  uploadedBy: integer("uploaded_by").notNull().references(() => users.id),
-  verificationStatus: verificationStatusEnum("verification_status").default('pending'),
-  verifiedBy: integer("verified_by").references(() => users.id),
-  verifiedAt: timestamp("verified_at"),
+  credential_id: integer("credential_id").notNull().references(() => credentials.id),
+  document_type: documentTypeEnum("document_type").notNull(),
+  file_name: text("file_name").notNull(),
+  file_url: text("file_url").notNull(),
+  mime_type: text("mime_type").notNull(),
+  file_size: integer("file_size").notNull(),
+  uploaded_by: integer("uploaded_by").notNull().references(() => users.id),
+  verification_status: verificationStatusEnum("verification_status").default('pending'),
+  verified_by: integer("verified_by").references(() => users.id),
+  verified_at: timestamp("verified_at"),
   metadata: jsonb("metadata"),
-  guid: uuid("guid").notNull().defaultRandom(),
-  storagePath: text("storage_path"),
-  checksumMd5: text("checksum_md5"),
-  blobUrl: text("blob_url"),
-  blobContainer: text("blob_container"),
-  blobPath: text("blob_path"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  guid: uuid("guid").defaultRandom(),
+  storage_path: text("storage_path"),
+  checksum_md5: text("checksum_md5"),
+  blob_url: text("blob_url"),
+  blob_container: text("blob_container"),
+  blob_path: text("blob_path"),
+  created_at: timestamp("created_at").defaultNow().notNull(),
+  updated_at: timestamp("updated_at").defaultNow().notNull(),
   is_active: boolean("is_active").notNull().default(true),
 });
 
@@ -193,11 +193,11 @@ export const credentialsRelations = relations(credentials, ({ one, many }) => ({
 
 export const credentialDocumentsRelations = relations(credentialDocuments, ({ one }) => ({
   credential: one(credentials, {
-    fields: [credentialDocuments.credentialId],
+    fields: [credentialDocuments.credential_id],
     references: [credentials.id],
   }),
   uploadedByUser: one(users, {
-    fields: [credentialDocuments.uploadedBy],
+    fields: [credentialDocuments.uploaded_by],
     references: [users.id],
   }),
 }));

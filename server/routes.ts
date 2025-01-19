@@ -903,7 +903,7 @@ export function registerRoutes(app: Express): Server {
           uploaded_by: req.user?.id!,
           verification_status: 'pending',
           metadata: {},
-          is_active: true,
+          is_active: true
         })
         .returning();
 
@@ -925,21 +925,9 @@ export function registerRoutes(app: Express): Server {
         })
         .where(eq(credentialDocuments.id, document.id));
 
-      // Process document with Form Recognizer
-      const analysisResult = await analyzeDocument(req.file.buffer);
-
-      // Update metadata with extracted information
-      await db
-        .update(credentialDocuments)
-        .set({
-          metadata: analysisResult,
-        })
-        .where(eq(credentialDocuments.id, document.id));
-
       res.json({
         ...document,
         blobUrl: uploadResult.blobUrl,
-        analysisResult,
       });
 
     } catch (error) {
@@ -972,7 +960,7 @@ export function registerRoutes(app: Express): Server {
 
       // Get all documents for this credential
       const documents = await db
-                .select()
+        .select()
         .from(credentialDocuments)
         .where(eq(credentialDocuments.credential_id, credentialId))
         .orderBy(desc(credentialDocuments.createdAt));
