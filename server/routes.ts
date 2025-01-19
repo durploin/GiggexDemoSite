@@ -882,7 +882,7 @@ export function registerRoutes(app: Express): Server {
         .from(credentials)
         .where(and(
           eq(credentials.id, credentialId),
-          eq(credentials.userId, req.user.id)
+          eq(credentials.userId, req.user?.id!)
         ))
         .limit(1);
 
@@ -894,22 +894,22 @@ export function registerRoutes(app: Express): Server {
       const [document] = await db
         .insert(credentialDocuments)
         .values({
-          credentialId,
-          documentType: req.body.documentType || 'license', // Default type
-          fileName: req.file.originalname,
-          fileUrl: '', // Will be updated after upload
-          mimeType: req.file.mimetype,
-          fileSize: req.file.size,
-          uploadedBy: req.user.id,
-          verificationStatus: 'pending',
-          is_active: true, // Changed from isActive to is_active to match DB schema
+          credential_id: credentialId,
+          document_type: req.body.documentType || 'license', // Default type
+          file_name: req.file.originalname,
+          file_url: '', // Will be updated after upload
+          mime_type: req.file.mimetype,
+          file_size: req.file.size,
+          uploaded_by: req.user?.id!,
+          verification_status: 'pending',
           metadata: {},
+          is_active: true,
         })
         .returning();
 
       // Upload to Azure Blob Storage
       const uploadResult = await uploadDocument(req.file, {
-        userId: req.user.id,
+        userId: req.user?.id!,
         credentialId,
         documentId: document.id,
       });
@@ -918,10 +918,10 @@ export function registerRoutes(app: Express): Server {
       await db
         .update(credentialDocuments)
         .set({
-          blobUrl: uploadResult.blobUrl,
-          blobContainer: uploadResult.blobContainer,
-          blobPath: uploadResult.blobPath,
-          fileUrl: uploadResult.blobUrl,
+          blob_url: uploadResult.blobUrl,
+          blob_container: uploadResult.blobContainer,
+          blob_path: uploadResult.blobPath,
+          file_url: uploadResult.blobUrl,
         })
         .where(eq(credentialDocuments.id, document.id));
 
@@ -974,14 +974,14 @@ export function registerRoutes(app: Express): Server {
       const documents = await db
                 .select()
         .from(credentialDocuments)
-        .where(eq(credentialDocuments.credentialId, credentialId))
+        .where(eq(credentialDocuments.credential_id, credentialId))
         .orderBy(desc(credentialDocuments.createdAt));
 
       // Generate SAS URLs for each document
       const documentsWithUrls = await Promise.all(
         documents.map(async (doc) => {
-          if (doc.blobPath) {
-            const sasUrl = await generateSasUrl(doc.blobPath, {
+          if (doc.blob_path) {
+            const sasUrl = await generateSasUrl(doc.blob_path, {
               permissions: 'read',
               expiresInMinutes: 60,
             });
@@ -1011,10 +1011,10 @@ export function registerRoutes(app: Express): Server {
       const [document] = await db
         .select()
         .from(credentialDocuments)
-        .innerJoin(credentials, eq(credentialDocuments.credentialId, credentials.id))
+        .innerJoin(credentials, eq(credentialDocuments.credential_id, credentials.id))
         .where(and(
           eq(credentialDocuments.id, documentId),
-          eq(credentialDocuments.credentialId, credentialId),
+          eq(credentialDocuments.credential_id, credentialId),
           eq(credentials.userId, req.user.id)
         ))
         .limit(1);
@@ -1024,8 +1024,8 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Delete from Azure Blob Storage
-      if (document.blobPath) {
-        const deleteResult = await deleteDocument(document.blobPath);
+      if (document.blob_path) {
+        const deleteResult = await deleteDocument(document.blob_path);
         if (!deleteResult.deleted) {
           console.warn('Failed to delete blob:', deleteResult.error);
         }
