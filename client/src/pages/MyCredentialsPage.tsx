@@ -70,14 +70,26 @@ type CredentialResponse = {
     categoryId: number;
     title: string;
     status: string;
+    description: string;
+    issuingAuthority: string;
+    issueDate: string | null;
     expirationDate: string | null;
+    identifier: string;
     verificationStatus: string;
+    createdAt: string;
+    updatedAt: string;
     documents: Array<{
       id: number;
       documentType: string;
       fileName: string;
       verificationStatus: string;
     }>;
+  };
+  category: {
+    id: number;
+    name: string;
+    description: string;
+    required: boolean;
   };
 };
 
@@ -125,7 +137,7 @@ export default function MyCredentialsPage() {
   const form = useForm<z.infer<typeof credentialSchema>>({
     resolver: zodResolver(credentialSchema),
     defaultValues: {
-      categoryId: 0, // Initialize with 0 instead of undefined
+      categoryId: 0,
       title: "",
       description: "",
       issuingAuthority: "",
@@ -143,13 +155,15 @@ export default function MyCredentialsPage() {
     queryKey: ["/api/credentials"],
   });
 
-  // Debug logging
-  useEffect(() => {
-    console.log("Categories:", categories);
-    console.log("Credential responses:", credentialResponses);
-  }, [categories, credentialResponses]);
-
-  const credentials = credentialResponses.map(response => response.credential);
+  // Create a map of credentials by category
+  const credentialsByCategory = credentialResponses.reduce((acc, response) => {
+    const categoryId = response.credential.categoryId;
+    if (!acc[categoryId]) {
+      acc[categoryId] = [];
+    }
+    acc[categoryId].push(response.credential);
+    return acc;
+  }, {} as Record<number, typeof response.credential[]>);
 
   const addCredentialMutation = useMutation({
     mutationFn: async (data: z.infer<typeof credentialSchema>) => {
@@ -221,10 +235,12 @@ export default function MyCredentialsPage() {
   };
 
   const totalRequired = categories.filter(cat => cat.required).length;
-  const completedRequired = credentials.filter(cred =>
-    cred.status === "active" &&
-    categories.find(cat => cat.id === cred.categoryId)?.required
-  ).length;
+  const completedRequired = credentialResponses.reduce((acc,response) => {
+    if(response.credential.status === "active" && categories.find(cat => cat.id === response.credential.categoryId)?.required){
+      return acc + 1;
+    }
+    return acc;
+  },0);
 
   const completionPercentage = totalRequired > 0
     ? Math.round((completedRequired / totalRequired) * 100)
@@ -403,7 +419,7 @@ export default function MyCredentialsPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {credentials.filter(c => c.verificationStatus === "pending").length}
+                  {credentialResponses.filter(c => c.credential.verificationStatus === "pending").length}
                 </div>
                 <p className="text-xs text-muted-foreground">
                   Documents awaiting verification
@@ -420,9 +436,9 @@ export default function MyCredentialsPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {credentials.filter(c => {
-                    if (!c.expirationDate) return false;
-                    const expDate = new Date(c.expirationDate);
+                  {credentialResponses.filter(c => {
+                    if (!c.credential.expirationDate) return false;
+                    const expDate = new Date(c.credential.expirationDate);
                     const thirtyDaysFromNow = new Date();
                     thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
                     return expDate <= thirtyDaysFromNow;
@@ -437,11 +453,7 @@ export default function MyCredentialsPage() {
 
           <div className="space-y-4">
             {categories.map(category => {
-              const categoryCredentials = credentials.filter(
-                c => c.categoryId === category.id
-              );
-
-              console.log(`Category ${category.name} credentials:`, categoryCredentials);
+              const categoryCredentials = credentialsByCategory[category.id] || [];
 
               return (
                 <Card key={category.id}>
@@ -609,7 +621,7 @@ export default function MyCredentialsPage() {
                         variant="outline"
                         className="w-full h-9"
                         onClick={() => {
-                          form.setValue("categoryId", category.id);
+                          form.reset({ categoryId: category.id });
                           setIsAddCredentialOpen(true);
                         }}
                       >
