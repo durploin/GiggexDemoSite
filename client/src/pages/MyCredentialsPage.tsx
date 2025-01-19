@@ -492,9 +492,15 @@ export default function MyCredentialsPage() {
                               <div className="flex items-center justify-between">
                                 <div>
                                   <h3 className="font-medium">{response.credential.title}</h3>
-                                  <p className="text-sm text-muted-foreground">
-                                    {response.credential.documents.length} document(s) attached
-                                  </p>
+                                  {response.credential.documents ? (
+                                    <p className="text-sm text-muted-foreground">
+                                      {response.credential.documents.length} document(s) attached
+                                    </p>
+                                  ) : (
+                                    <p className="text-sm text-muted-foreground">
+                                      No documents attached
+                                    </p>
+                                  )}
                                 </div>
                                 <div className="flex items-center gap-2">
                                   <Badge
@@ -562,7 +568,7 @@ export default function MyCredentialsPage() {
                                   </Dialog>
                                 </div>
                               </div>
-                              {response.credential.documents.length > 0 && (
+                              {response.credential.documents && response.credential.documents.length > 0 && (
                                 <div className="mt-4 space-y-2">
                                   {response.credential.documents.map((doc) => (
                                     <div key={doc.id} className="flex items-center justify-between p-2 bg-muted/50 rounded">
