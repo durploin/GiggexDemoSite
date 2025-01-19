@@ -155,11 +155,11 @@ export default function MyCredentialsPage() {
     queryKey: ["/api/credentials"],
   });
 
-  console.log("Credential responses:", credentialResponses); // Debug log
+  console.log("Credential responses:", credentialResponses);
 
   // Create a map of credentials by category
   const credentialsByCategory = credentialResponses.reduce((acc, response) => {
-    const categoryId = response.credential.categoryId;
+    const categoryId = response.category.id;
     if (!acc[categoryId]) {
       acc[categoryId] = [];
     }
@@ -167,7 +167,7 @@ export default function MyCredentialsPage() {
     return acc;
   }, {} as Record<number, CredentialResponse[]>);
 
-  console.log("Credentials by category:", credentialsByCategory); // Debug log
+  console.log("Credentials by category:", credentialsByCategory);
 
   const addCredentialMutation = useMutation({
     mutationFn: async (data: z.infer<typeof credentialSchema>) => {
@@ -240,7 +240,7 @@ export default function MyCredentialsPage() {
 
   const totalRequired = categories.filter(cat => cat.required).length;
   const completedRequired = credentialResponses.reduce((acc, response) => {
-    if (response.credential.status === "active" && 
+    if (response.credential.status === "active" &&
         categories.find(cat => cat.id === response.credential.categoryId)?.required) {
       return acc + 1;
     }
@@ -459,6 +459,7 @@ export default function MyCredentialsPage() {
           <div className="space-y-4">
             {categories.map(category => {
               const categoryCredentials = credentialsByCategory[category.id] || [];
+
               console.log(`Category ${category.name} credentials:`, categoryCredentials);
 
               return (
