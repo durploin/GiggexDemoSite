@@ -70,7 +70,7 @@ async function uploadDocumentToBlob(documentBuffer: Buffer, blobName: string): P
   return blockBlobClient.url;
 }
 
-export async function submitDocumentForProcessing(documentId: number, documentBuffer: Buffer, originalFileName: string): Promise<void> {
+export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string): Promise<void> {
   try {
     console.log('Starting document processing:', { documentId, originalFileName });
 
