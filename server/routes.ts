@@ -895,14 +895,15 @@ export function registerRoutes(app: Express): Server {
         .insert(credentialDocuments)
         .values({
           credentialId,
-          documentType: 'license', // Default type, can be updated later
+          documentType: req.body.documentType || 'license', // Default type
           fileName: req.file.originalname,
           fileUrl: '', // Will be updated after upload
           mimeType: req.file.mimetype,
           fileSize: req.file.size,
           uploadedBy: req.user.id,
           verificationStatus: 'pending',
-          isActive: true,
+          is_active: true, // Changed from isActive to is_active to match DB schema
+          metadata: {},
         })
         .returning();
 
