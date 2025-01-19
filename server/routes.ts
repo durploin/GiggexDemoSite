@@ -902,6 +902,7 @@ export function registerRoutes(app: Express): Server {
           fileSize: req.file.size,
           uploadedBy: req.user.id,
           verificationStatus: 'pending',
+          isActive: true,
         })
         .returning();
 
@@ -960,7 +961,7 @@ export function registerRoutes(app: Express): Server {
         .from(credentials)
         .where(and(
           eq(credentials.id, credentialId),
-          eq(credentials.userId, req.user.id)
+          eq(credentials.userId, req.user?.id!)
         ))
         .limit(1);
 
@@ -970,7 +971,7 @@ export function registerRoutes(app: Express): Server {
 
       // Get all documents for this credential
       const documents = await db
-        .select()
+                .select()
         .from(credentialDocuments)
         .where(eq(credentialDocuments.credentialId, credentialId))
         .orderBy(desc(credentialDocuments.createdAt));
