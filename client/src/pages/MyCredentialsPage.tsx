@@ -64,19 +64,21 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-type Credential = {
-  id: number;
-  categoryId: number;
-  title: string;
-  status: string;
-  expirationDate: string | null;
-  verificationStatus: string;
-  documents: Array<{
+type CredentialResponse = {
+  credential: {
     id: number;
-    documentType: string;
-    fileName: string;
+    categoryId: number;
+    title: string;
+    status: string;
+    expirationDate: string | null;
     verificationStatus: string;
-  }>;
+    documents: Array<{
+      id: number;
+      documentType: string;
+      fileName: string;
+      verificationStatus: string;
+    }>;
+  };
 };
 
 type Category = {
@@ -136,9 +138,11 @@ export default function MyCredentialsPage() {
     queryKey: ["/api/credential-categories"],
   });
 
-  const { data: credentials = [] } = useQuery<Credential[]>({
+  const { data: credentialResponses = [] } = useQuery<CredentialResponse[]>({
     queryKey: ["/api/credentials"],
   });
+
+  const credentials = credentialResponses.map(response => response.credential);
 
   const addCredentialMutation = useMutation({
     mutationFn: async (data: z.infer<typeof credentialSchema>) => {
@@ -162,7 +166,7 @@ export default function MyCredentialsPage() {
       toast({
         title: "Success",
         description: "Credential added successfully",
-        variant: "success", 
+        variant: "success",
       });
     },
     onError: (error) => {
@@ -604,7 +608,6 @@ export default function MyCredentialsPage() {
             })}
           </div>
         </TabsContent>
-
         <TabsContent value="documents" className="space-y-4">
           {/* Documents tab content will go here */}
         </TabsContent>
