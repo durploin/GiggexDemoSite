@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Card,
@@ -125,6 +125,7 @@ export default function MyCredentialsPage() {
   const form = useForm<z.infer<typeof credentialSchema>>({
     resolver: zodResolver(credentialSchema),
     defaultValues: {
+      categoryId: 0, // Initialize with 0 instead of undefined
       title: "",
       description: "",
       issuingAuthority: "",
@@ -141,6 +142,12 @@ export default function MyCredentialsPage() {
   const { data: credentialResponses = [] } = useQuery<CredentialResponse[]>({
     queryKey: ["/api/credentials"],
   });
+
+  // Debug logging
+  useEffect(() => {
+    console.log("Categories:", categories);
+    console.log("Credential responses:", credentialResponses);
+  }, [categories, credentialResponses]);
 
   const credentials = credentialResponses.map(response => response.credential);
 
@@ -222,6 +229,11 @@ export default function MyCredentialsPage() {
   const completionPercentage = totalRequired > 0
     ? Math.round((completedRequired / totalRequired) * 100)
     : 0;
+
+  const categoryMap = categories.reduce((acc, category) => {
+    acc[category.id] = category;
+    return acc;
+  }, {} as Record<number, Category>);
 
   return (
     <div className="container mx-auto py-6 space-y-8">
@@ -428,6 +440,8 @@ export default function MyCredentialsPage() {
               const categoryCredentials = credentials.filter(
                 c => c.categoryId === category.id
               );
+
+              console.log(`Category ${category.name} credentials:`, categoryCredentials);
 
               return (
                 <Card key={category.id}>
