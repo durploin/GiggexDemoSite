@@ -70,11 +70,11 @@ type CredentialResponse = {
     categoryId: number;
     title: string;
     status: string;
-    description: string;
-    issuingAuthority: string;
+    description: string | null;
+    issuingAuthority: string | null;
     issueDate: string | null;
     expirationDate: string | null;
-    identifier: string;
+    identifier: string | null;
     verificationStatus: string;
     createdAt: string;
     updatedAt: string;
@@ -88,7 +88,7 @@ type CredentialResponse = {
   category: {
     id: number;
     name: string;
-    description: string;
+    description: string | null;
     required: boolean;
   };
 };
@@ -155,15 +155,19 @@ export default function MyCredentialsPage() {
     queryKey: ["/api/credentials"],
   });
 
+  console.log("Credential responses:", credentialResponses); // Debug log
+
   // Create a map of credentials by category
   const credentialsByCategory = credentialResponses.reduce((acc, response) => {
     const categoryId = response.credential.categoryId;
     if (!acc[categoryId]) {
       acc[categoryId] = [];
     }
-    acc[categoryId].push(response.credential);
+    acc[categoryId].push(response);
     return acc;
-  }, {} as Record<number, typeof response.credential[]>);
+  }, {} as Record<number, CredentialResponse[]>);
+
+  console.log("Credentials by category:", credentialsByCategory); // Debug log
 
   const addCredentialMutation = useMutation({
     mutationFn: async (data: z.infer<typeof credentialSchema>) => {
@@ -235,12 +239,13 @@ export default function MyCredentialsPage() {
   };
 
   const totalRequired = categories.filter(cat => cat.required).length;
-  const completedRequired = credentialResponses.reduce((acc,response) => {
-    if(response.credential.status === "active" && categories.find(cat => cat.id === response.credential.categoryId)?.required){
+  const completedRequired = credentialResponses.reduce((acc, response) => {
+    if (response.credential.status === "active" && 
+        categories.find(cat => cat.id === response.credential.categoryId)?.required) {
       return acc + 1;
     }
     return acc;
-  },0);
+  }, 0);
 
   const completionPercentage = totalRequired > 0
     ? Math.round((completedRequired / totalRequired) * 100)
@@ -454,6 +459,7 @@ export default function MyCredentialsPage() {
           <div className="space-y-4">
             {categories.map(category => {
               const categoryCredentials = credentialsByCategory[category.id] || [];
+              console.log(`Category ${category.name} credentials:`, categoryCredentials);
 
               return (
                 <Card key={category.id}>
@@ -479,27 +485,27 @@ export default function MyCredentialsPage() {
                       </Alert>
                     ) : (
                       <div className="space-y-4">
-                        {categoryCredentials.map(credential => (
-                          <div key={credential.id} className="flex items-center justify-between p-4 border rounded-lg">
+                        {categoryCredentials.map(response => (
+                          <div key={response.credential.id} className="flex items-center justify-between p-4 border rounded-lg">
                             <div className="flex-grow">
                               <div className="flex items-center justify-between">
                                 <div>
-                                  <h3 className="font-medium">{credential.title}</h3>
+                                  <h3 className="font-medium">{response.credential.title}</h3>
                                   <p className="text-sm text-muted-foreground">
-                                    {credential.documents.length} document(s) attached
+                                    {response.credential.documents.length} document(s) attached
                                   </p>
                                 </div>
                                 <div className="flex items-center gap-2">
                                   <Badge
                                     variant={
-                                      credential.status === "active"
+                                      response.credential.status === "active"
                                         ? "default"
-                                        : credential.status === "expired"
+                                        : response.credential.status === "expired"
                                         ? "destructive"
                                         : "secondary"
                                     }
                                   >
-                                    {credential.status}
+                                    {response.credential.status}
                                   </Badge>
                                   <AlertDialog>
                                     <AlertDialogTrigger asChild>
@@ -519,7 +525,7 @@ export default function MyCredentialsPage() {
                                         <AlertDialogCancel className="h-9">Cancel</AlertDialogCancel>
                                         <AlertDialogAction
                                           className="h-9"
-                                          onClick={() => deleteCredentialMutation.mutate(credential.id)}
+                                          onClick={() => deleteCredentialMutation.mutate(response.credential.id)}
                                         >
                                           Delete
                                         </AlertDialogAction>
@@ -536,11 +542,11 @@ export default function MyCredentialsPage() {
                                       <DialogHeader>
                                         <DialogTitle>Upload Document</DialogTitle>
                                         <DialogDescription>
-                                          Upload a document for {credential.title}
+                                          Upload a document for {response.credential.title}
                                         </DialogDescription>
                                       </DialogHeader>
                                       <DocumentUploadForm
-                                        credentialId={credential.id}
+                                        credentialId={response.credential.id}
                                         onSuccess={() => {
                                           queryClient.invalidateQueries({ queryKey: ["/api/credentials"] });
                                         }}
@@ -555,9 +561,9 @@ export default function MyCredentialsPage() {
                                   </Dialog>
                                 </div>
                               </div>
-                              {credential.documents.length > 0 && (
+                              {response.credential.documents.length > 0 && (
                                 <div className="mt-4 space-y-2">
-                                  {credential.documents.map((doc) => (
+                                  {response.credential.documents.map((doc) => (
                                     <div key={doc.id} className="flex items-center justify-between p-2 bg-muted/50 rounded">
                                       <div className="flex items-center gap-2">
                                         {getFileIcon(doc.fileName)}
@@ -577,7 +583,7 @@ export default function MyCredentialsPage() {
                                       </div>
                                       <div className="flex gap-2">
                                         <DocumentViewer
-                                          credentialId={credential.id}
+                                          credentialId={response.credential.id}
                                           documentId={doc.id}
                                           documentName={doc.fileName}
                                           onError={(error) => {
