@@ -3,19 +3,19 @@ import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from 'drizzle-orm';
 
 // Keep existing enum definitions
-const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call', 'all']);
-const applicationStatusEnum = pgEnum('application_status', [
+export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call', 'all']);
+export const applicationStatusEnum = pgEnum('application_status', [
   'pending', 'reviewing', 'shortlisted', 'interviewing', 'reference_check',
   'offer_pending', 'offered', 'accepted', 'rejected', 'withdrawn', 'expired'
 ]);
-const credentialStatusEnum = pgEnum('credential_status', ['pending', 'active', 'expired', 'revoked', 'requires_renewal']);
-const verificationStatusEnum = pgEnum('verification_status', ['pending', 'verified', 'rejected', 'requires_additional_info']);
-const documentTypeEnum = pgEnum('document_type', ['license', 'certification', 'education', 'employment', 'health_record', 'reference', 'other']);
-const locationTypeEnum = pgEnum('location_type', ['main', 'satellite', 'clinic', 'temporary']);
-const interviewTypeEnum = pgEnum('interview_type', ['phone', 'video', 'in_person', 'group']);
+export const credentialStatusEnum = pgEnum('credential_status', ['pending', 'active', 'expired', 'revoked', 'requires_renewal']);
+export const verificationStatusEnum = pgEnum('verification_status', ['pending', 'verified', 'rejected', 'requires_additional_info']);
+export const documentTypeEnum = pgEnum('document_type', ['license', 'certification', 'education', 'employment', 'health_record', 'reference', 'other']);
+export const locationTypeEnum = pgEnum('location_type', ['main', 'satellite', 'clinic', 'temporary']);
+export const interviewTypeEnum = pgEnum('interview_type', ['phone', 'video', 'in_person', 'group']);
 
-// Keep all existing table definitions as is
-const shiftTypes = pgTable("shift_types", {
+// Table definitions
+export const shiftTypes = pgTable("shift_types", {
   id: serial("id").primaryKey(),
   name: text("name").notNull().unique(),
   code: text("code").notNull().unique(),
@@ -26,7 +26,7 @@ const shiftTypes = pgTable("shift_types", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-const cities = pgTable("cities", {
+export const cities = pgTable("cities", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   location: jsonb("location").$type<{lat: number, lng: number}>().notNull(),
@@ -34,14 +34,14 @@ const cities = pgTable("cities", {
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
 
-const professions = pgTable("professions", {
+export const professions = pgTable("professions", {
   id: serial("id").primaryKey(),
   name: text("name").notNull().unique(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-const specialties = pgTable("specialties", {
+export const specialties = pgTable("specialties", {
   id: serial("id").primaryKey(),
   name: text("name").notNull().unique(),
   professionId: integer("profession_id").notNull().references(() => professions.id),
@@ -49,7 +49,7 @@ const specialties = pgTable("specialties", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-const users = pgTable("users", {
+export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").unique().notNull(),
   password: text("password").notNull(),
@@ -69,7 +69,7 @@ const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-const hospitals = pgTable("hospitals", {
+export const hospitals = pgTable("hospitals", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   location: jsonb("location").$type<{lat: number, lng: number}>().notNull(),
@@ -91,7 +91,6 @@ export const credentialCategories = pgTable("credential_categories", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Enhanced credentials table with version tracking
 export const credentials = pgTable("credentials", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
@@ -115,7 +114,6 @@ export const credentials = pgTable("credentials", {
   replacedAt: timestamp("replaced_at"),
 });
 
-// Enhanced credential documents table
 export const credentialDocuments = pgTable("credential_documents", {
   id: serial("id").primaryKey(),
   credentialId: integer("credential_id").notNull().references(() => credentials.id),
@@ -140,7 +138,7 @@ export const credentialDocuments = pgTable("credential_documents", {
   isActive: boolean("is_active").notNull().default(true),
 });
 
-const cityHospitals = pgTable("city_hospitals", {
+export const cityHospitals = pgTable("city_hospitals", {
   id: serial("id").primaryKey(),
   city_id: integer("city_id").references(() => cities.id).notNull(),
   hospital_id: integer("hospital_id").references(() => hospitals.id).notNull(),
@@ -149,7 +147,7 @@ const cityHospitals = pgTable("city_hospitals", {
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
 
-const jobListings = pgTable("jobs", {
+export const jobListings = pgTable("jobs", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description").notNull(),
@@ -165,42 +163,8 @@ const jobListings = pgTable("jobs", {
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
 
-const userApplications = pgTable("user_applications", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  status: applicationStatusEnum("status").notNull().default('pending'),
-  coverLetter: text("cover_letter"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
-const jobApplications = pgTable("job_applications", {
-  id: serial("id").primaryKey(),
-  userApplicationId: integer("user_application_id").notNull().references(() => userApplications.id),
-  jobId: integer("job_id").notNull().references(() => jobListings.id),
-  appliedAt: timestamp("applied_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
-const userSpecialties = pgTable("user_specialties", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  specialtyId: integer("specialty_id").notNull().references(() => specialties.id),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
-const userShiftTypes = pgTable("user_shifttypes", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  shiftTypeId: integer("shift_type_id").notNull().references(() => shiftTypes.id),
-  isPrimary: boolean("is_primary").notNull().default(false),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
 // Relations definitions
-const jobListingsRelations = relations(jobListings, ({ one }) => ({
+export const jobListingsRelations = relations(jobListings, ({ one }) => ({
   hospital: one(hospitals, {
     fields: [jobListings.hospital_id],
     references: [hospitals.id],
@@ -238,7 +202,7 @@ export const credentialDocumentsRelations = relations(credentialDocuments, ({ on
   }),
 }));
 
-const cityHospitalsRelations = relations(cityHospitals, ({ one }) => ({
+export const cityHospitalsRelations = relations(cityHospitals, ({ one }) => ({
   city: one(cities, {
     fields: [cityHospitals.city_id],
     references: [cities.id],
@@ -249,15 +213,15 @@ const cityHospitalsRelations = relations(cityHospitals, ({ one }) => ({
   }),
 }));
 
-const citiesRelations = relations(cities, ({ many }) => ({
+export const citiesRelations = relations(cities, ({ many }) => ({
   hospitals: many(cityHospitals),
 }));
 
-const hospitalsRelations = relations(hospitals, ({ many }) => ({
+export const hospitalsRelations = relations(hospitals, ({ many }) => ({
   cities: many(cityHospitals),
 }));
 
-// Schema validation for credentials
+// Schema validation
 export const insertCredentialCategorySchema = createInsertSchema(credentialCategories);
 export const selectCredentialCategorySchema = createSelectSchema(credentialCategories);
 export type InsertCredentialCategory = typeof credentialCategories.$inferInsert;
@@ -273,63 +237,41 @@ export const selectCredentialDocumentSchema = createSelectSchema(credentialDocum
 export type InsertCredentialDocument = typeof credentialDocuments.$inferInsert;
 export type SelectCredentialDocument = typeof credentialDocuments.$inferSelect;
 
-// User schema exports
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
 export type InsertUser = typeof users.$inferInsert;
 export type SelectUser = typeof users.$inferSelect;
 
-// Export everything in a single statement
-export {
-  // Tables
-  shiftTypes,
-  cities,
-  professions,
-  specialties,
-  users,
-  hospitals,
-  credentialCategories,
-  credentials,
-  credentialDocuments,
-  jobListings,
-  userApplications,
-  jobApplications,
-  userShiftTypes,
-  cityHospitals,
-  userSpecialties,
+export const userApplications = pgTable("user_applications", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  status: applicationStatusEnum("status").notNull().default('pending'),
+  coverLetter: text("cover_letter"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
-  // Relations
-  jobListingsRelations,
-  credentialsRelations,
-  credentialDocumentsRelations,
-  cityHospitalsRelations,
-  citiesRelations,
-  hospitalsRelations,
+export const jobApplications = pgTable("job_applications", {
+  id: serial("id").primaryKey(),
+  userApplicationId: integer("user_application_id").notNull().references(() => userApplications.id),
+  jobId: integer("job_id").notNull().references(() => jobListings.id),
+  appliedAt: timestamp("applied_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
-  // Enums
-  shiftTypeEnum,
-  applicationStatusEnum,
-  credentialStatusEnum,
-  verificationStatusEnum,
-  documentTypeEnum,
-  locationTypeEnum,
-  interviewTypeEnum,
+export const userSpecialties = pgTable("user_specialties", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  specialtyId: integer("specialty_id").notNull().references(() => specialties.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
-  // Schemas and Types
-  insertUserSchema,
-  selectUserSchema,
-  InsertUser,
-  SelectUser,
-  insertCredentialCategorySchema,
-  selectCredentialCategorySchema,
-  InsertCredentialCategory,
-  SelectCredentialCategory,
-  insertCredentialSchema,
-  selectCredentialSchema,
-  InsertCredential,
-  SelectCredential,
-  insertCredentialDocumentSchema,
-  selectCredentialDocumentSchema,
-  InsertCredentialDocument,
-  SelectCredentialDocument,
-};
+export const userShiftTypes = pgTable("user_shifttypes", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  shiftTypeId: integer("shift_type_id").notNull().references(() => shiftTypes.id),
+  isPrimary: boolean("is_primary").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});

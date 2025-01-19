@@ -14,7 +14,7 @@ export async function seedCities() {
     { name: "Houston", location: { lat: 29.7604, lng: -95.3698 } },
     { name: "Miami", location: { lat: 25.7617, lng: -80.1918 } },
     { name: "Denver", location: { lat: 39.7392, lng: -104.9903 } },
-    { name: "Seattle", coordinates: { lat: 47.6062, lng: -122.3321 } },
+    { name: "Seattle", location: { lat: 47.6062, lng: -122.3321 } },
     { name: "Portland", location: { lat: 45.5155, lng: -122.6789 } },
     { name: "Austin", location: { lat: 30.2672, lng: -97.7431 } },
     { name: "Phoenix", location: { lat: 33.4484, lng: -112.0740 } }
@@ -25,15 +25,16 @@ export async function seedCities() {
     await db
       .insert(cities)
       .values({
-        ...city,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        name: city.name,
+        location: city.location,
+        created_at: new Date(),
+        updated_at: new Date(),
       })
       .onConflictDoUpdate({
         target: cities.name,
         set: {
           location: city.location,
-          updatedAt: new Date(),
+          updated_at: new Date(),
         },
       });
   }
@@ -44,53 +45,134 @@ export async function seedCities() {
 export async function seedCredentialCategories() {
   const categories = [
     {
-      name: "Nursing License",
-      description: "State-issued RN license and related documentation",
+      name: "Professional Identity",
+      description: "Basic professional documentation and identification",
       required: true,
       displayOrder: 1,
+      metadata: {
+        documents: [
+          "CV/Resume",
+          "Government-Issued Photo ID",
+          "NPI Number",
+          "Work Visa/Green Card"
+        ]
+      }
     },
     {
-      name: "BLS/ACLS Certification",
-      description: "Basic Life Support and Advanced Cardiac Life Support certifications",
+      name: "Core Licensure",
+      description: "Primary medical licenses and certifications",
       required: true,
       displayOrder: 2,
+      metadata: {
+        documents: [
+          "State Medical License(s)",
+          "DEA Certificate",
+          "Board Certification(s)"
+        ]
+      }
     },
     {
-      name: "Specialty Certifications",
-      description: "Specialty-specific certifications (e.g., CCRN, CEN, PCCN)",
-      required: false,
+      name: "Insurance & Liability",
+      description: "Insurance coverage and claims history",
+      required: true,
       displayOrder: 3,
+      metadata: {
+        documents: [
+          "Malpractice Insurance Coverage",
+          "Professional Liability Claims History"
+        ]
+      }
     },
     {
-      name: "Educational Records",
-      description: "Nursing degree, transcripts, and continuing education certificates",
+      name: "Health Records",
+      description: "Personal health and immunization records",
       required: true,
       displayOrder: 4,
+      metadata: {
+        documents: [
+          "Immunization Records",
+          "TB Test Results",
+          "Drug Screening Results",
+          "Physical Examination Report",
+          "Fit-for-Duty Statement",
+          "Immunity Titers",
+          "Flu Vaccination Proof",
+          "COVID-19 Vaccination Documentation",
+          "Fit Test for N95 Masks"
+        ]
+      }
     },
     {
-      name: "Immunization Records",
-      description: "Required vaccinations and health records",
+      name: "Background Verification",
+      description: "Background checks and references",
       required: true,
       displayOrder: 5,
+      metadata: {
+        documents: [
+          "Background Check",
+          "Criminal Record Check",
+          "Child Abuse Clearance",
+          "References",
+          "Peer Reviews"
+        ]
+      }
+    },
+    {
+      name: "Education & Training",
+      description: "Educational qualifications and certifications",
+      required: true,
+      displayOrder: 6,
+      metadata: {
+        documents: [
+          "Education Transcripts/Diplomas",
+          "ACLS/BLS Certifications",
+          "PALS/NRP Certifications",
+          "CPR Certification",
+          "Life Support Training Records",
+          "Fluoroscopy Certification",
+          "Specialty-Specific Certifications"
+        ]
+      }
     },
     {
       name: "Employment History",
-      description: "Previous employment verification and references",
-      required: false,
-      displayOrder: 6,
-    },
-    {
-      name: "Background Checks",
-      description: "Criminal background check and drug screening results",
+      description: "Previous employment and privileges",
       required: true,
       displayOrder: 7,
+      metadata: {
+        documents: [
+          "Employment Verification Letters",
+          "Hospital Privileges History",
+          "Procedure Logs",
+          "Skills Checklist",
+          "Employment Contract"
+        ]
+      }
     },
     {
-      name: "Professional References",
-      description: "Letters of recommendation and professional references",
+      name: "Professional Affiliations",
+      description: "Professional memberships and associations",
       required: false,
       displayOrder: 8,
+      metadata: {
+        documents: [
+          "Professional Memberships"
+        ]
+      }
     },
+    {
+      name: "Compliance Training",
+      description: "Required compliance certifications",
+      required: true,
+      displayOrder: 9,
+      metadata: {
+        documents: [
+          "HIPAA Training Certification",
+          "OSHA Training Certification",
+          "Sexual Harassment Training Certification"
+        ]
+      }
+    }
   ];
 
   // Insert categories one by one to handle conflicts
@@ -108,6 +190,7 @@ export async function seedCredentialCategories() {
           description: category.description,
           required: category.required,
           displayOrder: category.displayOrder,
+          metadata: category.metadata,
           updatedAt: new Date(),
         },
       });
