@@ -959,7 +959,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Credential not found" });
       }
 
-      // Get all documents for this credential
+      // Get all documents for this credential with full details
       const documents = await db
         .select({
           id: credentialDocuments.id,
@@ -967,15 +967,20 @@ export function registerRoutes(app: Express): Server {
           document_type: credentialDocuments.document_type,
           file_name: credentialDocuments.file_name,
           file_url: credentialDocuments.file_url,
+          mime_type: credentialDocuments.mime_type,
+          file_size: credentialDocuments.file_size,
           verification_status: credentialDocuments.verification_status,
+          verified_at: credentialDocuments.verified_at,
           created_at: credentialDocuments.created_at,
+          updated_at: credentialDocuments.updated_at,
           blob_url: credentialDocuments.blob_url,
+          guid: credentialDocuments.guid,
         })
         .from(credentialDocuments)
         .where(eq(credentialDocuments.credential_id, credentialId))
         .orderBy(desc(credentialDocuments.created_at));
 
-      // Generate SAS URLs for each document
+      // For each document, generate a SAS URL for secure access
       const documentsWithUrls = await Promise.all(
         documents.map(async (doc) => {
           if (doc.blob_url) {
@@ -983,7 +988,11 @@ export function registerRoutes(app: Express): Server {
               permissions: 'read',
               expiresInMinutes: 60,
             });
-            return { ...doc, sasUrl };
+            return { 
+              ...doc,
+              sasUrl,
+              downloadUrl: sasUrl, // Include both for frontend compatibility
+            };
           }
           return doc;
         })
