@@ -964,11 +964,12 @@ export function registerRoutes(app: Express): Server {
         .select()
         .from(credentialDocuments)
         .where(eq(credentialDocuments.credential_id, credentialId))
-        .orderBy(desc(credentialDocuments.createdAt));
+        .orderBy(desc(credentialDocuments.created_at));
 
       // Generate SAS URLs for each document
       const documentsWithUrls = await Promise.all(
-                documents.map(async (doc) => {          if (doc.blob_path) {
+        documents.map(async (doc) => {
+          if (doc.blob_path) {
             const sasUrl = await generateSasUrl(doc.blob_path, {
               permissions: 'read',
               expiresInMinutes: 60,
