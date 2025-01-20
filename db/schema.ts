@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, jsonb, integer, boolean, pgEnum, uuid } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, decimal, jsonb, integer, boolean, pgEnum, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from 'drizzle-orm';
 
@@ -142,7 +142,7 @@ export const cityHospitals = pgTable("city_hospitals", {
   id: serial("id").primaryKey(),
   city_id: integer("city_id").references(() => cities.id).notNull(),
   hospital_id: integer("hospital_id").references(() => hospitals.id).notNull(),
-  distance: numeric("distance").notNull(),
+  distance: decimal("distance").notNull(),
   created_at: timestamp("created_at").defaultNow().notNull(),
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -151,7 +151,7 @@ export const jobListings = pgTable("jobs", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description").notNull(),
-  salary: numeric("salary").notNull(),
+  salary: decimal("salary").notNull(),
   duration: text("duration").notNull(),
   requirements: text("requirements").notNull(),
   status: text("status").notNull().default('open'),
