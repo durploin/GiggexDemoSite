@@ -85,15 +85,9 @@ export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }
         description: "Document uploaded successfully",
       });
 
-      // Show analysis modal if OCR results are available
-      if (result.ocrSummary) {
-        setAnalysisData(result.ocrSummary);
-        setAnalysisModalOpen(true);
-      } else {
-        // If no OCR results, close the dialog immediately
-        onSuccess();
-        onCancel(); // Close the dialog
-      }
+      onSuccess();
+      onCancel(); // Close dialog after successful upload
+
     } catch (error) {
       toast({
         title: "Error",
@@ -102,12 +96,6 @@ export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }
       });
     } finally {
       setIsUploading(false);
-    }
-  };
-
-  const handleCancel = () => {
-    if (!isUploading) {
-      onCancel();
     }
   };
 
@@ -166,7 +154,7 @@ export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }
             <Button
               type="button"
               variant="outline"
-              onClick={handleCancel}
+              onClick={onCancel}
               disabled={isUploading}
             >
               Cancel
@@ -177,16 +165,6 @@ export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }
           </div>
         </form>
       </Form>
-
-      <DocumentAnalysisModal
-        isOpen={analysisModalOpen}
-        onClose={() => {
-          setAnalysisModalOpen(false);
-          onSuccess();
-          onCancel(); // Close the dialog after closing analysis modal
-        }}
-        analysisData={analysisData}
-      />
     </>
   );
 }
