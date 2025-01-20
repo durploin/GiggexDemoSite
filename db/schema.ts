@@ -135,7 +135,6 @@ export const credentialDocuments = pgTable("credential_documents", {
   blob_path: text("blob_path"),
   created_at: timestamp("created_at").defaultNow().notNull(),
   updated_at: timestamp("updated_at").defaultNow().notNull(),
-  is_active: boolean("is_active").notNull().default(true),
 });
 
 export const cityHospitals = pgTable("city_hospitals", {
