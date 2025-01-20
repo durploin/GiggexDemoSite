@@ -876,7 +876,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "No file uploaded" });
       }
 
-      // Verify credential belongs to user
+      // Verify credential belongs to user - only check userId and credentialId
       const [credential] = await db
         .select()
         .from(credentials)
