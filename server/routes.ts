@@ -890,7 +890,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Credential not found" });
       }
 
-      // Create document record first - remove is_active field
+      // Create document record first
       const [document] = await db
         .insert(credentialDocuments)
         .values({
@@ -967,18 +967,18 @@ export function registerRoutes(app: Express): Server {
         .orderBy(desc(credentialDocuments.createdAt));
 
       // Generate SAS URLs for each document
-      const documentsWithUrls = awaitPromise.all(
-          documents.map(async (doc) => {
-            if (doc.blob_path) {
-              const sasUrl = await generateSasUrl(doc.blob_path, {
-                permissions: 'read',
-                expiresInMinutes: 60,
-              });
-              return { ...doc, sasUrl };
-            }
-            return doc;
-          })
-        );
+      const documentsWithUrls = await Promise.all(
+        documents.map(async (doc) => {
+          if (doc.blob_path) {
+            const sasUrl = await generateSasUrl(doc.blob_path, {
+              permissions: 'read',
+              expiresInMinutes: 60,
+            });
+            return { ...doc, sasUrl };
+          }
+          return doc;
+        })
+      );
 
       res.json(documentsWithUrls);
     } catch (error) {
