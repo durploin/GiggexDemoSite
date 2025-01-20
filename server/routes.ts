@@ -926,9 +926,30 @@ export function registerRoutes(app: Express): Server {
         })
         .where(eq(credentialDocuments.id, document.id));
 
+      // Fetch all documents for this credential after upload
+      const allDocuments = await db
+        .select({
+          id: credentialDocuments.id,
+          credential_id: credentialDocuments.credential_id,
+          document_type: credentialDocuments.document_type,
+          file_name: credentialDocuments.file_name,
+          file_url: credentialDocuments.file_url,
+          mime_type: credentialDocuments.mime_type,
+          file_size: credentialDocuments.file_size,
+          verification_status: credentialDocuments.verification_status,
+          created_at: credentialDocuments.created_at,
+          blob_url: credentialDocuments.blob_url,
+        })
+        .from(credentialDocuments)
+        .where(eq(credentialDocuments.credential_id, credentialId))
+        .orderBy(desc(credentialDocuments.created_at));
+
       res.json({
-        ...document,
-        blobUrl: uploadResult.blobUrl,
+        document: {
+          ...document,
+          blobUrl: uploadResult.blobUrl,
+        },
+        allDocuments // Include all documents in response
       });
 
     } catch (error) {
