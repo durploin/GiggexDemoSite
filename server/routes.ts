@@ -961,7 +961,16 @@ export function registerRoutes(app: Express): Server {
 
       // Get all documents for this credential
       const documents = await db
-        .select()
+        .select({
+          id: credentialDocuments.id,
+          credential_id: credentialDocuments.credential_id,
+          document_type: credentialDocuments.document_type,
+          file_name: credentialDocuments.file_name,
+          file_url: credentialDocuments.file_url,
+          verification_status: credentialDocuments.verification_status,
+          created_at: credentialDocuments.created_at,
+          blob_url: credentialDocuments.blob_url,
+        })
         .from(credentialDocuments)
         .where(eq(credentialDocuments.credential_id, credentialId))
         .orderBy(desc(credentialDocuments.created_at));
@@ -969,8 +978,8 @@ export function registerRoutes(app: Express): Server {
       // Generate SAS URLs for each document
       const documentsWithUrls = await Promise.all(
         documents.map(async (doc) => {
-          if (doc.blob_path) {
-            const sasUrl = await generateSasUrl(doc.blob_path, {
+          if (doc.blob_url) {
+            const sasUrl = await generateSasUrl(doc.blob_url, {
               permissions: 'read',
               expiresInMinutes: 60,
             });
