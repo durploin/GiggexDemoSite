@@ -902,7 +902,8 @@ export function registerRoutes(app: Express): Server {
           file_size: req.file.size,
           uploaded_by: req.user?.id!,
           verification_status: 'pending',
-          metadata: {}
+          metadata: {},
+          is_active: true  // Restored this field
         })
         .returning();
 
