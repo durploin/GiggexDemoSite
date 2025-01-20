@@ -903,7 +903,9 @@ export function registerRoutes(app: Express): Server {
           uploaded_by: req.user?.id!,
           verification_status: 'pending',
           metadata: {},
-          is_active: true  // Restored this field
+          is_active: true,
+          created_at: new Date(),
+          updated_at: new Date()
         })
         .returning();
 
@@ -965,7 +967,7 @@ export function registerRoutes(app: Express): Server {
         .where(eq(credentialDocuments.credential_id, credentialId))
         .orderBy(desc(credentialDocuments.createdAt));
 
-      // Generate SAS URLs for each document
+            // Generate SAS URLs for each document
       const documentsWithUrls = await Promise.all(
         documents.map(async (doc) => {
           if (doc.blob_path) {
