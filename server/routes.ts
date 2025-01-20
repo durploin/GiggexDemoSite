@@ -963,41 +963,60 @@ export function registerRoutes(app: Express): Server {
 
       // Get all documents for this credential with full details
       const documents = await db
-        .select()
+        .select({
+          id: credentialDocuments.id,
+          credential_id: credentialDocuments.credential_id,
+          document_type: credentialDocuments.document_type,
+          file_name: credentialDocuments.file_name,
+          file_url: credentialDocuments.file_url,
+          mime_type: credentialDocuments.mime_type,
+          file_size: credentialDocuments.file_size,
+          verification_status: credentialDocuments.verification_status,
+          verified_at: credentialDocuments.verified_at,
+          created_at: credentialDocuments.created_at,
+          updated_at: credentialDocuments.updated_at,
+          blob_url: credentialDocuments.blob_url,
+          guid: credentialDocuments.guid,
+        })
         .from(credentialDocuments)
         .where(eq(credentialDocuments.credential_id, credentialId))
         .orderBy(desc(credentialDocuments.created_at));
 
       console.log(`Found ${documents.length} documents:`, documents);
 
-          // For each document, generate a SAS URL for secure access
-          const documentsWithUrls = await Promise.all(
-            documents.map(async (doc) => {
-              if (doc.blob_url) {
-                const sasUrl = await generateSasUrl(doc.blob_url, {
-                  permissions: 'read',
-                  expiresInMinutes: 60,
-                });
-                return {
-                  ...doc,
-                  sasUrl,
-                  downloadUrl: sasUrl
-                };
-              }
-              return doc;
-            })
-          );
+      // For each document, generate a SAS URL for secure access
+      const documentsWithUrls = await Promise.all(
+        documents.map(async (doc) => {
+          const result = {
+            ...doc,
+            url: doc.file_url || doc.blob_url, // Use file_url if available, fallback to blob_url
+            downloadUrl: doc.file_url || doc.blob_url,
+          };
 
-          res.json(documentsWithUrls);
+          // Only generate SAS URL if we have a blob_url
+          if (doc.blob_url) {
+            const sasUrl = await generateSasUrl(doc.blob_url, {
+              permissions: 'read',
+              expiresInMinutes: 60,
+            });
+            result.url = sasUrl;
+            result.downloadUrl = sasUrl;
+          }
 
-        } catch (error) {
-          console.error('Error fetching credential documents:', error);
-          res.status(500).json({
-            error: "Failed to fetch credential documents",
-            details: error instanceof Error ? error.message : String(error)
-          });
-        }
+          return result;
+        })
+      );
+
+      res.json(documentsWithUrls);
+
+    } catch (error) {
+      console.error('Error fetching credential documents:', error);
+      res.status(500).json({
+        error: "Failed to fetch credential documents",
+        details: error instanceof Error ? error.message : String(error)
       });
+    }
+  });
 
   // Delete a document
   app.delete("/api/credentials/:credentialId/documents/:documentId", requireAuth, async (req, res) => {
