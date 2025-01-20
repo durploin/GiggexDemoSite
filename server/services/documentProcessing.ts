@@ -105,7 +105,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
             message: 'Document format is not supported for text extraction',
             uploadedUrl: blobUrl
           },
-          updatedAt: new Date(),
+          updated_at: new Date(),
         })
         .where(eq(credentialDocuments.id, documentId));
       return;
@@ -130,13 +130,13 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
         key: kvp.key?.content || '',
         value: kvp.value?.content || ''
       })) || [],
-      extractedDates: result.pages?.flatMap(p => 
+      extractedDates: result.pages?.flatMap(p =>
         p.lines?.filter(l => /\d{1,2}\/\d{1,2}\/\d{2,4}/.test(l.content))
-        .map(l => l.content) || []
+          .map(l => l.content) || []
       ) || [],
-      licensesAndCertifications: result.pages?.flatMap(p => 
+      licensesAndCertifications: result.pages?.flatMap(p =>
         p.lines?.filter(l => /licen[cs]e|certifi(cate|ed)/i.test(l.content))
-        .map(l => l.content) || []
+          .map(l => l.content) || []
       ) || [],
       processedAt: new Date().toISOString()
     };
@@ -151,7 +151,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
           processingStatus: 'completed',
           uploadedUrl: blobUrl
         },
-        updatedAt: new Date(),
+        updated_at: new Date(),
       })
       .where(eq(credentialDocuments.id, documentId));
 
@@ -168,7 +168,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
           error: error instanceof Error ? error.message : String(error),
           processedAt: new Date().toISOString()
         },
-        updatedAt: new Date(),
+        updated_at: new Date(),
       })
       .where(eq(credentialDocuments.id, documentId));
 

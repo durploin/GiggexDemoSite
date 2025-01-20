@@ -32,13 +32,14 @@ interface DocumentAnalysisModalProps {
   isOpen: boolean;
   onClose: () => void;
   analysisData: {
+    content?: string;
     textLength: number;
     extractedFields: number;
     datesFound: string[];
     licensesFound: string[];
     keyInformation: Array<{ key: string; value: string }>;
-    fullText?: string;
     driversLicense?: DriversLicenseInfo;
+    confidence?: number;
   } | null;
 }
 
@@ -244,7 +245,7 @@ export function DocumentAnalysisModal({
                   <h3 className="font-semibold">Complete Document Text</h3>
                 </div>
                 <pre className="whitespace-pre-wrap text-sm">
-                  {analysisData.fullText || 'No text content available'}
+                  {analysisData.content || 'No text content available'}
                 </pre>
               </div>
             </ScrollArea>

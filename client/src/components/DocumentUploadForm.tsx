@@ -51,7 +51,9 @@ type DocumentUploadFormProps = {
 export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }: DocumentUploadFormProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [analysisModalOpen, setAnalysisModalOpen] = useState(false);
-  const [analysisData, setAnalysisData] = useState<any>(null);
+  const [analysisData, setAnalysisData] = useState<
+    { ocrResults: any[] } | null
+  >(null);
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof documentUploadSchema>>({
@@ -172,13 +174,13 @@ export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }
       </Form>
 
       <DocumentAnalysisModal
-        open={analysisModalOpen}
+        isOpen={analysisModalOpen}
         onClose={() => {
           setAnalysisModalOpen(false);
           onSuccess();
           onCancel();
         }}
-        data={analysisData}
+        analysisData={analysisData}
       />
     </>
   );
