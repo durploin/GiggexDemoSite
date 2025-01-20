@@ -15,7 +15,6 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { FileWarning } from "lucide-react";
 import { documentTypeEnum } from "@db/schema";
-import { DocumentAnalysisModal } from "./DocumentAnalysisModal";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_FILE_TYPES = [
@@ -50,8 +49,6 @@ type DocumentUploadFormProps = {
 
 export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }: DocumentUploadFormProps) {
   const [isUploading, setIsUploading] = useState(false);
-  const [analysisModalOpen, setAnalysisModalOpen] = useState(false);
-  const [analysisData, setAnalysisData] = useState<any>(null);
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof documentUploadSchema>>({
@@ -78,7 +75,7 @@ export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }
         throw new Error(await response.text());
       }
 
-      const result = await response.json();
+      await response.json();
 
       toast({
         title: "Success",
@@ -86,7 +83,7 @@ export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }
       });
 
       onSuccess();
-      onCancel(); // Close dialog after successful upload
+      onCancel(); // Close the dialog after successful upload
 
     } catch (error) {
       toast({
@@ -100,71 +97,68 @@ export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }
   };
 
   return (
-    <>
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <FormField
-            control={form.control}
-            name="documentType"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Document Type</FormLabel>
-                <FormControl>
-                  <select
-                    className="w-full p-2 border rounded"
-                    {...field}
-                  >
-                    <option value="">Select document type</option>
-                    {documentTypeEnum.enumValues.map((type) => (
-                      <option key={type} value={type}>
-                        {type.charAt(0).toUpperCase() + type.slice(1).replace("_", " ")}
-                      </option>
-                    ))}
-                  </select>
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="file"
-            render={({ field: { onChange }, ...field }) => (
-              <FormItem>
-                <FormLabel>File</FormLabel>
-                <FormControl>
-                  <Input
-                    type="file"
-                    accept=".pdf,.doc,.docx,image/jpeg,image/png,image/gif"
-                    onChange={(e) => onChange(e.target.files)}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <div className="text-xs text-muted-foreground">
-            <FileWarning className="inline-block w-3 h-3 mr-1" />
-            Accepted file types: PDF, Word documents (.doc, .docx), and images (JPEG, PNG, GIF)
-            <br />
-            Maximum file size: 5MB
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onCancel}
-              disabled={isUploading}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isUploading}>
-              {isUploading ? "Uploading..." : "Upload"}
-            </Button>
-          </div>
-        </form>
-      </Form>
-    </>
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <FormField
+          control={form.control}
+          name="documentType"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Document Type</FormLabel>
+              <FormControl>
+                <select
+                  className="w-full p-2 border rounded"
+                  {...field}
+                >
+                  <option value="">Select document type</option>
+                  {documentTypeEnum.enumValues.map((type) => (
+                    <option key={type} value={type}>
+                      {type.charAt(0).toUpperCase() + type.slice(1).replace("_", " ")}
+                    </option>
+                  ))}
+                </select>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="file"
+          render={({ field: { onChange }, ...field }) => (
+            <FormItem>
+              <FormLabel>File</FormLabel>
+              <FormControl>
+                <Input
+                  type="file"
+                  accept=".pdf,.doc,.docx,image/jpeg,image/png,image/gif"
+                  onChange={(e) => onChange(e.target.files)}
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <div className="text-xs text-muted-foreground">
+          <FileWarning className="inline-block w-3 h-3 mr-1" />
+          Accepted file types: PDF, Word documents (.doc, .docx), and images (JPEG, PNG, GIF)
+          <br />
+          Maximum file size: 5MB
+        </div>
+        <div className="flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
+          <Button type="submit" disabled={isUploading}>
+            {isUploading ? "Uploading..." : "Upload"}
+          </Button>
+        </div>
+      </form>
+    </Form>
   );
 }
