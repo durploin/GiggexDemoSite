@@ -60,7 +60,6 @@ export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }
       setIsUploading(true);
       const file = data.file[0];
 
-      // Create FormData and append file and metadata
       const formData = new FormData();
       formData.append('file', file);
       formData.append('documentType', data.documentType);
@@ -83,7 +82,7 @@ export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }
       });
 
       onSuccess();
-      onCancel(); // Close the dialog after successful upload
+      onCancel();
 
     } catch (error) {
       toast({
