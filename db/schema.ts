@@ -109,7 +109,6 @@ export const credentials = pgTable("credentials", {
   metadata: jsonb("metadata"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  isActive: boolean("is_active").notNull().default(true),
   replacedById: integer("replaced_by_id").references(() => credentials.id),
   replacedAt: timestamp("replaced_at"),
 });
