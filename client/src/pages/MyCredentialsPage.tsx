@@ -155,8 +155,6 @@ export default function MyCredentialsPage() {
     queryKey: ["/api/credentials"],
   });
 
-  console.log("Credential responses:", credentialResponses);
-
   // Create a map of credentials by category
   const credentialsByCategory = credentialResponses.reduce((acc, response) => {
     const categoryId = response.category.id;
@@ -166,8 +164,6 @@ export default function MyCredentialsPage() {
     acc[categoryId].push(response);
     return acc;
   }, {} as Record<number, CredentialResponse[]>);
-
-  console.log("Credentials by category:", credentialsByCategory);
 
   const addCredentialMutation = useMutation({
     mutationFn: async (data: z.infer<typeof credentialSchema>) => {
@@ -460,8 +456,6 @@ export default function MyCredentialsPage() {
             {categories.map(category => {
               const categoryCredentials = credentialsByCategory[category.id] || [];
 
-              console.log(`Category ${category.name} credentials:`, categoryCredentials);
-
               return (
                 <Card key={category.id}>
                   <CardHeader>
@@ -555,7 +549,11 @@ export default function MyCredentialsPage() {
                                       <DocumentUploadForm
                                         credentialId={response.credential.id}
                                         onSuccess={() => {
+                                          // Invalidate both the main credentials list and this credential's documents
                                           queryClient.invalidateQueries({ queryKey: ["/api/credentials"] });
+                                          queryClient.invalidateQueries({ 
+                                            queryKey: [`/api/credentials/${response.credential.id}/documents`] 
+                                          });
                                         }}
                                         onCancel={() => {
                                           const closeButton = document.querySelector('[role="dialog"] button[aria-label="Close"]');
