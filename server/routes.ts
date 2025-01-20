@@ -968,7 +968,7 @@ export function registerRoutes(app: Express): Server {
 
       // Generate SAS URLs for each document
       const documentsWithUrls = await Promise.all(
-        documents.map(async (doc) => {          if (doc.blob_path) {
+                documents.map(async (doc) => {          if (doc.blob_path) {
             const sasUrl = await generateSasUrl(doc.blob_path, {
               permissions: 'read',
               expiresInMinutes: 60,
