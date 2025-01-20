@@ -109,8 +109,6 @@ export const credentials = pgTable("credentials", {
   metadata: jsonb("metadata"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  replacedById: integer("replaced_by_id").references(() => credentials.id),
-  replacedAt: timestamp("replaced_at"),
 });
 
 export const credentialDocuments = pgTable("credential_documents", {
@@ -183,10 +181,6 @@ export const credentialsRelations = relations(credentials, ({ one, many }) => ({
     references: [credentialCategories.id],
   }),
   documents: many(credentialDocuments),
-  replacedBy: one(credentials, {
-    fields: [credentials.replacedById],
-    references: [credentials.id],
-  }),
 }));
 
 export const credentialDocumentsRelations = relations(credentialDocuments, ({ one }) => ({
