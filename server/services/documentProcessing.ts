@@ -91,7 +91,6 @@ async function queueProcessingJob(jobDetails: {
   metadata: any;
   priority: string;
 }): Promise<void> {
-  // Implementation for queueing document processing jobs
   const queueClient = blobServiceClient.getQueueClient('document-processing');
   await queueClient.createIfNotExists();
 
@@ -151,7 +150,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
         confidence: l.confidence
       })),
       keyPhrases: result.keyPhrases,
-      handwrittenText: result.pages?.flatMap(p => 
+      handwrittenText: result.pages?.flatMap(p =>
         p.lines?.filter(l => l.appearance?.style === 'handwriting')
           .map(l => ({
             text: l.content,

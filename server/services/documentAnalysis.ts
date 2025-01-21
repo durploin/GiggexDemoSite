@@ -27,7 +27,7 @@ export async function analyzeDocument(buffer: Buffer): Promise<AnalysisResult> {
   );
 
   const result = await poller.pollUntilDone();
-  
+
   // Advanced metadata extraction
   const metadata = {
     documentType: result.documentType,
@@ -45,7 +45,7 @@ export async function analyzeDocument(buffer: Buffer): Promise<AnalysisResult> {
 
   // Sophisticated credential verification
   const verificationResult = await verifyCredentialDocument(result, metadata);
-  
+
   return {
     metadata,
     verification: verificationResult,
@@ -96,7 +96,7 @@ async function verifyCredentialDocument(result: any, metadata: any) {
   };
 }
 
-export interface AnalysisResult {
+interface AnalysisResult {
   metadata: {
     documentType: string;
     confidence: number;
