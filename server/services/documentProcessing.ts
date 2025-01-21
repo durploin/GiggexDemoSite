@@ -102,7 +102,7 @@ async function queueProcessingJob(jobDetails: {
 }
 
 export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string): Promise<void> {
-  let processingMetadata = {
+  const processingMetadata = {
     startTime: new Date().toISOString(),
     attempts: 1,
     status: 'processing' as const
@@ -133,23 +133,25 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
           extractHandwrittenText: true
         }
       }
-    ).pollUntilDone();
+    );
+
+    const result = await analysisResult.pollUntilDone();
 
     const extractedData = {
-      content: analysisResult.content,
-      confidence: analysisResult.confidence,
-      pages: analysisResult.pages?.length,
-      entities: analysisResult.entities?.map(e => ({
+      content: result.content,
+      confidence: result.confidence,
+      pages: result.pages?.length,
+      entities: result.entities?.map(e => ({
         category: e.category,
         text: e.text,
         confidence: e.confidence
       })),
-      languages: analysisResult.languages?.map(l => ({
+      languages: result.languages?.map(l => ({
         name: l.name,
         confidence: l.confidence
       })),
-      keyPhrases: analysisResult.keyPhrases,
-      handwrittenText: analysisResult.pages?.flatMap(p => 
+      keyPhrases: result.keyPhrases,
+      handwrittenText: result.pages?.flatMap(p => 
         p.lines?.filter(l => l.appearance?.style === 'handwriting')
           .map(l => ({
             text: l.content,
@@ -255,26 +257,4 @@ export async function getDocumentProcessingStatus(documentId: number): Promise<D
     error: metadata?.error,
     processingMetadata: metadata?.processingMetadata
   };
-}
-
-const CONTAINER_NAME = 'credential-documents';
-
-// SUPPORTED_FORMATS remains implicitly unchanged
-
-async function ensureContainer() {
-  const containerClient = blobServiceClient.getContainerClient(CONTAINER_NAME);
-  try {
-    await containerClient.createIfNotExists({
-      metadata: {
-        purpose: 'credential-storage',
-        created: new Date().toISOString(),
-        version: '2.0'
-      }
-    });
-    console.log(`Container ${CONTAINER_NAME} is ready`);
-  } catch (error) {
-    console.error('Error ensuring container exists:', error);
-    throw error;
-  }
-  return containerClient;
 }
