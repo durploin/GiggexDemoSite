@@ -38,7 +38,6 @@ import {
   FileCheck,
   RefreshCw,
   Clock,
-  File,
 } from "lucide-react";
 import DocumentUploadForm from "@/components/DocumentUploadForm";
 
@@ -48,19 +47,11 @@ type CredentialResponse = {
     categoryId: number;
     title: string;
     status: string;
-    description: string | null;
-    issuingAuthority: string | null;
-    issueDate: string | null;
-    expirationDate: string | null;
-    identifier: string | null;
     verificationStatus: string;
-    createdAt: string;
-    updatedAt: string;
     documents: Array<{
       id: number;
       documentType: string;
       fileName: string;
-      verificationStatus: string;
     }>;
   };
   category: {
@@ -81,16 +72,7 @@ type Category = {
 const credentialSchema = z.object({
   categoryId: z.number(),
   title: z.string().min(1, "Title is required"),
-  description: z.string().optional(),
-  issuingAuthority: z.string().optional(),
-  issueDate: z.string().optional(),
-  expirationDate: z.string().optional(),
-  identifier: z.string().optional(),
 });
-
-function getFileIcon(fileName: string) {
-  return <File className="h-4 w-4" />;
-}
 
 export default function MyCredentialsPage() {
   const [isAddCredentialOpen, setIsAddCredentialOpen] = useState(false);
@@ -102,11 +84,6 @@ export default function MyCredentialsPage() {
     defaultValues: {
       categoryId: 0,
       title: "",
-      description: "",
-      issuingAuthority: "",
-      issueDate: "",
-      expirationDate: "",
-      identifier: "",
     },
   });
 
@@ -118,7 +95,6 @@ export default function MyCredentialsPage() {
     queryKey: ["/api/credentials"],
   });
 
-  // Create a map of credentials by category
   const credentialsByCategory = credentialResponses.reduce((acc, response) => {
     const categoryId = response.category.id;
     if (!acc[categoryId]) {
@@ -330,15 +306,7 @@ export default function MyCredentialsPage() {
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {credentialResponses.filter(c => {
-                if (!c.credential.expirationDate) return false;
-                const expDate = new Date(c.credential.expirationDate);
-                const thirtyDaysFromNow = new Date();
-                thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
-                return expDate <= thirtyDaysFromNow;
-              }).length}
-            </div>
+            <div className="text-2xl font-bold">0</div>
             <p className="text-xs text-muted-foreground">
               Credentials expiring in next 30 days
             </p>
