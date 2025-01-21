@@ -64,8 +64,10 @@ export async function analyzeDocument(buffer: Buffer): Promise<AnalysisResult> {
       }));
 
     // Calculate overall confidence
-    const confidence = result.pages?.reduce((sum, page) => 
-      sum + (page.spans?.[0]?.confidence || 0), 0) / (result.pages?.length || 1);
+    const confidence = result.pages?.reduce((acc, page) => {
+      const pageConfidence = page.spans?.[0]?.confidence;
+      return acc + (typeof pageConfidence === 'number' ? pageConfidence : 0);
+    }, 0) / (result.pages?.length || 1);
 
     // Try to extract driver's license information
     const driversLicense = extractDriversLicenseInfo(result.content || '', keyValuePairs);
