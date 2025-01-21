@@ -14,20 +14,15 @@ import {
 } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { FileWarning } from "lucide-react";
-import { documentTypeEnum } from "@db/schema";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_FILE_TYPES = [
   "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "image/jpeg",
-  "image/png",
-  "image/gif"
+  "image/png"
 ];
 
 const documentUploadSchema = z.object({
-  documentType: z.enum(documentTypeEnum.enumValues),
   file: z
     .custom<FileList>()
     .refine((files) => files?.length === 1, "Please select a file")
@@ -37,7 +32,7 @@ const documentUploadSchema = z.object({
     )
     .refine(
       (files) => ACCEPTED_FILE_TYPES.includes(files?.[0]?.type),
-      "Only PDF, Word documents, and images (JPEG, PNG, GIF) are accepted"
+      "Only PDF and images (JPEG, PNG) are accepted"
     ),
 });
 
@@ -62,7 +57,6 @@ export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }
 
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('documentType', data.documentType);
 
       const response = await fetch(`/api/credentials/${credentialId}/documents`, {
         method: "POST",
@@ -96,29 +90,6 @@ export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
-          name="documentType"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Document Type</FormLabel>
-              <FormControl>
-                <select
-                  className="w-full p-2 border rounded"
-                  {...field}
-                >
-                  <option value="">Select document type</option>
-                  {documentTypeEnum.enumValues.map((type) => (
-                    <option key={type} value={type}>
-                      {type.charAt(0).toUpperCase() + type.slice(1).replace("_", " ")}
-                    </option>
-                  ))}
-                </select>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
           name="file"
           render={({ field: { onChange }, ...field }) => (
             <FormItem>
@@ -126,7 +97,7 @@ export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }
               <FormControl>
                 <Input
                   type="file"
-                  accept=".pdf,.doc,.docx,image/jpeg,image/png,image/gif"
+                  accept=".pdf,.jpeg,.jpg,.png"
                   onChange={(e) => onChange(e.target.files)}
                   {...field}
                 />
@@ -137,7 +108,7 @@ export default function DocumentUploadForm({ credentialId, onSuccess, onCancel }
         />
         <div className="text-xs text-muted-foreground">
           <FileWarning className="inline-block w-3 h-3 mr-1" />
-          Accepted file types: PDF, Word documents (.doc, .docx), and images (JPEG, PNG, GIF)
+          Accepted file types: PDF and images (JPEG, PNG)
           <br />
           Maximum file size: 5MB
         </div>

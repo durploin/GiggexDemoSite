@@ -6,17 +6,13 @@ import { FileText, Loader2, Trash2 } from "lucide-react";
 type DocumentViewerProps = {
   credentialId: number;
   documentId: number;
-  documentName: string;
-  onError?: (error: string) => void;
   onDeleted?: () => void;
 };
 
 export default function DocumentViewer({ 
   credentialId, 
-  documentId, 
-  documentName,
-  onError,
-  onDeleted
+  documentId,
+  onDeleted 
 }: DocumentViewerProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -38,19 +34,11 @@ export default function DocumentViewer({
       }
 
       const data = await response.json();
-
-      if (!data.url) {
-        throw new Error('No valid document URL returned');
-      }
-
       window.open(data.url, '_blank', 'noopener,noreferrer');
     } catch (error) {
-      console.error('Document view error:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Failed to view document';
-      onError?.(errorMessage);
       toast({
         title: "Error",
-        description: errorMessage,
+        description: error instanceof Error ? error.message : "Failed to view document",
         variant: "destructive",
       });
     } finally {
@@ -80,7 +68,6 @@ export default function DocumentViewer({
 
       onDeleted?.();
     } catch (error) {
-      console.error('Error deleting document:', error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to delete document",
