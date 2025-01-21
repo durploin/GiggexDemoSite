@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Card,
@@ -23,12 +23,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -39,30 +33,14 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
-  Clock,
-  FileCheck,
   FileWarning,
   Plus,
+  FileCheck,
   RefreshCw,
-  Upload,
+  Clock,
   File,
-  Eye,
-  Download,
 } from "lucide-react";
 import DocumentUploadForm from "@/components/DocumentUploadForm";
-import DocumentViewer from "@/components/DocumentViewer"; //Import the DocumentViewer component
-import { Trash2 } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 
 type CredentialResponse = {
   credential: {
@@ -111,25 +89,10 @@ const credentialSchema = z.object({
 });
 
 function getFileIcon(fileName: string) {
-  const ext = fileName.split('.').pop()?.toLowerCase();
-  switch (ext) {
-    case 'pdf':
-      return <File className="h-4 w-4" aria-label="PDF file" />;
-    case 'doc':
-    case 'docx':
-      return <File className="h-4 w-4" aria-label="Word document" />;
-    case 'jpg':
-    case 'jpeg':
-    case 'png':
-    case 'gif':
-      return <File className="h-4 w-4" aria-label="Image file" />;
-    default:
-      return <File className="h-4 w-4" aria-label="Document file" />;
-  }
+  return <File className="h-4 w-4" />;
 }
 
 export default function MyCredentialsPage() {
-  const [selectedTab, setSelectedTab] = useState("overview");
   const [isAddCredentialOpen, setIsAddCredentialOpen] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -187,7 +150,6 @@ export default function MyCredentialsPage() {
       toast({
         title: "Success",
         description: "Credential added successfully",
-        variant: "success",
       });
     },
     onError: (error) => {
@@ -217,7 +179,6 @@ export default function MyCredentialsPage() {
       toast({
         title: "Success",
         description: "Credential deleted successfully",
-        variant: "success",
       });
     },
     onError: (error) => {
@@ -228,7 +189,6 @@ export default function MyCredentialsPage() {
       });
     },
   });
-
 
   const onSubmit = (data: z.infer<typeof credentialSchema>) => {
     addCredentialMutation.mutate(data);
@@ -247,11 +207,6 @@ export default function MyCredentialsPage() {
     ? Math.round((completedRequired / totalRequired) * 100)
     : 0;
 
-  const categoryMap = categories.reduce((acc, category) => {
-    acc[category.id] = category;
-    return acc;
-  }, {} as Record<number, Category>);
-
   return (
     <div className="container mx-auto py-6 space-y-8">
       <div className="flex justify-between items-start">
@@ -263,7 +218,8 @@ export default function MyCredentialsPage() {
         </div>
         <Dialog open={isAddCredentialOpen} onOpenChange={setIsAddCredentialOpen}>
           <DialogTrigger asChild>
-            <Button variant="outline" className="h-9">
+            <Button variant="outline">
+              <Plus className="h-4 w-4 mr-2" />
               Add Credential
             </Button>
           </DialogTrigger>
@@ -313,68 +269,15 @@ export default function MyCredentialsPage() {
                     </FormItem>
                   )}
                 />
-                <FormField
-                  control={form.control}
-                  name="issuingAuthority"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Issuing Authority</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="issueDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Issue Date</FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="expirationDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Expiration Date</FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="identifier"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Identifier/License Number</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
                 <div className="flex justify-end gap-2">
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-9"
                     onClick={() => setIsAddCredentialOpen(false)}
                   >
                     Cancel
                   </Button>
-                  <Button type="submit" className="h-9">
+                  <Button type="submit">
                     Add Credential
                   </Button>
                 </div>
@@ -384,279 +287,169 @@ export default function MyCredentialsPage() {
         </Dialog>
       </div>
 
-      <Tabs defaultValue="overview" value={selectedTab} onValueChange={setSelectedTab}>
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="documents">Documents</TabsTrigger>
-          <TabsTrigger value="pending">Pending</TabsTrigger>
-          <TabsTrigger value="expired">Expired</TabsTrigger>
-        </TabsList>
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Completion Status
+            </CardTitle>
+            <FileCheck className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              <Progress value={completionPercentage} />
+              <p className="text-xs text-muted-foreground">
+                {completedRequired} of {totalRequired} required credentials completed
+              </p>
+            </div>
+          </CardContent>
+        </Card>
 
-        <TabsContent value="overview" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-3">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Completion Status
-                </CardTitle>
-                <FileCheck className="h-4 w-4 text-muted-foreground" />
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Pending Verification
+            </CardTitle>
+            <RefreshCw className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {credentialResponses.filter(c => c.credential.verificationStatus === "pending").length}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Documents awaiting verification
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Expiring Soon
+            </CardTitle>
+            <Clock className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {credentialResponses.filter(c => {
+                if (!c.credential.expirationDate) return false;
+                const expDate = new Date(c.credential.expirationDate);
+                const thirtyDaysFromNow = new Date();
+                thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
+                return expDate <= thirtyDaysFromNow;
+              }).length}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Credentials expiring in next 30 days
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="space-y-4">
+        {categories.map(category => {
+          const categoryCredentials = credentialsByCategory[category.id] || [];
+
+          return (
+            <Card key={category.id}>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>{category.name}</CardTitle>
+                    <CardDescription>{category.description}</CardDescription>
+                  </div>
+                  {category.required && (
+                    <Badge variant="secondary">Required</Badge>
+                  )}
+                </div>
               </CardHeader>
               <CardContent>
-                <div className="space-y-2">
-                  <Progress value={completionPercentage} />
-                  <p className="text-xs text-muted-foreground">
-                    {completedRequired} of {totalRequired} required credentials completed
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Pending Verification
-                </CardTitle>
-                <RefreshCw className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {credentialResponses.filter(c => c.credential.verificationStatus === "pending").length}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Documents awaiting verification
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Expiring Soon
-                </CardTitle>
-                <Clock className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {credentialResponses.filter(c => {
-                    if (!c.credential.expirationDate) return false;
-                    const expDate = new Date(c.credential.expirationDate);
-                    const thirtyDaysFromNow = new Date();
-                    thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
-                    return expDate <= thirtyDaysFromNow;
-                  }).length}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Credentials expiring in next 30 days
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="space-y-4">
-            {categories.map(category => {
-              const categoryCredentials = credentialsByCategory[category.id] || [];
-
-              return (
-                <Card key={category.id}>
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <CardTitle>{category.name}</CardTitle>
-                        <CardDescription>{category.description}</CardDescription>
+                {categoryCredentials.length === 0 ? (
+                  <Alert>
+                    <FileWarning className="h-4 w-4" />
+                    <AlertTitle>No credentials added</AlertTitle>
+                    <AlertDescription>
+                      Click the button below to add your first credential in this category.
+                    </AlertDescription>
+                  </Alert>
+                ) : (
+                  <div className="space-y-4">
+                    {categoryCredentials.map(response => (
+                      <div key={response.credential.id} className="flex items-center justify-between p-4 border rounded-lg">
+                        <div>
+                          <h3 className="font-medium">{response.credential.title}</h3>
+                          <p className="text-sm text-muted-foreground">
+                            {response.credential.documents?.length || 0} document(s) attached
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge
+                            variant={
+                              response.credential.status === "active"
+                                ? "default"
+                                : response.credential.status === "expired"
+                                ? "destructive"
+                                : "secondary"
+                            }
+                          >
+                            {response.credential.status}
+                          </Badge>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => deleteCredentialMutation.mutate(response.credential.id)}
+                          >
+                            Delete
+                          </Button>
+                          <Dialog>
+                            <DialogTrigger asChild>
+                              <Button variant="outline" size="sm">
+                                Upload Document
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                              <DialogHeader>
+                                <DialogTitle>Upload Document</DialogTitle>
+                                <DialogDescription>
+                                  Upload a document for {response.credential.title}
+                                </DialogDescription>
+                              </DialogHeader>
+                              <DocumentUploadForm
+                                credentialId={response.credential.id}
+                                onSuccess={() => {
+                                  queryClient.invalidateQueries({ queryKey: ["/api/credentials"] });
+                                }}
+                                onCancel={() => {
+                                  const closeButton = document.querySelector('[role="dialog"] button[aria-label="Close"]');
+                                  if (closeButton instanceof HTMLElement) {
+                                    closeButton.click();
+                                  }
+                                }}
+                              />
+                            </DialogContent>
+                          </Dialog>
+                        </div>
                       </div>
-                      {category.required && (
-                        <Badge variant="secondary">Required</Badge>
-                      )}
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    {categoryCredentials.length === 0 ? (
-                      <Alert>
-                        <FileWarning className="h-4 w-4" />
-                        <AlertTitle>No credentials added</AlertTitle>
-                        <AlertDescription>
-                          Click the button below to add your first credential in this category.
-                        </AlertDescription>
-                      </Alert>
-                    ) : (
-                      <div className="space-y-4">
-                        {categoryCredentials.map(response => (
-                          <div key={response.credential.id} className="flex items-center justify-between p-4 border rounded-lg">
-                            <div className="flex-grow">
-                              <div className="flex items-center justify-between">
-                                <div>
-                                  <h3 className="font-medium">{response.credential.title}</h3>
-                                  {response.credential.documents ? (
-                                    <p className="text-sm text-muted-foreground">
-                                      {response.credential.documents.length} document(s) attached
-                                    </p>
-                                  ) : (
-                                    <p className="text-sm text-muted-foreground">
-                                      No documents attached
-                                    </p>
-                                  )}
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <Badge
-                                    variant={
-                                      response.credential.status === "active"
-                                        ? "default"
-                                        : response.credential.status === "expired"
-                                        ? "destructive"
-                                        : "secondary"
-                                    }
-                                  >
-                                    {response.credential.status}
-                                  </Badge>
-                                  <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                      <Button variant="ghost" size="sm" className="h-9">
-                                        Delete
-                                      </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                      <AlertDialogHeader>
-                                        <AlertDialogTitle>Delete Credential</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                          Are you sure you want to delete this credential? This action cannot be undone
-                                          and will also delete all associated documents.
-                                        </AlertDialogDescription>
-                                      </AlertDialogHeader>
-                                      <AlertDialogFooter>
-                                        <AlertDialogCancel className="h-9">Cancel</AlertDialogCancel>
-                                        <AlertDialogAction
-                                          className="h-9"
-                                          onClick={() => deleteCredentialMutation.mutate(response.credential.id)}
-                                        >
-                                          Delete
-                                        </AlertDialogAction>
-                                      </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                  </AlertDialog>
-                                  <Dialog>
-                                    <DialogTrigger asChild>
-                                      <Button variant="outline" size="sm" className="h-9">
-                                        Upload Document
-                                      </Button>
-                                    </DialogTrigger>
-                                    <DialogContent>
-                                      <DialogHeader>
-                                        <DialogTitle>Upload Document</DialogTitle>
-                                        <DialogDescription>
-                                          Upload a document for {response.credential.title}
-                                        </DialogDescription>
-                                      </DialogHeader>
-                                      <DocumentUploadForm
-                                        credentialId={response.credential.id}
-                                        onSuccess={() => {
-                                          // Invalidate both the main credentials list and this credential's documents
-                                          queryClient.invalidateQueries({ queryKey: ["/api/credentials"] });
-                                          queryClient.invalidateQueries({ 
-                                            queryKey: [`/api/credentials/${response.credential.id}/documents`] 
-                                          });
-                                        }}
-                                        onCancel={() => {
-                                          const closeButton = document.querySelector('[role="dialog"] button[aria-label="Close"]');
-                                          if (closeButton instanceof HTMLElement) {
-                                            closeButton.click();
-                                          }
-                                        }}
-                                      />
-                                    </DialogContent>
-                                  </Dialog>
-                                </div>
-                              </div>
-                              {response.credential.documents && response.credential.documents.length > 0 && (
-                                <div className="mt-4 space-y-2">
-                                  {response.credential.documents.map((doc) => (
-                                    <div key={doc.id} className="flex items-center justify-between p-2 bg-muted/50 rounded">
-                                      <div className="flex items-center gap-2">
-                                        {getFileIcon(doc.fileName)}
-                                        <span className="text-sm">{doc.fileName}</span>
-                                        <Badge
-                                          variant={
-                                            doc.verificationStatus === "verified"
-                                              ? "default"
-                                              : doc.verificationStatus === "rejected"
-                                              ? "destructive"
-                                              : "secondary"
-                                          }
-                                          className="ml-2"
-                                        >
-                                          {doc.verificationStatus}
-                                        </Badge>
-                                      </div>
-                                      <div className="flex gap-2">
-                                        <DocumentViewer
-                                          credentialId={response.credential.id}
-                                          documentId={doc.id}
-                                          documentName={doc.fileName}
-                                          onError={(error) => {
-                                            toast({
-                                              title: "Error",
-                                              description: error,
-                                              variant: "destructive",
-                                            });
-                                          }}
-                                          onDeleted={() => {
-                                            queryClient.invalidateQueries({ queryKey: ["/api/credentials"] });
-                                          }}
-                                        />
-                                        <Button
-                                          variant="ghost"
-                                          size="icon"
-                                          className="h-8 w-8"
-                                          onClick={() => {
-                                            const link = document.createElement('a');
-                                            link.href = `/uploads/credentials/${doc.fileName}`;
-                                            link.download = doc.fileName;
-                                            document.body.appendChild(link);
-                                            link.click();
-                                            document.body.removeChild(link);
-                                          }}
-                                        >
-                                          <Download className="h-4 w-4" />
-                                        </Button>
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    <div className="mt-4">
-                      <Button
-                        variant="outline"
-                        className="w-full h-9"
-                        onClick={() => {
-                          form.reset({ categoryId: category.id });
-                          setIsAddCredentialOpen(true);
-                        }}
-                      >
-                        Add {category.name}
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        </TabsContent>
-        <TabsContent value="documents" className="space-y-4">
-          {/* Documents tab content will go here */}
-        </TabsContent>
-
-        <TabsContent value="pending" className="space-y-4">
-          {/* Pending tab content will go here */}
-        </TabsContent>
-
-        <TabsContent value="expired" className="space-y-4">
-          {/* Expired tab content will go here */}
-        </TabsContent>
-      </Tabs>
+                    ))}
+                  </div>
+                )}
+                <div className="mt-4">
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => {
+                      form.reset({ categoryId: category.id });
+                      setIsAddCredentialOpen(true);
+                    }}
+                  >
+                    Add {category.name}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
     </div>
   );
 }
