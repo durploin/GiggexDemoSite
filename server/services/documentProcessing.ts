@@ -1,5 +1,5 @@
-import { BlobServiceClient, BlobSASPermissions, type ContainerClient } from "@azure/storage-blob";
-import { DocumentAnalysisClient, AzureKeyCredential } from "@azure/ai-form-recognizer";
+import { BlobServiceClient, BlobSASPermissions, QueueServiceClient } from "@azure/storage-blob";
+import { DocumentAnalysisClient, AzureKeyCredential, PrebuiltModels } from "@azure/ai-form-recognizer";
 import { db } from "@db";
 import { credentialDocuments } from "@db/schema";
 import { eq } from "drizzle-orm";
@@ -17,26 +17,30 @@ const blobServiceClient = BlobServiceClient.fromConnectionString(
   process.env.AZURE_STORAGE_CONNECTION_STRING
 );
 
+const queueServiceClient = QueueServiceClient.fromConnectionString(
+  process.env.AZURE_STORAGE_CONNECTION_STRING
+);
+
 const formRecognizerClient = new DocumentAnalysisClient(
   process.env.AZURE_FORM_RECOGNIZER_ENDPOINT,
   new AzureKeyCredential(process.env.AZURE_FORM_RECOGNIZER_KEY)
 );
 
-// Sophisticated blob storage integration
 export async function uploadDocument(file: Buffer, options: UploadOptions): Promise<StorageResult> {
   const containerClient = blobServiceClient.getContainerClient(options.container);
 
-  // Advanced metadata tagging
+  // Enhanced metadata tagging
   const metadata = {
     contentType: options.contentType,
     documentType: options.documentType,
     processingStatus: 'pending',
     uploadTimestamp: new Date().toISOString(),
     userId: options.userId.toString(),
-    credentialType: options.credentialType
+    credentialType: options.credentialType,
+    version: `v${Date.now()}`
   };
 
-  // Versioning support
+  // Advanced versioning support
   const blobName = generateVersionedBlobName(options);
   const blockBlobClient = containerClient.getBlockBlobClient(blobName);
 
@@ -48,12 +52,16 @@ export async function uploadDocument(file: Buffer, options: UploadOptions): Prom
     }
   });
 
-  // Document processing queue integration
-  await queueProcessingJob({
+  // Enhanced document processing queue
+  const queueClient = queueServiceClient.getQueueClient('document-processing');
+  await queueClient.createIfNotExists();
+
+  await queueClient.sendMessage(Buffer.from(JSON.stringify({
     blobName,
     metadata,
-    priority: options.priority || 'normal'
-  });
+    priority: options.priority || 'normal',
+    queuedAt: new Date().toISOString()
+  })).toString('base64'));
 
   return {
     url: blockBlobClient.url,
@@ -63,6 +71,91 @@ export async function uploadDocument(file: Buffer, options: UploadOptions): Prom
   };
 }
 
+export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string): Promise<void> {
+  const processingMetadata = {
+    startTime: new Date().toISOString(),
+    attempts: 1,
+    status: 'processing' as const
+  };
+
+  try {
+    // Upload document with enhanced versioning
+    const uploadResult = await uploadDocument(documentBuffer, {
+      container: 'credential-documents',
+      contentType: getMimeType(originalFileName),
+      documentType: 'credential',
+      filename: originalFileName,
+      userId: documentId,
+      credentialType: 'document',
+      priority: 'normal'
+    });
+
+    // Enhanced document analysis
+    const poller = await formRecognizerClient.beginAnalyzeDocument(
+      PrebuiltModels.PrebuiltDocument,
+      documentBuffer,
+      {
+        pages: ["1-"],
+        features: {
+          ocrData: true,
+          keyValuePairs: true,
+          documentClassification: true,
+          entities: true,
+          styles: true,
+          languages: true
+        }
+      }
+    );
+
+    const result = await poller.pollUntilDone();
+
+    const extractedData = {
+      content: result.content,
+      pageCount: result.pages?.length,
+      languages: result.languages?.map(l => ({
+        languageCode: l.languageCode,
+        confidence: l.confidence
+      })),
+      entities: result.entities?.map(e => ({
+        category: e.category,
+        subCategory: e.subCategory,
+        content: e.content,
+        confidence: e.confidence
+      })),
+      documentType: result.documentType,
+      processedAt: new Date().toISOString()
+    };
+
+    // Update document status with enhanced metadata
+    await updateDocumentStatus(documentId, {
+      status: 'completed',
+      extractedData,
+      uploadResult,
+      processingMetadata: {
+        ...processingMetadata,
+        endTime: new Date().toISOString(),
+        confidence: result.confidence,
+        pageCount: extractedData.pageCount
+      }
+    });
+
+  } catch (error) {
+    console.error('Error processing document:', error);
+
+    await updateDocumentStatus(documentId, {
+      status: 'failed',
+      error: error instanceof Error ? error.message : String(error),
+      processingMetadata: {
+        ...processingMetadata,
+        endTime: new Date().toISOString()
+      }
+    });
+
+    throw error;
+  }
+}
+
+// Helper functions with proper typing
 interface UploadOptions {
   container: string;
   contentType: string;
@@ -84,109 +177,6 @@ function generateVersionedBlobName(options: UploadOptions): string {
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
   const version = `v${Date.now()}`;
   return `${options.documentType}/${options.userId}/${version}_${options.filename}`;
-}
-
-async function queueProcessingJob(jobDetails: {
-  blobName: string;
-  metadata: any;
-  priority: string;
-}): Promise<void> {
-  const queueClient = blobServiceClient.getQueueClient('document-processing');
-  await queueClient.createIfNotExists();
-
-  await queueClient.sendMessage(Buffer.from(JSON.stringify({
-    ...jobDetails,
-    queuedAt: new Date().toISOString()
-  })).toString('base64'));
-}
-
-export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string): Promise<void> {
-  const processingMetadata = {
-    startTime: new Date().toISOString(),
-    attempts: 1,
-    status: 'processing' as const
-  };
-
-  try {
-    // Upload document with versioning and metadata
-    const uploadResult = await uploadDocument(documentBuffer, {
-      container: 'credential-documents',
-      contentType: getMimeType(originalFileName),
-      documentType: 'credential',
-      filename: originalFileName,
-      userId: documentId,
-      credentialType: 'document',
-      priority: 'normal'
-    });
-
-    // Start analysis with advanced features
-    const analysisResult = await formRecognizerClient.beginAnalyzeDocument(
-      "prebuilt-document",
-      documentBuffer,
-      {
-        pages: "1-",
-        features: {
-          entities: true,
-          keyPhrases: true,
-          languages: true,
-          extractHandwrittenText: true
-        }
-      }
-    );
-
-    const result = await analysisResult.pollUntilDone();
-
-    const extractedData = {
-      content: result.content,
-      confidence: result.confidence,
-      pages: result.pages?.length,
-      entities: result.entities?.map(e => ({
-        category: e.category,
-        text: e.text,
-        confidence: e.confidence
-      })),
-      languages: result.languages?.map(l => ({
-        name: l.name,
-        confidence: l.confidence
-      })),
-      keyPhrases: result.keyPhrases,
-      handwrittenText: result.pages?.flatMap(p =>
-        p.lines?.filter(l => l.appearance?.style === 'handwriting')
-          .map(l => ({
-            text: l.content,
-            confidence: l.confidence
-          }))
-      ),
-      processedAt: new Date().toISOString()
-    };
-
-    // Update document status with comprehensive metadata
-    await updateDocumentStatus(documentId, {
-      status: 'completed',
-      extractedData,
-      uploadResult,
-      processingMetadata: {
-        ...processingMetadata,
-        endTime: new Date().toISOString(),
-        confidence: extractedData.confidence,
-        pageCount: extractedData.pages
-      }
-    });
-
-  } catch (error) {
-    console.error('Error processing document:', error);
-
-    await updateDocumentStatus(documentId, {
-      status: 'failed',
-      error: error instanceof Error ? error.message : String(error),
-      processingMetadata: {
-        ...processingMetadata,
-        endTime: new Date().toISOString()
-      }
-    });
-
-    throw error;
-  }
 }
 
 async function updateDocumentStatus(documentId: number, update: {
@@ -233,7 +223,7 @@ export interface DocumentProcessingResult {
     startTime: string;
     endTime?: string;
     attempts: number;
-    confidence: number;
+    confidence?: number;
     pageCount?: number;
   };
 }
