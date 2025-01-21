@@ -39,7 +39,7 @@ const MyCredentialsPage: FC = () => {
           ))}
         </TabsList>
 
-        <div className="h-px w-full bg-border mt-3 mb-6" /> {/* Divider */}
+        <div className="h-px w-full bg-border mt-3 mb-4" /> {/* Divider with reduced margin */}
 
         {categories.map((category) => (
           <TabsContent 
@@ -48,7 +48,6 @@ const MyCredentialsPage: FC = () => {
             className="mt-0"
           >
             <div className="p-6 border rounded-lg bg-muted/30">
-              <h3 className="text-lg font-medium mb-2">{category.name}</h3>
               {category.description && (
                 <p className="text-muted-foreground">{category.description}</p>
               )}
