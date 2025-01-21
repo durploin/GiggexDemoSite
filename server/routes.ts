@@ -17,6 +17,7 @@ import {
   userApplications,
   shiftTypes,
   userShiftTypes,
+  credentialCategories, // Add back credential categories
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
 import { uploadDocument, processDocument } from "./services/documentProcessing";
@@ -40,6 +41,24 @@ export function registerRoutes(app: Express): Server {
     }
     res.status(401).json({ error: "Not authenticated" });
   };
+
+  // Get credential categories (new endpoint)
+  app.get("/api/credential-categories", requireAuth, async (req, res) => {
+    try {
+      const categories = await db
+        .select()
+        .from(credentialCategories)
+        .orderBy(credentialCategories.displayOrder);
+
+      res.json(categories);
+    } catch (error) {
+      console.error('Error fetching credential categories:', error);
+      res.status(500).json({
+        error: "Failed to fetch credential categories",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
 
   // Core document processing endpoint
   app.post("/api/documents/upload", requireAuth, upload.single('file'), async (req, res) => {
