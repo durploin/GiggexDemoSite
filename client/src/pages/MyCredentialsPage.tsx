@@ -19,24 +19,25 @@ const MyCredentialsPage: FC = () => {
   return (
     <div className="container mx-auto px-4 py-6">
       <Tabs defaultValue={categories[0]?.id.toString()} className="w-full">
-        <div className="border-b">
-          <TabsList className="w-full h-auto flex-wrap gap-2 justify-start overflow-x-auto pb-1">
-            {categories.map((category) => (
-              <TabsTrigger
-                key={category.id}
-                value={category.id.toString()}
-                className={cn(
-                  "whitespace-nowrap px-3 py-1.5",
-                  "data-[state=active]:shadow-none",
-                  "sm:px-6",
-                  "focus-visible:ring-1 focus-visible:ring-offset-1"
-                )}
-              >
-                {category.name}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
+        <TabsList className="w-full h-auto flex-wrap gap-3 justify-start bg-transparent p-0">
+          {categories.map((category) => (
+            <TabsTrigger
+              key={category.id}
+              value={category.id.toString()}
+              className={cn(
+                "border-2 rounded-md",
+                "px-4 py-2",
+                "hover:bg-accent hover:text-accent-foreground",
+                "data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary",
+                "data-[state=active]:shadow-sm",
+                "transition-colors",
+                "whitespace-nowrap"
+              )}
+            >
+              {category.name}
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
         {categories.map((category) => (
           <TabsContent 
