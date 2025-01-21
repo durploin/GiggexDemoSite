@@ -19,7 +19,7 @@ const MyCredentialsPage: FC = () => {
   return (
     <div className="container mx-auto px-4 py-6">
       <Tabs defaultValue={categories[0]?.id.toString()} className="w-full">
-        <TabsList className="w-full h-auto flex-wrap gap-3 justify-start bg-transparent p-0 mb-0">
+        <TabsList className="w-full h-auto flex-wrap gap-3 justify-start bg-transparent p-0 mb-0 mt-3">
           {categories.map((category) => (
             <TabsTrigger
               key={category.id}
@@ -49,7 +49,7 @@ const MyCredentialsPage: FC = () => {
           >
             <div className="p-6 rounded-none bg-muted/30">
               {category.description && (
-                <p className="text-muted-foreground">{category.description}</p>
+                <p className="text-muted-foreground text-sm">{category.description}</p>
               )}
             </div>
           </TabsContent>
