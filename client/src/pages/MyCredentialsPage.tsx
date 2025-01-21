@@ -17,9 +17,9 @@ const MyCredentialsPage: FC = () => {
   });
 
   return (
-    <div className="container mx-auto px-4 py-6">
+    <div className="container mx-auto px-4 pt-3 pb-6">
       <Tabs defaultValue={categories[0]?.id.toString()} className="w-full">
-        <TabsList className="w-full h-auto flex-wrap gap-3 justify-start bg-transparent p-0 mb-0 mt-3">
+        <TabsList className="w-full h-auto flex-wrap gap-3 justify-start bg-transparent p-0 mb-0">
           {categories.map((category) => (
             <TabsTrigger
               key={category.id}
