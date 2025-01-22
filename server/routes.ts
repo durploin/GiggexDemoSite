@@ -5,7 +5,7 @@ import express from "express";
 import { db } from "@db";
 import multer from "multer";
 import { sql } from "drizzle-orm";
-import { 
+import {
   jobListings,
   users,
   hospitals,
@@ -92,9 +92,9 @@ export function registerRoutes(app: Express): Server {
       const [document] = await db.insert(credentialDocuments)
         .values({
           credential_id: documentTypeId,
-          document_type: 'other', // Using the enum value from schema
+          document_type: 'other',
           file_name: req.file.originalname,
-          file_url: '', // Will be updated after blob storage
+          storage_path: '', // Changed from file_url to storage_path
           mime_type: req.file.mimetype,
           file_size: req.file.size,
           uploaded_by: userId,
@@ -107,6 +107,7 @@ export function registerRoutes(app: Express): Server {
         })
         .returning();
 
+      // Upload to blob storage
       const uploadResult = await uploadDocument(
         {
           buffer: req.file.buffer,
@@ -123,8 +124,7 @@ export function registerRoutes(app: Express): Server {
       // Update document with storage info
       await db.update(credentialDocuments)
         .set({
-          file_url: uploadResult.blobUrl,
-          storage_path: uploadResult.blobPath,
+          storage_path: uploadResult.blobPath, // Changed from file_url to storage_path
           metadata: {
             processingStatus: 'processing',
             uploadInfo: uploadResult
@@ -133,7 +133,8 @@ export function registerRoutes(app: Express): Server {
         })
         .where(eq(credentialDocuments.id, document.id));
 
-      console.log('Upload completed successfully:', uploadResult);
+      // Process document with Form Recognizer
+      await processDocument(document.id, req.file.buffer, req.file.originalname);
 
       res.json({
         success: true,
