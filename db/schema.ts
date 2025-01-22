@@ -127,7 +127,6 @@ export const credentialDocuments = pgTable("credential_documents", {
   guid: uuid("guid").defaultRandom(),
   storage_path: text("storage_path"),
   checksum_md5: text("checksum_md5"),
-  blob_url: text("blob_url"),
   blob_container: text("blob_container"),
   blob_path: text("blob_path"),
   created_at: timestamp("created_at").defaultNow().notNull(),

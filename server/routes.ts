@@ -91,9 +91,10 @@ export function registerRoutes(app: Express): Server {
       // Create document record first
       const [document] = await db.insert(credentialDocuments)
         .values({
+          credential_id: documentTypeId,
           document_type: 'other',
           file_name: req.file.originalname,
-          storage_path: '', 
+          file_url: '',  // Keep this as it exists in schema
           mime_type: req.file.mimetype,
           file_size: req.file.size,
           uploaded_by: userId,
@@ -123,7 +124,10 @@ export function registerRoutes(app: Express): Server {
       // Update document with storage info
       await db.update(credentialDocuments)
         .set({
+          file_url: uploadResult.file_url,  // Changed from blobUrl to file_url
           storage_path: uploadResult.blobPath,
+          blob_path: uploadResult.blobPath,
+          blob_container: uploadResult.blobContainer,
           metadata: {
             processingStatus: 'processing',
             uploadInfo: uploadResult

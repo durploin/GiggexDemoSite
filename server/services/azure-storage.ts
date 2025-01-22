@@ -71,7 +71,7 @@ export async function uploadDocument(file: {
     console.log('Document uploaded successfully');
 
     return {
-      blobUrl: blockBlobClient.url,
+      file_url: blockBlobClient.url,
       blobContainer: DEFAULT_CONTAINER,
       blobPath: blobPath,
       fileSize: file.buffer.length,
