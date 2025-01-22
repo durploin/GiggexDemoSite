@@ -5,7 +5,7 @@ import express from "express";
 import { db } from "@db";
 import multer from "multer";
 import { sql } from "drizzle-orm";
-import {
+import { 
   jobListings,
   users,
   hospitals,
@@ -22,7 +22,7 @@ import {
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
 import { uploadDocument } from "./services/azure-storage";
-import { randomUUID } from "crypto";
+import { processDocument, getDocumentProcessingStatus } from "./services/documentProcessing";
 import path from "path";
 
 // Configure multer for file uploads
