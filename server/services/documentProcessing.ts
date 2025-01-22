@@ -55,8 +55,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
     // Update document record with both storage and analysis information
     await db.update(credentialDocuments)
       .set({
-        blob_url: uploadResult.blobUrl,
-        blob_path: uploadResult.blobPath,
+        storage_path: uploadResult.blobPath,
         metadata: {
           processingStatus: 'completed',
           extractedData,
