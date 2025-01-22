@@ -4,6 +4,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import DocumentUploadForm from '@/components/DocumentUploadForm';
 import DocumentViewer from '@/components/DocumentViewer';
+import { Button } from '@/components/ui/button';
+import { Upload } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 interface CredentialCategory {
   id: number;
@@ -20,6 +30,8 @@ interface DocumentType {
   categoryId: number;
   allowedMimeTypes: string[];
   maxFileSizeMb: number;
+  requiresExpiration: boolean;
+  requiresRenewal: boolean;
   requiredMetadataFields: Record<string, any>;
   displayOrder: number;
 }
@@ -35,8 +47,22 @@ const MyCredentialsPage: FC = () => {
 
   return (
     <div className="container mx-auto px-4 pt-3 pb-6">
-      <Tabs defaultValue={categories[0]?.id.toString()} className="w-full">
+      <Tabs defaultValue="personal-info" className="w-full">
         <TabsList className="w-full h-auto flex-wrap gap-3 justify-start bg-transparent p-0 mb-0">
+          <TabsTrigger
+            value="personal-info"
+            className={cn(
+              "border-2 rounded-none",
+              "px-4 py-2",
+              "hover:bg-accent hover:text-accent-foreground",
+              "data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary",
+              "data-[state=active]:shadow-none",
+              "transition-colors",
+              "whitespace-nowrap"
+            )}
+          >
+            Personal Information
+          </TabsTrigger>
           {categories.map((category) => (
             <TabsTrigger
               key={category.id}
@@ -57,6 +83,45 @@ const MyCredentialsPage: FC = () => {
         </TabsList>
 
         <div className="h-px w-full bg-border mt-3" />
+
+        <TabsContent value="personal-info" className="mt-6">
+          <div className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-lg font-semibold">Personal Documents</h2>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button variant="outline">
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload Document
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Upload Personal Document</DialogTitle>
+                    <DialogDescription>
+                      Upload identification or other personal documents.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <DocumentUploadForm 
+                    documentType={{
+                      id: 999, // Special ID for personal documents
+                      name: "Personal Document",
+                      code: "PERSONAL",
+                      categoryId: 0,
+                      allowedMimeTypes: ['application/pdf', 'image/jpeg', 'image/png'],
+                      maxFileSizeMb: 10,
+                      requiresExpiration: false,
+                      requiresRenewal: false,
+                      requiredMetadataFields: {},
+                      displayOrder: 0
+                    }}
+                  />
+                </DialogContent>
+              </Dialog>
+            </div>
+            <DocumentViewer documentTypeId={999} />
+          </div>
+        </TabsContent>
 
         {categories.map((category) => {
           const categoryDocTypes = documentTypes.filter(dt => dt.categoryId === category.id);
