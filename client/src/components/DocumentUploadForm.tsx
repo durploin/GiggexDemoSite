@@ -2,8 +2,7 @@ import { FC, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useDocumentUpload } from '@/hooks/use-document-upload';
-import { documentUploadSchema, DocumentType, DocumentUploadInput } from '@/types/documents';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -11,6 +10,23 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 import { Loader2, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
+
+// Define the schema for document upload
+const documentUploadSchema = z.object({
+  file: z.instanceof(File).optional(),
+  documentTypeId: z.number(),
+  categoryName: z.string(),
+  metadata: z.record(z.unknown()).default({})
+});
+
+type DocumentUploadInput = z.infer<typeof documentUploadSchema>;
+
+interface DocumentType {
+  id: number;
+  name: string;
+  allowedMimeTypes: string[];
+  maxFileSizeMb: number;
+}
 
 interface Props {
   documentType: DocumentType;
@@ -22,7 +38,6 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [processingStatus, setProcessingStatus] = useState<'idle' | 'uploading' | 'processing' | 'complete' | 'error'>('idle');
   const [extractedData, setExtractedData] = useState<any>(null);
-  const { validateAndUpload, isUploading } = useDocumentUpload();
 
   const form = useForm<DocumentUploadInput>({
     resolver: zodResolver(documentUploadSchema),
@@ -81,9 +96,9 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
   };
 
   return (
-    <Card>
+    <Card className="w-full max-w-2xl mx-auto">
       <CardHeader>
-        <CardTitle>Upload {documentType.name}</CardTitle>
+        <CardTitle className="text-xl font-semibold">{documentType.name}</CardTitle>
         <CardDescription>
           Allowed file types: {documentType.allowedMimeTypes.join(', ')}
           <br />
@@ -93,25 +108,32 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
       <CardContent>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormItem>
-              <FormLabel>Document File</FormLabel>
-              <FormControl>
-                <Input
-                  type="file"
-                  accept={documentType.allowedMimeTypes.join(',')}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      setSelectedFile(file);
-                      form.setValue('file', file);
-                      setProcessingStatus('idle');
-                      setExtractedData(null);
-                    }
-                  }}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
+            <FormField
+              control={form.control}
+              name="file"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Upload Document</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="file"
+                      accept={documentType.allowedMimeTypes.join(',')}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          setSelectedFile(file);
+                          field.onChange(file);
+                          setProcessingStatus('idle');
+                          setExtractedData(null);
+                        }
+                      }}
+                      className="file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             {processingStatus !== 'idle' && (
               <div className="mt-4 space-y-2">
@@ -120,10 +142,10 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
                   {processingStatus === 'processing' && <FileText className="h-4 w-4 text-blue-500" />}
                   {processingStatus === 'complete' && <CheckCircle2 className="h-4 w-4 text-green-500" />}
                   {processingStatus === 'error' && <AlertCircle className="h-4 w-4 text-red-500" />}
-                  <span>
-                    {processingStatus === 'uploading' && 'Uploading...'}
+                  <span className="text-sm">
+                    {processingStatus === 'uploading' && 'Uploading document...'}
                     {processingStatus === 'processing' && 'Processing document...'}
-                    {processingStatus === 'complete' && 'Processing complete'}
+                    {processingStatus === 'complete' && 'Document processed successfully'}
                     {processingStatus === 'error' && 'Error processing document'}
                   </span>
                 </div>
@@ -134,18 +156,22 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
             {extractedData && (
               <Alert>
                 <AlertDescription>
-                  <pre className="mt-2 w-full overflow-auto text-sm">
+                  <pre className="mt-2 w-full overflow-auto text-sm whitespace-pre-wrap">
                     {JSON.stringify(extractedData, null, 2)}
                   </pre>
                 </AlertDescription>
               </Alert>
             )}
 
-            <Button type="submit" disabled={isUploading || !selectedFile}>
-              {isUploading ? (
+            <Button
+              type="submit"
+              disabled={!selectedFile || processingStatus === 'uploading' || processingStatus === 'processing'}
+              className="w-full"
+            >
+              {processingStatus === 'uploading' || processingStatus === 'processing' ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Uploading...
+                  {processingStatus === 'uploading' ? 'Uploading...' : 'Processing...'}
                 </>
               ) : (
                 'Upload Document'

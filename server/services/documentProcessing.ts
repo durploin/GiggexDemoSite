@@ -1,5 +1,5 @@
 import { uploadDocumentToBlob } from "./blobStorage";
-import { BlobServiceClient, BlobSASPermissions, type ContainerClient } from "@azure/storage-blob";
+import { BlobServiceClient } from "@azure/storage-blob";
 import { DocumentAnalysisClient, AzureKeyCredential } from "@azure/ai-form-recognizer";
 import { db } from "@db";
 import { credentialDocuments } from "@db/schema";
@@ -87,36 +87,17 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
     );
 
     // Start document analysis with Form Recognizer
-    const analysisResult = await formRecognizerClient.beginAnalyzeDocument(
+    const poller = await formRecognizerClient.beginAnalyzeDocument(
       "prebuilt-document",
-      documentBuffer,
-      {
-        pages: "1-",
-        features: {
-          entities: true,
-          keyPhrases: true,
-          languages: true
-        }
-      }
+      documentBuffer
     );
 
-    const result = await analysisResult.pollUntilDone();
+    const result = await poller.pollUntilDone();
 
     // Extract and organize data
     const extractedData = {
       content: result.content,
-      confidence: result.confidence,
       pages: result.pages?.length,
-      entities: result.entities?.map(e => ({
-        category: e.category,
-        text: e.text,
-        confidence: e.confidence
-      })),
-      languages: result.languages?.map(l => ({
-        name: l.name,
-        confidence: l.confidence
-      })),
-      keyPhrases: result.keyPhrases,
       processedAt: new Date().toISOString()
     };
 
@@ -131,7 +112,6 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
           processingMetadata: {
             ...processingMetadata,
             endTime: new Date().toISOString(),
-            confidence: extractedData.confidence,
             pageCount: extractedData.pages
           }
         },
@@ -183,7 +163,6 @@ export interface DocumentProcessingResult {
   processingMetadata?: {
     startTime: string;
     endTime?: string;
-    confidence?: number;
     pageCount?: number;
   };
 }
@@ -208,7 +187,7 @@ export async function getDocumentProcessingStatus(documentId: number): Promise<D
   };
 }
 
-interface UploadOptions {
+export interface UploadOptions {
   container: string;
   contentType: string;
   documentType: string;
@@ -218,7 +197,7 @@ interface UploadOptions {
   priority?: 'high' | 'normal' | 'low';
 }
 
-interface StorageResult {
+export interface StorageResult {
   url: string;
   name: string;
   metadata: any;
