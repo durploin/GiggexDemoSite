@@ -40,7 +40,7 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
     resolver: zodResolver(documentUploadSchema),
     defaultValues: {
       documentTypeId: documentType.id,
-      categoryName
+      categoryName: categoryName
     }
   });
 
@@ -64,24 +64,35 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
 
       xhr.onload = async () => {
         if (xhr.status === 200) {
-          const result = JSON.parse(xhr.responseText);
+          try {
+            const result = JSON.parse(xhr.responseText);
 
-          if (result.processingStatus === 'processing') {
-            setProcessingStatus('processing');
-            // Poll for processing status
-            const intervalId = setInterval(async () => {
-              const statusResponse = await fetch(`/api/documents/${result.documentId}/status`);
-              const statusResult = await statusResponse.json();
+            if (result.processingStatus === 'processing') {
+              setProcessingStatus('processing');
+              // Poll for processing status
+              const intervalId = setInterval(async () => {
+                try {
+                  const statusResponse = await fetch(`/api/documents/${result.documentId}/status`);
+                  const statusResult = await statusResponse.json();
 
-              if (statusResult.status === 'completed') {
-                setProcessingStatus('complete');
-                setExtractedData(statusResult.extractedData);
-                clearInterval(intervalId);
-              } else if (statusResult.status === 'failed') {
-                setProcessingStatus('error');
-                clearInterval(intervalId);
-              }
-            }, 2000);
+                  if (statusResult.status === 'completed') {
+                    setProcessingStatus('complete');
+                    setExtractedData(statusResult.extractedData);
+                    clearInterval(intervalId);
+                  } else if (statusResult.status === 'failed') {
+                    setProcessingStatus('error');
+                    clearInterval(intervalId);
+                  }
+                } catch (error) {
+                  console.error('Error checking status:', error);
+                  setProcessingStatus('error');
+                  clearInterval(intervalId);
+                }
+              }, 2000);
+            }
+          } catch (error) {
+            console.error('Error parsing response:', error);
+            setProcessingStatus('error');
           }
         } else {
           setProcessingStatus('error');
@@ -137,6 +148,7 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
                           field.onChange(file);
                           setProcessingStatus('idle');
                           setExtractedData(null);
+                          setUploadProgress(0);
                         }
                       }}
                       className="file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
