@@ -11,6 +11,7 @@
     "db:push": "drizzle-kit push"
   },
   "dependencies": {
+    "@azure-rest/ai-document-intelligence": "^1.0.0",
     "@azure/ai-form-recognizer": "^5.0.0",
     "@azure/storage-blob": "^12.26.0",
     "@hookform/resolvers": "^3.10.0",

@@ -101,21 +101,21 @@ const MyCredentialsPage: FC = () => {
                 <DialogTrigger asChild>
                   <Button variant="outline">
                     <Upload className="h-4 w-4 mr-2" />
-                    Upload Document
+                    Upload Driver's License
                   </Button>
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>Upload Personal Document</DialogTitle>
-                    <DialogDescription>
-                      Upload identification or other personal documents.
+                    <DialogTitle className="text-sm">Upload Driver's License</DialogTitle>
+                    <DialogDescription className="text-xs text-muted-foreground">
+                      Please upload a clear image of your driver's license
                     </DialogDescription>
                   </DialogHeader>
                   <DocumentUploadForm 
                     documentType={{
                       id: 999,
-                      name: "Personal Document",
-                      code: "PERSONAL",
+                      name: "Driver's License",
+                      code: "DRIVERS_LICENSE",
                       categoryId: 0,
                       allowedMimeTypes: ['application/pdf', 'image/jpeg', 'image/png'],
                       maxFileSizeMb: 10,
