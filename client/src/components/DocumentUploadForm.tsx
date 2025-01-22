@@ -10,18 +10,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 import { Loader2, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
-import DocumentContent from './DocumentContent';
 
 interface Props {
   documentType: DocumentType;
   categoryName: string;
+  onUploadSuccess?: (documentId: string) => void;
 }
 
-const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
+const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuccess }) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [processingStatus, setProcessingStatus] = useState<'idle' | 'uploading' | 'complete' | 'error'>('idle');
-  const [uploadedDocumentId, setUploadedDocumentId] = useState<string | null>(null);
 
   const { validateAndUpload, isUploading } = useDocumentUpload({
     onUploadProgress: (progress) => {
@@ -31,7 +30,7 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
       setProcessingStatus('complete');
       setUploadProgress(100);
       if (result.documentId) {
-        setUploadedDocumentId(result.documentId);
+        onUploadSuccess?.(result.documentId.toString());
       }
     },
     onError: () => {
@@ -137,10 +136,6 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
           </Form>
         </CardContent>
       </Card>
-
-      {uploadedDocumentId && processingStatus === 'complete' && (
-        <DocumentContent documentId={uploadedDocumentId} />
-      )}
     </div>
   );
 };

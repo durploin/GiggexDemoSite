@@ -1,9 +1,10 @@
-import { FC } from 'react';
+import { FC, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import DocumentUploadForm from '@/components/DocumentUploadForm';
 import DocumentViewer from '@/components/DocumentViewer';
+import DocumentContent from '@/components/DocumentContent';
 import { Button } from '@/components/ui/button';
 import { Upload } from 'lucide-react';
 import {
@@ -37,6 +38,9 @@ interface DocumentType {
 }
 
 const MyCredentialsPage: FC = () => {
+  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+  const [lastUploadedDocumentId, setLastUploadedDocumentId] = useState<string | null>(null);
+
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
   });
@@ -44,6 +48,11 @@ const MyCredentialsPage: FC = () => {
   const { data: documentTypes = [] } = useQuery<DocumentType[]>({
     queryKey: ['/api/document-types'],
   });
+
+  const handleUploadSuccess = (documentId: string) => {
+    setLastUploadedDocumentId(documentId);
+    setIsUploadDialogOpen(false);
+  };
 
   return (
     <div className="container mx-auto px-4 pt-3 pb-6">
@@ -88,7 +97,7 @@ const MyCredentialsPage: FC = () => {
           <div className="space-y-6">
             <div className="flex justify-between items-center">
               <h2 className="text-lg font-semibold">Personal Documents</h2>
-              <Dialog>
+              <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
                 <DialogTrigger asChild>
                   <Button variant="outline">
                     <Upload className="h-4 w-4 mr-2" />
@@ -104,7 +113,7 @@ const MyCredentialsPage: FC = () => {
                   </DialogHeader>
                   <DocumentUploadForm 
                     documentType={{
-                      id: 999, // Special ID for personal documents
+                      id: 999,
                       name: "Personal Document",
                       code: "PERSONAL",
                       categoryId: 0,
@@ -115,10 +124,17 @@ const MyCredentialsPage: FC = () => {
                       requiredMetadataFields: {},
                       displayOrder: 0
                     }}
+                    categoryName="personal"
+                    onUploadSuccess={handleUploadSuccess}
                   />
                 </DialogContent>
               </Dialog>
             </div>
+
+            {lastUploadedDocumentId && (
+              <DocumentContent documentId={lastUploadedDocumentId} autoScroll={true} />
+            )}
+
             <DocumentViewer documentTypeId={999} />
           </div>
         </TabsContent>
@@ -139,7 +155,11 @@ const MyCredentialsPage: FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {categoryDocTypes.map(docType => (
                   <div key={docType.id} className="space-y-6">
-                    <DocumentUploadForm documentType={docType} />
+                    <DocumentUploadForm 
+                      documentType={docType} 
+                      categoryName={category.name}
+                      onUploadSuccess={(docId) => setLastUploadedDocumentId(docId)}
+                    />
                     <DocumentViewer documentTypeId={docType.id} />
                   </div>
                 ))}
