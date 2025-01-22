@@ -8,7 +8,7 @@ if (!process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || !process.env.AZURE_DOCU
   throw new Error("Azure Document Intelligence credentials are not configured");
 }
 
-const endpoint = process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT;
+const endpoint = process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT.replace(/\/$/, '');
 const apiKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
 
 export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string): Promise<void> {
@@ -32,8 +32,10 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
       }
     );
 
-    // Call Azure Document Intelligence REST API with the simplified endpoint
-    const analyzeUrl = `${endpoint}/formrecognizer/documentModels/prebuilt-id/analyze?api-version=2023-07-31`;
+    // Call Azure Document Intelligence REST API with the correct endpoint
+    const analyzeUrl = `${endpoint}/documentModels/prebuilt-idDocument/analyze?api-version=2023-07-31`;
+    console.log('Calling Document Intelligence API:', analyzeUrl);
+
     const response = await fetch(analyzeUrl, {
       method: 'POST',
       headers: {
@@ -44,7 +46,13 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
     });
 
     if (!response.ok) {
-      throw new Error(`Document Intelligence API error: ${response.status} ${response.statusText}`);
+      const errorText = await response.text();
+      console.error('Document Intelligence API error:', {
+        status: response.status,
+        statusText: response.statusText,
+        error: errorText
+      });
+      throw new Error(`Document Intelligence API error: ${response.status} ${response.statusText} - ${errorText}`);
     }
 
     // Get operation location from headers
