@@ -5,8 +5,8 @@ import { useDocumentUpload } from '@/hooks/use-document-upload';
 import { documentUploadSchema, DocumentType, DocumentUploadInput } from '@/types/documents';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
+import { Card, CardContent, CardDescription } from '@/components/ui/card';
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 import { Loader2, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
@@ -71,19 +71,15 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader>
-          <CardTitle>Upload {documentType.name}</CardTitle>
-          <CardDescription>
+        <CardContent className="pt-4">
+          <CardDescription className="text-xs text-muted-foreground mb-4">
             Allowed file types: {documentType.allowedMimeTypes.join(', ')}
             <br />
             Maximum file size: {documentType.maxFileSizeMb}MB
           </CardDescription>
-        </CardHeader>
-        <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormItem>
-                <FormLabel>Document File</FormLabel>
                 <FormControl>
                   <Input
                     type="file"
