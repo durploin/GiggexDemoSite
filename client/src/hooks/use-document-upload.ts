@@ -1,10 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
-import { DocumentUploadInput, DocumentType, isValidFileType, isValidFileSize, generateMetadataSchema } from "@/types/documents";
+import { DocumentUploadInput, DocumentType, isValidFileType, isValidFileSize } from "@/types/documents";
 import { useToast } from "@/hooks/use-toast";
 
 interface UseDocumentUploadOptions {
   onSuccess?: () => void;
   onError?: (error: Error) => void;
+  onUploadProgress?: (progress: number) => void;
 }
 
 export function useDocumentUpload(options: UseDocumentUploadOptions = {}) {
@@ -12,28 +13,46 @@ export function useDocumentUpload(options: UseDocumentUploadOptions = {}) {
 
   const uploadMutation = useMutation({
     mutationFn: async ({ file, documentTypeId, metadata }: DocumentUploadInput) => {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("documentTypeId", documentTypeId.toString());
-      formData.append("metadata", JSON.stringify(metadata));
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("documentTypeId", documentTypeId.toString());
+        formData.append("metadata", JSON.stringify(metadata));
 
-      const response = await fetch("/api/documents/upload", {
-        method: "POST",
-        credentials: "include",
-        body: formData,
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) {
+            const progress = Math.round((event.loaded / event.total) * 100);
+            options.onUploadProgress?.(progress);
+          }
+        };
+
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              const response = JSON.parse(xhr.responseText);
+              resolve(response);
+            } catch (error) {
+              reject(new Error("Invalid response format"));
+            }
+          } else {
+            reject(new Error(xhr.responseText || "Upload failed"));
+          }
+        };
+
+        xhr.onerror = () => {
+          reject(new Error("Network error"));
+        };
+
+        xhr.open("POST", "/api/documents/upload");
+        xhr.withCredentials = true;
+        xhr.send(formData);
       });
-
-      if (!response.ok) {
-        const error = await response.text();
-        throw new Error(error);
-      }
-
-      return response.json();
     },
     onSuccess: () => {
       toast({
         title: "Document uploaded successfully",
-        description: "Your document has been uploaded and is being processed.",
+        description: "Your document has been uploaded.",
       });
       options.onSuccess?.();
     },
@@ -66,10 +85,6 @@ export function useDocumentUpload(options: UseDocumentUploadOptions = {}) {
         `File too large. Maximum size: ${documentType.maxFileSizeMb}MB`
       );
     }
-
-    // Validate metadata
-    const metadataSchema = generateMetadataSchema(documentType.requiredMetadataFields);
-    await metadataSchema.parseAsync(input.metadata);
 
     // Upload the document
     return uploadMutation.mutateAsync(input);

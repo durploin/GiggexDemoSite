@@ -1,5 +1,4 @@
 import { FC, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useDocumentUpload } from '@/hooks/use-document-upload';
@@ -20,9 +19,20 @@ interface Props {
 const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
-  const [processingStatus, setProcessingStatus] = useState<'idle' | 'uploading' | 'processing' | 'complete' | 'error'>('idle');
-  const [extractedData, setExtractedData] = useState<any>(null);
-  const { validateAndUpload, isUploading } = useDocumentUpload();
+  const [processingStatus, setProcessingStatus] = useState<'idle' | 'uploading' | 'complete' | 'error'>('idle');
+  const { validateAndUpload, isUploading } = useDocumentUpload({
+    onUploadProgress: (progress) => {
+      setUploadProgress(progress);
+    },
+    onSuccess: () => {
+      setProcessingStatus('complete');
+      setUploadProgress(100);
+    },
+    onError: () => {
+      setProcessingStatus('error');
+      setUploadProgress(0);
+    }
+  });
 
   const form = useForm<DocumentUploadInput>({
     resolver: zodResolver(documentUploadSchema),
@@ -38,39 +48,12 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
 
     try {
       setProcessingStatus('uploading');
-      const formData = new FormData();
-      formData.append('file', selectedFile);
-      formData.append('documentTypeId', documentType.id.toString());
-      formData.append('categoryName', categoryName);
+      setUploadProgress(0);
 
-      const response = await fetch('/api/documents/upload', {
-        method: 'POST',
-        body: formData
-      });
-
-      if (!response.ok) {
-        throw new Error('Upload failed');
-      }
-
-      const result = await response.json();
-
-      if (result.processingStatus === 'processing') {
-        setProcessingStatus('processing');
-        // Poll for processing status
-        const intervalId = setInterval(async () => {
-          const statusResponse = await fetch(`/api/documents/${result.documentId}/status`);
-          const statusResult = await statusResponse.json();
-
-          if (statusResult.status === 'completed') {
-            setProcessingStatus('complete');
-            setExtractedData(statusResult.extractedData);
-            clearInterval(intervalId);
-          } else if (statusResult.status === 'failed') {
-            setProcessingStatus('error');
-            clearInterval(intervalId);
-          }
-        }, 2000);
-      }
+      await validateAndUpload({
+        ...data,
+        file: selectedFile
+      }, documentType);
 
       form.reset();
       setSelectedFile(null);
@@ -105,7 +88,6 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
                       setSelectedFile(file);
                       form.setValue('file', file);
                       setProcessingStatus('idle');
-                      setExtractedData(null);
                     }
                   }}
                 />
@@ -117,31 +99,24 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
               <div className="mt-4 space-y-2">
                 <div className="flex items-center gap-2">
                   {processingStatus === 'uploading' && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {processingStatus === 'processing' && <FileText className="h-4 w-4 text-blue-500" />}
                   {processingStatus === 'complete' && <CheckCircle2 className="h-4 w-4 text-green-500" />}
                   {processingStatus === 'error' && <AlertCircle className="h-4 w-4 text-red-500" />}
                   <span>
                     {processingStatus === 'uploading' && 'Uploading...'}
-                    {processingStatus === 'processing' && 'Processing document...'}
-                    {processingStatus === 'complete' && 'Processing complete'}
-                    {processingStatus === 'error' && 'Error processing document'}
+                    {processingStatus === 'complete' && 'Upload complete'}
+                    {processingStatus === 'error' && 'Error uploading document'}
                   </span>
                 </div>
-                <Progress value={uploadProgress} className="w-full" />
+                {uploadProgress > 0 && (
+                  <Progress value={uploadProgress} className="w-full" />
+                )}
               </div>
             )}
 
-            {extractedData && (
-              <Alert>
-                <AlertDescription>
-                  <pre className="mt-2 w-full overflow-auto text-sm">
-                    {JSON.stringify(extractedData, null, 2)}
-                  </pre>
-                </AlertDescription>
-              </Alert>
-            )}
-
-            <Button type="submit" disabled={isUploading || !selectedFile}>
+            <Button 
+              type="submit" 
+              disabled={isUploading || !selectedFile || processingStatus === 'uploading'}
+            >
               {isUploading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
