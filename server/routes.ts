@@ -94,7 +94,7 @@ export function registerRoutes(app: Express): Server {
           credential_id: documentTypeId,
           document_type: 'other',
           file_name: req.file.originalname,
-          storage_path: '', // Changed from file_url to storage_path
+          storage_path: '', 
           mime_type: req.file.mimetype,
           file_size: req.file.size,
           uploaded_by: userId,
@@ -124,7 +124,7 @@ export function registerRoutes(app: Express): Server {
       // Update document with storage info
       await db.update(credentialDocuments)
         .set({
-          storage_path: uploadResult.blobPath, // Changed from file_url to storage_path
+          storage_path: uploadResult.blobPath,
           metadata: {
             processingStatus: 'processing',
             uploadInfo: uploadResult
