@@ -91,7 +91,6 @@ export function registerRoutes(app: Express): Server {
       // Create document record first
       const [document] = await db.insert(credentialDocuments)
         .values({
-          credential_id: documentTypeId,
           document_type: 'other',
           file_name: req.file.originalname,
           storage_path: '', 
