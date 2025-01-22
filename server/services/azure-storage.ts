@@ -1,8 +1,8 @@
-import { BlobServiceClient, BlobSASPermissions, StorageSharedKeyCredential, generateBlobSASQueryParameters } from "@azure/storage-blob";
+import { BlobServiceClient } from "@azure/storage-blob";
 import { randomUUID } from "crypto";
 
 if (!process.env.AZURE_STORAGE_CONNECTION_STRING) {
-  throw new Error("Azure Storage connection string not found");
+  throw new Error("Azure Storage connection string not configured");
 }
 
 const blobServiceClient = BlobServiceClient.fromConnectionString(
@@ -14,9 +14,16 @@ const DEFAULT_CONTAINER = "credential-documents";
 
 export async function ensureContainer() {
   try {
+    console.log('Ensuring container exists:', DEFAULT_CONTAINER);
     const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
-    await containerClient.createIfNotExists();
-    console.log('Container ready:', DEFAULT_CONTAINER);
+    const exists = await containerClient.exists();
+    console.log('Container exists:', exists);
+
+    if (!exists) {
+      console.log('Creating container...');
+      await containerClient.create({ access: 'blob' });
+      console.log('Container created successfully');
+    }
     return containerClient;
   } catch (error) {
     console.error('Error ensuring container exists:', error);
@@ -27,7 +34,7 @@ export async function ensureContainer() {
 interface UploadDocumentOptions {
   userId: number;
   credentialId: number;
-  documentId: string | number;
+  documentId: string;
 }
 
 export async function uploadDocument(file: {
@@ -36,38 +43,39 @@ export async function uploadDocument(file: {
   mimetype: string;
 }, options: UploadDocumentOptions) {
   try {
-    const container = await ensureContainer();
-
-    // Generate a structured path for the blob
-    const blobPath = `users/${options.userId}/credentials/${options.credentialId}/documents/${options.documentId}_${file.originalname}`;
-    const blockBlobClient = container.getBlockBlobClient(blobPath);
-
-    console.log('Uploading document:', {
-      originalName: file.originalname,
-      blobPath,
-      size: file.buffer.length,
+    console.log('Starting document upload:', {
+      filename: file.originalname,
       userId: options.userId,
       credentialId: options.credentialId,
       documentId: options.documentId
     });
 
+    const container = await ensureContainer();
+
+    // Generate a structured path for the blob
+    const currentDate = new Date();
+    const dateFolder = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`;
+    const blobPath = `users/${options.userId}/credentials/${options.credentialId}/documents/${dateFolder}/${options.documentId}_${file.originalname}`;
+    const blockBlobClient = container.getBlockBlobClient(blobPath);
+
+    console.log('Uploading to:', blockBlobClient.url);
+
     // Upload the file
     await blockBlobClient.upload(file.buffer, file.buffer.length, {
       blobHTTPHeaders: {
-        blobContentType: file.mimetype
+        blobContentType: file.mimetype,
+        blobContentDisposition: `attachment; filename="${file.originalname}"`
       }
     });
 
-    console.log('Document uploaded successfully:', {
-      blobPath,
-      url: blockBlobClient.url
-    });
+    console.log('Document uploaded successfully');
 
     return {
       blobUrl: blockBlobClient.url,
       blobContainer: DEFAULT_CONTAINER,
       blobPath: blobPath,
-      fileSize: file.buffer.length
+      fileSize: file.buffer.length,
+      contentType: file.mimetype
     };
   } catch (error) {
     console.error('Error uploading document:', error);

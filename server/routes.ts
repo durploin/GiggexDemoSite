@@ -17,10 +17,10 @@ import {
   userApplications,
   shiftTypes,
   userShiftTypes,
-  credentialCategories, // Add back credential categories
+  credentialCategories,
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
-import { uploadDocument, processDocument, getDocumentProcessingStatus } from "./services/documentProcessing";
+import { uploadDocument } from "./services/azure-storage";
 import { randomUUID } from "crypto";
 import path from "path";
 
@@ -62,7 +62,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update the document upload route handler
+  // Document upload endpoint
   app.post("/api/documents/upload", requireAuth, upload.single('file'), async (req, res) => {
     try {
       if (!req.file) {
@@ -70,42 +70,46 @@ export function registerRoutes(app: Express): Server {
       }
 
       const userId = req.user?.id;
-      const categoryName = req.body.categoryName;
-      const documentTypeId = req.body.documentTypeId;
+      if (!userId) {
+        return res.status(401).json({ error: "User ID not found" });
+      }
 
-      // Generate a more structured blob path
-      const currentDate = new Date();
-      const dateFolder = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`;
-      const guid = randomUUID();
-      const fileExtension = path.extname(req.file.originalname);
-      const blobPath = `users/${userId}/documents/${dateFolder}/${guid}${fileExtension}`;
+      const documentTypeId = parseInt(req.body.documentTypeId);
+      if (isNaN(documentTypeId)) {
+        return res.status(400).json({ error: "Invalid document type ID" });
+      }
 
-      console.log('Uploading document with details:', {
+      console.log('Processing document upload:', {
         userId,
-        categoryName,
         documentTypeId,
-        originalName: req.file.originalname,
-        blobPath,
-        mimeType: req.file.mimetype
+        filename: req.file.originalname,
+        mimetype: req.file.mimetype,
+        size: req.file.size
       });
 
-      // Upload document with metadata
-      const uploadResult = await uploadDocumentToBlob(
-        req.file.buffer,
-        req.file.originalname,
-        req.file.mimetype,
-        blobPath
+      const uploadResult = await uploadDocument(
+        {
+          buffer: req.file.buffer,
+          originalname: req.file.originalname,
+          mimetype: req.file.mimetype,
+        },
+        {
+          userId,
+          credentialId: documentTypeId,
+          documentId: randomUUID()
+        }
       );
+
+      console.log('Upload completed successfully:', uploadResult);
 
       res.json({
         success: true,
-        documentId: guid,
-        uploadResult,
-        processingStatus: 'uploaded'
+        blobPath: uploadResult.blobPath,
+        uploadResult
       });
 
     } catch (error) {
-      console.error('Error processing document:', error);
+      console.error('Error processing document upload:', error);
       res.status(500).json({
         error: "Failed to process document",
         details: error instanceof Error ? error.message : String(error)
@@ -857,4 +861,9 @@ export function registerRoutes(app: Express): Server {
   // Create the HTTP server
   const httpServer = createServer(app);
   return httpServer;
+}
+
+// Placeholder function - needs to be implemented in a separate file
+async function getDocumentProcessingStatus(documentId: number):Promise<{status:string}>{
+    return {status: 'pending'};
 }
