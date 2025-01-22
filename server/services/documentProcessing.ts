@@ -73,24 +73,90 @@ export async function uploadDocument(file: Buffer, options: UploadOptions): Prom
 }
 
 export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string): Promise<void> {
+  const processingMetadata = {
+    startTime: new Date().toISOString(),
+    status: 'processing' as const
+  };
+
   try {
+    // First upload to blob storage
     const { blobUrl, blobPath } = await uploadDocumentToBlob(
       documentBuffer,
       originalFileName,
       getMimeType(originalFileName)
     );
 
-    // Update document record with storage information
+    // Start document analysis with Form Recognizer
+    const analysisResult = await formRecognizerClient.beginAnalyzeDocument(
+      "prebuilt-document",
+      documentBuffer,
+      {
+        pages: "1-",
+        features: {
+          entities: true,
+          keyPhrases: true,
+          languages: true
+        }
+      }
+    );
+
+    const result = await analysisResult.pollUntilDone();
+
+    // Extract and organize data
+    const extractedData = {
+      content: result.content,
+      confidence: result.confidence,
+      pages: result.pages?.length,
+      entities: result.entities?.map(e => ({
+        category: e.category,
+        text: e.text,
+        confidence: e.confidence
+      })),
+      languages: result.languages?.map(l => ({
+        name: l.name,
+        confidence: l.confidence
+      })),
+      keyPhrases: result.keyPhrases,
+      processedAt: new Date().toISOString()
+    };
+
+    // Update document record with both storage and analysis information
     await db.update(credentialDocuments)
       .set({
         blob_url: blobUrl,
         blob_path: blobPath,
+        metadata: {
+          processingStatus: 'completed',
+          extractedData,
+          processingMetadata: {
+            ...processingMetadata,
+            endTime: new Date().toISOString(),
+            confidence: extractedData.confidence,
+            pageCount: extractedData.pages
+          }
+        },
         updated_at: new Date(),
       })
       .where(eq(credentialDocuments.id, documentId));
 
   } catch (error) {
     console.error('Error processing document:', error);
+
+    // Update document with error status
+    await db.update(credentialDocuments)
+      .set({
+        metadata: {
+          processingStatus: 'failed',
+          error: error instanceof Error ? error.message : String(error),
+          processingMetadata: {
+            ...processingMetadata,
+            endTime: new Date().toISOString()
+          }
+        },
+        updated_at: new Date(),
+      })
+      .where(eq(credentialDocuments.id, documentId));
+
     throw error;
   }
 }
@@ -107,6 +173,39 @@ function getMimeType(fileName: string): string {
     'tiff': 'image/tiff'
   };
   return mimeTypes[extension || ''] || 'application/octet-stream';
+}
+
+export interface DocumentProcessingResult {
+  documentId: number;
+  status: 'completed' | 'failed' | 'processing';
+  extractedData?: any;
+  error?: string;
+  processingMetadata?: {
+    startTime: string;
+    endTime?: string;
+    confidence?: number;
+    pageCount?: number;
+  };
+}
+
+export async function getDocumentProcessingStatus(documentId: number): Promise<DocumentProcessingResult> {
+  const document = await db.query.credentialDocuments.findFirst({
+    where: eq(credentialDocuments.id, documentId),
+  });
+
+  if (!document) {
+    throw new Error(`Document not found: ${documentId}`);
+  }
+
+  const metadata = document.metadata as any;
+
+  return {
+    documentId,
+    status: metadata?.processingStatus || 'failed',
+    extractedData: metadata?.extractedData,
+    error: metadata?.error,
+    processingMetadata: metadata?.processingMetadata
+  };
 }
 
 interface UploadOptions {
@@ -145,38 +244,4 @@ async function updateDocumentStatus(documentId: number, update: {
       updated_at: new Date(),
     })
     .where(eq(credentialDocuments.id, documentId));
-}
-
-
-export interface DocumentProcessingResult {
-  documentId: number;
-  status: 'completed' | 'failed' | 'processing';
-  extractedData?: any;
-  error?: string;
-  processingMetadata?: {
-    startTime: string;
-    endTime?: string;
-    confidence?: number;
-    pageCount?: number;
-  };
-}
-
-export async function getDocumentProcessingStatus(documentId: number): Promise<DocumentProcessingResult> {
-  const document = await db.query.credentialDocuments.findFirst({
-    where: eq(credentialDocuments.id, documentId),
-  });
-
-  if (!document) {
-    throw new Error(`Document not found: ${documentId}`);
-  }
-
-  const metadata = document.metadata as any;
-
-  return {
-    documentId,
-    status: metadata?.processingStatus || 'failed',
-    extractedData: metadata?.extractedData,
-    error: metadata?.error,
-    processingMetadata: metadata?.processingMetadata
-  };
 }
