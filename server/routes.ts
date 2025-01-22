@@ -124,10 +124,8 @@ export function registerRoutes(app: Express): Server {
       // Update document with storage info
       await db.update(credentialDocuments)
         .set({
-          file_url: uploadResult.file_url,  // Changed from blobUrl to file_url
+          file_url: uploadResult.file_url,
           storage_path: uploadResult.blobPath,
-          blob_path: uploadResult.blobPath,
-          blob_container: uploadResult.blobContainer,
           metadata: {
             processingStatus: 'processing',
             uploadInfo: uploadResult
