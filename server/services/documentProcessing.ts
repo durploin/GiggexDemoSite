@@ -1,18 +1,16 @@
 import { uploadDocument } from "./azure-storage";
-import { DocumentAnalysisClient, AzureKeyCredential } from "@azure/ai-form-recognizer";
+import { DocumentAnalysisClient } from "@azure/ai-form-recognizer";
 import { db } from "@db";
 import { credentialDocuments } from "@db/schema";
 import { eq } from "drizzle-orm";
 
-// Initialize Azure Document Intelligence client
+// Initialize Azure Document Intelligence
 if (!process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || !process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY) {
   throw new Error("Azure Document Intelligence credentials are not configured");
 }
 
-const client = new DocumentAnalysisClient(
-  process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT,
-  new AzureKeyCredential(process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY)
-);
+const endpoint = process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT;
+const apiKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
 
 export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string): Promise<void> {
   const processingMetadata = {
@@ -21,7 +19,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
   };
 
   try {
-    // First upload to blob storage using the working azure-storage.ts implementation
+    // Upload to blob storage using the working azure-storage.ts implementation
     const uploadResult = await uploadDocument(
       {
         buffer: documentBuffer,
@@ -29,39 +27,77 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
         mimetype: getMimeType(originalFileName),
       },
       {
-        userId: documentId, // Using documentId as userId temporarily
+        userId: documentId,
         credentialId: documentId,
         documentId: documentId.toString()
       }
     );
 
-    // Start document analysis with Document Intelligence
-    const poller = await client.beginAnalyzeDocument(
-      "prebuilt-idDocument",
-      documentBuffer
-    );
+    // Call Azure Document Intelligence REST API
+    const response = await fetch(`${endpoint}/documentModels/prebuilt-idDocument:analyze?api-version=2023-10-31-preview`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Ocp-Apim-Subscription-Key': apiKey
+      },
+      body: documentBuffer
+    });
 
-    const result = await poller.pollUntilDone();
+    if (!response.ok) {
+      throw new Error(`Document Intelligence API error: ${response.status} ${response.statusText}`);
+    }
+
+    // Get operation location from headers
+    const operationLocation = response.headers.get('Operation-Location');
+    if (!operationLocation) {
+      throw new Error('Operation-Location header not found in response');
+    }
+
+    // Poll until analysis is complete
+    let result;
+    while (true) {
+      const pollResponse = await fetch(operationLocation, {
+        headers: {
+          'Ocp-Apim-Subscription-Key': apiKey
+        }
+      });
+
+      if (!pollResponse.ok) {
+        throw new Error(`Polling error: ${pollResponse.status} ${pollResponse.statusText}`);
+      }
+
+      result = await pollResponse.json();
+      if (result.status === 'succeeded' || result.status === 'failed') {
+        break;
+      }
+
+      // Wait before polling again
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+
+    if (result.status === 'failed') {
+      throw new Error(`Analysis failed: ${result.error?.message || 'Unknown error'}`);
+    }
 
     // Extract and organize data
-    const documents = result.documents;
+    const documents = result.analyzeResult?.documents;
     let extractedData: any = {
       processedAt: new Date().toISOString()
     };
 
     if (documents && documents.length > 0) {
       const doc = documents[0];
+      const fields = doc.fields;
 
       if (doc.docType === "idDocument.driverLicense") {
-        const fields = doc.fields;
         extractedData = {
           ...extractedData,
           content: "Driver's License Information",
           keyValuePairs: [
-            { key: { content: "First Name" }, value: { content: fields.FirstName?.valueString || 'N/A' } },
-            { key: { content: "Last Name" }, value: { content: fields.LastName?.valueString || 'N/A' } },
-            { key: { content: "Date of Birth" }, value: { content: fields.DateOfBirth?.valueDate || 'N/A' } },
-            { key: { content: "License Number" }, value: { content: fields.DocumentNumber?.valueString || 'N/A' } }
+            { key: { content: "First Name" }, value: { content: fields.FirstName?.content || 'N/A' } },
+            { key: { content: "Last Name" }, value: { content: fields.LastName?.content || 'N/A' } },
+            { key: { content: "Date of Birth" }, value: { content: fields.DateOfBirth?.content || 'N/A' } },
+            { key: { content: "License Number" }, value: { content: fields.DocumentNumber?.content || 'N/A' } }
           ]
         };
       }
