@@ -33,7 +33,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
     );
 
     // Call Azure Document Intelligence REST API with the corrected endpoint URL
-    const analyzeUrl = `${endpoint}/documentModels/prebuilt-idDocument/analyze?api-version=2024-11-30`;
+    const analyzeUrl = `${endpoint}/documentModels/prebuilt-idDocument:analyze?api-version=2023-07-31`;
     console.log('Calling Document Intelligence API:', analyzeUrl);
 
     const response = await fetch(analyzeUrl, {
