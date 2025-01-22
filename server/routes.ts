@@ -170,7 +170,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get processed document content
+  // Get document content endpoint
   app.get("/api/documents/:documentId/content", requireAuth, async (req, res) => {
     try {
       const { documentId } = req.params;
