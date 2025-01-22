@@ -13,9 +13,22 @@ const containerName = "credential-documents";
 
 // Initialize container
 async function initializeContainer() {
-  const containerClient = blobServiceClient.getContainerClient(containerName);
-  await containerClient.createIfNotExists();
-  return containerClient;
+  try {
+    const containerClient = blobServiceClient.getContainerClient(containerName);
+    // Create container if it doesn't exist
+    const createContainerResponse = await containerClient.createIfNotExists({
+      access: 'blob' // Allow public access to blobs
+    });
+
+    if (createContainerResponse.succeeded) {
+      console.log(`Container "${containerName}" created successfully`);
+    }
+
+    return containerClient;
+  } catch (error) {
+    console.error(`Error initializing container: ${error}`);
+    throw error;
+  }
 }
 
 // Upload document to blob storage
