@@ -33,7 +33,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
     );
 
     // Call Azure Document Intelligence REST API with the simplified endpoint
-    const analyzeUrl = `${endpoint}formrecognizer/documentModels/prebuilt-id/analyze?api-version=2023-07-31`;
+    const analyzeUrl = `${endpoint}/documentModels/prebuilt-idDocument:analyze?api-version=2023-07-31`;
     const response = await fetch(analyzeUrl, {
       method: 'POST',
       headers: {
