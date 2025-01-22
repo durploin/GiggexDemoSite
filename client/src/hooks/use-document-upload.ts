@@ -3,7 +3,7 @@ import { DocumentUploadInput, DocumentType, isValidFileType, isValidFileSize } f
 import { useToast } from "@/hooks/use-toast";
 
 interface UseDocumentUploadOptions {
-  onSuccess?: () => void;
+  onSuccess?: (response: { documentId: string }) => void;
   onError?: (error: Error) => void;
   onUploadProgress?: (progress: number) => void;
 }
@@ -49,12 +49,12 @@ export function useDocumentUpload(options: UseDocumentUploadOptions = {}) {
         xhr.send(formData);
       });
     },
-    onSuccess: () => {
+    onSuccess: (response) => {
       toast({
         title: "Document uploaded successfully",
         description: "Your document has been uploaded.",
       });
-      options.onSuccess?.();
+      options.onSuccess?.(response);
     },
     onError: (error: Error) => {
       toast({

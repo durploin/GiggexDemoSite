@@ -18,6 +18,7 @@ import {
   shiftTypes,
   userShiftTypes,
   credentialCategories,
+  credentialDocuments
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
 import { uploadDocument } from "./services/azure-storage";
@@ -87,6 +88,22 @@ export function registerRoutes(app: Express): Server {
         size: req.file.size
       });
 
+      // Create document record first
+      const [document] = await db.insert(credentialDocuments)
+        .values({
+          user_id: userId,
+          document_type_id: documentTypeId,
+          original_filename: req.file.originalname,
+          mime_type: req.file.mimetype,
+          file_size: req.file.size,
+          metadata: {
+            processingStatus: 'uploading'
+          },
+          created_at: new Date(),
+          updated_at: new Date()
+        })
+        .returning();
+
       const uploadResult = await uploadDocument(
         {
           buffer: req.file.buffer,
@@ -96,14 +113,28 @@ export function registerRoutes(app: Express): Server {
         {
           userId,
           credentialId: documentTypeId,
-          documentId: randomUUID()
+          documentId: document.id.toString()
         }
       );
+
+      // Update document with storage info
+      await db.update(credentialDocuments)
+        .set({
+          blob_url: uploadResult.blobUrl,
+          blob_path: uploadResult.blobPath,
+          metadata: {
+            processingStatus: 'processing',
+            uploadInfo: uploadResult
+          },
+          updated_at: new Date()
+        })
+        .where(eq(credentialDocuments.id, document.id));
 
       console.log('Upload completed successfully:', uploadResult);
 
       res.json({
         success: true,
+        documentId: document.id,
         blobPath: uploadResult.blobPath,
         uploadResult
       });
