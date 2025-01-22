@@ -4,26 +4,45 @@ if (!process.env.AZURE_STORAGE_CONNECTION_STRING) {
   throw new Error("Azure Storage Connection string not found");
 }
 
-const blobServiceClient = BlobServiceClient.fromConnectionString(
-  process.env.AZURE_STORAGE_CONNECTION_STRING
-);
+const connectionString = process.env.AZURE_STORAGE_CONNECTION_STRING;
+
+// Basic validation of connection string format
+if (!connectionString.includes('DefaultEndpointsProtocol=') || 
+    !connectionString.includes('AccountName=') || 
+    !connectionString.includes('AccountKey=')) {
+  throw new Error("Invalid Azure Storage connection string format");
+}
+
+console.log("Azure Storage connection string format validated");
+console.log("Account Name:", connectionString.split('AccountName=')[1].split(';')[0]);
+console.log("Endpoint Protocol:", connectionString.split('DefaultEndpointsProtocol=')[1].split(';')[0]);
+
+const blobServiceClient = BlobServiceClient.fromConnectionString(connectionString);
 
 // Container name for storing credential documents
 const containerName = "credential-documents";
+console.log("Using container name:", containerName);
 
-// Test container connection and creation
+// Test container connection
 async function testConnection() {
   try {
+    console.log("Testing Azure Storage connection...");
     const containerClient = blobServiceClient.getContainerClient(containerName);
+
+    // Test if we can actually connect
+    console.log("Checking if container exists...");
     const exists = await containerClient.exists();
-    console.log(`Container exists: ${exists}`);
+    console.log(`Container "${containerName}" exists:`, exists);
 
     if (!exists) {
       console.log(`Creating container: ${containerName}`);
       const createResponse = await containerClient.create({
         access: 'blob'
       });
-      console.log(`Container created successfully: ${createResponse.requestId}`);
+      console.log("Container created successfully:", {
+        requestId: createResponse.requestId,
+        date: createResponse.date
+      });
     }
 
     return containerClient;
@@ -54,9 +73,15 @@ export async function uploadDocumentToBlob(
   fileName: string,
   contentType: string
 ): Promise<{ blobUrl: string; blobPath: string }> {
+  console.log("Starting upload for file:", fileName);
+  console.log("Content type:", contentType);
+
   const containerClient = await initializeContainer();
   const blobName = `${Date.now()}-${fileName}`;
+  console.log("Generated blob name:", blobName);
+
   const blockBlobClient = containerClient.getBlockBlobClient(blobName);
+  console.log("Uploading to path:", blockBlobClient.url);
 
   await blockBlobClient.upload(fileBuffer, fileBuffer.length, {
     blobHTTPHeaders: { blobContentType: contentType }
