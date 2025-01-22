@@ -4,14 +4,14 @@ import { db } from "@db";
 import { credentialDocuments } from "@db/schema";
 import { eq } from "drizzle-orm";
 
-// Initialize Azure Form Recognizer client
-if (!process.env.AZURE_FORM_RECOGNIZER_ENDPOINT || !process.env.AZURE_FORM_RECOGNIZER_KEY) {
-  throw new Error("Azure Form Recognizer credentials are not configured");
+// Initialize Azure Document Intelligence client
+if (!process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || !process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY) {
+  throw new Error("Azure Document Intelligence credentials are not configured");
 }
 
-const formRecognizerClient = new DocumentAnalysisClient(
-  process.env.AZURE_FORM_RECOGNIZER_ENDPOINT,
-  new AzureKeyCredential(process.env.AZURE_FORM_RECOGNIZER_KEY)
+const client = new DocumentAnalysisClient(
+  process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT,
+  new AzureKeyCredential(process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY)
 );
 
 export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string): Promise<void> {
@@ -35,24 +35,39 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
       }
     );
 
-    // Start document analysis with Form Recognizer
-    const poller = await formRecognizerClient.beginAnalyzeDocument(
-      "prebuilt-document",
+    // Start document analysis with Document Intelligence
+    const poller = await client.beginAnalyzeDocument(
+      "prebuilt-idDocument",
       documentBuffer
     );
 
     const result = await poller.pollUntilDone();
 
     // Extract and organize data
-    const extractedData = {
-      pages: result.pages?.length,
-      content: result.content,
-      tables: result.tables,
-      keyValuePairs: result.keyValuePairs,
+    const documents = result.documents;
+    let extractedData: any = {
       processedAt: new Date().toISOString()
     };
 
-    // Update document record with both storage and analysis information
+    if (documents && documents.length > 0) {
+      const doc = documents[0];
+
+      if (doc.docType === "idDocument.driverLicense") {
+        const fields = doc.fields;
+        extractedData = {
+          ...extractedData,
+          content: "Driver's License Information",
+          keyValuePairs: [
+            { key: { content: "First Name" }, value: { content: fields.FirstName?.valueString || 'N/A' } },
+            { key: { content: "Last Name" }, value: { content: fields.LastName?.valueString || 'N/A' } },
+            { key: { content: "Date of Birth" }, value: { content: fields.DateOfBirth?.valueDate || 'N/A' } },
+            { key: { content: "License Number" }, value: { content: fields.DocumentNumber?.valueString || 'N/A' } }
+          ]
+        };
+      }
+    }
+
+    // Update document record with analysis information
     await db.update(credentialDocuments)
       .set({
         storage_path: uploadResult.blobPath,
@@ -61,8 +76,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
           extractedData,
           processingMetadata: {
             ...processingMetadata,
-            endTime: new Date().toISOString(),
-            pageCount: extractedData.pages
+            endTime: new Date().toISOString()
           }
         },
         updated_at: new Date(),
@@ -113,7 +127,6 @@ export interface DocumentProcessingResult {
   processingMetadata?: {
     startTime: string;
     endTime?: string;
-    pageCount?: number;
   };
 }
 
