@@ -132,6 +132,48 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Get processed document content
+  app.get("/api/documents/:documentId/content", requireAuth, async (req, res) => {
+    try {
+      const { documentId } = req.params;
+      if (!documentId) {
+        return res.status(400).json({ error: "Document ID is required" });
+      }
+
+      const document = await db.query.credentialDocuments.findFirst({
+        where: eq(credentialDocuments.id, parseInt(documentId)),
+      });
+
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      // Access the extracted data from metadata
+      const metadata = document.metadata as any;
+      const extractedData = metadata?.extractedData;
+
+      if (!extractedData) {
+        return res.status(404).json({ error: "No processed content available for this document" });
+      }
+
+      res.json({
+        content: extractedData.content,
+        pages: extractedData.pages,
+        tables: extractedData.tables,
+        keyValuePairs: extractedData.keyValuePairs,
+        processingStatus: metadata?.processingStatus,
+        processedAt: extractedData.processedAt
+      });
+
+    } catch (error) {
+      console.error('Error retrieving document content:', error);
+      res.status(500).json({
+        error: "Failed to retrieve document content",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Get all cities
   app.get("/api/cities", async (req, res) => {
     try {
