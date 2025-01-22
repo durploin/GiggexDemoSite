@@ -8,21 +8,27 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import { Loader2 } from 'lucide-react';
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Progress } from "@/components/ui/progress";
+import { Loader2, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
 
 interface Props {
   documentType: DocumentType;
+  categoryName: string;
 }
 
-const DocumentUploadForm: FC<Props> = ({ documentType }) => {
+const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [processingStatus, setProcessingStatus] = useState<'idle' | 'uploading' | 'processing' | 'complete' | 'error'>('idle');
+  const [extractedData, setExtractedData] = useState<any>(null);
   const { validateAndUpload, isUploading } = useDocumentUpload();
 
   const form = useForm<DocumentUploadInput>({
     resolver: zodResolver(documentUploadSchema),
     defaultValues: {
       documentTypeId: documentType.id,
+      categoryName,
       metadata: {}
     }
   });
@@ -31,17 +37,46 @@ const DocumentUploadForm: FC<Props> = ({ documentType }) => {
     if (!selectedFile) return;
 
     try {
-      await validateAndUpload({
-        ...data,
-        file: selectedFile
-      }, documentType);
+      setProcessingStatus('uploading');
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      formData.append('documentTypeId', documentType.id.toString());
+      formData.append('categoryName', categoryName);
 
-      // Reset form on success
+      const response = await fetch('/api/documents/upload', {
+        method: 'POST',
+        body: formData
+      });
+
+      if (!response.ok) {
+        throw new Error('Upload failed');
+      }
+
+      const result = await response.json();
+
+      if (result.processingStatus === 'processing') {
+        setProcessingStatus('processing');
+        // Poll for processing status
+        const intervalId = setInterval(async () => {
+          const statusResponse = await fetch(`/api/documents/${result.documentId}/status`);
+          const statusResult = await statusResponse.json();
+
+          if (statusResult.status === 'completed') {
+            setProcessingStatus('complete');
+            setExtractedData(statusResult.extractedData);
+            clearInterval(intervalId);
+          } else if (statusResult.status === 'failed') {
+            setProcessingStatus('error');
+            clearInterval(intervalId);
+          }
+        }, 2000);
+      }
+
       form.reset();
       setSelectedFile(null);
     } catch (error) {
-      // Error handling is done in the hook
       console.error('Upload failed:', error);
+      setProcessingStatus('error');
     }
   };
 
@@ -69,6 +104,8 @@ const DocumentUploadForm: FC<Props> = ({ documentType }) => {
                     if (file) {
                       setSelectedFile(file);
                       form.setValue('file', file);
+                      setProcessingStatus('idle');
+                      setExtractedData(null);
                     }
                   }}
                 />
@@ -76,28 +113,35 @@ const DocumentUploadForm: FC<Props> = ({ documentType }) => {
               <FormMessage />
             </FormItem>
 
-            {/* Render metadata fields based on document type requirements */}
-            {Object.entries(documentType.requiredMetadataFields).map(([fieldName, field]) => (
-              <FormField
-                key={fieldName}
-                control={form.control}
-                name={`metadata.${fieldName}`}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{fieldName.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</FormLabel>
-                    <FormControl>
-                      <Input
-                        type={field.type === 'date' ? 'date' : field.type === 'number' ? 'number' : 'text'}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            ))}
+            {processingStatus !== 'idle' && (
+              <div className="mt-4 space-y-2">
+                <div className="flex items-center gap-2">
+                  {processingStatus === 'uploading' && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {processingStatus === 'processing' && <FileText className="h-4 w-4 text-blue-500" />}
+                  {processingStatus === 'complete' && <CheckCircle2 className="h-4 w-4 text-green-500" />}
+                  {processingStatus === 'error' && <AlertCircle className="h-4 w-4 text-red-500" />}
+                  <span>
+                    {processingStatus === 'uploading' && 'Uploading...'}
+                    {processingStatus === 'processing' && 'Processing document...'}
+                    {processingStatus === 'complete' && 'Processing complete'}
+                    {processingStatus === 'error' && 'Error processing document'}
+                  </span>
+                </div>
+                <Progress value={uploadProgress} className="w-full" />
+              </div>
+            )}
 
-            <Button type="submit" disabled={isUploading}>
+            {extractedData && (
+              <Alert>
+                <AlertDescription>
+                  <pre className="mt-2 w-full overflow-auto text-sm">
+                    {JSON.stringify(extractedData, null, 2)}
+                  </pre>
+                </AlertDescription>
+              </Alert>
+            )}
+
+            <Button type="submit" disabled={isUploading || !selectedFile}>
               {isUploading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

@@ -20,7 +20,9 @@ import {
   credentialCategories, // Add back credential categories
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
-import { uploadDocument, processDocument } from "./services/documentProcessing";
+import { uploadDocument, processDocument, getDocumentProcessingStatus } from "./services/documentProcessing";
+import { randomUUID } from "crypto";
+import path from "path";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -67,17 +69,65 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "No file uploaded" });
       }
 
-      const result = await processDocument(
-        req.user?.id!,
+      const userId = req.user?.id;
+      const categoryName = req.body.categoryName;
+      const documentTypeId = req.body.documentTypeId;
+      const currentDate = new Date();
+      const dateFolder = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(currentDate.getDate()).padStart(2, '0')}`;
+
+      // Generate guid for the file
+      const guid = randomUUID();
+      const fileExtension = path.extname(req.file.originalname);
+      const documentType = path.basename(req.file.originalname, fileExtension);
+
+      // Create blob path following the specified structure
+      const blobPath = `credentials/${userId}/${categoryName}/${dateFolder}/${documentType}_${guid}${fileExtension}`;
+
+      // Upload document with metadata
+      const uploadResult = await uploadDocument({
+        buffer: req.file.buffer,
+        originalname: req.file.originalname,
+        mimetype: req.file.mimetype
+      }, {
+        userId,
+        credentialId: parseInt(documentTypeId),
+        documentId: guid,
+        blobPath
+      });
+
+      // Process document with Form Recognizer
+      const processingResult = await processDocument(
+        parseInt(documentTypeId),
         req.file.buffer,
         req.file.originalname
       );
 
-      res.json(result);
+      res.json({
+        success: true,
+        documentId: guid,
+        uploadResult,
+        processingStatus: 'processing'
+      });
+
     } catch (error) {
       console.error('Error processing document:', error);
       res.status(500).json({
         error: "Failed to process document",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add endpoint to check processing status
+  app.get("/api/documents/:documentId/status", requireAuth, async (req, res) => {
+    try {
+      const { documentId } = req.params;
+      const status = await getDocumentProcessingStatus(parseInt(documentId));
+      res.json(status);
+    } catch (error) {
+      console.error('Error checking document status:', error);
+      res.status(500).json({
+        error: "Failed to check document status",
         details: error instanceof Error ? error.message : String(error)
       });
     }
