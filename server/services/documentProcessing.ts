@@ -1,5 +1,4 @@
 import { uploadDocument } from "./azure-storage";
-import { DocumentAnalysisClient } from "@azure/ai-form-recognizer";
 import { db } from "@db";
 import { credentialDocuments } from "@db/schema";
 import { eq } from "drizzle-orm";
@@ -33,8 +32,9 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
       }
     );
 
-    // Call Azure Document Intelligence REST API
-    const response = await fetch(`${endpoint}/documentModels/prebuilt-idDocument:analyze?api-version=2023-10-31-preview`, {
+    // Call Azure Document Intelligence REST API with the simplified endpoint
+    const analyzeUrl = `${endpoint}formrecognizer/documentModels/prebuilt-id/analyze?api-version=2023-07-31`;
+    const response = await fetch(analyzeUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/octet-stream',
