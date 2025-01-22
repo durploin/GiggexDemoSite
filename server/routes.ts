@@ -91,11 +91,14 @@ export function registerRoutes(app: Express): Server {
       // Create document record first
       const [document] = await db.insert(credentialDocuments)
         .values({
-          user_id: userId,
-          document_type_id: documentTypeId,
-          original_filename: req.file.originalname,
+          credential_id: documentTypeId,
+          document_type: 'other', // Using the enum value from schema
+          file_name: req.file.originalname,
+          file_url: '', // Will be updated after blob storage
           mime_type: req.file.mimetype,
           file_size: req.file.size,
+          uploaded_by: userId,
+          verification_status: 'pending',
           metadata: {
             processingStatus: 'uploading'
           },
@@ -120,8 +123,8 @@ export function registerRoutes(app: Express): Server {
       // Update document with storage info
       await db.update(credentialDocuments)
         .set({
-          blob_url: uploadResult.blobUrl,
-          blob_path: uploadResult.blobPath,
+          file_url: uploadResult.blobUrl,
+          storage_path: uploadResult.blobPath,
           metadata: {
             processingStatus: 'processing',
             uploadInfo: uploadResult
@@ -937,6 +940,6 @@ export function registerRoutes(app: Express): Server {
 }
 
 // Placeholder function - needs to be implemented in a separate file
-async function getDocumentProcessingStatus(documentId: number):Promise<{status:string}>{
-    return {status: 'pending'};
+async function getDocumentProcessingStatus(documentId: number): Promise<{ status: string }> {
+  return { status: 'pending' };
 }
