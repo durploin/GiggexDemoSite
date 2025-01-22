@@ -3,10 +3,17 @@ import { useQuery } from '@tanstack/react-query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import DocumentUploadForm from '@/components/DocumentUploadForm';
 
+interface CredentialCategory {
+  id: number;
+  name: string;
+  description: string;
+  required: boolean;
+}
+
 export default function CredentialsPage() {
   const [activeTab, setActiveTab] = useState('personal');
 
-  const { data: categories } = useQuery({
+  const { data: categories } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
     queryFn: async () => {
       const response = await fetch('/api/credential-categories');
@@ -18,7 +25,7 @@ export default function CredentialsPage() {
   return (
     <div className="container mx-auto p-6 max-w-7xl">
       <h1 className="text-2xl font-bold mb-6">My Credentials</h1>
-      
+
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="grid w-full grid-cols-3 lg:grid-cols-7">
           <TabsTrigger value="personal">Personal Information</TabsTrigger>

@@ -1,5 +1,4 @@
 import { FC, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -11,12 +10,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 import { Loader2, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
 
-// Define the schema for document upload
 const documentUploadSchema = z.object({
   file: z.instanceof(File).optional(),
   documentTypeId: z.number(),
-  categoryName: z.string(),
-  metadata: z.record(z.unknown()).default({})
+  categoryName: z.string()
 });
 
 type DocumentUploadInput = z.infer<typeof documentUploadSchema>;
@@ -43,8 +40,7 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
     resolver: zodResolver(documentUploadSchema),
     defaultValues: {
       documentTypeId: documentType.id,
-      categoryName,
-      metadata: {}
+      categoryName
     }
   });
 
@@ -58,37 +54,47 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
       formData.append('documentTypeId', documentType.id.toString());
       formData.append('categoryName', categoryName);
 
-      const response = await fetch('/api/documents/upload', {
-        method: 'POST',
-        body: formData
-      });
+      const xhr = new XMLHttpRequest();
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          const progress = (event.loaded / event.total) * 100;
+          setUploadProgress(progress);
+        }
+      };
 
-      if (!response.ok) {
-        throw new Error('Upload failed');
-      }
+      xhr.onload = async () => {
+        if (xhr.status === 200) {
+          const result = JSON.parse(xhr.responseText);
 
-      const result = await response.json();
+          if (result.processingStatus === 'processing') {
+            setProcessingStatus('processing');
+            // Poll for processing status
+            const intervalId = setInterval(async () => {
+              const statusResponse = await fetch(`/api/documents/${result.documentId}/status`);
+              const statusResult = await statusResponse.json();
 
-      if (result.processingStatus === 'processing') {
-        setProcessingStatus('processing');
-        // Poll for processing status
-        const intervalId = setInterval(async () => {
-          const statusResponse = await fetch(`/api/documents/${result.documentId}/status`);
-          const statusResult = await statusResponse.json();
-
-          if (statusResult.status === 'completed') {
-            setProcessingStatus('complete');
-            setExtractedData(statusResult.extractedData);
-            clearInterval(intervalId);
-          } else if (statusResult.status === 'failed') {
-            setProcessingStatus('error');
-            clearInterval(intervalId);
+              if (statusResult.status === 'completed') {
+                setProcessingStatus('complete');
+                setExtractedData(statusResult.extractedData);
+                clearInterval(intervalId);
+              } else if (statusResult.status === 'failed') {
+                setProcessingStatus('error');
+                clearInterval(intervalId);
+              }
+            }, 2000);
           }
-        }, 2000);
-      }
+        } else {
+          setProcessingStatus('error');
+        }
+      };
 
-      form.reset();
-      setSelectedFile(null);
+      xhr.onerror = () => {
+        setProcessingStatus('error');
+      };
+
+      xhr.open('POST', '/api/documents/upload');
+      xhr.send(formData);
+
     } catch (error) {
       console.error('Upload failed:', error);
       setProcessingStatus('error');
@@ -121,6 +127,12 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName }) => {
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (file) {
+                          if (file.size > documentType.maxFileSizeMb * 1024 * 1024) {
+                            form.setError('file', {
+                              message: `File size must be less than ${documentType.maxFileSizeMb}MB`
+                            });
+                            return;
+                          }
                           setSelectedFile(file);
                           field.onChange(file);
                           setProcessingStatus('idle');
