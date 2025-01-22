@@ -11,19 +11,36 @@ const blobServiceClient = BlobServiceClient.fromConnectionString(
 // Container name for storing credential documents
 const containerName = "credential-documents";
 
-// Initialize container
-async function initializeContainer() {
+// Test container connection and creation
+async function testConnection() {
   try {
     const containerClient = blobServiceClient.getContainerClient(containerName);
-    // Create container if it doesn't exist
-    const createContainerResponse = await containerClient.createIfNotExists({
-      access: 'blob' // Allow public access to blobs
-    });
+    const exists = await containerClient.exists();
+    console.log(`Container exists: ${exists}`);
 
-    if (createContainerResponse.succeeded) {
-      console.log(`Container "${containerName}" created successfully`);
+    if (!exists) {
+      console.log(`Creating container: ${containerName}`);
+      const createResponse = await containerClient.create({
+        access: 'blob'
+      });
+      console.log(`Container created successfully: ${createResponse.requestId}`);
     }
 
+    return containerClient;
+  } catch (error) {
+    console.error('Storage Error:', {
+      message: error.message,
+      code: error.code,
+      details: error.details
+    });
+    throw error;
+  }
+}
+
+// Initialize container with better error handling
+async function initializeContainer() {
+  try {
+    const containerClient = await testConnection();
     return containerClient;
   } catch (error) {
     console.error(`Error initializing container: ${error}`);
