@@ -5,11 +5,11 @@ import { useDocumentUpload } from '@/hooks/use-document-upload';
 import { documentUploadSchema, DocumentType, DocumentUploadInput } from '@/types/documents';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
-import { Card, CardContent, CardDescription } from '@/components/ui/card';
+import { Form, FormControl, FormItem, FormMessage } from '@/components/ui/form';
+import { Card, CardContent } from '@/components/ui/card';
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 
 interface Props {
   documentType: DocumentType;
@@ -69,14 +69,9 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Card>
         <CardContent className="pt-4">
-          <CardDescription className="text-xs text-muted-foreground mb-4">
-            Allowed file types: {documentType.allowedMimeTypes.join(', ')}
-            <br />
-            Maximum file size: {documentType.maxFileSizeMb}MB
-          </CardDescription>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormItem>
@@ -92,10 +87,17 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
                         setProcessingStatus('idle');
                       }
                     }}
+                    placeholder="Click here to select your drivers license file"
+                    className="cursor-pointer"
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
+
+              <div className="text-xs text-muted-foreground space-y-1">
+                <p>allowed file types: PDF, JPEG, PNG</p>
+                <p>max. size: 10MB</p>
+              </div>
 
               {processingStatus !== 'idle' && (
                 <div className="mt-4 space-y-2">

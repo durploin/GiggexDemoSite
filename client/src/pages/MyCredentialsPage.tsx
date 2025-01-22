@@ -107,7 +107,7 @@ const MyCredentialsPage: FC = () => {
                 <DialogContent>
                   <DialogHeader>
                     <DialogTitle className="text-sm">Upload Driver's License</DialogTitle>
-                    <DialogDescription className="text-xs text-muted-foreground">
+                    <DialogDescription className="text-xs text-muted-foreground -mt-1">
                       Please upload a clear image of your driver's license
                     </DialogDescription>
                   </DialogHeader>
