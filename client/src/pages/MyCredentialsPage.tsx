@@ -2,6 +2,8 @@ import { FC } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import DocumentUploadForm from '@/components/DocumentUploadForm';
+import DocumentViewer from '@/components/DocumentViewer';
 
 interface CredentialCategory {
   id: number;
@@ -11,9 +13,24 @@ interface CredentialCategory {
   displayOrder: number;
 }
 
+interface DocumentType {
+  id: number;
+  name: string;
+  code: string;
+  categoryId: number;
+  allowedMimeTypes: string[];
+  maxFileSizeMb: number;
+  requiredMetadataFields: Record<string, any>;
+  displayOrder: number;
+}
+
 const MyCredentialsPage: FC = () => {
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
+  });
+
+  const { data: documentTypes = [] } = useQuery<DocumentType[]>({
+    queryKey: ['/api/document-types'],
   });
 
   return (
@@ -39,21 +56,32 @@ const MyCredentialsPage: FC = () => {
           ))}
         </TabsList>
 
-        <div className="h-px w-full bg-border mt-3" /> {/* Divider with no bottom margin */}
+        <div className="h-px w-full bg-border mt-3" />
 
-        {categories.map((category) => (
-          <TabsContent 
-            key={category.id} 
-            value={category.id.toString()}
-            className="mt-0"
-          >
-            <div className="p-6 rounded-none bg-muted/30">
+        {categories.map((category) => {
+          const categoryDocTypes = documentTypes.filter(dt => dt.categoryId === category.id);
+
+          return (
+            <TabsContent 
+              key={category.id} 
+              value={category.id.toString()}
+              className="mt-6 space-y-6"
+            >
               {category.description && (
-                <p className="text-muted-foreground text-sm">{category.description}</p>
+                <p className="text-muted-foreground text-sm mb-6">{category.description}</p>
               )}
-            </div>
-          </TabsContent>
-        ))}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {categoryDocTypes.map(docType => (
+                  <div key={docType.id} className="space-y-6">
+                    <DocumentUploadForm documentType={docType} />
+                    <DocumentViewer documentTypeId={docType.id} />
+                  </div>
+                ))}
+              </div>
+            </TabsContent>
+          );
+        })}
       </Tabs>
     </div>
   );
