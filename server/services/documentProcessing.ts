@@ -1,3 +1,4 @@
+import { uploadDocumentToBlob } from "./blobStorage";
 import { BlobServiceClient, BlobSASPermissions, type ContainerClient } from "@azure/storage-blob";
 import { DocumentAnalysisClient, AzureKeyCredential } from "@azure/ai-form-recognizer";
 import { db } from "@db";
@@ -72,84 +73,40 @@ export async function uploadDocument(file: Buffer, options: UploadOptions): Prom
 }
 
 export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string): Promise<void> {
-  const processingMetadata = {
-    startTime: new Date().toISOString(),
-    status: 'processing' as const
-  };
-
   try {
-    // Upload document with versioning and metadata
-    const uploadResult = await uploadDocument(documentBuffer, {
-      container: 'credential-documents',
-      contentType: getMimeType(originalFileName),
-      documentType: 'credential',
-      filename: originalFileName,
-      userId: documentId,
-      credentialType: 'document',
-      priority: 'normal'
-    });
-
-    // Start document analysis
-    const analysisResult = await formRecognizerClient.beginAnalyzeDocument(
-      "prebuilt-document",
+    const { blobUrl, blobPath } = await uploadDocumentToBlob(
       documentBuffer,
-      {
-        pages: "1-",
-        features: {
-          entities: true,
-          keyPhrases: true,
-          languages: true
-        }
-      }
+      originalFileName,
+      getMimeType(originalFileName)
     );
 
-    const result = await analysisResult.pollUntilDone();
-
-    // Extract and organize data
-    const extractedData = {
-      content: result.content,
-      confidence: result.confidence,
-      pages: result.pages?.length,
-      entities: result.entities?.map(e => ({
-        category: e.category,
-        text: e.text,
-        confidence: e.confidence
-      })),
-      languages: result.languages?.map(l => ({
-        name: l.name,
-        confidence: l.confidence
-      })),
-      keyPhrases: result.keyPhrases,
-      processedAt: new Date().toISOString()
-    };
-
-    // Update document status
-    await updateDocumentStatus(documentId, {
-      status: 'completed',
-      extractedData,
-      uploadResult,
-      processingMetadata: {
-        ...processingMetadata,
-        endTime: new Date().toISOString(),
-        confidence: extractedData.confidence,
-        pageCount: extractedData.pages
-      }
-    });
+    // Update document record with storage information
+    await db.update(credentialDocuments)
+      .set({
+        blob_url: blobUrl,
+        blob_path: blobPath,
+        updated_at: new Date(),
+      })
+      .where(eq(credentialDocuments.id, documentId));
 
   } catch (error) {
     console.error('Error processing document:', error);
-
-    await updateDocumentStatus(documentId, {
-      status: 'failed',
-      error: error instanceof Error ? error.message : String(error),
-      processingMetadata: {
-        ...processingMetadata,
-        endTime: new Date().toISOString()
-      }
-    });
-
     throw error;
   }
+}
+
+function getMimeType(fileName: string): string {
+  const extension = fileName.split('.').pop()?.toLowerCase();
+  const mimeTypes: Record<string, string> = {
+    'pdf': 'application/pdf',
+    'jpg': 'image/jpeg',
+    'jpeg': 'image/jpeg',
+    'png': 'image/png',
+    'gif': 'image/gif',
+    'bmp': 'image/bmp',
+    'tiff': 'image/tiff'
+  };
+  return mimeTypes[extension || ''] || 'application/octet-stream';
 }
 
 interface UploadOptions {
@@ -190,19 +147,6 @@ async function updateDocumentStatus(documentId: number, update: {
     .where(eq(credentialDocuments.id, documentId));
 }
 
-function getMimeType(fileName: string): string {
-  const extension = fileName.split('.').pop()?.toLowerCase();
-  const mimeTypes: Record<string, string> = {
-    'pdf': 'application/pdf',
-    'jpg': 'image/jpeg',
-    'jpeg': 'image/jpeg',
-    'png': 'image/png',
-    'gif': 'image/gif',
-    'bmp': 'image/bmp',
-    'tiff': 'image/tiff'
-  };
-  return mimeTypes[extension || ''] || 'application/octet-stream';
-}
 
 export interface DocumentProcessingResult {
   documentId: number;
