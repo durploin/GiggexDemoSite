@@ -126,6 +126,8 @@ export function registerRoutes(app: Express): Server {
         .set({
           file_url: uploadResult.file_url,
           storage_path: uploadResult.blobPath,
+          blob_path: uploadResult.blobPath,
+          blob_container: uploadResult.blobContainer,
           metadata: {
             processingStatus: 'processing',
             uploadInfo: uploadResult
