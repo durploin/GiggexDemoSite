@@ -4,9 +4,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import DocumentUploadForm from '@/components/DocumentUploadForm';
 import DocumentViewer from '@/components/DocumentViewer';
-import DocumentContent from '@/components/DocumentContent';
 import { Button } from '@/components/ui/button';
 import { Upload } from 'lucide-react';
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -39,7 +40,17 @@ interface DocumentType {
 
 const MyCredentialsPage: FC = () => {
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
-  const [lastUploadedDocumentId, setLastUploadedDocumentId] = useState<string | null>(null);
+  const [personalInfo, setPersonalInfo] = useState({
+    firstName: '',
+    lastName: '',
+    dateOfBirth: '',
+    address1: '',
+    address2: '',
+    city: '',
+    state: '',
+    zipCode: '',
+    licenseNumber: '',
+  });
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
@@ -49,9 +60,38 @@ const MyCredentialsPage: FC = () => {
     queryKey: ['/api/document-types'],
   });
 
-  const handleUploadSuccess = (documentId: string) => {
-    setLastUploadedDocumentId(documentId);
+  const handleUploadSuccess = async (documentId: string) => {
     setIsUploadDialogOpen(false);
+
+    // Fetch the extracted data
+    try {
+      const response = await fetch(`/api/documents/${documentId}/content`);
+      if (!response.ok) throw new Error('Failed to fetch document data');
+
+      const data = await response.json();
+      const keyValuePairs = data.extractedData?.keyValuePairs || [];
+
+      // Create a mapping of extracted data
+      const extractedData: Record<string, string> = {};
+      keyValuePairs.forEach((pair: any) => {
+        extractedData[pair.key.content] = pair.value.content;
+      });
+
+      // Update form with extracted data
+      setPersonalInfo({
+        firstName: extractedData['firstName'] || '',
+        lastName: extractedData['lastName'] || '',
+        dateOfBirth: extractedData['dateOfBirth'] || '',
+        address1: extractedData['address'] || '',
+        address2: '',
+        city: extractedData['city'] || '',
+        state: extractedData['state'] || '',
+        zipCode: extractedData['zipCode'] || '',
+        licenseNumber: extractedData['documentNumber'] || '',
+      });
+    } catch (error) {
+      console.error('Error fetching document data:', error);
+    }
   };
 
   return (
@@ -95,8 +135,7 @@ const MyCredentialsPage: FC = () => {
 
         <TabsContent value="personal-info" className="mt-6">
           <div className="space-y-6">
-            <div className="flex justify-between items-center">
-              <h2 className="text-lg font-semibold">Personal Documents</h2>
+            <div className="flex justify-end">
               <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
                 <DialogTrigger asChild>
                   <Button variant="outline">
@@ -131,11 +170,93 @@ const MyCredentialsPage: FC = () => {
               </Dialog>
             </div>
 
-            {lastUploadedDocumentId && (
-              <DocumentContent documentId={lastUploadedDocumentId} autoScroll={true} />
-            )}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="firstName">First Name</Label>
+                  <Input
+                    id="firstName"
+                    value={personalInfo.firstName}
+                    onChange={(e) => setPersonalInfo(prev => ({ ...prev, firstName: e.target.value }))}
+                  />
+                </div>
 
-            <DocumentViewer documentTypeId={999} />
+                <div className="space-y-2">
+                  <Label htmlFor="lastName">Last Name</Label>
+                  <Input
+                    id="lastName"
+                    value={personalInfo.lastName}
+                    onChange={(e) => setPersonalInfo(prev => ({ ...prev, lastName: e.target.value }))}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="dateOfBirth">Date of Birth</Label>
+                  <Input
+                    id="dateOfBirth"
+                    value={personalInfo.dateOfBirth}
+                    onChange={(e) => setPersonalInfo(prev => ({ ...prev, dateOfBirth: e.target.value }))}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="licenseNumber">License Number</Label>
+                  <Input
+                    id="licenseNumber"
+                    value={personalInfo.licenseNumber}
+                    onChange={(e) => setPersonalInfo(prev => ({ ...prev, licenseNumber: e.target.value }))}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="address1">Address 1</Label>
+                  <Input
+                    id="address1"
+                    value={personalInfo.address1}
+                    onChange={(e) => setPersonalInfo(prev => ({ ...prev, address1: e.target.value }))}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="address2">Address 2</Label>
+                  <Input
+                    id="address2"
+                    value={personalInfo.address2}
+                    onChange={(e) => setPersonalInfo(prev => ({ ...prev, address2: e.target.value }))}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="city">City</Label>
+                  <Input
+                    id="city"
+                    value={personalInfo.city}
+                    onChange={(e) => setPersonalInfo(prev => ({ ...prev, city: e.target.value }))}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="state">State</Label>
+                    <Input
+                      id="state"
+                      value={personalInfo.state}
+                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, state: e.target.value }))}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="zipCode">Zip</Label>
+                    <Input
+                      id="zipCode"
+                      value={personalInfo.zipCode}
+                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, zipCode: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </TabsContent>
 
@@ -158,7 +279,6 @@ const MyCredentialsPage: FC = () => {
                     <DocumentUploadForm 
                       documentType={docType} 
                       categoryName={category.name}
-                      onUploadSuccess={(docId) => setLastUploadedDocumentId(docId)}
                     />
                     <DocumentViewer documentTypeId={docType.id} />
                   </div>
