@@ -22,13 +22,6 @@ if (!process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || !process.env.AZURE_DOCU
 const endpoint = process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT.replace(/\/$/, '');
 const apiKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
 
-function formatName(name: string): string {
-  return name.toLowerCase()
-    .split(' ')
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
-}
-
 export async function processDriverLicense(documentBuffer: Buffer): Promise<DriverLicenseData | null> {
   // Call Azure Document Intelligence REST API
   const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-idDocument:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit`;
@@ -99,9 +92,9 @@ export async function processDriverLicense(documentBuffer: Buffer): Promise<Driv
   console.log('Extracted fields:', JSON.stringify(fields, null, 2));
 
   return {
-    firstName: formatName(fields.FirstName?.content || ''),
+    firstName: fields.FirstName?.content || 'N/A',
     middleName: '',  // Set to empty string as we don't receive middle name from API
-    lastName: formatName(fields.LastName?.content || ''),
+    lastName: fields.LastName?.content || 'N/A',
     dateOfBirth: fields.DateOfBirth?.content || 'N/A',
     documentNumber: fields.DocumentNumber?.content || 'N/A',
     address: fields.Address?.content || 'N/A',
