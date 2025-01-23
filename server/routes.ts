@@ -194,13 +194,11 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "No processed content available for this document" });
       }
 
+      // Return the raw extracted data without transformation
       res.json({
-        content: extractedData.content,
-        pages: extractedData.pages,
-        tables: extractedData.tables,
-        keyValuePairs: extractedData.keyValuePairs,
+        metadata: metadata,
+        extractedData: extractedData,
         processingStatus: metadata?.processingStatus,
-        processedAt: extractedData.processedAt
       });
 
     } catch (error) {
