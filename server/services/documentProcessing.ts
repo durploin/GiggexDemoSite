@@ -4,14 +4,6 @@ import { credentialDocuments } from "@db/schema";
 import { eq } from "drizzle-orm";
 import { processDriverLicense } from "./driverLicenseProcessing";
 
-// Initialize Azure Document Intelligence
-if (!process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || !process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY) {
-  throw new Error("Azure Document Intelligence credentials are not configured");
-}
-
-const endpoint = process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT.replace(/\/$/, '');
-const apiKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
-
 export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string): Promise<void> {
   const processingMetadata = {
     startTime: new Date().toISOString(),
@@ -19,7 +11,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
   };
 
   try {
-    // Upload to blob storage using the working azure-storage.ts implementation
+    // Upload to blob storage
     const uploadResult = await uploadDocument(
       {
         buffer: documentBuffer,
@@ -33,80 +25,8 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
       }
     );
 
-    // Call Azure Document Intelligence REST API with the corrected endpoint URL
-    const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-idDocument:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit`;
-    console.log('Calling Document Intelligence API:', analyzeUrl);
-
-    const response = await fetch(analyzeUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/octet-stream',
-        'Ocp-Apim-Subscription-Key': apiKey
-      },
-      body: documentBuffer
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Document Intelligence API error:', {
-        status: response.status,
-        statusText: response.statusText,
-        error: errorText
-      });
-      throw new Error(`Document Intelligence API error: ${response.status} ${response.statusText} - ${errorText}`);
-    }
-
-    const operationLocation = response.headers.get('Operation-Location');
-    if (!operationLocation) {
-      throw new Error('Operation-Location header not found in response');
-    }
-
-    // Poll until analysis is complete
-    let result;
-    while (true) {
-      const pollResponse = await fetch(operationLocation, {
-        headers: {
-          'Ocp-Apim-Subscription-Key': apiKey
-        }
-      });
-
-      if (!pollResponse.ok) {
-        throw new Error(`Polling error: ${pollResponse.status} ${pollResponse.statusText}`);
-      }
-
-      result = await pollResponse.json();
-      if (result.status === 'succeeded' || result.status === 'failed') {
-        break;
-      }
-
-      await new Promise(resolve => setTimeout(resolve, 1000));
-    }
-
-    if (result.status === 'failed') {
-      throw new Error(`Analysis failed: ${result.error?.message || 'Unknown error'}`);
-    }
-
-    // Extract and organize data
-    const documents = result.analyzeResult?.documents;
-    let extractedData: any = {
-      processedAt: new Date().toISOString()
-    };
-
-    if (documents && documents.length > 0) {
-      const doc = documents[0];
-
-      if (doc.docType === "idDocument.driverLicense") {
-        const driverLicenseData = await processDriverLicense(doc.fields);
-        extractedData = {
-          ...extractedData,
-          content: "Driver's License Information",
-          keyValuePairs: Object.entries(driverLicenseData || {}).map(([key, value]) => ({
-            key: { content: key },
-            value: { content: value }
-          }))
-        };
-      }
-    }
+    // Process driver's license
+    const driverLicenseData = await processDriverLicense(documentBuffer);
 
     // Update document record with analysis information
     await db.update(credentialDocuments)
@@ -114,7 +34,14 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
         storage_path: uploadResult.blobPath,
         metadata: {
           processingStatus: 'completed',
-          extractedData,
+          extractedData: {
+            processedAt: new Date().toISOString(),
+            content: "Driver's License Information",
+            keyValuePairs: Object.entries(driverLicenseData || {}).map(([key, value]) => ({
+              key: { content: key },
+              value: { content: value }
+            }))
+          },
           processingMetadata: {
             ...processingMetadata,
             endTime: new Date().toISOString()
