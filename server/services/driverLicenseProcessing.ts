@@ -22,28 +22,13 @@ if (!process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || !process.env.AZURE_DOCU
 const endpoint = process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT.replace(/\/$/, '');
 const apiKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
 
-function parseFullName(rawFirstName: string): { firstName: string; middleName: string; } {
-  const parts = (rawFirstName || '').trim().split(/\s+/);
-
-  // If we have multiple parts in the first name field, the first part is the first name
-  // and the rest is the middle name
-  if (parts.length > 1) {
-    return {
-      firstName: parts[0],
-      middleName: parts.slice(1).join(' ')
-    };
-  }
-
-  return {
-    firstName: parts[0] || '',
-    middleName: ''
-  };
+function formatName(name: string): string {
+  return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
 }
 
 export async function processDriverLicense(documentBuffer: Buffer): Promise<DriverLicenseData | null> {
   // Call Azure Document Intelligence REST API
   const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-idDocument:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit`;
-  console.log('Calling Document Intelligence API:', analyzeUrl);
 
   const response = await fetch(analyzeUrl, {
     method: 'POST',
@@ -106,25 +91,24 @@ export async function processDriverLicense(documentBuffer: Buffer): Promise<Driv
 
   const fields = doc.fields;
 
-  // Log the extracted fields for debugging
-  console.log('Extracted fields:', JSON.stringify(fields, null, 2));
+  // Split first name if it contains a space
+  const firstNameParts = (fields.FirstName?.content || '').split(' ');
+  const firstName = formatName(firstNameParts[0] || '');
+  const middleName = formatName(firstNameParts.slice(1).join(' ') || '');
+  const lastName = formatName(fields.LastName?.content || '');
 
-  // Parse the compound first name from Azure
-  const { firstName, middleName } = parseFullName(fields.FirstName?.content || '');
-
-  // Return the structured data
   return {
     firstName,
     middleName,
-    lastName: fields.LastName?.content || '',
-    dateOfBirth: fields.DateOfBirth?.content || 'N/A',
-    documentNumber: fields.DocumentNumber?.content || 'N/A',
-    address: fields.Address?.content || 'N/A',
-    city: fields.AddressCity?.content || 'N/A',
-    state: fields.AddressState?.content || 'N/A',
-    zipCode: fields.AddressPostalCode?.content || 'N/A',
-    issueDate: fields.DateOfIssue?.content || 'N/A',
-    height: fields.Height?.content || 'N/A',
-    weight: fields.Weight?.content || 'N/A'
+    lastName,
+    dateOfBirth: fields.DateOfBirth?.content || '',
+    documentNumber: fields.DocumentNumber?.content || '',
+    address: fields.Address?.content || '',
+    city: fields.AddressCity?.content || '',
+    state: fields.AddressState?.content || '',
+    zipCode: fields.AddressPostalCode?.content || '',
+    issueDate: fields.DateOfIssue?.content || '',
+    height: fields.Height?.content || '',
+    weight: fields.Weight?.content || ''
   };
 }
