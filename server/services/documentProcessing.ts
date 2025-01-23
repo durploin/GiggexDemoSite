@@ -3,6 +3,7 @@ import { db } from "@db";
 import { credentialDocuments } from "@db/schema";
 import { eq } from "drizzle-orm";
 import { processDriverLicense } from "./driverLicenseProcessing";
+import { parseAddress, type ParsedAddress } from "./addressParser";
 
 export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string): Promise<void> {
   const processingMetadata = {
@@ -28,13 +29,35 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
     // Process driver's license
     const driverLicenseData = await processDriverLicense(documentBuffer);
 
+    // Parse address if available
+    let parsedAddress: ParsedAddress | undefined;
+    if (driverLicenseData.address) {
+      try {
+        parsedAddress = await parseAddress(driverLicenseData.address);
+      } catch (error) {
+        console.error('Error parsing address:', error);
+        // Continue processing even if address parsing fails
+      }
+    }
+
+    // Merge the parsed address with the license data
+    const extractedData = {
+      ...driverLicenseData,
+      ...(parsedAddress && {
+        streetAddress: parsedAddress.streetAddress,
+        city: parsedAddress.city,
+        state: parsedAddress.state,
+        zipCode: parsedAddress.zipCode
+      })
+    };
+
     // Update document record with analysis information
     await db.update(credentialDocuments)
       .set({
         storage_path: uploadResult.blobPath,
         metadata: {
           processingStatus: 'completed',
-          extractedData: driverLicenseData, // Store the data directly without wrapping
+          extractedData,
           processingMetadata: {
             ...processingMetadata,
             endTime: new Date().toISOString()
