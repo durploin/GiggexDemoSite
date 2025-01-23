@@ -74,13 +74,13 @@ const MyCredentialsPage: FC = () => {
       const extractedData = data.extractedData || {};
       console.log('Extracted data:', extractedData); // Debug log
 
-      // Update form with extracted data
+      // Update form with extracted data, using parsed address components
       setPersonalInfo(prev => ({
         ...prev,
         firstName: extractedData.firstName || '',
         lastName: extractedData.lastName || '',
         dateOfBirth: extractedData.dateOfBirth || '',
-        address1: extractedData.address || '',
+        address1: extractedData.streetAddress || '',
         address2: '',
         city: extractedData.city || '',
         state: extractedData.state || '',
