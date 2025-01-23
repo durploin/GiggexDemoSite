@@ -31,21 +31,21 @@ function formatName(name: string): string {
 
 function parseFullName(firstName: string, lastName: string): { firstName: string, middleName: string, lastName: string } {
   // Format the names first
-  const formattedFirstName = formatName(firstName || '');
+  const firstNameParts = (firstName || '').trim().split(/\s+/);
   const formattedLastName = formatName(lastName || '');
 
-  // Split first name if it contains a space
-  if (formattedFirstName.includes(' ')) {
-    const [first, ...rest] = formattedFirstName.split(' ');
+  // If the first name contains multiple parts, use the first part as firstName
+  // and the rest as middleName
+  if (firstNameParts.length > 1) {
     return {
-      firstName: first,
-      middleName: rest.join(' '),
+      firstName: formatName(firstNameParts[0]),
+      middleName: formatName(firstNameParts.slice(1).join(' ')),
       lastName: formattedLastName
     };
   }
 
   return {
-    firstName: formattedFirstName,
+    firstName: formatName(firstNameParts[0] || ''),
     middleName: '',
     lastName: formattedLastName
   };
