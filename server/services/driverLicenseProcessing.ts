@@ -94,7 +94,7 @@ export async function processDriverLicense(documentBuffer: Buffer): Promise<Driv
   // Split first name if it contains a space
   const firstNameParts = (fields.FirstName?.content || '').split(' ');
   const firstName = formatName(firstNameParts[0] || '');
-  const middleName = formatName(firstNameParts.slice(1).join(' ') || '');
+  const middleName = firstNameParts[1] ? formatName(firstNameParts[1]) : '';
   const lastName = formatName(fields.LastName?.content || '');
 
   return {
