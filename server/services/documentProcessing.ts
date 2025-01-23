@@ -3,7 +3,7 @@ import { db } from "@db";
 import { credentialDocuments } from "@db/schema";
 import { eq } from "drizzle-orm";
 import { processDriverLicense } from "./driverLicenseProcessing";
-import { parseAddress, type ParsedAddress } from "./addressParser";
+import { parseAddress, type ParsedAddress, parseName, type ParsedName } from "./addressParser";
 
 export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string): Promise<void> {
   const processingMetadata = {
@@ -32,6 +32,13 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
       throw new Error('Failed to process driver license data');
     }
 
+    // Parse name if available
+    let parsedName: ParsedName | undefined;
+    if (driverLicenseData.firstName) {
+      parsedName = parseName(driverLicenseData.firstName);
+      console.log('Successfully parsed name:', parsedName);
+    }
+
     // Parse address if available
     let parsedAddress: ParsedAddress | undefined;
     if (driverLicenseData.address) {
@@ -44,9 +51,13 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
       }
     }
 
-    // Merge the parsed address with the license data
+    // Merge all the extracted data, converting to camelCase
     const extractedData = {
-      ...driverLicenseData,
+      firstName: parsedName?.firstName || '',
+      middleName: parsedName?.middleName || '',
+      lastName: driverLicenseData.lastName || '',
+      dateOfBirth: driverLicenseData.dateOfBirth || '',
+      documentNumber: driverLicenseData.documentNumber || '',
       ...(parsedAddress && {
         streetAddress: parsedAddress.streetAddress,
         city: parsedAddress.city,
