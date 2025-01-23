@@ -22,6 +22,24 @@ if (!process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || !process.env.AZURE_DOCU
 const endpoint = process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT.replace(/\/$/, '');
 const apiKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
 
+function parseFullName(rawFirstName: string): { firstName: string; middleName: string; } {
+  const parts = (rawFirstName || '').trim().split(/\s+/);
+
+  // If we have multiple parts in the first name field, the first part is the first name
+  // and the rest is the middle name
+  if (parts.length > 1) {
+    return {
+      firstName: parts[0],
+      middleName: parts.slice(1).join(' ')
+    };
+  }
+
+  return {
+    firstName: parts[0] || '',
+    middleName: ''
+  };
+}
+
 export async function processDriverLicense(documentBuffer: Buffer): Promise<DriverLicenseData | null> {
   // Call Azure Document Intelligence REST API
   const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-idDocument:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit`;
@@ -91,10 +109,14 @@ export async function processDriverLicense(documentBuffer: Buffer): Promise<Driv
   // Log the extracted fields for debugging
   console.log('Extracted fields:', JSON.stringify(fields, null, 2));
 
+  // Parse the compound first name from Azure
+  const { firstName, middleName } = parseFullName(fields.FirstName?.content || '');
+
+  // Return the structured data
   return {
-    firstName: fields.FirstName?.content || 'N/A',
-    middleName: '',  // Set to empty string as we don't receive middle name from API
-    lastName: fields.LastName?.content || 'N/A',
+    firstName,
+    middleName,
+    lastName: fields.LastName?.content || '',
     dateOfBirth: fields.DateOfBirth?.content || 'N/A',
     documentNumber: fields.DocumentNumber?.content || 'N/A',
     address: fields.Address?.content || 'N/A',
