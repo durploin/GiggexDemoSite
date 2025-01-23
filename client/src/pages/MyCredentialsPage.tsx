@@ -38,10 +38,11 @@ interface DocumentType {
   displayOrder: number;
 }
 
-const MyCredentialsPage: FC = () => {
+export const MyCredentialsPage: FC = () => {
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [personalInfo, setPersonalInfo] = useState({
     firstName: '',
+    middleName: '',
     lastName: '',
     dateOfBirth: '',
     address1: '',
@@ -64,21 +65,33 @@ const MyCredentialsPage: FC = () => {
     setIsUploadDialogOpen(false);
 
     try {
-      // Fetch the extracted data
       const response = await fetch(`/api/documents/${documentId}/content`);
       if (!response.ok) throw new Error('Failed to fetch document data');
 
       const data = await response.json();
-      console.log('Received document data:', data); // Debug log
+      console.log('Received document data:', data);
 
       const extractedData = data.extractedData || {};
-      console.log('Extracted data:', extractedData); // Debug log
+      console.log('Extracted data:', extractedData);
 
-      // Update form with extracted data, using parsed address components
+      let firstName = extractedData.firstName || '';
+      let middleName = extractedData.middleName || '';
+
+      if (!middleName && firstName.includes(' ')) {
+        const nameParts = firstName.split(' ');
+        firstName = nameParts[0];
+        middleName = nameParts.slice(1).join(' ');
+      }
+
+      firstName = firstName.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+      middleName = middleName.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+      const lastName = (extractedData.lastName || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+
       setPersonalInfo(prev => ({
         ...prev,
-        firstName: extractedData.firstName || '',
-        lastName: extractedData.lastName || '',
+        firstName,
+        middleName,
+        lastName,
         dateOfBirth: extractedData.dateOfBirth || '',
         address1: extractedData.streetAddress || '',
         address2: '',
@@ -176,6 +189,15 @@ const MyCredentialsPage: FC = () => {
                     id="firstName"
                     value={personalInfo.firstName}
                     onChange={(e) => setPersonalInfo(prev => ({ ...prev, firstName: e.target.value }))}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="middleName">Middle Name</Label>
+                  <Input
+                    id="middleName"
+                    value={personalInfo.middleName}
+                    onChange={(e) => setPersonalInfo(prev => ({ ...prev, middleName: e.target.value }))}
                   />
                 </div>
 
