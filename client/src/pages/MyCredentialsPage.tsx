@@ -171,108 +171,109 @@ export const MyCredentialsPage: FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
                 <div className="space-y-1">
-                  <Label htmlFor="firstName" className="text-sm">First Name</Label>
+                  <Label htmlFor="firstName" className="text-xs">First Name</Label>
                   <Input
                     id="firstName"
                     value={personalInfo.firstName}
                     onChange={(e) => setPersonalInfo(prev => ({ ...prev, firstName: e.target.value }))}
-                    className="rounded-none"
+                    className="rounded-none h-8"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="middleName" className="text-sm">Middle Name</Label>
+                  <Label htmlFor="middleName" className="text-xs">Middle Name</Label>
                   <Input
                     id="middleName"
                     value={personalInfo.middleName}
                     onChange={(e) => setPersonalInfo(prev => ({ ...prev, middleName: e.target.value }))}
-                    className="rounded-none"
+                    className="rounded-none h-8"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="lastName" className="text-sm">Last Name</Label>
+                  <Label htmlFor="lastName" className="text-xs">Last Name</Label>
                   <Input
                     id="lastName"
                     value={personalInfo.lastName}
                     onChange={(e) => setPersonalInfo(prev => ({ ...prev, lastName: e.target.value }))}
-                    className="rounded-none"
+                    className="rounded-none h-8"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="dateOfBirth" className="text-sm">Date of Birth</Label>
+                  <Label htmlFor="dateOfBirth" className="text-xs">Date of Birth</Label>
                   <Input
                     id="dateOfBirth"
                     value={personalInfo.dateOfBirth}
                     onChange={(e) => setPersonalInfo(prev => ({ ...prev, dateOfBirth: e.target.value }))}
-                    className="rounded-none"
+                    className="rounded-none h-8"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="licenseNumber" className="text-sm">License Number</Label>
+                  <Label htmlFor="licenseNumber" className="text-xs">License Number</Label>
                   <Input
                     id="licenseNumber"
                     value={personalInfo.licenseNumber}
                     onChange={(e) => setPersonalInfo(prev => ({ ...prev, licenseNumber: e.target.value }))}
-                    className="rounded-none"
+                    className="rounded-none h-8"
                   />
                 </div>
               </div>
 
               <div className="space-y-4">
                 <div className="space-y-1">
-                  <Label htmlFor="address1" className="text-sm">Address 1</Label>
+                  <Label htmlFor="address1" className="text-xs">Address 1</Label>
                   <Input
                     id="address1"
                     value={personalInfo.address1}
                     onChange={(e) => setPersonalInfo(prev => ({ ...prev, address1: e.target.value }))}
-                    className="rounded-none"
+                    className="rounded-none h-8"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="address2" className="text-sm">Address 2</Label>
+                  <Label htmlFor="address2" className="text-xs">Address 2</Label>
                   <Input
                     id="address2"
                     value={personalInfo.address2}
                     onChange={(e) => setPersonalInfo(prev => ({ ...prev, address2: e.target.value }))}
-                    className="rounded-none"
+                    className="rounded-none h-8"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="city" className="text-sm">City</Label>
+                  <Label htmlFor="city" className="text-xs">City</Label>
                   <Input
                     id="city"
                     value={personalInfo.city}
                     onChange={(e) => setPersonalInfo(prev => ({ ...prev, city: e.target.value }))}
-                    className="rounded-none"
+                    className="rounded-none h-8"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <Label htmlFor="state" className="text-sm">State</Label>
+                    <Label htmlFor="state" className="text-xs">State</Label>
                     <Input
                       id="state"
                       value={personalInfo.state}
                       onChange={(e) => setPersonalInfo(prev => ({ ...prev, state: e.target.value }))}
-                      className="rounded-none"
+                      className="rounded-none h-8"
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="zipCode" className="text-sm">Zip</Label>
+                    <Label htmlFor="zipCode" className="text-xs">Zip</Label>
                     <Input
                       id="zipCode"
                       value={personalInfo.zipCode}
                       onChange={(e) => setPersonalInfo(prev => ({ ...prev, zipCode: e.target.value }))}
-                      className="rounded-none"
+                      className="rounded-none h-8"
                     />
                   </div>
                 </div>
               </div>
+
             </div>
           </div>
         </TabsContent>
