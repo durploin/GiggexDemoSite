@@ -1,4 +1,4 @@
-import { DocumentFields } from "@azure/ai-form-recognizer";
+import { DocumentField } from "@azure/ai-form-recognizer";
 
 export interface DriverLicenseData {
   firstName: string;
@@ -86,31 +86,21 @@ export async function processDriverLicense(documentBuffer: Buffer): Promise<Driv
   }
 
   const fields = doc.fields;
-  const {
-    FirstName,
-    LastName,
-    DocumentNumber,
-    DateOfBirth,
-    Address,
-    AddressCity,
-    AddressState,
-    AddressPostalCode,
-    DateOfIssue,
-    Height,
-    Weight
-  } = fields;
+
+  // Log the extracted fields for debugging
+  console.log('Extracted fields:', JSON.stringify(fields, null, 2));
 
   return {
-    firstName: FirstName?.content || 'N/A',
-    lastName: LastName?.content || 'N/A',
-    dateOfBirth: DateOfBirth?.content || 'N/A',
-    documentNumber: DocumentNumber?.content || 'N/A',
-    address: Address?.content || 'N/A',
-    city: AddressCity?.content || 'N/A',
-    state: AddressState?.content || 'N/A',
-    zipCode: AddressPostalCode?.content || 'N/A',
-    issueDate: DateOfIssue?.content || 'N/A',
-    height: Height?.content || 'N/A',
-    weight: Weight?.content || 'N/A'
+    firstName: fields.FirstName?.content || 'N/A',
+    lastName: fields.LastName?.content || 'N/A',
+    dateOfBirth: fields.DateOfBirth?.content || 'N/A',
+    documentNumber: fields.DocumentNumber?.content || 'N/A',
+    address: fields.Address?.content || 'N/A',
+    city: fields.AddressCity?.content || 'N/A',
+    state: fields.AddressState?.content || 'N/A',
+    zipCode: fields.AddressPostalCode?.content || 'N/A',
+    issueDate: fields.DateOfIssue?.content || 'N/A',
+    height: fields.Height?.content || 'N/A',
+    weight: fields.Weight?.content || 'N/A'
   };
 }

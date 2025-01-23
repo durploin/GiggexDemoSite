@@ -69,26 +69,28 @@ const MyCredentialsPage: FC = () => {
       if (!response.ok) throw new Error('Failed to fetch document data');
 
       const data = await response.json();
-      const keyValuePairs = data.extractedData?.keyValuePairs || [];
+      console.log('Received document data:', data); // Debug log
 
-      // Create a mapping of extracted data
-      const extractedData: Record<string, string> = {};
-      keyValuePairs.forEach((pair: any) => {
-        extractedData[pair.key.content] = pair.value.content;
-      });
+      const extractedData = data.metadata?.extractedData?.keyValuePairs?.reduce((acc: Record<string, string>, pair: any) => {
+        acc[pair.key.content] = pair.value.content;
+        return acc;
+      }, {}) || {};
+
+      console.log('Mapped extracted data:', extractedData); // Debug log
 
       // Update form with extracted data
-      setPersonalInfo({
-        firstName: extractedData['firstName'] || '',
-        lastName: extractedData['lastName'] || '',
-        dateOfBirth: extractedData['dateOfBirth'] || '',
-        address1: extractedData['address'] || '',
+      setPersonalInfo(prev => ({
+        ...prev,
+        firstName: extractedData.firstName || '',
+        lastName: extractedData.lastName || '',
+        dateOfBirth: extractedData.dateOfBirth || '',
+        address1: extractedData.address || '',
         address2: '',
-        city: extractedData['city'] || '',
-        state: extractedData['state'] || '',
-        zipCode: extractedData['zipCode'] || '',
-        licenseNumber: extractedData['documentNumber'] || '',
-      });
+        city: extractedData.city || '',
+        state: extractedData.state || '',
+        zipCode: extractedData.zipCode || '',
+        licenseNumber: extractedData.documentNumber || '',
+      }));
     } catch (error) {
       console.error('Error fetching document data:', error);
     }
@@ -150,7 +152,7 @@ const MyCredentialsPage: FC = () => {
                       Please upload a clear image of your driver's license
                     </DialogDescription>
                   </DialogHeader>
-                  <DocumentUploadForm 
+                  <DocumentUploadForm
                     documentType={{
                       id: 999,
                       name: "Driver's License",
@@ -264,8 +266,8 @@ const MyCredentialsPage: FC = () => {
           const categoryDocTypes = documentTypes.filter(dt => dt.categoryId === category.id);
 
           return (
-            <TabsContent 
-              key={category.id} 
+            <TabsContent
+              key={category.id}
               value={category.id.toString()}
               className="mt-6 space-y-6"
             >
@@ -276,8 +278,8 @@ const MyCredentialsPage: FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {categoryDocTypes.map(docType => (
                   <div key={docType.id} className="space-y-6">
-                    <DocumentUploadForm 
-                      documentType={docType} 
+                    <DocumentUploadForm
+                      documentType={docType}
                       categoryName={category.name}
                     />
                     <DocumentViewer documentTypeId={docType.id} />
