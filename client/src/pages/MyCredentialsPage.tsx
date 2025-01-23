@@ -170,7 +170,7 @@ export const MyCredentialsPage: FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   <Label htmlFor="firstName" className="text-xs">First Name</Label>
                   <Input
                     id="firstName"
@@ -180,7 +180,7 @@ export const MyCredentialsPage: FC = () => {
                   />
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   <Label htmlFor="middleName" className="text-xs">Middle Name</Label>
                   <Input
                     id="middleName"
@@ -190,7 +190,7 @@ export const MyCredentialsPage: FC = () => {
                   />
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   <Label htmlFor="lastName" className="text-xs">Last Name</Label>
                   <Input
                     id="lastName"
@@ -200,7 +200,7 @@ export const MyCredentialsPage: FC = () => {
                   />
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   <Label htmlFor="dateOfBirth" className="text-xs">Date of Birth</Label>
                   <Input
                     id="dateOfBirth"
@@ -210,7 +210,7 @@ export const MyCredentialsPage: FC = () => {
                   />
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   <Label htmlFor="licenseNumber" className="text-xs">License Number</Label>
                   <Input
                     id="licenseNumber"
@@ -222,7 +222,7 @@ export const MyCredentialsPage: FC = () => {
               </div>
 
               <div className="space-y-4">
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   <Label htmlFor="address1" className="text-xs">Address 1</Label>
                   <Input
                     id="address1"
@@ -232,7 +232,7 @@ export const MyCredentialsPage: FC = () => {
                   />
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   <Label htmlFor="address2" className="text-xs">Address 2</Label>
                   <Input
                     id="address2"
@@ -242,7 +242,7 @@ export const MyCredentialsPage: FC = () => {
                   />
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   <Label htmlFor="city" className="text-xs">City</Label>
                   <Input
                     id="city"
@@ -253,7 +253,7 @@ export const MyCredentialsPage: FC = () => {
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1">
+                  <div className="space-y-0.5">
                     <Label htmlFor="state" className="text-xs">State</Label>
                     <Input
                       id="state"
@@ -262,7 +262,7 @@ export const MyCredentialsPage: FC = () => {
                       className="rounded-none h-8"
                     />
                   </div>
-                  <div className="space-y-1">
+                  <div className="space-y-0.5">
                     <Label htmlFor="zipCode" className="text-xs">Zip</Label>
                     <Input
                       id="zipCode"
