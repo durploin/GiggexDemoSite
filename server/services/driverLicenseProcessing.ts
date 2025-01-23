@@ -35,7 +35,6 @@ function parseFullName(firstName: string, lastName: string): { firstName: string
   const formattedLastName = formatName(lastName || '');
 
   // Split first name if it contains a space
-  let middleName = '';
   if (formattedFirstName.includes(' ')) {
     const [first, ...rest] = formattedFirstName.split(' ');
     return {
@@ -126,6 +125,8 @@ export async function processDriverLicense(documentBuffer: Buffer): Promise<Driv
     fields.FirstName?.content || '',
     fields.LastName?.content || ''
   );
+
+  console.log('Successfully parsed name:', { firstName, middleName, lastName });
 
   return {
     firstName,
