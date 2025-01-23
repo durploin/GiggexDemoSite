@@ -29,28 +29,6 @@ function formatName(name: string): string {
     .join(' ');
 }
 
-function parseFullName(firstName: string, lastName: string): { firstName: string, middleName: string, lastName: string } {
-  // Format the names first
-  const firstNameParts = (firstName || '').trim().split(/\s+/);
-  const formattedLastName = formatName(lastName || '');
-
-  // If the first name contains multiple parts, use the first part as firstName
-  // and the rest as middleName
-  if (firstNameParts.length > 1) {
-    return {
-      firstName: formatName(firstNameParts[0]),
-      middleName: formatName(firstNameParts.slice(1).join(' ')),
-      lastName: formattedLastName
-    };
-  }
-
-  return {
-    firstName: formatName(firstNameParts[0] || ''),
-    middleName: '',
-    lastName: formattedLastName
-  };
-}
-
 export async function processDriverLicense(documentBuffer: Buffer): Promise<DriverLicenseData | null> {
   // Call Azure Document Intelligence REST API
   const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-idDocument:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit`;
@@ -120,18 +98,10 @@ export async function processDriverLicense(documentBuffer: Buffer): Promise<Driv
   // Log the extracted fields for debugging
   console.log('Extracted fields:', JSON.stringify(fields, null, 2));
 
-  // Parse and format the names
-  const { firstName, middleName, lastName } = parseFullName(
-    fields.FirstName?.content || '',
-    fields.LastName?.content || ''
-  );
-
-  console.log('Successfully parsed name:', { firstName, middleName, lastName });
-
   return {
-    firstName,
-    middleName,
-    lastName,
+    firstName: formatName(fields.FirstName?.content || ''),
+    middleName: '',  // Set to empty string as we don't receive middle name from API
+    lastName: formatName(fields.LastName?.content || ''),
     dateOfBirth: fields.DateOfBirth?.content || 'N/A',
     documentNumber: fields.DocumentNumber?.content || 'N/A',
     address: fields.Address?.content || 'N/A',
