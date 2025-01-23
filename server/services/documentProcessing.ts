@@ -28,12 +28,16 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
 
     // Process driver's license
     const driverLicenseData = await processDriverLicense(documentBuffer);
+    if (!driverLicenseData) {
+      throw new Error('Failed to process driver license data');
+    }
 
     // Parse address if available
     let parsedAddress: ParsedAddress | undefined;
     if (driverLicenseData.address) {
       try {
         parsedAddress = await parseAddress(driverLicenseData.address);
+        console.log('Successfully parsed address:', parsedAddress);
       } catch (error) {
         console.error('Error parsing address:', error);
         // Continue processing even if address parsing fails
