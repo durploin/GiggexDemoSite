@@ -63,29 +63,29 @@ const MyCredentialsPage: FC = () => {
   const handleUploadSuccess = async (documentId: string) => {
     setIsUploadDialogOpen(false);
 
-    // Fetch the extracted data
     try {
+      // Fetch the extracted data
       const response = await fetch(`/api/documents/${documentId}/content`);
       if (!response.ok) throw new Error('Failed to fetch document data');
 
       const data = await response.json();
       console.log('Received document data:', data); // Debug log
 
-      const extractedData = data.metadata?.extractedData || {};
+      const extractedData = data.extractedData || {};
       console.log('Extracted data:', extractedData); // Debug log
 
-      // Update form with extracted data, accessing the nested valueString properties
+      // Update form with extracted data
       setPersonalInfo(prev => ({
         ...prev,
-        firstName: extractedData.FirstName?.valueString || '',
-        lastName: extractedData.LastName?.valueString || '',
-        dateOfBirth: extractedData.DateOfBirth?.valueString || '',
-        address1: extractedData.Address?.valueString || extractedData.AddressStreet?.valueString || '',
+        firstName: extractedData.firstName || '',
+        lastName: extractedData.lastName || '',
+        dateOfBirth: extractedData.dateOfBirth || '',
+        address1: extractedData.address || '',
         address2: '',
-        city: extractedData.City?.valueString || extractedData.AddressCity?.valueString || '',
-        state: extractedData.State?.valueString || extractedData.Region?.valueString || '',
-        zipCode: extractedData.PostalCode?.valueString || extractedData.AddressPostalCode?.valueString || '',
-        licenseNumber: extractedData.DocumentNumber?.valueString || '',
+        city: extractedData.city || '',
+        state: extractedData.state || '',
+        zipCode: extractedData.zipCode || '',
+        licenseNumber: extractedData.documentNumber || '',
       }));
     } catch (error) {
       console.error('Error fetching document data:', error);
