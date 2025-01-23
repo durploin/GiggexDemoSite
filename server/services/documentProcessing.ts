@@ -47,14 +47,13 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
         console.log('Successfully parsed address:', parsedAddress);
       } catch (error) {
         console.error('Error parsing address:', error);
-        // Continue processing even if address parsing fails
       }
     }
 
-    // Merge all the extracted data, converting to camelCase
+    // Merge all the extracted data
     const extractedData = {
-      firstName: parsedName?.firstName || '',
-      middleName: parsedName?.middleName || '',
+      firstName: driverLicenseData.firstName || '',
+      middleName: driverLicenseData.middleName || '',  // Ensure middleName is included
       lastName: driverLicenseData.lastName || '',
       dateOfBirth: driverLicenseData.dateOfBirth || '',
       documentNumber: driverLicenseData.documentNumber || '',
