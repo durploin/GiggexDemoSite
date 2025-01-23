@@ -34,14 +34,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
         storage_path: uploadResult.blobPath,
         metadata: {
           processingStatus: 'completed',
-          extractedData: {
-            processedAt: new Date().toISOString(),
-            content: "Driver's License Information",
-            keyValuePairs: Object.entries(driverLicenseData || {}).map(([key, value]) => ({
-              key: { content: key },
-              value: { content: value }
-            }))
-          },
+          extractedData: driverLicenseData, // Store the data directly without wrapping
           processingMetadata: {
             ...processingMetadata,
             endTime: new Date().toISOString()

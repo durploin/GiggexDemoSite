@@ -71,12 +71,8 @@ const MyCredentialsPage: FC = () => {
       const data = await response.json();
       console.log('Received document data:', data); // Debug log
 
-      const extractedData = data.metadata?.extractedData?.keyValuePairs?.reduce((acc: Record<string, string>, pair: any) => {
-        acc[pair.key.content] = pair.value.content;
-        return acc;
-      }, {}) || {};
-
-      console.log('Mapped extracted data:', extractedData); // Debug log
+      const extractedData = data.metadata?.extractedData || {};
+      console.log('Extracted data:', extractedData); // Debug log
 
       // Update form with extracted data
       setPersonalInfo(prev => ({
