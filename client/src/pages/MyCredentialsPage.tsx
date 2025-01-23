@@ -74,24 +74,12 @@ export const MyCredentialsPage: FC = () => {
       const extractedData = data.extractedData || {};
       console.log('Extracted data:', extractedData);
 
-      let firstName = extractedData.firstName || '';
-      let middleName = extractedData.middleName || '';
-
-      if (!middleName && firstName.includes(' ')) {
-        const nameParts = firstName.split(' ');
-        firstName = nameParts[0];
-        middleName = nameParts.slice(1).join(' ');
-      }
-
-      firstName = firstName.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
-      middleName = middleName.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
-      const lastName = (extractedData.lastName || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
-
+      // Simply use the already processed and formatted data
       setPersonalInfo(prev => ({
         ...prev,
-        firstName,
-        middleName,
-        lastName,
+        firstName: extractedData.firstName || '',
+        middleName: extractedData.middleName || '',
+        lastName: extractedData.lastName || '',
         dateOfBirth: extractedData.dateOfBirth || '',
         address1: extractedData.streetAddress || '',
         address2: '',

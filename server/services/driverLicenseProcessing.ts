@@ -2,6 +2,7 @@ import { DocumentField } from "@azure/ai-form-recognizer";
 
 export interface DriverLicenseData {
   firstName: string;
+  middleName: string;
   lastName: string;
   dateOfBirth: string;
   documentNumber: string;
@@ -20,6 +21,36 @@ if (!process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || !process.env.AZURE_DOCU
 
 const endpoint = process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT.replace(/\/$/, '');
 const apiKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
+
+function formatName(name: string): string {
+  return name.toLowerCase()
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
+function parseFullName(firstName: string, lastName: string): { firstName: string, middleName: string, lastName: string } {
+  // Format the names first
+  const formattedFirstName = formatName(firstName || '');
+  const formattedLastName = formatName(lastName || '');
+
+  // Split first name if it contains a space
+  let middleName = '';
+  if (formattedFirstName.includes(' ')) {
+    const [first, ...rest] = formattedFirstName.split(' ');
+    return {
+      firstName: first,
+      middleName: rest.join(' '),
+      lastName: formattedLastName
+    };
+  }
+
+  return {
+    firstName: formattedFirstName,
+    middleName: '',
+    lastName: formattedLastName
+  };
+}
 
 export async function processDriverLicense(documentBuffer: Buffer): Promise<DriverLicenseData | null> {
   // Call Azure Document Intelligence REST API
@@ -90,9 +121,16 @@ export async function processDriverLicense(documentBuffer: Buffer): Promise<Driv
   // Log the extracted fields for debugging
   console.log('Extracted fields:', JSON.stringify(fields, null, 2));
 
+  // Parse and format the names
+  const { firstName, middleName, lastName } = parseFullName(
+    fields.FirstName?.content || '',
+    fields.LastName?.content || ''
+  );
+
   return {
-    firstName: fields.FirstName?.content || 'N/A',
-    lastName: fields.LastName?.content || 'N/A',
+    firstName,
+    middleName,
+    lastName,
     dateOfBirth: fields.DateOfBirth?.content || 'N/A',
     documentNumber: fields.DocumentNumber?.content || 'N/A',
     address: fields.Address?.content || 'N/A',
