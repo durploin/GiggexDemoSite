@@ -74,18 +74,18 @@ const MyCredentialsPage: FC = () => {
       const extractedData = data.metadata?.extractedData || {};
       console.log('Extracted data:', extractedData); // Debug log
 
-      // Update form with extracted data
+      // Update form with extracted data, accessing the nested valueString properties
       setPersonalInfo(prev => ({
         ...prev,
-        firstName: extractedData.firstName || '',
-        lastName: extractedData.lastName || '',
-        dateOfBirth: extractedData.dateOfBirth || '',
-        address1: extractedData.address || '',
+        firstName: extractedData.FirstName?.valueString || '',
+        lastName: extractedData.LastName?.valueString || '',
+        dateOfBirth: extractedData.DateOfBirth?.valueString || '',
+        address1: extractedData.Address?.valueString || extractedData.AddressStreet?.valueString || '',
         address2: '',
-        city: extractedData.city || '',
-        state: extractedData.state || '',
-        zipCode: extractedData.zipCode || '',
-        licenseNumber: extractedData.documentNumber || '',
+        city: extractedData.City?.valueString || extractedData.AddressCity?.valueString || '',
+        state: extractedData.State?.valueString || extractedData.Region?.valueString || '',
+        zipCode: extractedData.PostalCode?.valueString || extractedData.AddressPostalCode?.valueString || '',
+        licenseNumber: extractedData.DocumentNumber?.valueString || '',
       }));
     } catch (error) {
       console.error('Error fetching document data:', error);
