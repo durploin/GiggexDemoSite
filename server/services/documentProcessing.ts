@@ -98,14 +98,36 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
       const fields = doc.fields;
 
       if (doc.docType === "idDocument.driverLicense") {
+        const {
+          FirstName,
+          LastName,
+          DocumentNumber,
+          DateOfBirth,
+          DateOfExpiration,
+          Address,
+          AddressCity,
+          AddressState,
+          AddressPostalCode,
+          DateOfIssue,
+          Height,
+          Weight
+        } = fields;
+
         extractedData = {
           ...extractedData,
           content: "Driver's License Information",
           keyValuePairs: [
-            { key: { content: "First Name" }, value: { content: fields.FirstName?.content || 'N/A' } },
-            { key: { content: "Last Name" }, value: { content: fields.LastName?.content || 'N/A' } },
-            { key: { content: "Date of Birth" }, value: { content: fields.DateOfBirth?.content || 'N/A' } },
-            { key: { content: "License Number" }, value: { content: fields.DocumentNumber?.content || 'N/A' } }
+            { key: { content: "First Name" }, value: { content: FirstName?.content || 'N/A' } },
+            { key: { content: "Last Name" }, value: { content: LastName?.content || 'N/A' } },
+            { key: { content: "Date of Birth" }, value: { content: DateOfBirth?.content || 'N/A' } },
+            { key: { content: "License Number" }, value: { content: DocumentNumber?.content || 'N/A' } },
+            { key: { content: "Address" }, value: { content: Address?.content || 'N/A' } },
+            { key: { content: "City" }, value: { content: AddressCity?.content || 'N/A' } },
+            { key: { content: "State" }, value: { content: AddressState?.content || 'N/A' } },
+            { key: { content: "Zip" }, value: { content: AddressPostalCode?.content || 'N/A' } },
+            { key: { content: "Issue Date" }, value: { content: DateOfIssue?.content || 'N/A' } },
+            { key: { content: "Height" }, value: { content: Height?.content || 'N/A' } },
+            { key: { content: "Weight" }, value: { content: Weight?.content || 'N/A' } }
           ]
         };
       }
