@@ -74,7 +74,6 @@ export const MyCredentialsPage: FC = () => {
       const extractedData = data.extractedData || {};
       console.log('Extracted data:', extractedData);
 
-      // Simply use the already processed and formatted data
       setPersonalInfo(prev => ({
         ...prev,
         firstName: extractedData.firstName || '',
@@ -171,95 +170,105 @@ export const MyCredentialsPage: FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="firstName">First Name</Label>
+                <div className="space-y-1">
+                  <Label htmlFor="firstName" className="text-sm">First Name</Label>
                   <Input
                     id="firstName"
                     value={personalInfo.firstName}
                     onChange={(e) => setPersonalInfo(prev => ({ ...prev, firstName: e.target.value }))}
+                    className="rounded-none"
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="middleName">Middle Name</Label>
+                <div className="space-y-1">
+                  <Label htmlFor="middleName" className="text-sm">Middle Name</Label>
                   <Input
                     id="middleName"
                     value={personalInfo.middleName}
                     onChange={(e) => setPersonalInfo(prev => ({ ...prev, middleName: e.target.value }))}
+                    className="rounded-none"
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="lastName">Last Name</Label>
+                <div className="space-y-1">
+                  <Label htmlFor="lastName" className="text-sm">Last Name</Label>
                   <Input
                     id="lastName"
                     value={personalInfo.lastName}
                     onChange={(e) => setPersonalInfo(prev => ({ ...prev, lastName: e.target.value }))}
+                    className="rounded-none"
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="dateOfBirth">Date of Birth</Label>
+                <div className="space-y-1">
+                  <Label htmlFor="dateOfBirth" className="text-sm">Date of Birth</Label>
                   <Input
                     id="dateOfBirth"
                     value={personalInfo.dateOfBirth}
                     onChange={(e) => setPersonalInfo(prev => ({ ...prev, dateOfBirth: e.target.value }))}
+                    className="rounded-none"
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="licenseNumber">License Number</Label>
+                <div className="space-y-1">
+                  <Label htmlFor="licenseNumber" className="text-sm">License Number</Label>
                   <Input
                     id="licenseNumber"
                     value={personalInfo.licenseNumber}
                     onChange={(e) => setPersonalInfo(prev => ({ ...prev, licenseNumber: e.target.value }))}
+                    className="rounded-none"
                   />
                 </div>
               </div>
 
               <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="address1">Address 1</Label>
+                <div className="space-y-1">
+                  <Label htmlFor="address1" className="text-sm">Address 1</Label>
                   <Input
                     id="address1"
                     value={personalInfo.address1}
                     onChange={(e) => setPersonalInfo(prev => ({ ...prev, address1: e.target.value }))}
+                    className="rounded-none"
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="address2">Address 2</Label>
+                <div className="space-y-1">
+                  <Label htmlFor="address2" className="text-sm">Address 2</Label>
                   <Input
                     id="address2"
                     value={personalInfo.address2}
                     onChange={(e) => setPersonalInfo(prev => ({ ...prev, address2: e.target.value }))}
+                    className="rounded-none"
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="city">City</Label>
+                <div className="space-y-1">
+                  <Label htmlFor="city" className="text-sm">City</Label>
                   <Input
                     id="city"
                     value={personalInfo.city}
                     onChange={(e) => setPersonalInfo(prev => ({ ...prev, city: e.target.value }))}
+                    className="rounded-none"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="state">State</Label>
+                  <div className="space-y-1">
+                    <Label htmlFor="state" className="text-sm">State</Label>
                     <Input
                       id="state"
                       value={personalInfo.state}
                       onChange={(e) => setPersonalInfo(prev => ({ ...prev, state: e.target.value }))}
+                      className="rounded-none"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="zipCode">Zip</Label>
+                  <div className="space-y-1">
+                    <Label htmlFor="zipCode" className="text-sm">Zip</Label>
                     <Input
                       id="zipCode"
                       value={personalInfo.zipCode}
                       onChange={(e) => setPersonalInfo(prev => ({ ...prev, zipCode: e.target.value }))}
+                      className="rounded-none"
                     />
                   </div>
                 </div>
