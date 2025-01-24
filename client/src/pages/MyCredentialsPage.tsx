@@ -48,6 +48,14 @@ export const MyCredentialsPage: FC = () => {
     licenseNumber: '',
   });
 
+  const { data: documentTypes = [] } = useQuery<DocumentType[]>({
+    queryKey: ['/api/document-types'],
+  });
+
+  const { data: categories = [] } = useQuery<CredentialCategory[]>({
+    queryKey: ['/api/credential-categories'],
+  });
+
   const handleFileUpload = async () => {
     if (!selectedFile) {
       toast({
@@ -58,11 +66,22 @@ export const MyCredentialsPage: FC = () => {
       return;
     }
 
+    // Find the license document type
+    const licenseDocType = documentTypes.find(dt => dt.code === 'license');
+    if (!licenseDocType) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "License document type not found in the system",
+      });
+      return;
+    }
+
     setIsUploading(true);
     try {
       const formData = new FormData();
       formData.append('file', selectedFile);
-      formData.append('document_type', 'license');  // This matches our documentTypeEnum
+      formData.append('document_type_id', licenseDocType.id.toString());
       formData.append('metadata', JSON.stringify({
         type: 'drivers_license',
         category: 'personal_information'
@@ -87,6 +106,7 @@ export const MyCredentialsPage: FC = () => {
       });
       setSelectedFile(null);
     } catch (error) {
+      console.error('Upload error:', error);
       toast({
         variant: "destructive",
         title: "Error",
@@ -125,13 +145,6 @@ export const MyCredentialsPage: FC = () => {
       console.error('Error fetching document data:', error);
     }
   };
-
-  const { data: documentTypes = [] } = useQuery<DocumentType[]>({
-    queryKey: ['/api/document-types'],
-  });
-  const { data: categories = [] } = useQuery<CredentialCategory[]>({
-    queryKey: ['/api/credential-categories'],
-  });
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
   const personalInfoCategory = sortedCategories.find(cat => cat.name === 'Personal Information');
