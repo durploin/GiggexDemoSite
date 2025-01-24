@@ -5,10 +5,9 @@ import { cn } from "@/lib/utils";
 import DocumentUploadForm from '@/components/DocumentUploadForm';
 import DocumentViewer from '@/components/DocumentViewer';
 import { Button } from '@/components/ui/button';
-import { Upload, Loader2 } from 'lucide-react';
+import { Upload } from 'lucide-react';
 import { Input } from "@/components/ui/input"; 
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
 
 interface CredentialCategory {
   id: number;
@@ -32,9 +31,7 @@ interface DocumentType {
 }
 
 export const MyCredentialsPage: FC = () => {
-  const { toast } = useToast();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
   const [personalInfo, setPersonalInfo] = useState({
     firstName: '',
     middleName: '',
@@ -48,80 +45,13 @@ export const MyCredentialsPage: FC = () => {
     licenseNumber: '',
   });
 
-  const { data: documentTypes = [] } = useQuery<DocumentType[]>({
-    queryKey: ['/api/document-types'],
-    onSuccess: (data) => {
-      console.log('Fetched document types:', data);
-    },
-    onError: (error) => {
-      console.error('Error fetching document types:', error);
-    }
-  });
-
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
   });
 
-  const handleFileUpload = async () => {
-    if (!selectedFile) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Please select a file first",
-      });
-      return;
-    }
-
-    // Find the license document type
-    const licenseDocType = documentTypes.find(dt => dt.code === 'driver_lic');
-    if (!licenseDocType) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "License document type not found in the system",
-      });
-      return;
-    }
-
-    setIsUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append('file', selectedFile);
-      formData.append('document_type_id', licenseDocType.id.toString());
-      formData.append('metadata', JSON.stringify({
-        type: 'drivers_license',
-        category: 'personal_information'
-      }));
-
-      const response = await fetch('/api/documents/upload', {
-        method: 'POST',
-        body: formData,
-        credentials: 'include',
-      });
-
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
-
-      const data = await response.json();
-      await handleUploadSuccess(data.documentId);
-
-      toast({
-        title: "Success",
-        description: "Driver's license uploaded successfully",
-      });
-      setSelectedFile(null);
-    } catch (error) {
-      console.error('Upload error:', error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to upload file",
-      });
-    } finally {
-      setIsUploading(false);
-    }
-  };
+  const { data: documentTypes = [] } = useQuery<DocumentType[]>({
+    queryKey: ['/api/document-types'],
+  });
 
   const handleUploadSuccess = async (documentId: string) => {
     try {
@@ -200,15 +130,16 @@ export const MyCredentialsPage: FC = () => {
                   <Button 
                     variant="outline" 
                     className="mt-6"
-                    onClick={handleFileUpload}
-                    disabled={!selectedFile || isUploading}
+                    onClick={() => {
+                      if (selectedFile) {
+                        const formData = new FormData();
+                        formData.append('file', selectedFile);
+                        // TODO: Implement upload logic
+                      }
+                    }}
                   >
-                    {isUploading ? (
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    ) : (
-                      <Upload className="h-4 w-4 mr-2" />
-                    )}
-                    {isUploading ? 'Uploading...' : 'Upload Driver\'s License'}
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload Driver's License
                   </Button>
                 </div>
 
