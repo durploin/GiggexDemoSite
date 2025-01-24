@@ -2,7 +2,7 @@ import { pgTable, text, serial, timestamp, decimal, jsonb, integer, boolean, pgE
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from 'drizzle-orm';
 
-// Keep existing enum definitions
+// Keep existing enums and add document type related enums if needed
 export const shiftTypeEnum = pgEnum('shift_type', ['day', 'night', 'swing', 'rotating', 'on_call', 'all']);
 export const applicationStatusEnum = pgEnum('application_status', [
   'pending', 'reviewing', 'shortlisted', 'interviewing', 'reference_check',
@@ -13,6 +13,22 @@ export const verificationStatusEnum = pgEnum('verification_status', ['pending', 
 export const documentTypeEnum = pgEnum('document_type', ['license', 'certification', 'education', 'employment', 'health_record', 'reference', 'other']);
 export const locationTypeEnum = pgEnum('location_type', ['main', 'satellite', 'clinic', 'temporary']);
 export const interviewTypeEnum = pgEnum('interview_type', ['phone', 'video', 'in_person', 'group']);
+
+// Add the document types table definition
+export const documentTypes = pgTable("document_types", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  code: text("code").notNull().unique(),
+  categoryId: integer("category_id").references(() => credentialCategories.id),
+  allowedMimeTypes: text("allowed_mime_types").array(),
+  maxFileSizeMb: integer("max_file_size_mb").notNull().default(10),
+  requiresExpiration: boolean("requires_expiration").notNull().default(false),
+  requiresRenewal: boolean("requires_renewal").notNull().default(false),
+  requiredMetadataFields: jsonb("required_metadata_fields").$type<Record<string, any>>(),
+  displayOrder: integer("display_order").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
 // Table definitions
 export const shiftTypes = pgTable("shift_types", {
