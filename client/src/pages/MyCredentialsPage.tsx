@@ -6,7 +6,7 @@ import DocumentUploadForm from '@/components/DocumentUploadForm';
 import DocumentViewer from '@/components/DocumentViewer';
 import { Button } from '@/components/ui/button';
 import { Upload } from 'lucide-react';
-//import { Input } from "@/components/ui/input"; // Removed as Input is replaced with native input
+import { Input } from "@/components/ui/input"; 
 import { Label } from "@/components/ui/label";
 
 interface CredentialCategory {
@@ -132,7 +132,6 @@ export const MyCredentialsPage: FC = () => {
                     className="mt-6"
                     onClick={() => {
                       if (selectedFile) {
-                        // Handle file upload here
                         const formData = new FormData();
                         formData.append('file', selectedFile);
                         // TODO: Implement upload logic
