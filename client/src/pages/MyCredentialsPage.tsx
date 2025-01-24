@@ -122,13 +122,9 @@ export const MyCredentialsPage: FC = () => {
 
         {sortedCategories.map((category) => (
           <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
-            {category.description && (
-              <p className="text-muted-foreground text-sm mb-6">{category.description}</p>
-            )}
-
             {category.name === 'Personal Information' ? (
               <div className="space-y-6">
-                <div className="flex justify-end">
+                <div className="flex justify-start">
                   <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
                     <DialogTrigger asChild>
                       <Button variant="outline">
