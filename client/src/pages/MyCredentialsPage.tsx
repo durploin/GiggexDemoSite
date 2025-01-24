@@ -6,7 +6,7 @@ import DocumentUploadForm from '@/components/DocumentUploadForm';
 import DocumentViewer from '@/components/DocumentViewer';
 import { Button } from '@/components/ui/button';
 import { Upload } from 'lucide-react';
-import { Input } from "@/components/ui/input";
+//import { Input } from "@/components/ui/input"; // Removed as Input is replaced with native input
 import { Label } from "@/components/ui/label";
 
 interface CredentialCategory {
@@ -120,10 +120,9 @@ export const MyCredentialsPage: FC = () => {
                     <Label htmlFor="license-file" className="text-sm mb-2 block">
                       Select your Driver License file
                     </Label>
-                    <Input
+                    <input
                       id="license-file"
                       type="file"
-                      className="w-full"
                       accept=".pdf,.jpg,.jpeg,.png"
                       onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
                     />
