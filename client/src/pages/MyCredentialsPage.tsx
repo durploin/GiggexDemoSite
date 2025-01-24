@@ -83,7 +83,7 @@ export const MyCredentialsPage: FC = () => {
         address1: extractedData.streetAddress || '',
         address2: '',
         city: extractedData.city || '',
-        state: extracted.state || '',
+        state: extractedData.state || '',
         zipCode: extractedData.zipCode || '',
         licenseNumber: extractedData.documentNumber || '',
       }));
