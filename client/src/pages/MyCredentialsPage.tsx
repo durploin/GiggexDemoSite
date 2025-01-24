@@ -8,14 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Upload } from 'lucide-react';
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 
 interface CredentialCategory {
   id: number;
@@ -39,7 +31,7 @@ interface DocumentType {
 }
 
 export const MyCredentialsPage: FC = () => {
-  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [personalInfo, setPersonalInfo] = useState({
     firstName: '',
     middleName: '',
@@ -62,8 +54,6 @@ export const MyCredentialsPage: FC = () => {
   });
 
   const handleUploadSuccess = async (documentId: string) => {
-    setIsUploadDialogOpen(false);
-
     try {
       const response = await fetch(`/api/documents/${documentId}/content`);
       if (!response.ok) throw new Error('Failed to fetch document data');
@@ -94,10 +84,11 @@ export const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
   const personalInfoCategory = sortedCategories.find(cat => cat.name === 'Personal Information');
+  const defaultTabValue = personalInfoCategory?.id.toString() || "1";
 
   return (
     <div className="container mx-auto px-4 pt-3 pb-6">
-      <Tabs defaultValue={personalInfoCategory?.id.toString()} className="w-full">
+      <Tabs defaultValue={defaultTabValue} className="w-full">
         <TabsList className="w-full h-auto flex-wrap gap-3 justify-start bg-transparent p-0 mb-0">
           {sortedCategories.map((category) => (
             <TabsTrigger
@@ -124,39 +115,34 @@ export const MyCredentialsPage: FC = () => {
           <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
             {category.name === 'Personal Information' ? (
               <div className="space-y-6">
-                <div className="flex justify-start">
-                  <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
-                    <DialogTrigger asChild>
-                      <Button variant="outline">
-                        <Upload className="h-4 w-4 mr-2" />
-                        Upload Driver's License
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle className="text-sm">Upload Driver's License</DialogTitle>
-                        <DialogDescription className="text-xs text-muted-foreground -mt-1">
-                          Please upload a clear image of your driver's license
-                        </DialogDescription>
-                      </DialogHeader>
-                      <DocumentUploadForm
-                        documentType={{
-                          id: 999,
-                          name: "Driver's License",
-                          code: "DRIVERS_LICENSE",
-                          categoryId: category.id,
-                          allowedMimeTypes: ['application/pdf', 'image/jpeg', 'image/png'],
-                          maxFileSizeMb: 10,
-                          requiresExpiration: false,
-                          requiresRenewal: false,
-                          requiredMetadataFields: {},
-                          displayOrder: 0
-                        }}
-                        categoryName="personal"
-                        onUploadSuccess={handleUploadSuccess}
-                      />
-                    </DialogContent>
-                  </Dialog>
+                <div className="flex items-center gap-4">
+                  <div className="flex-1">
+                    <Label htmlFor="license-file" className="text-sm mb-2 block">
+                      Select your Driver License file
+                    </Label>
+                    <Input
+                      id="license-file"
+                      type="file"
+                      className="w-full"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                    />
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    className="mt-6"
+                    onClick={() => {
+                      if (selectedFile) {
+                        // Handle file upload here
+                        const formData = new FormData();
+                        formData.append('file', selectedFile);
+                        // TODO: Implement upload logic
+                      }
+                    }}
+                  >
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload Driver's License
+                  </Button>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
