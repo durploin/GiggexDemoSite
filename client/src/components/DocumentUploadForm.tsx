@@ -43,7 +43,6 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
     resolver: zodResolver(documentUploadSchema),
     defaultValues: {
       documentTypeId: documentType.id,
-      categoryName,
       metadata: {}
     }
   });
@@ -95,8 +94,8 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
               </FormItem>
 
               <div className="text-xs text-muted-foreground space-y-1">
-                <p>allowed file types: PDF, JPEG, PNG</p>
-                <p>max. size: 10MB</p>
+                <p>allowed file types: {documentType.allowedMimeTypes.map(type => type.split('/')[1]).join(', ')}</p>
+                <p>max. size: {documentType.maxFileSizeMb}MB</p>
               </div>
 
               {processingStatus !== 'idle' && (
