@@ -67,7 +67,7 @@ export const MyCredentialsPage: FC = () => {
     }
 
     // Find the license document type
-    const licenseDocType = documentTypes.find(dt => dt.code === 'license');
+    const licenseDocType = documentTypes.find(dt => dt.code === 'driver_lic');
     if (!licenseDocType) {
       toast({
         variant: "destructive",
