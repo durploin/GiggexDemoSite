@@ -50,6 +50,12 @@ export const MyCredentialsPage: FC = () => {
 
   const { data: documentTypes = [] } = useQuery<DocumentType[]>({
     queryKey: ['/api/document-types'],
+    onSuccess: (data) => {
+      console.log('Fetched document types:', data);
+    },
+    onError: (error) => {
+      console.error('Error fetching document types:', error);
+    }
   });
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({

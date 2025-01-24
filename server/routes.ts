@@ -18,7 +18,8 @@ import {
   shiftTypes,
   userShiftTypes,
   credentialCategories,
-  credentialDocuments
+  credentialDocuments,
+  documentTypes  // Add this import
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
 import { uploadDocument } from "./services/azure-storage";
@@ -58,6 +59,25 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching credential categories:', error);
       res.status(500).json({
         error: "Failed to fetch credential categories",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add new endpoint for document types
+  app.get("/api/document-types", requireAuth, async (req, res) => {
+    try {
+      const types = await db
+        .select()
+        .from(documentTypes)
+        .orderBy(documentTypes.displayOrder);
+
+      console.log('Fetched document types:', types);
+      res.json(types);
+    } catch (error) {
+      console.error('Error fetching document types:', error);
+      res.status(500).json({
+        error: "Failed to fetch document types",
         details: error instanceof Error ? error.message : String(error)
       });
     }
