@@ -62,7 +62,11 @@ export const MyCredentialsPage: FC = () => {
     try {
       const formData = new FormData();
       formData.append('file', selectedFile);
-      formData.append('type', 'drivers_license');
+      formData.append('document_type', 'license');  // This matches our documentTypeEnum
+      formData.append('metadata', JSON.stringify({
+        type: 'drivers_license',
+        category: 'personal_information'
+      }));
 
       const response = await fetch('/api/documents/upload', {
         method: 'POST',
@@ -93,14 +97,6 @@ export const MyCredentialsPage: FC = () => {
     }
   };
 
-  const { data: categories = [] } = useQuery<CredentialCategory[]>({
-    queryKey: ['/api/credential-categories'],
-  });
-
-  const { data: documentTypes = [] } = useQuery<DocumentType[]>({
-    queryKey: ['/api/document-types'],
-  });
-
   const handleUploadSuccess = async (documentId: string) => {
     try {
       const response = await fetch(`/api/documents/${documentId}/content`);
@@ -129,6 +125,13 @@ export const MyCredentialsPage: FC = () => {
       console.error('Error fetching document data:', error);
     }
   };
+
+  const { data: documentTypes = [] } = useQuery<DocumentType[]>({
+    queryKey: ['/api/document-types'],
+  });
+  const { data: categories = [] } = useQuery<CredentialCategory[]>({
+    queryKey: ['/api/credential-categories'],
+  });
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
   const personalInfoCategory = sortedCategories.find(cat => cat.name === 'Personal Information');
