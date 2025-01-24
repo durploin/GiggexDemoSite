@@ -5,9 +5,10 @@ import { cn } from "@/lib/utils";
 import DocumentUploadForm from '@/components/DocumentUploadForm';
 import DocumentViewer from '@/components/DocumentViewer';
 import { Button } from '@/components/ui/button';
-import { Upload } from 'lucide-react';
+import { Upload, Loader2 } from 'lucide-react';
 import { Input } from "@/components/ui/input"; 
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
 
 interface CredentialCategory {
   id: number;
@@ -31,7 +32,9 @@ interface DocumentType {
 }
 
 export const MyCredentialsPage: FC = () => {
+  const { toast } = useToast();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
   const [personalInfo, setPersonalInfo] = useState({
     firstName: '',
     middleName: '',
@@ -44,6 +47,51 @@ export const MyCredentialsPage: FC = () => {
     zipCode: '',
     licenseNumber: '',
   });
+
+  const handleFileUpload = async () => {
+    if (!selectedFile) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Please select a file first",
+      });
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      formData.append('type', 'drivers_license');
+
+      const response = await fetch('/api/documents/upload', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      const data = await response.json();
+      await handleUploadSuccess(data.documentId);
+
+      toast({
+        title: "Success",
+        description: "Driver's license uploaded successfully",
+      });
+      setSelectedFile(null);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to upload file",
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
@@ -130,16 +178,15 @@ export const MyCredentialsPage: FC = () => {
                   <Button 
                     variant="outline" 
                     className="mt-6"
-                    onClick={() => {
-                      if (selectedFile) {
-                        const formData = new FormData();
-                        formData.append('file', selectedFile);
-                        // TODO: Implement upload logic
-                      }
-                    }}
+                    onClick={handleFileUpload}
+                    disabled={!selectedFile || isUploading}
                   >
-                    <Upload className="h-4 w-4 mr-2" />
-                    Upload Driver's License
+                    {isUploading ? (
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    ) : (
+                      <Upload className="h-4 w-4 mr-2" />
+                    )}
+                    {isUploading ? 'Uploading...' : 'Upload Driver\'s License'}
                   </Button>
                 </div>
 
