@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Upload } from 'lucide-react';
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
 
 interface CredentialCategory {
   id: number;
@@ -32,19 +33,9 @@ interface DocumentType {
 
 export const MyCredentialsPage: FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [personalInfo, setPersonalInfo] = useState({
-    firstName: '',
-    middleName: '',
-    lastName: '',
-    dateOfBirth: '',
-    address1: '',
-    address2: '',
-    city: '',
-    state: '',
-    zipCode: '',
-    licenseNumber: '',
-  });
-
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [isUploading, setIsUploading] = useState(false);
+  const { toast } = useToast();
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
   });
@@ -82,9 +73,76 @@ export const MyCredentialsPage: FC = () => {
     }
   };
 
+  const [personalInfo, setPersonalInfo] = useState({
+    firstName: '',
+    middleName: '',
+    lastName: '',
+    dateOfBirth: '',
+    address1: '',
+    address2: '',
+    city: '',
+    state: '',
+    zipCode: '',
+    licenseNumber: '',
+  });
+
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
   const personalInfoCategory = sortedCategories.find(cat => cat.name === 'Personal Information');
   const defaultTabValue = personalInfoCategory?.id.toString() || "1";
+
+  const handleUploadLicense = async () => {
+    if (!selectedFile) {
+      toast({
+        title: "No file selected",
+        description: "Please select a file to upload",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsUploading(true);
+    setUploadProgress(0);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      formData.append('documentType', 'drivers_license');
+
+      const response = await fetch('/api/documents/upload', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      const data = await response.json();
+
+      if (data.documentId) {
+        await handleUploadSuccess(data.documentId);
+        toast({
+          title: "License uploaded successfully",
+          description: "Your driver's license has been uploaded and analyzed.",
+        });
+      }
+    } catch (error) {
+      console.error('Error uploading license:', error);
+      toast({
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "Failed to upload driver's license",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+      setSelectedFile(null);
+      const fileInput = document.getElementById('license-file') as HTMLInputElement;
+      if (fileInput) {
+        fileInput.value = '';
+      }
+    }
+  };
 
   return (
     <div className="container mx-auto px-4 pt-3 pb-6">
@@ -126,22 +184,26 @@ export const MyCredentialsPage: FC = () => {
                       className="w-full"
                       accept=".pdf,.jpg,.jpeg,.png"
                       onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                      disabled={isUploading}
                     />
                   </div>
-                  <Button 
-                    variant="outline" 
+                  <Button
+                    variant="outline"
                     className="mt-6"
-                    onClick={() => {
-                      if (selectedFile) {
-                        // Handle file upload here
-                        const formData = new FormData();
-                        formData.append('file', selectedFile);
-                        // TODO: Implement upload logic
-                      }
-                    }}
+                    onClick={handleUploadLicense}
+                    disabled={!selectedFile || isUploading}
                   >
-                    <Upload className="h-4 w-4 mr-2" />
-                    Upload Driver's License
+                    {isUploading ? (
+                      <>
+                        <Upload className="h-4 w-4 mr-2 animate-spin" />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-4 w-4 mr-2" />
+                        Upload Driver's License
+                      </>
+                    )}
                   </Button>
                 </div>
 
