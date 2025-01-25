@@ -6,7 +6,7 @@ import DocumentUploadForm from '@/components/DocumentUploadForm';
 import DocumentViewer from '@/components/DocumentViewer';
 import { Button } from '@/components/ui/button';
 import { Upload } from 'lucide-react';
-import { Input } from "@/components/ui/input"; 
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 interface CredentialCategory {
@@ -14,6 +14,19 @@ interface CredentialCategory {
   name: string;
   description: string | null;
   required: boolean;
+  displayOrder: number;
+}
+
+interface DocumentType {
+  id: number;
+  name: string;
+  code: string;
+  categoryId: number;
+  allowedMimeTypes: string[];
+  maxFileSizeMb: number;
+  requiresExpiration: boolean;
+  requiresRenewal: boolean;
+  requiredMetadataFields: Record<string, any>;
   displayOrder: number;
 }
 
@@ -35,6 +48,39 @@ export const MyCredentialsPage: FC = () => {
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
   });
+
+  const { data: documentTypes = [] } = useQuery<DocumentType[]>({
+    queryKey: ['/api/document-types'],
+  });
+
+  const handleUploadSuccess = async (documentId: string) => {
+    try {
+      const response = await fetch(`/api/documents/${documentId}/content`);
+      if (!response.ok) throw new Error('Failed to fetch document data');
+
+      const data = await response.json();
+      console.log('Received document data:', data);
+
+      const extractedData = data.extractedData || {};
+      console.log('Extracted data:', extractedData);
+
+      setPersonalInfo(prev => ({
+        ...prev,
+        firstName: extractedData.firstName || '',
+        middleName: extractedData.middleName || '',
+        lastName: extractedData.lastName || '',
+        dateOfBirth: extractedData.dateOfBirth || '',
+        address1: extractedData.streetAddress || '',
+        address2: '',
+        city: extractedData.city || '',
+        state: extractedData.state || '',
+        zipCode: extractedData.zipCode || '',
+        licenseNumber: extractedData.documentNumber || '',
+      }));
+    } catch (error) {
+      console.error('Error fetching document data:', error);
+    }
+  };
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
   const personalInfoCategory = sortedCategories.find(cat => cat.name === 'Personal Information');
@@ -71,23 +117,13 @@ export const MyCredentialsPage: FC = () => {
               <div className="space-y-6">
                 <div className="flex items-center gap-4">
                   <div className="flex-1">
-                    <Label htmlFor="firstName" className="text-xs">First Name</Label>
-                    <Input
-                      type="text"
-                      id="firstName"
-                      value={personalInfo.firstName}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, firstName: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-
-                  <div className="flex-1">
                     <Label htmlFor="license-file" className="text-sm mb-2 block">
                       Select your Driver License file
                     </Label>
-                    <input
+                    <Input
                       id="license-file"
                       type="file"
+                      className="w-full"
                       accept=".pdf,.jpg,.jpeg,.png"
                       onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
                     />
@@ -97,6 +133,7 @@ export const MyCredentialsPage: FC = () => {
                     className="mt-6"
                     onClick={() => {
                       if (selectedFile) {
+                        // Handle file upload here
                         const formData = new FormData();
                         formData.append('file', selectedFile);
                         // TODO: Implement upload logic
@@ -110,6 +147,16 @@ export const MyCredentialsPage: FC = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-4">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="firstName" className="text-xs">First Name</Label>
+                      <Input
+                        id="firstName"
+                        value={personalInfo.firstName}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, firstName: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+
                     <div className="space-y-0.5">
                       <Label htmlFor="middleName" className="text-xs">Middle Name</Label>
                       <Input
@@ -205,7 +252,21 @@ export const MyCredentialsPage: FC = () => {
                   </div>
                 </div>
               </div>
-            ) : null}
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {documentTypes
+                  .filter(docType => docType.categoryId === category.id)
+                  .map(docType => (
+                    <div key={docType.id} className="space-y-6">
+                      <DocumentUploadForm
+                        documentType={docType}
+                        categoryName={category.name}
+                      />
+                      <DocumentViewer documentTypeId={docType.id} />
+                    </div>
+                  ))}
+              </div>
+            )}
           </TabsContent>
         ))}
       </Tabs>
