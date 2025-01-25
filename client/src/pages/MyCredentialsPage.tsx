@@ -174,14 +174,13 @@ export const MyCredentialsPage: FC = () => {
             {category.name === 'Personal Information' ? (
               <div className="space-y-6">
                 <div className="flex items-center gap-4">
-                  <div className="flex-1">
+                  <div className="w-64">
                     <Label htmlFor="license-file" className="text-sm mb-2 block">
                       Select your Driver License file
                     </Label>
                     <Input
                       id="license-file"
                       type="file"
-                      className="w-full"
                       accept=".pdf,.jpg,.jpeg,.png"
                       onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
                       disabled={isUploading}
@@ -189,7 +188,6 @@ export const MyCredentialsPage: FC = () => {
                   </div>
                   <Button
                     variant="outline"
-                    className="mt-6"
                     onClick={handleUploadLicense}
                     disabled={!selectedFile || isUploading}
                   >
@@ -201,7 +199,7 @@ export const MyCredentialsPage: FC = () => {
                     ) : (
                       <>
                         <Upload className="h-4 w-4 mr-2" />
-                        Upload Driver's License
+                        Upload
                       </>
                     )}
                   </Button>
