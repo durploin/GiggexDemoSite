@@ -113,66 +113,46 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
     let documentText = '';
 
     if (result.analyzeResult) {
-      // Get the main content first
-      documentText = result.analyzeResult.content || '';
+      // Extract text from all available content sources
+      const contentSources = [
+        // Main content
+        result.analyzeResult.content,
 
-      // Log initial stats
-      console.log('Initial document text length:', documentText.length);
+        // Paragraphs
+        ...(result.analyzeResult.paragraphs || []).map((p: any) => p.content),
+
+        // Tables
+        ...(result.analyzeResult.tables || []).map((table: any) => 
+          (table.cells || []).map((cell: any) => cell.content).join(' | ')
+        ),
+
+        // Spans from each page
+        ...(result.analyzeResult.pages || []).flatMap((page: any) => 
+          (page.spans || []).map((span: any) => span.content)
+        ),
+
+        // Lines from each page
+        ...(result.analyzeResult.pages || []).flatMap((page: any) => 
+          (page.lines || []).map((line: any) => line.content)
+        ),
+
+        // Headers and footers
+        ...(result.analyzeResult.styles || [])
+          .filter((style: any) => style.isHeader || style.isFooter)
+          .map((style: any) => style.content)
+      ];
+
+      // Filter out nulls and combine all content
+      documentText = contentSources
+        .filter(Boolean)
+        .join('\n\n');
+
+      // Log extraction details
+      console.log('Document Analysis Stats:');
       console.log('Total pages found:', result.analyzeResult.pages?.length || 0);
-
-      // Process each page's paragraphs to maintain structure
-      if (result.analyzeResult.paragraphs) {
-        const paragraphTexts = result.analyzeResult.paragraphs.map((para: any) => para.content);
-        console.log('Number of paragraphs found:', paragraphTexts.length);
-
-        // Only append paragraph text if it's not already in the main content
-        for (const paraText of paragraphTexts) {
-          if (!documentText.includes(paraText)) {
-            documentText += '\n\n' + paraText;
-          }
-        }
-      }
-
-      // Process each page's tables if present
-      if (result.analyzeResult.tables) {
-        for (const table of result.analyzeResult.tables) {
-          if (table.cells) {
-            const tableText = table.cells
-              .map((cell: any) => cell.content)
-              .join(' | ');
-            if (!documentText.includes(tableText)) {
-              documentText += '\n\n' + tableText;
-            }
-          }
-        }
-      }
-
-      // Process each page's headers and footers
-      if (result.analyzeResult.styles) {
-        for (const style of result.analyzeResult.styles) {
-          if (style.isHeader || style.isFooter) {
-            if (!documentText.includes(style.content)) {
-              documentText += '\n\n' + style.content;
-            }
-          }
-        }
-      }
-
-      // Process each page's spans for any missed content
-      if (result.analyzeResult.pages) {
-        for (const page of result.analyzeResult.pages) {
-          if (page.spans) {
-            for (const span of page.spans) {
-              if (!documentText.includes(span.content)) {
-                documentText += '\n\n' + span.content;
-              }
-            }
-          }
-        }
-      }
-
-      // Final verification of content
-      console.log('Final document text length:', documentText.length);
+      console.log('Paragraphs found:', result.analyzeResult.paragraphs?.length || 0);
+      console.log('Tables found:', result.analyzeResult.tables?.length || 0);
+      console.log('Total extracted text length:', documentText.length);
       console.log('Content sample (first 200 chars):', documentText.substring(0, 200));
     }
 
