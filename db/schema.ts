@@ -10,10 +10,7 @@ export const applicationStatusEnum = pgEnum('application_status', [
 ]);
 export const credentialStatusEnum = pgEnum('credential_status', ['pending', 'active', 'expired', 'revoked', 'requires_renewal']);
 export const verificationStatusEnum = pgEnum('verification_status', ['pending', 'verified', 'rejected', 'requires_additional_info']);
-export const documentTypeEnum = pgEnum('document_type', [
-  'license', 'certification', 'education', 
-  'employment', 'health_record', 'reference', 'other'
-]);
+export const documentTypeEnum = pgEnum('document_type', ['license', 'certification', 'education', 'employment', 'health_record', 'reference', 'other']);
 export const locationTypeEnum = pgEnum('location_type', ['main', 'satellite', 'clinic', 'temporary']);
 export const interviewTypeEnum = pgEnum('interview_type', ['phone', 'video', 'in_person', 'group']);
 
@@ -118,7 +115,6 @@ export const credentialDocuments = pgTable("credential_documents", {
   id: serial("id").primaryKey(),
   credential_id: integer("credential_id").notNull().references(() => credentials.id),
   document_type: documentTypeEnum("document_type").notNull(),
-  document_type_code: text("document_type_code").notNull(),
   file_name: text("file_name").notNull(),
   file_url: text("file_url").notNull(),
   mime_type: text("mime_type").notNull(),
