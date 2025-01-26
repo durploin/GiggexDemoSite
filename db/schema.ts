@@ -114,18 +114,11 @@ export const credentials = pgTable("credentials", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// PROPOSED CHANGES ONLY - NO DATABASE MODIFICATIONS
-// This shows how we would keep the existing enum while adding the new code field
-
 export const credentialDocuments = pgTable("credential_documents", {
-  // Existing fields remain unchanged
   id: serial("id").primaryKey(),
   credential_id: integer("credential_id").notNull().references(() => credentials.id),
-  // Keep existing enum for backward compatibility
   document_type: documentTypeEnum("document_type").notNull(),
-  // New field to store the specific document type code
   document_type_code: text("document_type_code").notNull(),
-  // Rest of existing fields remain unchanged
   file_name: text("file_name").notNull(),
   file_url: text("file_url").notNull(),
   mime_type: text("mime_type").notNull(),
