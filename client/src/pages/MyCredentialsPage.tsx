@@ -420,7 +420,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="cv-file"
                       type="file"
-                      accept=".pdf,.doc,.docx"
+                      accept=".pdf,.docx,.jpg,.jpeg,.png"
                       onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
                       disabled={isUploading}
                     />
