@@ -110,30 +110,46 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
     }
 
     // Initialize array to store text from each page
-    let allText = '';
+    let documentText = '';
 
-    if (result.analyzeResult?.pages) {
-      // First get the main content
-      const mainContent = result.analyzeResult.content || '';
-      console.log('Main content length:', mainContent.length);
+    if (result.analyzeResult) {
+      // Get the main content first
+      documentText = result.analyzeResult.content || '';
 
-      // Then process each page individually to ensure we get all content
-      const pageTexts = result.analyzeResult.pages.map((page: any) => {
-        if (page.lines) {
-          return page.lines
-            .map((line: any) => line.content)
-            .join('\n')
-            .trim();
+      // Log initial stats
+      console.log('Initial document text length:', documentText.length);
+      console.log('Total pages found:', result.analyzeResult.pages?.length || 0);
+
+      // Process each page's paragraphs to maintain structure
+      if (result.analyzeResult.paragraphs) {
+        const paragraphTexts = result.analyzeResult.paragraphs.map((para: any) => para.content);
+        console.log('Number of paragraphs found:', paragraphTexts.length);
+
+        // Only append paragraph text if it's not already in the main content
+        for (const paraText of paragraphTexts) {
+          if (!documentText.includes(paraText)) {
+            documentText += '\n\n' + paraText;
+          }
         }
-        return '';
-      });
+      }
 
-      // Combine all text sources, ensuring no duplicates
-      const textSet = new Set([mainContent, ...pageTexts]);
-      allText = Array.from(textSet).join('\n\n');
+      // Process each page's tables if present
+      if (result.analyzeResult.tables) {
+        for (const table of result.analyzeResult.tables) {
+          if (table.cells) {
+            const tableText = table.cells
+              .map((cell: any) => cell.content)
+              .join(' | ');
+            if (!documentText.includes(tableText)) {
+              documentText += '\n\n' + tableText;
+            }
+          }
+        }
+      }
 
-      console.log('Total combined text length:', allText.length);
-      console.log('Number of pages processed:', result.analyzeResult.pages.length);
+      // Final verification of content
+      console.log('Final document text length:', documentText.length);
+      console.log('Content sample (first 200 chars):', documentText.substring(0, 200));
     }
 
     try {
@@ -198,7 +214,7 @@ Instructions:
           },
           {
             role: "user",
-            content: `Parse this complete CV:\n\n${allText}`
+            content: `Parse this complete CV:\n\n${documentText}`
           }
         ],
         response_format: { type: "json_object" },
