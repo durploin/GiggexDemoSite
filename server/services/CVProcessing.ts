@@ -57,7 +57,7 @@ const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 export async function processCV(documentBuffer: Buffer): Promise<CVData | null> {
   try {
     // Call Azure Document Intelligence REST API for layout extraction
-    const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-layout:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit`;
+    const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-layout:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit&pages=1-N`;
 
     console.log('Calling Azure Document Intelligence API...');
     const response = await fetch(analyzeUrl, {
