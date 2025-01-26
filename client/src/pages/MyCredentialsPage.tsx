@@ -184,6 +184,7 @@ export const MyCredentialsPage: FC = () => {
     try {
       const formData = new FormData();
       formData.append('file', selectedFile);
+      formData.append('documentType', 'drivers_license'); 
       formData.append('documentTypeId', '49');
 
       const response = await fetch('/api/documents/upload', {
@@ -231,12 +232,13 @@ export const MyCredentialsPage: FC = () => {
 
     setIsUploading(true);
     setUploadProgress(0);
-    setCVData(null); // Clear existing CV data when starting new upload
+    setCVData(null); 
 
     try {
       const formData = new FormData();
       formData.append('file', selectedFile);
-      formData.append('documentTypeId', '50'); 
+      formData.append('documentType', 'cv'); 
+      formData.append('documentTypeId', '50');
 
       const response = await fetch('/api/documents/upload', {
         method: 'POST',
