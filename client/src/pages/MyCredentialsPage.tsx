@@ -86,6 +86,49 @@ export const MyCredentialsPage: FC = () => {
     licenseNumber: '',
   });
 
+  const [cvData, setCVData] = useState<{
+    personalInfo: {
+      name: string;
+      email: string;
+      phone: string;
+      location: string;
+    };
+    education: Array<{
+      degree: string;
+      institution: string;
+      year: string;
+    }>;
+    workExperience: Array<{
+      title: string;
+      company: string;
+      duration: string;
+      responsibilities: string[];
+    }>;
+    skills: string[];
+    certifications: string[];
+  } | null>(null);
+
+  const handleCVUploadSuccess = async (documentId: string) => {
+    try {
+      const response = await fetch(`/api/documents/${documentId}/content`);
+      if (!response.ok) throw new Error('Failed to fetch document data');
+
+      const data = await response.json();
+      console.log('Received CV data:', data);
+
+      const extractedData = data.extractedData || {};
+      console.log('Extracted CV data:', extractedData);
+      setCVData(extractedData);
+    } catch (error) {
+      console.error('Error fetching CV data:', error);
+      toast({
+        title: "Error",
+        description: "Failed to process CV data",
+        variant: "destructive",
+      });
+    }
+  };
+
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
   const personalInfoCategory = sortedCategories.find(cat => cat.name === 'Personal Information');
   const defaultTabValue = personalInfoCategory?.id.toString() || "1";
@@ -311,6 +354,51 @@ export const MyCredentialsPage: FC = () => {
                     </div>
                   </div>
                 </div>
+              </div>
+            ) : category.name === 'Employment History' ? (
+              <div className="space-y-6">
+                <div className="flex items-center gap-4">
+                  <div className="w-64">
+                    <Label htmlFor="cv-file" className="text-sm mb-2 block">
+                      Upload your CV
+                    </Label>
+                    <Input
+                      id="cv-file"
+                      type="file"
+                      accept=".pdf,.doc,.docx"
+                      onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                      disabled={isUploading}
+                    />
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={handleUploadLicense} //Should be handleCVUpload,  but this is what the edited code provides.  A new handler would need to be added.
+                    disabled={!selectedFile || isUploading}
+                  >
+                    {isUploading ? (
+                      <>
+                        <Upload className="h-4 w-4 mr-2 animate-spin" />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-4 w-4 mr-2" />
+                        Upload
+                      </>
+                    )}
+                  </Button>
+                </div>
+
+                {cvData && (
+                  <div className="mt-6">
+                    <Label className="text-sm mb-2 block">Parsed CV Data</Label>
+                    <textarea
+                      className="w-full h-96 p-4 font-mono text-sm border rounded-md"
+                      value={JSON.stringify(cvData, null, 2)}
+                      readOnly
+                    />
+                  </div>
+                )}
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

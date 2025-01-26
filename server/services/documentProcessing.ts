@@ -3,9 +3,10 @@ import { db } from "@db";
 import { credentialDocuments } from "@db/schema";
 import { eq } from "drizzle-orm";
 import { processDriverLicense } from "./driverLicenseProcessing";
+import { processCV } from "./CVProcessing";
 import { parseAddress, type ParsedAddress, parseName, type ParsedName } from "./addressParser";
 
-export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string): Promise<void> {
+export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string, documentType: string): Promise<void> {
   const processingMetadata = {
     startTime: new Date().toISOString(),
     status: 'processing' as const
@@ -26,44 +27,56 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
       }
     );
 
-    // Process driver's license
-    const driverLicenseData = await processDriverLicense(documentBuffer);
-    if (!driverLicenseData) {
-      throw new Error('Failed to process driver license data');
-    }
+    let extractedData;
 
-    // Parse name if available
-    let parsedName: ParsedName | undefined;
-    if (driverLicenseData.firstName) {
-      parsedName = parseName(driverLicenseData.firstName);
-      console.log('Successfully parsed name:', parsedName);
-    }
-
-    // Parse address if available
-    let parsedAddress: ParsedAddress | undefined;
-    if (driverLicenseData.address) {
-      try {
-        parsedAddress = await parseAddress(driverLicenseData.address);
-        console.log('Successfully parsed address:', parsedAddress);
-      } catch (error) {
-        console.error('Error parsing address:', error);
+    if (documentType === 'drivers_license') {
+      // Process driver's license
+      const driverLicenseData = await processDriverLicense(documentBuffer);
+      if (!driverLicenseData) {
+        throw new Error('Failed to process driver license data');
       }
-    }
 
-    // Merge all the extracted data
-    const extractedData = {
-      firstName: driverLicenseData.firstName || '',
-      middleName: driverLicenseData.middleName || '',  // Ensure middleName is included
-      lastName: driverLicenseData.lastName || '',
-      dateOfBirth: driverLicenseData.dateOfBirth || '',
-      documentNumber: driverLicenseData.documentNumber || '',
-      ...(parsedAddress && {
-        streetAddress: parsedAddress.streetAddress,
-        city: parsedAddress.city,
-        state: parsedAddress.state,
-        zipCode: parsedAddress.zipCode
-      })
-    };
+      // Parse name if available
+      let parsedName: ParsedName | undefined;
+      if (driverLicenseData.firstName) {
+        parsedName = parseName(driverLicenseData.firstName);
+        console.log('Successfully parsed name:', parsedName);
+      }
+
+      // Parse address if available
+      let parsedAddress: ParsedAddress | undefined;
+      if (driverLicenseData.address) {
+        try {
+          parsedAddress = await parseAddress(driverLicenseData.address);
+          console.log('Successfully parsed address:', parsedAddress);
+        } catch (error) {
+          console.error('Error parsing address:', error);
+        }
+      }
+
+      extractedData = {
+        firstName: driverLicenseData.firstName || '',
+        middleName: driverLicenseData.middleName || '',
+        lastName: driverLicenseData.lastName || '',
+        dateOfBirth: driverLicenseData.dateOfBirth || '',
+        documentNumber: driverLicenseData.documentNumber || '',
+        ...(parsedAddress && {
+          streetAddress: parsedAddress.streetAddress,
+          city: parsedAddress.city,
+          state: parsedAddress.state,
+          zipCode: parsedAddress.zipCode
+        })
+      };
+    } else if (documentType === 'cv') {
+      // Process CV
+      const cvData = await processCV(documentBuffer);
+      if (!cvData) {
+        throw new Error('Failed to process CV data');
+      }
+      extractedData = cvData;
+    } else {
+      throw new Error(`Unsupported document type: ${documentType}`);
+    }
 
     // Update document record with analysis information
     await db.update(credentialDocuments)
