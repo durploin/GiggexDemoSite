@@ -123,7 +123,6 @@ export function registerRoutes(app: Express): Server {
         },
         {
           userId,
-          credentialId: documentTypeId,
           documentType: {
             code: documentType
           },
