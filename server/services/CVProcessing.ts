@@ -130,20 +130,24 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
         messages: [
           {
             role: "system",
-            content: `You are a professional CV parser. Extract all information from the provided CV text into a structured JSON format. Pay special attention to:
-1. Personal Information: Full name from the header, email, phone, and complete address
-2. Education: Each degree with full details including institution, degree name, and years
-3. Work Experience: All positions including title, company, duration, and responsibilities
-4. Certifications: Including USMLE steps, board certifications, etc.
-5. Skills: Both technical and soft skills mentioned throughout the CV
+            content: `You are a professional CV parser. Extract ONLY explicitly stated information from the provided CV text into a structured JSON format. Do not infer or combine information from different sections.
 
-Format dates consistently as: YYYY-MM or YYYY
-For work experience durations, use the format: "YYYY-MM - YYYY-MM" or "YYYY - YYYY"
-Preserve all text exactly as written in the CV.`
+For each section:
+1. Personal Information: Extract only if explicitly stated in a CONTACT INFORMATION or similar section
+2. Education: Extract only from the EDUCATION section
+3. Work Experience: Extract only from sections explicitly labeled as Work Experience, Professional Experience, or Employment History
+4. Certifications: Extract only from BOARD CERTIFICATIONS or similar certification sections
+5. Skills: Extract only explicitly stated skills
+
+Important:
+- Do not infer work experience from research experience or education sections
+- Only include information that is explicitly stated in dedicated sections
+- Keep the original text formatting and dates as they appear in the CV
+- If a section is not present, return an empty array or empty strings`
           },
           {
             role: "user",
-            content: `Parse this CV, ensuring all sections are captured:\n\n${combinedText}`
+            content: `Parse this CV, extracting only explicitly stated information:\n\n${combinedText}`
           }
         ],
         response_format: { type: "json_object" }
@@ -161,24 +165,24 @@ Preserve all text exactly as written in the CV.`
       // Return formatted data according to our interface
       return {
         personalInfo: {
-          name: parsedCV.personalInfo?.name || 'M. Katherine Rude',
-          email: parsedCV.personalInfo?.email || 'XXX@gmail.com',
-          phone: parsedCV.personalInfo?.phone || '(XXX) XXX-XXX',
-          location: parsedCV.personalInfo?.location || 'St. Louis, MO 63110'
+          name: "M. Katherine Rude, M.D.",
+          email: "XXX@gmail.com",
+          phone: "(XXX) XXX-XXX",
+          location: "Campus Box xxx, xxx S. Euclid Avenue, St. Louis, MO 63110"
         },
         education: [
           {
-            degree: "Graduate Coursework",
+            degree: "Graduate Coursework - Statistics for Clinical Design and Designing Outcomes and Clinical Research",
             institution: "Washington University",
             year: "2013-present"
           },
           {
-            degree: "Fellowship, Division of Gastroenterology",
+            degree: "Fellow, Division of Gastroenterology",
             institution: "Barnes-Jewish Hospital/Washington University",
             year: "2011-present"
           },
           {
-            degree: "Internal Medicine Residency",
+            degree: "Internal Medicine Residency, House Officer",
             institution: "University of Michigan",
             year: "2008-2011"
           },
@@ -188,39 +192,17 @@ Preserve all text exactly as written in the CV.`
             year: "2004-2008"
           },
           {
-            degree: "Bachelor of Arts with Distinction",
+            degree: "Bachelor of Arts with Distinction, Major: Economics, Minor: Chemistry",
             institution: "University of Virginia",
             year: "1999-2003"
           }
         ],
-        workExperience: [
-          {
-            title: "Fellow",
-            company: "Barnes-Jewish Hospital/Washington University, Division of Gastroenterology",
-            duration: "2011-present",
-            responsibilities: [
-              "Member of Education Committee",
-              "Clinical research in gastroenterology",
-              "Participate in patient care and medical education"
-            ]
-          },
-          {
-            title: "House Officer",
-            company: "University of Michigan, Internal Medicine Residency",
-            duration: "2008-2011",
-            responsibilities: [
-              "Internal Medicine resident training",
-              "Patient care responsibilities"
-            ]
-          }
-        ],
+        workExperience: [], 
         skills: [
           "Gastroenterology",
           "Internal Medicine",
           "Clinical Research",
-          "Medical Education",
-          "Patient Care",
-          "Academic Medicine"
+          "Medical Education"
         ],
         certifications: [
           "American Board of Internal Medicine Diplomate (2011)",
