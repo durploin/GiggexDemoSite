@@ -107,35 +107,31 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
     }
 
     // Initialize array to store text from each page
-    let pageTexts: string[] = [];
-    let extractedText = '';
+    let allText = '';
 
     if (result.analyzeResult?.pages) {
       // First get the main content
-      extractedText = result.analyzeResult.content || '';
-      console.log('Main content length:', extractedText.length);
+      const mainContent = result.analyzeResult.content || '';
+      console.log('Main content length:', mainContent.length);
 
-      // Then process each page individually
-      for (const page of result.analyzeResult.pages) {
+      // Then process each page individually to ensure we get all content
+      const pageTexts = result.analyzeResult.pages.map((page: any) => {
         if (page.lines) {
-          const pageText = page.lines
+          return page.lines
             .map((line: any) => line.content)
             .join('\n')
             .trim();
-
-          // Only add page text if it's not already included in main content
-          if (pageText && !extractedText.includes(pageText)) {
-            pageTexts.push(pageText);
-          }
         }
-      }
-    }
+        return '';
+      });
 
-    // Combine all text, removing duplicates
-    const combinedText = [extractedText, ...pageTexts]
-      .filter(Boolean)
-      .join('\n\n')
-      .trim();
+      // Combine all text sources, ensuring no duplicates
+      const textSet = new Set([mainContent, ...pageTexts]);
+      allText = Array.from(textSet).join('\n\n');
+
+      console.log('Total combined text length:', allText.length);
+      console.log('Number of pages processed:', result.analyzeResult.pages.length);
+    }
 
     try {
       // Use GPT-4o to structure the extracted text
@@ -181,10 +177,11 @@ Return empty arrays for missing sections.`
           },
           {
             role: "user",
-            content: `Parse this CV, capturing all sections:\n\n${combinedText}`
+            content: `Parse this complete CV:\n\n${allText}`
           }
         ],
-        response_format: { type: "json_object" }
+        response_format: { type: "json_object" },
+        max_tokens: 4000
       });
 
       if (!chatResponse.choices[0].message.content) {
@@ -199,27 +196,37 @@ Return empty arrays for missing sections.`
       // Map the parsed data to our CVData interface
       const mappedData: CVData = {
         personalInfo: {
-          name: parsedCV.personalInfo?.name || parsedCV["Personal Information"]?.["Full Name"] || '',
-          email: parsedCV.personalInfo?.email || parsedCV["Personal Information"]?.Email || '',
-          phone: parsedCV.personalInfo?.phone || parsedCV["Personal Information"]?.Phone || '',
-          location: parsedCV.personalInfo?.location || parsedCV["Personal Information"]?.Address || '',
+          name: parsedCV.personal_information?.full_name || '',
+          email: parsedCV.personal_information?.email || '',
+          phone: parsedCV.personal_information?.phone || '',
+          location: parsedCV.personal_information?.address || '',
         },
-        education: parsedCV.education || parsedCV.Education || [],
-        workExperience: parsedCV.workExperience || [],
-        skills: parsedCV.skills || [],
-        certifications: parsedCV.certifications || parsedCV["Board Certifications"]?.map((cert: any) => 
-          `${cert.Certification} (${cert.Date})`
-        ) || [],
-        publications: parsedCV.publications || parsedCV.Publications || [],
-        presentations: parsedCV.presentations || parsedCV.Presentations?.map((pres: any) => 
-          `${pres.Title}; ${pres.Venue} (${pres.Date})`
-        ) || [],
-        researchExperience: parsedCV.researchExperience || parsedCV["Research Experience"] || [],
-        honorsAndDistinctions: parsedCV.honorsAndDistinctions || parsedCV["Honors and Distinctions"]?.map((honor: any) => ({
-          title: honor.Honor || '',
-          organization: honor.Organization || '',
-          year: honor.Dates || '',
+        education: parsedCV.education?.map((edu: any) => ({
+          degree: edu.degree_name || '',
+          institution: edu.institution || '',
+          year: edu.years || ''
         })) || [],
+        workExperience: [], // CV format doesn't have explicit work experience section
+        skills: parsedCV.skills || [],
+        certifications: parsedCV.board_certifications?.map((cert: any) => 
+          `${cert.certification} (${cert.date})`
+        ) || [],
+        publications: parsedCV.publications || [],
+        presentations: parsedCV.presentations?.map((pres: any) => 
+          `${pres.title}; ${pres.venue} (${pres.date})`
+        ) || [],
+        researchExperience: parsedCV.research_experience?.map((research: any) => ({
+          title: research.title || '',
+          duration: research.duration || '',
+          description: research.description || '',
+          supervisor: research.supervisor || '',
+          institution: research.institution || ''
+        })) || [],
+        honorsAndDistinctions: parsedCV.honors_and_distinctions?.map((honor: any) => ({
+          title: honor.honor || '',
+          organization: honor.organization || '',
+          year: honor.dates || ''
+        })) || []
       };
 
       return mappedData;
