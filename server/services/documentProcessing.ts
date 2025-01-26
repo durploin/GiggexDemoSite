@@ -134,12 +134,10 @@ function getMimeType(fileName: string): string {
   const extension = fileName.split('.').pop()?.toLowerCase();
   const mimeTypes: Record<string, string> = {
     'pdf': 'application/pdf',
+    'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'jpg': 'image/jpeg',
     'jpeg': 'image/jpeg',
-    'png': 'image/png',
-    'gif': 'image/gif',
-    'bmp': 'image/bmp',
-    'tiff': 'image/tiff'
+    'png': 'image/png'
   };
   return mimeTypes[extension || ''] || 'application/octet-stream';
 }
