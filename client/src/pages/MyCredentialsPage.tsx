@@ -187,6 +187,61 @@ export const MyCredentialsPage: FC = () => {
     }
   };
 
+  const handleUploadCV = async () => {
+    if (!selectedFile) {
+      toast({
+        title: "No file selected",
+        description: "Please select a file to upload",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsUploading(true);
+    setUploadProgress(0);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      formData.append('documentTypeId', '50'); // CV document type
+      formData.append('documentType', 'cv'); // Explicitly set document type
+
+      const response = await fetch('/api/documents/upload', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      const data = await response.json();
+
+      if (data.documentId) {
+        await handleCVUploadSuccess(data.documentId);
+        toast({
+          title: "CV uploaded successfully",
+          description: "Your CV has been uploaded and analyzed.",
+        });
+      }
+    } catch (error) {
+      console.error('Error uploading CV:', error);
+      toast({
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "Failed to upload CV",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+      setSelectedFile(null);
+      const fileInput = document.getElementById('cv-file') as HTMLInputElement;
+      if (fileInput) {
+        fileInput.value = '';
+      }
+    }
+  };
+
   return (
     <div className="container mx-auto px-4 pt-3 pb-6">
       <Tabs defaultValue={defaultTabValue} className="w-full">
@@ -372,7 +427,7 @@ export const MyCredentialsPage: FC = () => {
                   </div>
                   <Button
                     variant="outline"
-                    onClick={handleUploadLicense} //Should be handleCVUpload,  but this is what the edited code provides.  A new handler would need to be added.
+                    onClick={handleUploadCV}
                     disabled={!selectedFile || isUploading}
                   >
                     {isUploading ? (
