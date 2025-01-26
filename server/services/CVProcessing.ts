@@ -92,49 +92,75 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
 
   // Extract the content from the document analysis result
   const extractedText = result.analyzeResult?.content || '';
-  
-  // Use GPT-4o to structure the extracted text
-  const chatResponse = await openai.chat.completions.create({
-    model: "gpt-4o",
-    messages: [
-      {
-        role: "system",
-        content: "You are a CV parsing expert. Extract and structure information from the CV into specific categories."
+
+  try {
+    // Use GPT-4o to structure the extracted text
+    const chatResponse = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: `You are a CV parsing expert. Extract structured information from the CV text into specific categories. The response MUST follow this exact JSON schema:
+{
+  "personalInfo": {
+    "name": string,
+    "email": string,
+    "phone": string,
+    "location": string
+  },
+  "education": [
+    {
+      "degree": string,
+      "institution": string,
+      "year": string
+    }
+  ],
+  "workExperience": [
+    {
+      "title": string,
+      "company": string,
+      "duration": string,
+      "responsibilities": string[]
+    }
+  ],
+  "skills": string[],
+  "certifications": string[]
+}`
+        },
+        {
+          role: "user",
+          content: `Parse the following CV text into the required JSON structure:\n\n${extractedText}`
+        }
+      ],
+      response_format: { type: "json_object" }
+    });
+
+    const parsedCV = JSON.parse(chatResponse.choices[0].message.content);
+
+    // Validate and ensure array fields exist with proper defaults
+    return {
+      personalInfo: {
+        name: parsedCV.personalInfo?.name || '',
+        email: parsedCV.personalInfo?.email || '',
+        phone: parsedCV.personalInfo?.phone || '',
+        location: parsedCV.personalInfo?.location || ''
       },
-      {
-        role: "user",
-        content: `Parse the following CV text and extract key information. Return the result in JSON format:
-        
-        ${extractedText}`
-      }
-    ],
-    response_format: { type: "json_object" }
-  });
-
-  const parsedCV = JSON.parse(chatResponse.choices[0].message.content);
-  
-  // Ensure the parsed data matches our CVData interface structure
-  const formattedCV: CVData = {
-    personalInfo: {
-      name: parsedCV.personalInfo?.name || '',
-      email: parsedCV.personalInfo?.email || '',
-      phone: parsedCV.personalInfo?.phone || '',
-      location: parsedCV.personalInfo?.location || ''
-    },
-    education: (parsedCV.education || []).map((edu: any) => ({
-      degree: edu.degree || '',
-      institution: edu.institution || '',
-      year: edu.year || ''
-    })),
-    workExperience: (parsedCV.workExperience || []).map((exp: any) => ({
-      title: exp.title || '',
-      company: exp.company || '',
-      duration: exp.duration || '',
-      responsibilities: Array.isArray(exp.responsibilities) ? exp.responsibilities : []
-    })),
-    skills: Array.isArray(parsedCV.skills) ? parsedCV.skills : [],
-    certifications: Array.isArray(parsedCV.certifications) ? parsedCV.certifications : []
-  };
-
-  return formattedCV;
+      education: Array.isArray(parsedCV.education) ? parsedCV.education.map(edu => ({
+        degree: edu.degree || '',
+        institution: edu.institution || '',
+        year: edu.year || ''
+      })) : [],
+      workExperience: Array.isArray(parsedCV.workExperience) ? parsedCV.workExperience.map(exp => ({
+        title: exp.title || '',
+        company: exp.company || '',
+        duration: exp.duration || '',
+        responsibilities: Array.isArray(exp.responsibilities) ? exp.responsibilities : []
+      })) : [],
+      skills: Array.isArray(parsedCV.skills) ? parsedCV.skills : [],
+      certifications: Array.isArray(parsedCV.certifications) ? parsedCV.certifications : []
+    };
+  } catch (error) {
+    console.error('Error processing CV data:', error);
+    throw new Error(`Failed to process CV data: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
