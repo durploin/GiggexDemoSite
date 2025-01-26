@@ -36,6 +36,7 @@ export const MyCredentialsPage: FC = () => {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const { toast } = useToast();
+
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
   });
@@ -133,6 +134,40 @@ export const MyCredentialsPage: FC = () => {
   const personalInfoCategory = sortedCategories.find(cat => cat.name === 'Personal Information');
   const defaultTabValue = personalInfoCategory?.id.toString() || "1";
 
+  const clearFileInput = (inputId: string) => {
+    const fileInput = document.getElementById(inputId) as HTMLInputElement;
+    if (fileInput) {
+      fileInput.value = '';
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: 'license' | 'cv') => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const extension = file.name.split('.').pop()?.toLowerCase();
+      if (extension !== 'pdf' && extension !== 'docx') {
+        toast({
+          title: "Unsupported file format",
+          description: "Please upload only PDF or DOCX files.",
+          variant: "destructive",
+        });
+        clearFileInput(e.target.id);
+        return;
+      }
+
+      // Clear existing data based on file type
+      if (type === 'cv') {
+        setCVData(null);
+      }
+      setSelectedFile(file);
+    } else {
+      setSelectedFile(null);
+      if (type === 'cv') {
+        setCVData(null);
+      }
+    }
+  };
+
   const handleUploadLicense = async () => {
     if (!selectedFile) {
       toast({
@@ -180,10 +215,7 @@ export const MyCredentialsPage: FC = () => {
     } finally {
       setIsUploading(false);
       setSelectedFile(null);
-      const fileInput = document.getElementById('license-file') as HTMLInputElement;
-      if (fileInput) {
-        fileInput.value = '';
-      }
+      clearFileInput('license-file');
     }
   };
 
@@ -199,14 +231,12 @@ export const MyCredentialsPage: FC = () => {
 
     setIsUploading(true);
     setUploadProgress(0);
-    // Clear existing CV data when starting new upload
-    setCVData(null);
+    setCVData(null); // Clear existing CV data when starting new upload
 
     try {
       const formData = new FormData();
       formData.append('file', selectedFile);
       formData.append('documentTypeId', '50'); 
-      formData.append('documentType', 'cv'); 
 
       const response = await fetch('/api/documents/upload', {
         method: 'POST',
@@ -237,30 +267,7 @@ export const MyCredentialsPage: FC = () => {
     } finally {
       setIsUploading(false);
       setSelectedFile(null);
-      const fileInput = document.getElementById('cv-file') as HTMLInputElement;
-      if (fileInput) {
-        fileInput.value = '';
-      }
-    }
-  };
-
-  // Update the file input onChange handler to clear existing data
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const extension = file.name.split('.').pop()?.toLowerCase();
-      if (extension !== 'pdf' && extension !== 'docx') {
-        toast({
-          title: "Unsupported file format",
-          description: "Please upload only PDF or DOCX files.",
-          variant: "destructive",
-        });
-        e.target.value = '';
-        return;
-      }
-      // Clear existing CV data when new file is selected
-      setCVData(null);
-      setSelectedFile(file);
+      clearFileInput('cv-file');
     }
   };
 
@@ -302,7 +309,7 @@ export const MyCredentialsPage: FC = () => {
                       id="license-file"
                       type="file"
                       accept=".pdf,.docx"
-                      onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                      onChange={(e) => handleFileSelect(e, 'license')}
                       disabled={isUploading}
                     />
                   </div>
@@ -443,7 +450,7 @@ export const MyCredentialsPage: FC = () => {
                       id="cv-file"
                       type="file"
                       accept=".pdf,.docx"
-                      onChange={handleFileSelect}
+                      onChange={(e) => handleFileSelect(e, 'cv')}
                       disabled={isUploading}
                     />
                   </div>
