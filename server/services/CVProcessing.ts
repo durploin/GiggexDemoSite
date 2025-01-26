@@ -100,31 +100,130 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
       messages: [
         {
           role: "system",
-          content: `You are a CV parsing expert. Extract structured information from the CV text into specific categories. The response MUST follow this exact JSON schema:
+          content: `You are a professional CV parser. Your task is to analyze the provided CV text and extract all possible information, regardless of the section headings or layout. Include every detail in a structured JSON format. If a heading or section is unrecognized, include it under a generic category like "otherSections" and maintain the original heading as a key.
+
+The response MUST follow this exact JSON format:
 {
-  "personalInfo": {
-    "name": string,
-    "email": string,
-    "phone": string,
-    "location": string
-  },
-  "education": [
-    {
-      "degree": string,
-      "institution": string,
-      "year": string
+    "personalInfo": {
+        "name": string,
+        "email": string,
+        "phone": string,
+        "location": string,
+        "linkedin": string,
+        "website": string
+    },
+    "objective": string,
+    "workExperience": [
+        {
+            "company": string,
+            "position": string,
+            "location": string,
+            "startDate": string,
+            "endDate": string,
+            "responsibilities": string[]
+        }
+    ],
+    "education": [
+        {
+            "degree": string,
+            "institution": string,
+            "location": string,
+            "startDate": string,
+            "endDate": string,
+            "graduationYear": string
+        }
+    ],
+    "certifications": [
+        {
+            "name": string,
+            "institution": string,
+            "date": string
+        }
+    ],
+    "skills": string[],
+    "languages": [
+        {
+            "language": string,
+            "proficiency": string
+        }
+    ],
+    "researchExperience": [
+        {
+            "title": string,
+            "institution": string,
+            "location": string,
+            "startDate": string,
+            "endDate": string,
+            "description": string
+        }
+    ],
+    "presentations": [
+        {
+            "title": string,
+            "event": string,
+            "date": string,
+            "location": string,
+            "description": string
+        }
+    ],
+    "honorsAndDistinctions": [
+        {
+            "title": string,
+            "organization": string,
+            "date": string,
+            "description": string
+        }
+    ],
+    "projects": [
+        {
+            "title": string,
+            "description": string,
+            "technologies": string[],
+            "role": string,
+            "startDate": string,
+            "endDate": string
+        }
+    ],
+    "publications": [
+        {
+            "title": string,
+            "journal": string,
+            "date": string,
+            "url": string
+        }
+    ],
+    "volunteerExperience": [
+        {
+            "organization": string,
+            "role": string,
+            "location": string,
+            "startDate": string,
+            "endDate": string,
+            "responsibilities": string[]
+        }
+    ],
+    "interests": string[],
+    "references": [
+        {
+            "name": string,
+            "role": string,
+            "contact": string
+        }
+    ],
+    "awards": [
+        {
+            "title": string,
+            "organization": string,
+            "date": string
+        }
+    ],
+    "otherSections": {
+        "<Custom Heading>": [
+            {
+                "details": string
+            }
+        ]
     }
-  ],
-  "workExperience": [
-    {
-      "title": string,
-      "company": string,
-      "duration": string,
-      "responsibilities": string[]
-    }
-  ],
-  "skills": string[],
-  "certifications": string[]
 }`
         },
         {
@@ -137,7 +236,8 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
 
     const parsedCV = JSON.parse(chatResponse.choices[0].message.content);
 
-    // Validate and ensure array fields exist with proper defaults
+    // Return only the fields defined in our CVData interface for now
+    // We can expand the interface later if needed
     return {
       personalInfo: {
         name: parsedCV.personalInfo?.name || '',
@@ -148,16 +248,16 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
       education: Array.isArray(parsedCV.education) ? parsedCV.education.map(edu => ({
         degree: edu.degree || '',
         institution: edu.institution || '',
-        year: edu.year || ''
+        year: edu.graduationYear || edu.endDate || ''
       })) : [],
       workExperience: Array.isArray(parsedCV.workExperience) ? parsedCV.workExperience.map(exp => ({
-        title: exp.title || '',
+        title: exp.position || '',
         company: exp.company || '',
-        duration: exp.duration || '',
+        duration: `${exp.startDate || ''} - ${exp.endDate || ''}`,
         responsibilities: Array.isArray(exp.responsibilities) ? exp.responsibilities : []
       })) : [],
       skills: Array.isArray(parsedCV.skills) ? parsedCV.skills : [],
-      certifications: Array.isArray(parsedCV.certifications) ? parsedCV.certifications : []
+      certifications: Array.isArray(parsedCV.certifications) ? parsedCV.certifications.map(cert => cert.name) : []
     };
   } catch (error) {
     console.error('Error processing CV data:', error);
