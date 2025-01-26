@@ -1,4 +1,3 @@
-import { uploadDocument } from "./azure-storage";
 import { db } from "@db";
 import { credentialDocuments } from "@db/schema";
 import { eq } from "drizzle-orm";
@@ -13,20 +12,6 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
   };
 
   try {
-    // Upload to blob storage
-    const uploadResult = await uploadDocument(
-      {
-        buffer: documentBuffer,
-        originalname: originalFileName,
-        mimetype: getMimeType(originalFileName),
-      },
-      {
-        userId: documentId,
-        credentialId: documentId,
-        documentId: documentId.toString()
-      }
-    );
-
     let extractedData;
 
     if (documentType === 'drivers_license') {
@@ -81,7 +66,6 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
     // Update document record with analysis information
     await db.update(credentialDocuments)
       .set({
-        storage_path: uploadResult.blobPath,
         metadata: {
           processingStatus: 'completed',
           extractedData,
@@ -115,20 +99,6 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
   }
 }
 
-function getMimeType(fileName: string): string {
-  const extension = fileName.split('.').pop()?.toLowerCase();
-  const mimeTypes: Record<string, string> = {
-    'pdf': 'application/pdf',
-    'jpg': 'image/jpeg',
-    'jpeg': 'image/jpeg',
-    'png': 'image/png',
-    'gif': 'image/gif',
-    'bmp': 'image/bmp',
-    'tiff': 'image/tiff'
-  };
-  return mimeTypes[extension || ''] || 'application/octet-stream';
-}
-
 export interface DocumentProcessingResult {
   documentId: number;
   status: 'completed' | 'failed' | 'processing';
@@ -158,4 +128,18 @@ export async function getDocumentProcessingStatus(documentId: number): Promise<D
     error: metadata?.error,
     processingMetadata: metadata?.processingMetadata
   };
+}
+
+function getMimeType(fileName: string): string {
+  const extension = fileName.split('.').pop()?.toLowerCase();
+  const mimeTypes: Record<string, string> = {
+    'pdf': 'application/pdf',
+    'jpg': 'image/jpeg',
+    'jpeg': 'image/jpeg',
+    'png': 'image/png',
+    'gif': 'image/gif',
+    'bmp': 'image/bmp',
+    'tiff': 'image/tiff'
+  };
+  return mimeTypes[extension || ''] || 'application/octet-stream';
 }
