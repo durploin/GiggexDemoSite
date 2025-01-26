@@ -113,45 +113,28 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
     let documentText = '';
 
     if (result.analyzeResult) {
-      // Extract text from all available content sources
-      const contentSources = [
-        // Main content
-        result.analyzeResult.content,
-
-        // Paragraphs
-        ...(result.analyzeResult.paragraphs || []).map((p: any) => p.content),
-
-        // Tables
-        ...(result.analyzeResult.tables || []).map((table: any) => 
-          (table.cells || []).map((cell: any) => cell.content).join(' | ')
-        ),
-
-        // Spans from each page
-        ...(result.analyzeResult.pages || []).flatMap((page: any) => 
-          (page.spans || []).map((span: any) => span.content)
-        ),
-
-        // Lines from each page
-        ...(result.analyzeResult.pages || []).flatMap((page: any) => 
-          (page.lines || []).map((line: any) => line.content)
-        ),
-
-        // Headers and footers
-        ...(result.analyzeResult.styles || [])
-          .filter((style: any) => style.isHeader || style.isFooter)
-          .map((style: any) => style.content)
-      ];
-
-      // Filter out nulls and combine all content
-      documentText = contentSources
-        .filter(Boolean)
-        .join('\n\n');
-
-      // Log extraction details
+      // Get total number of pages for verification
+      const totalPages = result.analyzeResult.pages?.length || 0;
       console.log('Document Analysis Stats:');
-      console.log('Total pages found:', result.analyzeResult.pages?.length || 0);
-      console.log('Paragraphs found:', result.analyzeResult.paragraphs?.length || 0);
-      console.log('Tables found:', result.analyzeResult.tables?.length || 0);
+      console.log('Total pages found:', totalPages);
+
+      // Get main content and content from each page
+      documentText = result.analyzeResult.content || '';
+
+      // Process each page's content sequentially
+      if (result.analyzeResult.pages) {
+        for (let i = 0; i < totalPages; i++) {
+          const page = result.analyzeResult.pages[i];
+          if (page.lines) {
+            const pageContent = page.lines
+              .map((line: any) => line.content)
+              .join('\n');
+            documentText += '\n' + pageContent;
+          }
+          console.log(`Processed page ${i + 1} of ${totalPages}`);
+        }
+      }
+
       console.log('Total extracted text length:', documentText.length);
       console.log('Content sample (first 200 chars):', documentText.substring(0, 200));
     }
