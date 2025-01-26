@@ -124,6 +124,9 @@ export function registerRoutes(app: Express): Server {
         {
           userId,
           credentialId: documentTypeId,
+          documentType: {
+            code: documentType
+          },
           documentId: document.id.toString()
         }
       );
