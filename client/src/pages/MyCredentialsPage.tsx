@@ -203,8 +203,8 @@ export const MyCredentialsPage: FC = () => {
     try {
       const formData = new FormData();
       formData.append('file', selectedFile);
-      formData.append('documentTypeId', '50'); // CV document type
-      formData.append('documentType', 'cv'); // Explicitly set document type
+      formData.append('documentTypeId', '50'); 
+      formData.append('documentType', 'cv'); 
 
       const response = await fetch('/api/documents/upload', {
         method: 'POST',
@@ -279,7 +279,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="license-file"
                       type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
+                      accept=".pdf,.docx"
                       onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
                       disabled={isUploading}
                     />
@@ -420,8 +420,23 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="cv-file"
                       type="file"
-                      accept=".pdf,.docx,.jpg,.jpeg,.png"
-                      onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                      accept=".pdf,.docx"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const extension = file.name.split('.').pop()?.toLowerCase();
+                          if (extension !== 'pdf' && extension !== 'docx') {
+                            toast({
+                              title: "Unsupported file format",
+                              description: "Please upload only PDF or DOCX files.",
+                              variant: "destructive",
+                            });
+                            e.target.value = '';
+                            return;
+                          }
+                          setSelectedFile(file);
+                        }
+                      }}
                       disabled={isUploading}
                     />
                   </div>
