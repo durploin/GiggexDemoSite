@@ -80,9 +80,16 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid document type ID" });
       }
 
+      // Extract document type from form data
+      const documentType = req.body.documentType;
+      if (!documentType || !['drivers_license', 'cv'].includes(documentType)) {
+        return res.status(400).json({ error: "Invalid document type. Must be 'drivers_license' or 'cv'" });
+      }
+
       console.log('Processing document upload:', {
         userId,
         documentTypeId,
+        documentType,
         filename: req.file.originalname,
         mimetype: req.file.mimetype,
         size: req.file.size
@@ -92,7 +99,7 @@ export function registerRoutes(app: Express): Server {
       const [document] = await db.insert(credentialDocuments)
         .values({
           credential_id: documentTypeId,
-          document_type: 'other',
+          document_type: documentType,
           file_name: req.file.originalname,
           file_url: '',  // Keep this as it exists in schema
           mime_type: req.file.mimetype,
@@ -137,7 +144,7 @@ export function registerRoutes(app: Express): Server {
         .where(eq(credentialDocuments.id, document.id));
 
       // Process document with Form Recognizer
-      await processDocument(document.id, req.file.buffer, req.file.originalname);
+      await processDocument(document.id, req.file.buffer, req.file.originalname, documentType);
 
       res.json({
         success: true,
