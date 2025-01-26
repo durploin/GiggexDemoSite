@@ -28,7 +28,7 @@ function formatName(name: string): string {
 
 export async function processDriverLicense(documentBuffer: Buffer): Promise<DriverLicenseData | null> {
   // Call Azure Document Intelligence REST API
-  const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-idDocument:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit`;
+  const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-idDocument:analyze?api-version=2024-02-29-preview&stringIndexType=utf16CodeUnit`;
 
   const response = await fetch(analyzeUrl, {
     method: 'POST',
