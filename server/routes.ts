@@ -82,14 +82,33 @@ export function registerRoutes(app: Express): Server {
 
       // Extract document type from form data
       const documentType = req.body.documentType;
-      if (!documentType || !['drivers_license', 'cv'].includes(documentType)) {
-        return res.status(400).json({ error: "Invalid document type. Must be 'drivers_license' or 'cv'" });
-      }
+
+      // Map document type code to enum value for backward compatibility
+      const documentTypeEnumMap: Record<string, "license" | "certification" | "education" | "employment" | "health_record" | "reference" | "other"> = {
+        'driver_lic': 'license',
+        'cv': 'other',
+        'med_lic': 'license',
+        'dea_lic': 'license',
+        'nurse_lic': 'license',
+        'ap_lic': 'license',
+        'cs_lic': 'license',
+        'passport': 'other',
+        'diploma': 'education',
+        'transcript': 'education',
+        'cme_cert': 'certification',
+        'spec_train': 'certification',
+        'board_cert': 'certification',
+        'prof_ins': 'other',
+        'ins_cert': 'other'
+      };
+
+      const enumValue = documentTypeEnumMap[documentType] || 'other';
 
       console.log('Processing document upload:', {
         userId,
         documentTypeId,
         documentType,
+        enumValue,
         filename: req.file.originalname,
         mimetype: req.file.mimetype,
         size: req.file.size
@@ -99,9 +118,10 @@ export function registerRoutes(app: Express): Server {
       const [document] = await db.insert(credentialDocuments)
         .values({
           credential_id: documentTypeId,
-          document_type: documentType,
+          document_type: enumValue,
+          document_type_code: documentType,
           file_name: req.file.originalname,
-          file_url: '',  // Keep this as it exists in schema
+          file_url: '',  // Will be updated after blob storage upload
           mime_type: req.file.mimetype,
           file_size: req.file.size,
           uploaded_by: userId,
