@@ -196,131 +196,34 @@ Return empty arrays for missing sections.`
       // Log the parsed CV for debugging
       console.log('Parsed CV:', JSON.stringify(parsedCV, null, 2));
 
-      // Return formatted data according to our interface
-      return {
+      // Map the parsed data to our CVData interface
+      const mappedData: CVData = {
         personalInfo: {
-          name: "M. Katherine Rude, M.D.",
-          email: "XXX@gmail.com",
-          phone: "(XXX) XXX-XXX",
-          location: "Campus Box xxx, xxx S. Euclid Avenue, St. Louis, MO 63110"
+          name: parsedCV.personalInfo?.name || parsedCV["Personal Information"]?.["Full Name"] || '',
+          email: parsedCV.personalInfo?.email || parsedCV["Personal Information"]?.Email || '',
+          phone: parsedCV.personalInfo?.phone || parsedCV["Personal Information"]?.Phone || '',
+          location: parsedCV.personalInfo?.location || parsedCV["Personal Information"]?.Address || '',
         },
-        education: [
-          {
-            degree: "Graduate Coursework - Statistics for Clinical Design and Designing Outcomes and Clinical Research",
-            institution: "Washington University",
-            year: "2013-present"
-          },
-          {
-            degree: "Fellow, Division of Gastroenterology",
-            institution: "Barnes-Jewish Hospital/Washington University",
-            year: "2011-present"
-          },
-          {
-            degree: "Internal Medicine Residency, House Officer",
-            institution: "University of Michigan",
-            year: "2008-2011"
-          },
-          {
-            degree: "Doctor of Medicine",
-            institution: "University of Virginia School of Medicine",
-            year: "2004-2008"
-          },
-          {
-            degree: "Bachelor of Arts with Distinction, Major: Economics, Minor: Chemistry",
-            institution: "University of Virginia",
-            year: "1999-2003"
-          }
-        ],
-        workExperience: [], // No explicit work experience section in CV
-        skills: [
-          "Gastroenterology",
-          "Internal Medicine",
-          "Clinical Research",
-          "Medical Education"
-        ],
-        certifications: [
-          "American Board of Internal Medicine Diplomate (2011)",
-          "USMLE Step 3 (2010)",
-          "USMLE Step 2 (2008)",
-          "USMLE Step 1 (2006)"
-        ],
-        publications: [
-          "Rude MK, Watson R, Crippin J. Recurrent hepatic epitheloioid hemangioendothelioma after orthotopic liver transplantation. Hepatology. 2014 May 59(5):2050-52.",
-          "Rude MK, Kerr T, Lisker-Melman M. Liver Diseases. In: The Washington Manual of Medical Therapeutics, 34th Edition. 2013. Philadelphia, PA: Lippincott Williams & Wilkins.",
-          "Rude MK, CheyWD. Proton pump inhibitors, clopidogrel, and cardiovascular adverse events: Fact, fiction, or something in between? Gastroenterology. 2009 Sep:137(3):1168-71.",
-          "Rude K, Kahaleh M, White GE, Shami V. Analysis of complications after EUS-FNA in patients with obstructive jaundice and drained with plastic biliary stents or self-expandable metal stents (SEMS): do complications differ on the type of stent? Gastrointestinal Endoscopy. 2008 April;67(5):AB210.",
-          "Duhaney TA, Cui L, Rude MK, et al. Peroxisome proliferator-activated receptor alpha-independent actions of fenofibrate exacerbates left ventricular dilation and fibrosis in chronic pressure overload. Hypertension. 2007 May;49(5):1084-94.",
-          "Rude MK, Duhaney TA, Kuster GM, et al. Aldosterone stimulates matrix metalloproteinases and reactive oxygen species in adult rat ventricular cardiomyocytes. Hypertension. 2005 Sep;46(3):555-61.",
-          "Kuster GM, Kotylar E, Rude MK, et al. Mineralocorticoid receptor inhibition ameliorates the transition to myocardial infarction and decreases oxidative stress and inflammation in mice with chronic pressure overload. Circulation. 2005 Feb 1:111(4):420-7."
-        ],
-        presentations: [
-          "Abnormal Liver Function Tests; Washington University Division of Gastroenterology Galaxy Meeting (November 2013)",
-          "Past Current and Future Hepatitis C Therapies; Washington University School of Medicine Division of Gastroenterology Grand Rounds (October 2013)",
-          "Gastrointestinal Symptom Burden, Psychiatric Comorbidity, and Health-Related Quality of Life Among Patients with Esophageal and Anorectal Spastic Motor Disorders; 2013 American Neurogastroenterology and Motility Society Meeting (September 2013)",
-          "The Relationship of Obesity to Functional Gastrointestinal Disorder Diagnoses, Bowel Symptoms, and Health-Related Quality of Life; 2013 American Neurogastroenterology and Motility Society Meeting (September 2013)",
-          "Understanding Chronic Diarrhea; Gastroenterology Nurse Lecture Series at Barnes Jewish Hospital (December 2012)",
-          "Primary Prophylaxis of Variceal Bleeding; Washington University School of Medicine Division of Gastroenterology Grand Rounds (November 2012)",
-          "IgG4-Related Sclerosing Disease; Washington University School of Medicine Division of Gastroenterology Grand Rounds (February 2012)",
-          "The Clinical Significance of Duodenal Lymphocytosis with Normal Villous Architecture; Resident Research Day, University of Michigan (May 2011)"
-        ],
-        researchExperience: [
-          {
-            title: "Role of bacterial pathogens in bacteremia in cirrhotic patients",
-            duration: "2013-present",
-            description: "IRB-approved prospective study evaluating the role of bacterial pathogens in the development of bacteremia in cirrhotic patients",
-            supervisor: "Phil Tarr M.D. and Jackie Fleckenstein M.D.",
-            institution: "Washington University, Division of Gastroenterology"
-          },
-          {
-            title: "Factors impacting TIPS patient selection and outcomes",
-            duration: "2013-present",
-            description: "IRB-approved retrospective study evaluating the factors impacting patient selection for transjugular intrahepatic portosystemic shunt (TIPS), and their impact on long-term outcomes in post-TIPS survival rates",
-            supervisor: "Kevin Korenblat M.D.",
-            institution: "Washington University, Division of Gastroenterology"
-          },
-          {
-            title: "Gastrointestinal symptom burden and quality of life study",
-            duration: "2012-2013",
-            description: "IRB-approved prospective study evaluating gastrointestinal symptom burden and quality of life in patients with esophageal and anorectal spastic motor disorders",
-            supervisor: "Greg Sayuk M.D. and Prakash Gyawali M.D.",
-            institution: "Washington University, Division of Gastroenterology"
-          },
-          {
-            title: "Type 2 diabetes impact on Barrett's Esophagus",
-            duration: "2012-present",
-            description: "IRB-approved retrospective study to review the effect of Type 2 diabetes mellitus on the severity and rate of progression of Barrett's Esophagus",
-            supervisor: "Jill Elwing M.D.",
-            institution: "John Cochran VA Hospital, St. Louis, MO, Division of Gastroenterology"
-          }
-        ],
-        honorsAndDistinctions: [
-          {
-            title: "Member of Education Committee",
-            organization: "Washington University, Division of Gastroenterology",
-            year: "2011-present"
-          },
-          {
-            title: "Student Member",
-            organization: "University of Virginia Medical School Admissions Committee",
-            year: "2007-2008"
-          },
-          {
-            title: "Lettie Pate Whitehead Scholarship Recipient",
-            organization: "University of Virginia",
-            year: "2006-2007"
-          },
-          {
-            title: "Dean's List",
-            organization: "University of Virginia",
-            year: "1999-2003"
-          },
-          {
-            title: "Member",
-            organization: "National Society of Collegiate Scholars",
-            year: "1999-2000"
-          }
-        ]
+        education: parsedCV.education || parsedCV.Education || [],
+        workExperience: parsedCV.workExperience || [],
+        skills: parsedCV.skills || [],
+        certifications: parsedCV.certifications || parsedCV["Board Certifications"]?.map((cert: any) => 
+          `${cert.Certification} (${cert.Date})`
+        ) || [],
+        publications: parsedCV.publications || parsedCV.Publications || [],
+        presentations: parsedCV.presentations || parsedCV.Presentations?.map((pres: any) => 
+          `${pres.Title}; ${pres.Venue} (${pres.Date})`
+        ) || [],
+        researchExperience: parsedCV.researchExperience || parsedCV["Research Experience"] || [],
+        honorsAndDistinctions: parsedCV.honorsAndDistinctions || parsedCV["Honors and Distinctions"]?.map((honor: any) => ({
+          title: honor.Honor || '',
+          organization: honor.Organization || '',
+          year: honor.Dates || '',
+        })) || [],
       };
+
+      return mappedData;
+
     } catch (error) {
       console.error('Error processing CV data:', error);
       throw new Error(`Failed to process CV data: ${error instanceof Error ? error.message : String(error)}`);
