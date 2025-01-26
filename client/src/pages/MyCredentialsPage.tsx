@@ -36,6 +36,27 @@ export const MyCredentialsPage: FC = () => {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const { toast } = useToast();
+  const [cvData, setCVData] = useState<{
+    personalInfo: {
+      name: string;
+      email: string;
+      phone: string;
+      location: string;
+    };
+    education: Array<{
+      degree: string;
+      institution: string;
+      year: string;
+    }>;
+    workExperience: Array<{
+      title: string;
+      company: string;
+      duration: string;
+      responsibilities: string[];
+    }>;
+    skills: string[];
+    certifications: string[];
+  } | null>(null);
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
@@ -87,41 +108,25 @@ export const MyCredentialsPage: FC = () => {
     licenseNumber: '',
   });
 
-  const [cvData, setCVData] = useState<{
-    personalInfo: {
-      name: string;
-      email: string;
-      phone: string;
-      location: string;
-    };
-    education: Array<{
-      degree: string;
-      institution: string;
-      year: string;
-    }>;
-    workExperience: Array<{
-      title: string;
-      company: string;
-      duration: string;
-      responsibilities: string[];
-    }>;
-    skills: string[];
-    certifications: string[];
-  } | null>(null);
-
   const handleCVUploadSuccess = async (documentId: string) => {
     try {
+      setCVData(null); // Clear existing CV data before fetching new data
       const response = await fetch(`/api/documents/${documentId}/content`);
       if (!response.ok) throw new Error('Failed to fetch document data');
 
       const data = await response.json();
       console.log('Received CV data:', data);
 
-      const extractedData = data.extractedData || {};
+      if (!data.metadata?.extractedData) {
+        throw new Error('No CV data extracted');
+      }
+
+      const extractedData = data.metadata.extractedData;
       console.log('Extracted CV data:', extractedData);
       setCVData(extractedData);
     } catch (error) {
       console.error('Error fetching CV data:', error);
+      setCVData(null); // Clear CV data on error
       toast({
         title: "Error",
         description: "Failed to process CV data",
@@ -157,7 +162,7 @@ export const MyCredentialsPage: FC = () => {
 
       // Clear existing data based on file type
       if (type === 'cv') {
-        setCVData(null);
+        setCVData(null); // Clear CV data when new file is selected
       }
       setSelectedFile(file);
     } else {
@@ -184,7 +189,7 @@ export const MyCredentialsPage: FC = () => {
     try {
       const formData = new FormData();
       formData.append('file', selectedFile);
-      formData.append('documentType', 'drivers_license'); 
+      formData.append('documentType', 'drivers_license');
       formData.append('documentTypeId', '49');
 
       const response = await fetch('/api/documents/upload', {
@@ -232,12 +237,12 @@ export const MyCredentialsPage: FC = () => {
 
     setIsUploading(true);
     setUploadProgress(0);
-    setCVData(null); 
+    setCVData(null); // Clear existing CV data when starting new upload
 
     try {
       const formData = new FormData();
       formData.append('file', selectedFile);
-      formData.append('documentType', 'cv'); 
+      formData.append('documentType', 'cv');
       formData.append('documentTypeId', '50');
 
       const response = await fetch('/api/documents/upload', {
@@ -261,6 +266,7 @@ export const MyCredentialsPage: FC = () => {
       }
     } catch (error) {
       console.error('Error uploading CV:', error);
+      setCVData(null); // Clear CV data on error
       toast({
         title: "Upload failed",
         description: error instanceof Error ? error.message : "Failed to upload CV",
