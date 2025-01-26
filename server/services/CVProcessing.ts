@@ -134,46 +134,43 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
     }
 
     try {
-      // Use GPT-4o to structure the extracted text
       const chatResponse = await openai.chat.completions.create({
         model: "gpt-4o",
         messages: [
           {
             role: "system",
-            content: `You are a professional CV parser. Extract all information from the provided CV text into a structured JSON format. Pay special attention to these sections:
+            content: `You are a professional CV parser. Extract and structure the provided CV text into JSON format with these exact keys:
 
-1. Personal Information (from CONTACT INFORMATION section):
-   - Full name from the header
-   - Email, phone, complete address
+{
+  "personalInfo": {
+    "name": "full name",
+    "email": "email address",
+    "phone": "phone number",
+    "location": "complete address"
+  },
+  "education": [{
+    "degree": "degree name",
+    "institution": "institution name",
+    "year": "year or date range"
+  }],
+  "certifications": ["certification with date"],
+  "publications": ["complete publication citation"],
+  "presentations": ["presentation with date and venue"],
+  "researchExperience": [{
+    "title": "research title",
+    "duration": "time period",
+    "description": "project description",
+    "supervisor": "supervisor name",
+    "institution": "institution name"
+  }],
+  "honorsAndDistinctions": [{
+    "title": "honor/award name",
+    "organization": "organization name",
+    "year": "year received"
+  }]
+}
 
-2. Education (from EDUCATION section):
-   - Each degree with institution, degree name, and years
-   - Include all educational experiences
-
-3. Board Certifications (from BOARD CERTIFICATIONS section):
-   - Include all certifications with dates
-   - Include USMLE steps
-
-4. Publications (from PUBLICATIONS section):
-   - List all publications exactly as written
-
-5. Presentations (from PRESENTATIONS section):
-   - Include all presentations with dates and venues
-
-6. Research Experience (from RESEARCH EXPERIENCE section):
-   - Each research position with:
-     * Project title/description
-     * Duration
-     * Supervisor
-     * Institution
-
-7. Honors and Distinctions:
-   - All awards, honors, committee memberships
-   - Include dates and organizations
-
-Keep all text formatting exactly as it appears in the CV.
-If a section exists in the CV, include it completely.
-Return empty arrays for missing sections.`
+Extract ALL information from the CV. Use exact text from the document. Do not summarize or rewrite entries.`
           },
           {
             role: "user",
@@ -188,48 +185,14 @@ Return empty arrays for missing sections.`
         throw new Error('No content in GPT response');
       }
 
+      // Parse the GPT response
       const parsedCV = JSON.parse(chatResponse.choices[0].message.content);
 
-      // Log the parsed CV for debugging
-      console.log('Parsed CV:', JSON.stringify(parsedCV, null, 2));
+      // Debug log the raw parsed data
+      console.log('Raw GPT Response:', JSON.stringify(parsedCV, null, 2));
 
-      // Map the parsed data to our CVData interface
-      const mappedData: CVData = {
-        personalInfo: {
-          name: parsedCV.personal_information?.full_name || '',
-          email: parsedCV.personal_information?.email || '',
-          phone: parsedCV.personal_information?.phone || '',
-          location: parsedCV.personal_information?.address || '',
-        },
-        education: parsedCV.education?.map((edu: any) => ({
-          degree: edu.degree_name || '',
-          institution: edu.institution || '',
-          year: edu.years || ''
-        })) || [],
-        workExperience: [], // CV format doesn't have explicit work experience section
-        skills: parsedCV.skills || [],
-        certifications: parsedCV.board_certifications?.map((cert: any) => 
-          `${cert.certification} (${cert.date})`
-        ) || [],
-        publications: parsedCV.publications || [],
-        presentations: parsedCV.presentations?.map((pres: any) => 
-          `${pres.title}; ${pres.venue} (${pres.date})`
-        ) || [],
-        researchExperience: parsedCV.research_experience?.map((research: any) => ({
-          title: research.title || '',
-          duration: research.duration || '',
-          description: research.description || '',
-          supervisor: research.supervisor || '',
-          institution: research.institution || ''
-        })) || [],
-        honorsAndDistinctions: parsedCV.honors_and_distinctions?.map((honor: any) => ({
-          title: honor.honor || '',
-          organization: honor.organization || '',
-          year: honor.dates || ''
-        })) || []
-      };
-
-      return mappedData;
+      // Direct mapping since we specified the exact structure in the prompt
+      return parsedCV as CVData;
 
     } catch (error) {
       console.error('Error processing CV data:', error);
