@@ -147,6 +147,30 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
         }
       }
 
+      // Process each page's headers and footers
+      if (result.analyzeResult.styles) {
+        for (const style of result.analyzeResult.styles) {
+          if (style.isHeader || style.isFooter) {
+            if (!documentText.includes(style.content)) {
+              documentText += '\n\n' + style.content;
+            }
+          }
+        }
+      }
+
+      // Process each page's spans for any missed content
+      if (result.analyzeResult.pages) {
+        for (const page of result.analyzeResult.pages) {
+          if (page.spans) {
+            for (const span of page.spans) {
+              if (!documentText.includes(span.content)) {
+                documentText += '\n\n' + span.content;
+              }
+            }
+          }
+        }
+      }
+
       // Final verification of content
       console.log('Final document text length:', documentText.length);
       console.log('Content sample (first 200 chars):', documentText.substring(0, 200));
