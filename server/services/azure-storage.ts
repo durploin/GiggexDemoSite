@@ -1,4 +1,4 @@
-import { BlobServiceClient } from "@azure/storage-blob";
+import { BlobServiceClient, BlobSASPermissions } from "@azure/storage-blob";
 import { randomUUID } from "crypto";
 
 if (!process.env.AZURE_STORAGE_CONNECTION_STRING) {
@@ -31,7 +31,7 @@ export async function ensureContainer() {
   }
 }
 
-interface UploadDocumentOptions {
+export interface UploadDocumentOptions {
   userId: number;
   documentType: {
     code: string;
@@ -45,6 +45,10 @@ export async function uploadDocument(file: {
   mimetype: string;
 }, options: UploadDocumentOptions) {
   try {
+    if (!options.documentType?.code) {
+      throw new Error('Document type code is required');
+    }
+
     console.log('Starting document upload:', {
       filename: file.originalname,
       userId: options.userId,
