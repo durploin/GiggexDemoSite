@@ -199,6 +199,8 @@ export const MyCredentialsPage: FC = () => {
 
     setIsUploading(true);
     setUploadProgress(0);
+    // Clear existing CV data when starting new upload
+    setCVData(null);
 
     try {
       const formData = new FormData();
@@ -239,6 +241,26 @@ export const MyCredentialsPage: FC = () => {
       if (fileInput) {
         fileInput.value = '';
       }
+    }
+  };
+
+  // Update the file input onChange handler to clear existing data
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const extension = file.name.split('.').pop()?.toLowerCase();
+      if (extension !== 'pdf' && extension !== 'docx') {
+        toast({
+          title: "Unsupported file format",
+          description: "Please upload only PDF or DOCX files.",
+          variant: "destructive",
+        });
+        e.target.value = '';
+        return;
+      }
+      // Clear existing CV data when new file is selected
+      setCVData(null);
+      setSelectedFile(file);
     }
   };
 
@@ -421,22 +443,7 @@ export const MyCredentialsPage: FC = () => {
                       id="cv-file"
                       type="file"
                       accept=".pdf,.docx"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          const extension = file.name.split('.').pop()?.toLowerCase();
-                          if (extension !== 'pdf' && extension !== 'docx') {
-                            toast({
-                              title: "Unsupported file format",
-                              description: "Please upload only PDF or DOCX files.",
-                              variant: "destructive",
-                            });
-                            e.target.value = '';
-                            return;
-                          }
-                          setSelectedFile(file);
-                        }
-                      }}
+                      onChange={handleFileSelect}
                       disabled={isUploading}
                     />
                   </div>
