@@ -33,7 +33,9 @@ export async function ensureContainer() {
 
 interface UploadDocumentOptions {
   userId: number;
-  credentialId: number;
+  documentType: {
+    code: string;
+  };
   documentId: string;
 }
 
@@ -46,16 +48,17 @@ export async function uploadDocument(file: {
     console.log('Starting document upload:', {
       filename: file.originalname,
       userId: options.userId,
-      credentialId: options.credentialId,
+      documentType: options.documentType.code,
       documentId: options.documentId
     });
 
     const container = await ensureContainer();
 
-    // Generate a structured path for the blob
+    // Generate the new structured path for the blob
     const currentDate = new Date();
-    const dateFolder = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`;
-    const blobPath = `users/${options.userId}/credentials/${options.credentialId}/documents/${dateFolder}/${options.documentId}_${file.originalname}`;
+    const dateFolder = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(currentDate.getDate()).padStart(2, '0')}`;
+    const blobPath = `${options.userId}/${options.documentType.code}_${dateFolder}/${options.documentId}_${file.originalname}`;
+
     const blockBlobClient = container.getBlockBlobClient(blobPath);
 
     console.log('Uploading to:', blockBlobClient.url);
