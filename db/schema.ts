@@ -111,10 +111,14 @@ export const credentials = pgTable("credentials", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Update credentialDocuments table definition
 export const credentialDocuments = pgTable("credential_documents", {
   id: serial("id").primaryKey(),
   credential_id: integer("credential_id").notNull().references(() => credentials.id),
+  // Keep existing enum for backward compatibility
   document_type: documentTypeEnum("document_type").notNull(),
+  // Add new code field that matches document_types.code
+  document_type_code: text("document_type_code").notNull(),
   file_name: text("file_name").notNull(),
   file_url: text("file_url").notNull(),
   mime_type: text("mime_type").notNull(),
