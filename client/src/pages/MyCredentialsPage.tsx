@@ -150,14 +150,28 @@ export const MyCredentialsPage: FC = () => {
     const file = e.target.files?.[0];
     if (file) {
       const extension = file.name.split('.').pop()?.toLowerCase();
-      if (extension !== 'pdf' && extension !== 'docx') {
-        toast({
-          title: "Unsupported file format",
-          description: "Please upload only PDF or DOCX files.",
-          variant: "destructive",
-        });
-        clearFileInput(e.target.id);
-        return;
+
+      // Different validation based on document type
+      if (type === 'license') {
+        if (!['pdf', 'jpg', 'jpeg', 'png', 'tiff', 'bmp'].includes(extension || '')) {
+          toast({
+            title: "Unsupported file format",
+            description: "Please upload PDF or image files (JPG, PNG, TIFF, BMP).",
+            variant: "destructive",
+          });
+          clearFileInput(e.target.id);
+          return;
+        }
+      } else if (type === 'cv') {
+        if (!['pdf', 'docx'].includes(extension || '')) {
+          toast({
+            title: "Unsupported file format",
+            description: "Please upload only PDF or DOCX files.",
+            variant: "destructive",
+          });
+          clearFileInput(e.target.id);
+          return;
+        }
       }
 
       // Clear existing data based on file type
@@ -316,7 +330,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="license-file"
                       type="file"
-                      accept=".pdf,.docx"
+                      accept=".pdf,.jpg,.jpeg,.png,.tiff,.bmp"
                       onChange={(e) => handleFileSelect(e, 'license')}
                       disabled={isUploading}
                     />
