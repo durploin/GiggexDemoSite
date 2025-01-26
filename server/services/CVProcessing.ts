@@ -90,8 +90,34 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
     throw new Error(`Analysis failed: ${result.error?.message || 'Unknown error'}`);
   }
 
-  // Extract the content from the document analysis result
-  const extractedText = result.analyzeResult?.content || '';
+  // Log the structure of the result to debug
+  console.log('Document Analysis Result Structure:', JSON.stringify({
+    status: result.status,
+    pages: result.analyzeResult?.pages?.length || 0,
+    contentLength: result.analyzeResult?.content?.length || 0
+  }, null, 2));
+
+  // Extract content from all pages
+  let extractedText = '';
+
+  if (result.analyzeResult?.pages) {
+    // First get the main content
+    extractedText = result.analyzeResult.content || '';
+
+    // Then append any additional content from pages that might not be in the main content
+    for (const page of result.analyzeResult.pages) {
+      if (page.lines) {
+        const pageText = page.lines.map((line: any) => line.content).join('\n');
+        if (!extractedText.includes(pageText)) {
+          extractedText += '\n' + pageText;
+        }
+      }
+    }
+  }
+
+  console.log('Extracted Text Length:', extractedText.length);
+  console.log('First 500 characters:', extractedText.substring(0, 500));
+  console.log('Last 500 characters:', extractedText.substring(extractedText.length - 500));
 
   try {
     // Use GPT-4o to structure the extracted text
