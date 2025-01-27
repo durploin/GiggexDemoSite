@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import DocumentUploadForm from '@/components/DocumentUploadForm';
-import DocumentViewer from '@/components/DocumentViewer';
 import { Button } from '@/components/ui/button';
 import { Upload } from 'lucide-react';
 import { Input } from "@/components/ui/input";
@@ -110,7 +109,7 @@ export const MyCredentialsPage: FC = () => {
 
   const handleCVUploadSuccess = async (documentId: string) => {
     try {
-      setCVData(null); 
+      setCVData(null);
       const response = await fetch(`/api/documents/${documentId}/content`);
       if (!response.ok) throw new Error('Failed to fetch document data');
 
@@ -126,7 +125,7 @@ export const MyCredentialsPage: FC = () => {
       setCVData(extractedData);
     } catch (error) {
       console.error('Error fetching CV data:', error);
-      setCVData(null); 
+      setCVData(null);
       toast({
         title: "Error",
         description: "Failed to process CV data",
@@ -149,9 +148,8 @@ export const MyCredentialsPage: FC = () => {
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: 'license' | 'cv') => {
     const file = e.target.files?.[0];
     if (file) {
-      
       if (type === 'cv') {
-        setCVData(null); 
+        setCVData(null);
       }
       setSelectedFile(file);
     } else {
@@ -226,7 +224,7 @@ export const MyCredentialsPage: FC = () => {
 
     setIsUploading(true);
     setUploadProgress(0);
-    setCVData(null); 
+    setCVData(null);
 
     try {
       const formData = new FormData();
@@ -255,7 +253,7 @@ export const MyCredentialsPage: FC = () => {
       }
     } catch (error) {
       console.error('Error uploading CV:', error);
-      setCVData(null); 
+      setCVData(null);
       toast({
         title: "Upload failed",
         description: error instanceof Error ? error.message : "Failed to upload CV",
@@ -305,7 +303,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="license-file"
                       type="file"
-                      accept=".pdf,.docx"
+                      accept=".pdf,.docx,.jpg,.jpeg,.png"
                       onChange={(e) => handleFileSelect(e, 'license')}
                       disabled={isUploading}
                     />
@@ -490,8 +488,8 @@ export const MyCredentialsPage: FC = () => {
                       <DocumentUploadForm
                         documentType={docType}
                         categoryName={category.name}
+                        onUploadSuccess={handleUploadSuccess}
                       />
-                      <DocumentViewer documentTypeId={docType.id} />
                     </div>
                   ))}
               </div>
