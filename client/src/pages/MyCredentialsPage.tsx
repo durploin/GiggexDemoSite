@@ -111,7 +111,6 @@ export const MyCredentialsPage: FC = () => {
 
   const handleCVUploadSuccess = async (documentId: string) => {
     try {
-      setCVData(null); // Clear existing CV data before fetching new data
       const response = await fetch(`/api/documents/${documentId}/content`);
       if (!response.ok) throw new Error('Failed to fetch document data');
 
@@ -122,12 +121,11 @@ export const MyCredentialsPage: FC = () => {
         throw new Error('No CV data extracted');
       }
 
-      const extractedData = data.metadata.extractedData;
-      console.log('Extracted CV data:', extractedData);
-      setCVData(extractedData);
+      // Simply use the extracted data as-is from the backend
+      setCVData(data.metadata.extractedData);
     } catch (error) {
       console.error('Error fetching CV data:', error);
-      setCVData(null); // Clear CV data on error
+      setCVData(null);
       toast({
         title: "Error",
         description: "Failed to process CV data",
