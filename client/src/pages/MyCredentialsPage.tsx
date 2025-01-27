@@ -178,7 +178,7 @@ export const MyCredentialsPage: FC = () => {
     try {
       const formData = new FormData();
       formData.append('file', selectedFile);
-      formData.append('documentType', 'drivers_license');
+      formData.append('documentType', 'driver_lic');
       formData.append('documentTypeId', '49');
 
       const response = await fetch('/api/documents/upload', {
