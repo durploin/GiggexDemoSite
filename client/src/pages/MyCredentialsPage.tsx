@@ -110,7 +110,7 @@ export const MyCredentialsPage: FC = () => {
 
   const handleCVUploadSuccess = async (documentId: string) => {
     try {
-      setCVData(null); // Clear existing CV data before fetching new data
+      setCVData(null); 
       const response = await fetch(`/api/documents/${documentId}/content`);
       if (!response.ok) throw new Error('Failed to fetch document data');
 
@@ -126,7 +126,7 @@ export const MyCredentialsPage: FC = () => {
       setCVData(extractedData);
     } catch (error) {
       console.error('Error fetching CV data:', error);
-      setCVData(null); // Clear CV data on error
+      setCVData(null); 
       toast({
         title: "Error",
         description: "Failed to process CV data",
@@ -149,20 +149,9 @@ export const MyCredentialsPage: FC = () => {
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: 'license' | 'cv') => {
     const file = e.target.files?.[0];
     if (file) {
-      const extension = file.name.split('.').pop()?.toLowerCase();
-      if (extension !== 'pdf' && extension !== 'docx') {
-        toast({
-          title: "Unsupported file format",
-          description: "Please upload only PDF or DOCX files.",
-          variant: "destructive",
-        });
-        clearFileInput(e.target.id);
-        return;
-      }
-
-      // Clear existing data based on file type
+      
       if (type === 'cv') {
-        setCVData(null); // Clear CV data when new file is selected
+        setCVData(null); 
       }
       setSelectedFile(file);
     } else {
@@ -237,7 +226,7 @@ export const MyCredentialsPage: FC = () => {
 
     setIsUploading(true);
     setUploadProgress(0);
-    setCVData(null); // Clear existing CV data when starting new upload
+    setCVData(null); 
 
     try {
       const formData = new FormData();
@@ -266,7 +255,7 @@ export const MyCredentialsPage: FC = () => {
       }
     } catch (error) {
       console.error('Error uploading CV:', error);
-      setCVData(null); // Clear CV data on error
+      setCVData(null); 
       toast({
         title: "Upload failed",
         description: error instanceof Error ? error.message : "Failed to upload CV",
