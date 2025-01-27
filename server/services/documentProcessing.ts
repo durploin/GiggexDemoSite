@@ -14,44 +14,14 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
   try {
     let extractedData;
 
-    if (documentType === 'drivers_license') {
-      // Process driver's license
-      const driverLicenseData = await processDriverLicense(documentBuffer);
+    if (documentType === 'driver_lic') {
+      // Process driver's license with validation
+      const driverLicenseData = await processDriverLicense(documentBuffer, originalFileName, documentType); // Added originalFileName and documentType
       if (!driverLicenseData) {
         throw new Error('Failed to process driver license data');
       }
 
-      // Parse name if available
-      let parsedName: ParsedName | undefined;
-      if (driverLicenseData.firstName) {
-        parsedName = parseName(driverLicenseData.firstName);
-        console.log('Successfully parsed name:', parsedName);
-      }
-
-      // Parse address if available
-      let parsedAddress: ParsedAddress | undefined;
-      if (driverLicenseData.address) {
-        try {
-          parsedAddress = await parseAddress(driverLicenseData.address);
-          console.log('Successfully parsed address:', parsedAddress);
-        } catch (error) {
-          console.error('Error parsing address:', error);
-        }
-      }
-
-      extractedData = {
-        firstName: driverLicenseData.firstName || '',
-        middleName: driverLicenseData.middleName || '',
-        lastName: driverLicenseData.lastName || '',
-        dateOfBirth: driverLicenseData.dateOfBirth || '',
-        documentNumber: driverLicenseData.documentNumber || '',
-        ...(parsedAddress && {
-          streetAddress: parsedAddress.streetAddress,
-          city: parsedAddress.city,
-          state: parsedAddress.state,
-          zipCode: parsedAddress.zipCode
-        })
-      };
+      extractedData = driverLicenseData;
     } else if (documentType === 'cv') {
       // Process CV
       const cvData = await processCV(documentBuffer);

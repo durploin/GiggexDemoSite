@@ -64,105 +64,102 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Document upload endpoint
-app.post("/api/documents/upload", requireAuth, upload.single('file'), async (req, res) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({ error: "No file uploaded" });
-    }
-
-    const userId = req.user?.id;
-    if (!userId) {
-      return res.status(401).json({ error: "User ID not found" });
-    }
-
-    const documentTypeId = parseInt(req.body.documentTypeId);
-    if (isNaN(documentTypeId)) {
-      return res.status(400).json({ error: "Invalid document type ID" });
-    }
-
-    // Extract document type from form data
-    const documentType = req.body.documentType;
-    if (!documentType || !['drivers_license', 'cv'].includes(documentType)) {
-      return res.status(400).json({ error: "Invalid document type. Must be 'drivers_license' or 'cv'" });
-    }
-
-    console.log('Processing document upload:', {
-      userId,
-      documentTypeId,
-      documentType,
-      filename: req.file.originalname,
-      mimetype: req.file.mimetype,
-      size: req.file.size
-    });
-
-    // Create document record first
-    const [document] = await db.insert(credentialDocuments)
-      .values({
-        credential_id: documentTypeId,
-        document_type: documentType,
-        file_name: req.file.originalname,
-        file_url: '',  // Keep this as it exists in schema
-        mime_type: req.file.mimetype,
-        file_size: req.file.size,
-        uploaded_by: userId,
-        verification_status: 'pending',
-        metadata: {
-          processingStatus: 'uploading'
-        },
-        created_at: new Date(),
-        updated_at: new Date()
-      })
-      .returning();
-
-    // Upload to blob storage with proper document type structure
-    const uploadResult = await uploadDocument(
-      {
-        buffer: req.file.buffer,
-        originalname: req.file.originalname,
-        mimetype: req.file.mimetype,
-      },
-      {
-        userId,
-        documentType: {
-          code: documentType
-        },
-        documentId: document.id.toString()
+  app.post("/api/documents/upload", requireAuth, upload.single('file'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
       }
-    );
 
-    // Update document with storage info
-    await db.update(credentialDocuments)
-      .set({
-        file_url: uploadResult.file_url,
-        storage_path: uploadResult.blobPath,
-        blob_path: uploadResult.blobPath,
-        blob_container: uploadResult.blobContainer,
-        metadata: {
-          processingStatus: 'processing',
-          uploadInfo: uploadResult
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "User ID not found" });
+      }
+
+      const documentTypeId = parseInt(req.body.documentTypeId);
+      if (isNaN(documentTypeId)) {
+        return res.status(400).json({ error: "Invalid document type ID" });
+      }
+
+      // Extract document type from form data
+      const documentType = req.body.documentType;
+
+      console.log('Processing document upload:', {
+        userId,
+        documentTypeId,
+        documentType,
+        filename: req.file.originalname,
+        mimetype: req.file.mimetype,
+        size: req.file.size
+      });
+
+      // Create document record first
+      const [document] = await db.insert(credentialDocuments)
+        .values({
+          credential_id: documentTypeId,
+          document_type: documentType,
+          file_name: req.file.originalname,
+          file_url: '',  // Keep this as it exists in schema
+          mime_type: req.file.mimetype,
+          file_size: req.file.size,
+          uploaded_by: userId,
+          verification_status: 'pending',
+          metadata: {
+            processingStatus: 'uploading'
+          },
+          created_at: new Date(),
+          updated_at: new Date()
+        })
+        .returning();
+
+      // Upload to blob storage with proper document type structure
+      const uploadResult = await uploadDocument(
+        {
+          buffer: req.file.buffer,
+          originalname: req.file.originalname,
+          mimetype: req.file.mimetype,
         },
-        updated_at: new Date()
-      })
-      .where(eq(credentialDocuments.id, document.id));
+        {
+          userId,
+          documentType: {
+            code: documentType
+          },
+          documentId: document.id.toString()
+        }
+      );
 
-    // Process document with Form Recognizer
-    await processDocument(document.id, req.file.buffer, req.file.originalname, documentType);
+      // Update document with storage info
+      await db.update(credentialDocuments)
+        .set({
+          file_url: uploadResult.file_url,
+          storage_path: uploadResult.blobPath,
+          blob_path: uploadResult.blobPath,
+          blob_container: uploadResult.blobContainer,
+          metadata: {
+            processingStatus: 'processing',
+            uploadInfo: uploadResult
+          },
+          updated_at: new Date()
+        })
+        .where(eq(credentialDocuments.id, document.id));
 
-    res.json({
-      success: true,
-      documentId: document.id,
-      blobPath: uploadResult.blobPath,
-      uploadResult
-    });
+      // Process document with Form Recognizer
+      await processDocument(document.id, req.file.buffer, req.file.originalname, documentType);
 
-  } catch (error) {
-    console.error('Error processing document upload:', error);
-    res.status(500).json({
-      error: "Failed to process document",
-      details: error instanceof Error ? error.message : String(error)
-    });
-  }
-});
+      res.json({
+        success: true,
+        documentId: document.id,
+        blobPath: uploadResult.blobPath,
+        uploadResult
+      });
+
+    } catch (error) {
+      console.error('Error processing document upload:', error);
+      res.status(500).json({
+        error: "Failed to process document",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
 
   // Add endpoint to check processing status
   app.get("/api/documents/:documentId/status", requireAuth, async (req, res) => {

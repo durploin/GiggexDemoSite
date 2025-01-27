@@ -15,6 +15,34 @@ export interface DriverLicenseData {
   weight: string;
 }
 
+// Allowed file types for driver's license
+export const ALLOWED_DRIVER_LICENSE_TYPES = [
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // docx
+  'image/jpeg',
+  'image/png'
+];
+
+export function validateDriverLicenseFile(mimeType: string, documentType: string): { isValid: boolean; error?: string } {
+  // Validate document type code
+  if (documentType !== 'driver_lic') {
+    return {
+      isValid: false,
+      error: "Invalid document type. Expected 'driver_lic'"
+    };
+  }
+
+  // Validate mime type
+  if (!ALLOWED_DRIVER_LICENSE_TYPES.includes(mimeType)) {
+    return {
+      isValid: false,
+      error: "Invalid file type. Driver's license must be PDF, DOCX, JPEG, or PNG"
+    };
+  }
+
+  return { isValid: true };
+}
+
 if (!process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || !process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY) {
   throw new Error("Azure Document Intelligence credentials are not configured");
 }
@@ -26,7 +54,13 @@ function formatName(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
 }
 
-export async function processDriverLicense(documentBuffer: Buffer): Promise<DriverLicenseData | null> {
+export async function processDriverLicense(documentBuffer: Buffer, mimeType: string, documentType: string): Promise<DriverLicenseData | null> {
+  // Validate the file first
+  const validation = validateDriverLicenseFile(mimeType, documentType);
+  if (!validation.isValid) {
+    throw new Error(validation.error);
+  }
+
   // Call Azure Document Intelligence REST API
   const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-idDocument:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit`;
 
