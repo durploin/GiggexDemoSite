@@ -2,7 +2,7 @@ import { FC, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useDocumentUpload } from '@/hooks/use-document-upload';
-import { documentUploadSchema, DocumentType, DocumentUploadInput } from '@/types/documents';
+import { documentUploadSchema, DocumentType, DocumentUploadInput, getAllowedMimeTypes, getFileTypeDescription } from '@/types/documents';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormItem, FormMessage } from '@/components/ui/form';
@@ -43,7 +43,6 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
     resolver: zodResolver(documentUploadSchema),
     defaultValues: {
       documentTypeId: documentType.id,
-      categoryName,
       metadata: {}
     }
   });
@@ -68,6 +67,9 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
     }
   };
 
+  // Get allowed MIME types based on document type
+  const allowedMimeTypes = getAllowedMimeTypes(documentType.code);
+
   return (
     <div className="space-y-4">
       <Card>
@@ -78,7 +80,7 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
                 <FormControl>
                   <Input
                     type="file"
-                    accept={documentType.allowedMimeTypes.join(',')}
+                    accept={allowedMimeTypes.join(',')}
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) {
@@ -87,7 +89,7 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
                         setProcessingStatus('idle');
                       }
                     }}
-                    placeholder="Click here to select your drivers license file"
+                    placeholder={`Click here to select your ${documentType.name.toLowerCase()} file`}
                     className="cursor-pointer"
                   />
                 </FormControl>
@@ -95,8 +97,8 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
               </FormItem>
 
               <div className="text-xs text-muted-foreground space-y-1">
-                <p>allowed file types: PDF, JPEG, PNG</p>
-                <p>max. size: 10MB</p>
+                <p>allowed file types: {getFileTypeDescription(documentType.code)}</p>
+                <p>max. size: {documentType.maxFileSizeMb}MB</p>
               </div>
 
               {processingStatus !== 'idle' && (
