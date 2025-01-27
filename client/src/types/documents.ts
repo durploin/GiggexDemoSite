@@ -18,22 +18,18 @@ export interface MetadataField {
   required: boolean;
 }
 
-export interface DocumentCategory {
-  id: number;
-  name: string;
-  code: string;
-  displayOrder: number;
-}
-
 // Document validation schema
-export const documentUploadSchema = (documentType: string) => z.object({
+export const documentUploadSchema = (documentType: DocumentType) => z.object({
   file: z.any()
     .refine((file) => file instanceof File, "File is required")
     .refine(
-      (file) => file.size <= 10 * 1024 * 1024,
-      "File size must be less than 10MB"
+      (file) => file.size <= documentType.maxFileSizeMb * 1024 * 1024,
+      `File size must be less than ${documentType.maxFileSizeMb}MB`
     )
-    .refine((file) => getAllowedMimeTypes(documentType).includes(file.type), `File type must be one of: ${getFileTypeDescription(documentType)}`),
+    .refine(
+      (file) => documentType.allowedMimeTypes.includes(file.type),
+      `File type must be one of: ${documentType.allowedMimeTypes.map(mime => mime.split('/')[1].toUpperCase()).join(', ')}`
+    ),
   documentTypeId: z.number(),
   metadata: z.record(z.unknown())
 });
@@ -50,36 +46,11 @@ export function isValidFileSize(file: File, maxSizeMb: number): boolean {
   return file.size <= maxSizeMb * 1024 * 1024;
 }
 
-// Helper function to get allowed MIME types based on document type
-export function getAllowedMimeTypes(documentType: string): string[] {
-  switch (documentType) {
-    case 'drivers_license':
-      return [
-        'application/pdf',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'image/jpeg',
-        'image/png'
-      ];
-    case 'cv':
-      return [
-        'application/pdf',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-      ];
-    default:
-      return ['application/pdf'];
-  }
-}
-
 // Helper function to get friendly file type description
-export function getFileTypeDescription(documentType: string): string {
-  switch (documentType) {
-    case 'drivers_license':
-      return 'PDF, DOCX, JPEG, or PNG';
-    case 'cv':
-      return 'PDF or DOCX';
-    default:
-      return 'PDF';
-  }
+export function getFileTypeDescription(mimeTypes: string[]): string {
+  return mimeTypes
+    .map(mime => mime.split('/')[1].toUpperCase())
+    .join(', ');
 }
 
 // Helper function to generate metadata schema based on required fields
@@ -91,7 +62,7 @@ export function generateMetadataSchema(requiredFields: Record<string, MetadataFi
 
     switch (field.type) {
       case "number":
-        fieldSchema = z.number();
+        fieldSchema = z.string().transform(Number);
         break;
       case "date":
         fieldSchema = z.string().datetime();

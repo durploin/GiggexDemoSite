@@ -2,12 +2,11 @@ import { FC, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useDocumentUpload } from '@/hooks/use-document-upload';
-import { documentUploadSchema, DocumentType, DocumentUploadInput, getAllowedMimeTypes, getFileTypeDescription } from '@/types/documents';
+import { documentUploadSchema, DocumentType, DocumentUploadInput, getFileTypeDescription } from '@/types/documents';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormItem, FormMessage } from '@/components/ui/form';
 import { Card, CardContent } from '@/components/ui/card';
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 import { Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 
@@ -40,7 +39,7 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
   });
 
   const form = useForm<DocumentUploadInput>({
-    resolver: zodResolver(documentUploadSchema),
+    resolver: zodResolver(documentUploadSchema(documentType)),
     defaultValues: {
       documentTypeId: documentType.id,
       metadata: {}
@@ -67,9 +66,6 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
     }
   };
 
-  // Get allowed MIME types based on document type
-  const allowedMimeTypes = getAllowedMimeTypes(documentType.code);
-
   return (
     <div className="space-y-4">
       <Card>
@@ -80,7 +76,7 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
                 <FormControl>
                   <Input
                     type="file"
-                    accept={allowedMimeTypes.join(',')}
+                    accept={documentType.allowedMimeTypes.join(',')}
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) {
@@ -97,7 +93,7 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
               </FormItem>
 
               <div className="text-xs text-muted-foreground space-y-1">
-                <p>allowed file types: {getFileTypeDescription(documentType.code)}</p>
+                <p>allowed file types: {getFileTypeDescription(documentType.allowedMimeTypes)}</p>
                 <p>max. size: {documentType.maxFileSizeMb}MB</p>
               </div>
 
