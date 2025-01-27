@@ -77,14 +77,15 @@ export const MyCredentialsPage: FC = () => {
       const extractedData = data.extractedData || {};
       console.log('Extracted data:', extractedData);
 
+      // Simply use the data as-is from the backend
       setPersonalInfo(prev => ({
         ...prev,
         firstName: extractedData.firstName || '',
         middleName: extractedData.middleName || '',
         lastName: extractedData.lastName || '',
         dateOfBirth: extractedData.dateOfBirth || '',
-        address1: extractedData.streetAddress || '',
-        address2: '',
+        address1: extractedData.address1 || '',
+        address2: extractedData.address2 || '',
         city: extractedData.city || '',
         state: extractedData.state || '',
         zipCode: extractedData.zipCode || '',

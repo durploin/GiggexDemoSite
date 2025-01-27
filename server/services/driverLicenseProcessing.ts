@@ -6,7 +6,8 @@ export interface DriverLicenseData {
   lastName: string;
   dateOfBirth: string;
   documentNumber: string;
-  streetAddress: string;
+  address1: string;
+  address2: string;
   city: string;
   state: string;
   zipCode: string;
@@ -51,13 +52,15 @@ const endpoint = process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT.replace(/\/$/,
 const apiKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
 
 function formatName(name: string): string {
-  return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+  return name.split('\n')[0].trim().split(' ').map(part => 
+    part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()
+  ).join(' ');
 }
 
-function parseAddress(addressString: string): { street: string; city: string; state: string; zipCode: string } {
-  // Initialize default values
+function parseAddress(addressString: string): { address1: string; address2: string; city: string; state: string; zipCode: string } {
   const result = {
-    street: '',
+    address1: '',
+    address2: '',
     city: '',
     state: '',
     zipCode: ''
@@ -65,36 +68,50 @@ function parseAddress(addressString: string): { street: string; city: string; st
 
   if (!addressString) return result;
 
-  // Split the address into lines
-  const lines = addressString.split('\n').map(line => line.trim());
+  // Split the address into lines and clean them
+  const lines = addressString.split('\n').map(line => line.trim()).filter(line => line);
 
-  // First line is typically the street address
+  // Process address lines
   if (lines.length > 0) {
-    result.street = lines[0];
-  }
+    result.address1 = lines[0];
 
-  // Second line typically contains city, state, and zip
-  if (lines.length > 1) {
-    const cityStateLine = lines[1];
-    const matches = cityStateLine.match(/([^,]+),\s*([A-Z]{2})\s*(\d{5}(?:-\d{4})?)?/);
-
-    if (matches) {
-      result.city = matches[1].trim();
-      result.state = matches[2];
-      result.zipCode = matches[3] || '';
-    } else {
-      // If the regular expression doesn't match, try to parse the best we can
-      const parts = cityStateLine.split(',').map(part => part.trim());
-      if (parts.length >= 2) {
-        result.city = parts[0];
-        const stateZip = parts[1].trim().split(' ');
-        result.state = stateZip[0] || '';
-        result.zipCode = stateZip[1] || '';
-      }
+    // Check if there's a second line before city/state/zip
+    if (lines.length > 2) {
+      result.address2 = lines[1];
+      // Use the last line for city/state/zip
+      const cityStateLine = lines[lines.length - 1];
+      parseCityStateZip(cityStateLine, result);
+    } else if (lines.length === 2) {
+      // If only 2 lines, second line is city/state/zip
+      parseCityStateZip(lines[1], result);
     }
   }
 
   return result;
+}
+
+function parseCityStateZip(line: string, result: { city: string; state: string; zipCode: string }): void {
+  // Try to match "CITY, STATE ZIP" format
+  const cityStateZipMatch = line.match(/([^,]+),\s*([A-Z]{2})\s*(\d{5}(?:-\d{4})?)?/);
+
+  if (cityStateZipMatch) {
+    result.city = cityStateZipMatch[1].trim();
+    result.state = cityStateZipMatch[2];
+    result.zipCode = cityStateZipMatch[3] || '';
+  } else {
+    // If standard format doesn't match, try to parse components
+    const parts = line.split(',').map(part => part.trim());
+    if (parts.length >= 2) {
+      result.city = parts[0];
+      const stateZipParts = parts[1].trim().split(/\s+/);
+      if (stateZipParts.length >= 1) {
+        result.state = stateZipParts[0];
+        if (stateZipParts.length >= 2) {
+          result.zipCode = stateZipParts[1];
+        }
+      }
+    }
+  }
 }
 
 export async function processDriverLicense(documentBuffer: Buffer, mimeType: string, documentType: string): Promise<DriverLicenseData | null> {
@@ -167,23 +184,18 @@ export async function processDriverLicense(documentBuffer: Buffer, mimeType: str
   }
 
   const fields = doc.fields;
-
-  // Split first name if it contains a space
-  const firstNameParts = (fields.FirstName?.content || '').split(' ');
-  const firstName = formatName(firstNameParts[0] || '');
-  const middleName = firstNameParts[1] ? formatName(firstNameParts[1]) : '';
+  const firstName = formatName(fields.FirstName?.content || '');
   const lastName = formatName(fields.LastName?.content || '');
-
-  // Parse address components
   const addressParts = parseAddress(fields.Address?.content || '');
 
   return {
     firstName,
-    middleName,
+    middleName: '',  // Middle name parsing could be added if needed
     lastName,
     dateOfBirth: fields.DateOfBirth?.content || '',
     documentNumber: fields.DocumentNumber?.content || '',
-    streetAddress: addressParts.street,
+    address1: addressParts.address1,
+    address2: addressParts.address2,
     city: addressParts.city,
     state: addressParts.state,
     zipCode: addressParts.zipCode,
