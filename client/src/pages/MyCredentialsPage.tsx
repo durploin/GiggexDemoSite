@@ -149,17 +149,6 @@ export const MyCredentialsPage: FC = () => {
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: 'license' | 'cv') => {
     const file = e.target.files?.[0];
     if (file) {
-      const extension = file.name.split('.').pop()?.toLowerCase();
-      if (extension !== 'pdf' && extension !== 'docx') {
-        toast({
-          title: "Unsupported file format",
-          description: "Please upload only PDF or DOCX files.",
-          variant: "destructive",
-        });
-        clearFileInput(e.target.id);
-        return;
-      }
-
       // Clear existing data based on file type
       if (type === 'cv') {
         setCVData(null); // Clear CV data when new file is selected

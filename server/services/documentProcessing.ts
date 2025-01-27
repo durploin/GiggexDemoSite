@@ -15,20 +15,9 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
     let extractedData;
 
     if (documentType === 'driver_lic') {
-      // Process driver's license with validation
-      const driverLicenseData = await processDriverLicense(documentBuffer, originalFileName, documentType); // Added originalFileName and documentType
-      if (!driverLicenseData) {
-        throw new Error('Failed to process driver license data');
-      }
-
-      extractedData = driverLicenseData;
+      extractedData = await processDriverLicense(documentBuffer, originalFileName, documentType);
     } else if (documentType === 'cv') {
-      // Process CV
-      const cvData = await processCV(documentBuffer);
-      if (!cvData) {
-        throw new Error('Failed to process CV data');
-      }
-      extractedData = cvData;
+      extractedData = await processCV(documentBuffer);
     } else {
       throw new Error(`Unsupported document type: ${documentType}`);
     }
