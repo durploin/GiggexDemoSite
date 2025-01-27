@@ -6,7 +6,7 @@ export interface DriverLicenseData {
   lastName: string;
   dateOfBirth: string;
   documentNumber: string;
-  address: string;
+  streetAddress: string;
   city: string;
   state: string;
   zipCode: string;
@@ -52,6 +52,49 @@ const apiKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
 
 function formatName(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+}
+
+function parseAddress(addressString: string): { street: string; city: string; state: string; zipCode: string } {
+  // Initialize default values
+  const result = {
+    street: '',
+    city: '',
+    state: '',
+    zipCode: ''
+  };
+
+  if (!addressString) return result;
+
+  // Split the address into lines
+  const lines = addressString.split('\n').map(line => line.trim());
+
+  // First line is typically the street address
+  if (lines.length > 0) {
+    result.street = lines[0];
+  }
+
+  // Second line typically contains city, state, and zip
+  if (lines.length > 1) {
+    const cityStateLine = lines[1];
+    const matches = cityStateLine.match(/([^,]+),\s*([A-Z]{2})\s*(\d{5}(?:-\d{4})?)?/);
+
+    if (matches) {
+      result.city = matches[1].trim();
+      result.state = matches[2];
+      result.zipCode = matches[3] || '';
+    } else {
+      // If the regular expression doesn't match, try to parse the best we can
+      const parts = cityStateLine.split(',').map(part => part.trim());
+      if (parts.length >= 2) {
+        result.city = parts[0];
+        const stateZip = parts[1].trim().split(' ');
+        result.state = stateZip[0] || '';
+        result.zipCode = stateZip[1] || '';
+      }
+    }
+  }
+
+  return result;
 }
 
 export async function processDriverLicense(documentBuffer: Buffer, mimeType: string, documentType: string): Promise<DriverLicenseData | null> {
@@ -131,16 +174,19 @@ export async function processDriverLicense(documentBuffer: Buffer, mimeType: str
   const middleName = firstNameParts[1] ? formatName(firstNameParts[1]) : '';
   const lastName = formatName(fields.LastName?.content || '');
 
+  // Parse address components
+  const addressParts = parseAddress(fields.Address?.content || '');
+
   return {
     firstName,
     middleName,
     lastName,
     dateOfBirth: fields.DateOfBirth?.content || '',
     documentNumber: fields.DocumentNumber?.content || '',
-    address: fields.Address?.content || '',
-    city: fields.AddressCity?.content || '',
-    state: fields.AddressState?.content || '',
-    zipCode: fields.AddressPostalCode?.content || '',
+    streetAddress: addressParts.street,
+    city: addressParts.city,
+    state: addressParts.state,
+    zipCode: addressParts.zipCode,
     issueDate: fields.DateOfIssue?.content || '',
     height: fields.Height?.content || '',
     weight: fields.Weight?.content || ''
