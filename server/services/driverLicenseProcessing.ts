@@ -15,6 +15,14 @@ export interface DriverLicenseData {
   weight: string;
 }
 
+// Define allowed MIME types for driver's license
+const ALLOWED_MIME_TYPES = {
+  'application/pdf': ['.pdf'],
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
+  'image/jpeg': ['.jpg', '.jpeg'],
+  'image/png': ['.png']
+};
+
 if (!process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || !process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY) {
   throw new Error("Azure Document Intelligence credentials are not configured");
 }
@@ -26,8 +34,17 @@ function formatName(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
 }
 
-export async function processDriverLicense(documentBuffer: Buffer): Promise<DriverLicenseData | null> {
+export function validateDriverLicenseFile(mimeType: string): boolean {
+  return Object.keys(ALLOWED_MIME_TYPES).includes(mimeType);
+}
+
+export async function processDriverLicense(documentBuffer: Buffer, mimeType?: string): Promise<DriverLicenseData | null> {
   console.log('Starting driver license processing...');
+
+  // Validate MIME type if provided
+  if (mimeType && !validateDriverLicenseFile(mimeType)) {
+    throw new Error(`Unsupported file format. Allowed formats: PDF, DOCX, JPEG, PNG. Got: ${mimeType}`);
+  }
 
   // Call Azure Document Intelligence REST API
   const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-idDocument:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit`;

@@ -92,14 +92,6 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid document type. Must be 'drivers_license' or 'cv'" });
       }
 
-      // Validate file type based on document type
-      const allowedTypes = ALLOWED_MIME_TYPES[documentType as keyof typeof ALLOWED_MIME_TYPES];
-      if (!allowedTypes.includes(req.file.mimetype)) {
-        return res.status(400).json({ 
-          error: `Unsupported file format. Please upload only ${documentType === 'drivers_license' ? 'PDF, DOCX, JPEG, or PNG' : 'PDF or DOCX'} files.`
-        });
-      }
-
       console.log('Processing document upload:', {
         userId,
         documentTypeId,
@@ -160,7 +152,7 @@ export function registerRoutes(app: Express): Server {
         .where(eq(credentialDocuments.id, document.id));
 
       // Process document with Form Recognizer
-      await processDocument(document.id, req.file.buffer, req.file.originalname, documentType);
+      await processDocument(document.id, req.file.buffer, req.file.originalname, documentType, req.file.mimetype);
 
       res.json({
         success: true,
@@ -964,7 +956,7 @@ export function registerRoutes(app: Express): Server {
   return httpServer;
 }
 
-// Placeholder function - needs to be implemented in a separate file
+//// Placeholder function - needs to be implemented in a separate file
 async function getDocumentProcessingStatus(documentId: number): Promise<{ status: string }> {
   return { status: 'pending' };
 }
