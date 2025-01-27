@@ -61,7 +61,7 @@ export const MyCredentialsPage: FC = () => {
     queryKey: ['/api/credential-categories'],
   });
 
-  const { data: documentTypes = [], isLoading: isLoadingDocTypes } = useQuery<DocumentType[]>({
+  const { data: documentTypes = [] } = useQuery<DocumentType[]>({
     queryKey: ['/api/document-types'],
   });
 
@@ -71,10 +71,7 @@ export const MyCredentialsPage: FC = () => {
       if (!response.ok) throw new Error('Failed to fetch document data');
 
       const data = await response.json();
-      console.log('Received document data:', data);
-
       const extractedData = data.extractedData || {};
-      console.log('Extracted data:', extractedData);
 
       setPersonalInfo(prev => ({
         ...prev,
@@ -114,14 +111,11 @@ export const MyCredentialsPage: FC = () => {
       if (!response.ok) throw new Error('Failed to fetch document data');
 
       const data = await response.json();
-      console.log('Received CV data:', data);
-
       if (!data.metadata?.extractedData) {
         throw new Error('No CV data extracted');
       }
 
       const extractedData = data.metadata.extractedData;
-      console.log('Extracted CV data:', extractedData);
       setCVData(extractedData);
     } catch (error) {
       console.error('Error fetching CV data:', error);
@@ -174,10 +168,15 @@ export const MyCredentialsPage: FC = () => {
     setUploadProgress(0);
 
     try {
+      const driverLicenseType = documentTypes.find(dt => dt.code === 'driver_lic');
+      if (!driverLicenseType) {
+        throw new Error("Unable to upload document - configuration error");
+      }
+
       const formData = new FormData();
       formData.append('file', selectedFile);
-      formData.append('documentTypeId', '49'); // Driver's license has ID 49 in the database
-      formData.append('documentType', 'driver_lic');
+      formData.append('documentTypeId', driverLicenseType.id.toString());
+      formData.append('documentType', driverLicenseType.code);
 
       const response = await fetch('/api/documents/upload', {
         method: 'POST',
