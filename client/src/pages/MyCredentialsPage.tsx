@@ -61,7 +61,7 @@ export const MyCredentialsPage: FC = () => {
     queryKey: ['/api/credential-categories'],
   });
 
-  const { data: documentTypes = [] } = useQuery<DocumentType[]>({
+  const { data: documentTypes = [], isLoading: isLoadingDocTypes } = useQuery<DocumentType[]>({
     queryKey: ['/api/document-types'],
   });
 
@@ -170,6 +170,15 @@ export const MyCredentialsPage: FC = () => {
       return;
     }
 
+    if (isLoadingDocTypes) {
+      toast({
+        title: "Please wait",
+        description: "Loading document types...",
+        variant: "default",
+      });
+      return;
+    }
+
     setIsUploading(true);
     setUploadProgress(0);
 
@@ -180,7 +189,8 @@ export const MyCredentialsPage: FC = () => {
       // Get the document type for driver's license
       const driverLicenseType = documentTypes.find(dt => dt.code === 'driver_lic');
       if (!driverLicenseType) {
-        throw new Error("Driver's license document type not found");
+        console.error('Available document types:', documentTypes);
+        throw new Error("Driver's license document type not found in the system. Please contact support.");
       }
 
       formData.append('documentType', driverLicenseType.code);
