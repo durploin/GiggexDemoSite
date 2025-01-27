@@ -170,31 +170,14 @@ export const MyCredentialsPage: FC = () => {
       return;
     }
 
-    if (isLoadingDocTypes) {
-      toast({
-        title: "Please wait",
-        description: "Loading document types...",
-        variant: "default",
-      });
-      return;
-    }
-
     setIsUploading(true);
     setUploadProgress(0);
 
     try {
       const formData = new FormData();
       formData.append('file', selectedFile);
-
-      // Get the document type for driver's license
-      const driverLicenseType = documentTypes.find(dt => dt.code === 'driver_lic');
-      if (!driverLicenseType) {
-        console.error('Available document types:', documentTypes);
-        throw new Error("Driver's license document type not found in the system. Please contact support.");
-      }
-
-      formData.append('documentType', driverLicenseType.code);
-      formData.append('documentTypeId', driverLicenseType.id.toString());
+      formData.append('documentTypeId', '49'); // Driver's license has ID 49 in the database
+      formData.append('documentType', 'driver_lic');
 
       const response = await fetch('/api/documents/upload', {
         method: 'POST',
