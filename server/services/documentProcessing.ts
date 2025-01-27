@@ -3,7 +3,6 @@ import { credentialDocuments } from "@db/schema";
 import { eq } from "drizzle-orm";
 import { processDriverLicense } from "./driverLicenseProcessing";
 import { processCV } from "./CVProcessing";
-import { parseAddress, type ParsedAddress, parseName, type ParsedName } from "./addressParser";
 
 export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string, documentType: string): Promise<void> {
   const processingMetadata = {
@@ -13,9 +12,10 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
 
   try {
     let extractedData;
+    const mimeType = getMimeType(originalFileName);
 
     if (documentType === 'driver_lic') {
-      extractedData = await processDriverLicense(documentBuffer, originalFileName, documentType);
+      extractedData = await processDriverLicense(documentBuffer, mimeType, documentType);
     } else if (documentType === 'cv') {
       extractedData = await processCV(documentBuffer);
     } else {
@@ -98,7 +98,8 @@ function getMimeType(fileName: string): string {
     'png': 'image/png',
     'gif': 'image/gif',
     'bmp': 'image/bmp',
-    'tiff': 'image/tiff'
+    'tiff': 'image/tiff',
+    'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   };
   return mimeTypes[extension || ''] || 'application/octet-stream';
 }
