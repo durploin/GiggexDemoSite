@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import DocumentUploadForm from '@/components/DocumentUploadForm';
+import DocumentViewer from '@/components/DocumentViewer';
 import { Button } from '@/components/ui/button';
 import { Upload } from 'lucide-react';
 import { Input } from "@/components/ui/input";
@@ -71,7 +72,10 @@ export const MyCredentialsPage: FC = () => {
       if (!response.ok) throw new Error('Failed to fetch document data');
 
       const data = await response.json();
+      console.log('Received document data:', data);
+
       const extractedData = data.extractedData || {};
+      console.log('Extracted data:', extractedData);
 
       setPersonalInfo(prev => ({
         ...prev,
@@ -106,20 +110,23 @@ export const MyCredentialsPage: FC = () => {
 
   const handleCVUploadSuccess = async (documentId: string) => {
     try {
-      setCVData(null);
+      setCVData(null); // Clear existing CV data before fetching new data
       const response = await fetch(`/api/documents/${documentId}/content`);
       if (!response.ok) throw new Error('Failed to fetch document data');
 
       const data = await response.json();
+      console.log('Received CV data:', data);
+
       if (!data.metadata?.extractedData) {
         throw new Error('No CV data extracted');
       }
 
       const extractedData = data.metadata.extractedData;
+      console.log('Extracted CV data:', extractedData);
       setCVData(extractedData);
     } catch (error) {
       console.error('Error fetching CV data:', error);
-      setCVData(null);
+      setCVData(null); // Clear CV data on error
       toast({
         title: "Error",
         description: "Failed to process CV data",
@@ -142,8 +149,20 @@ export const MyCredentialsPage: FC = () => {
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: 'license' | 'cv') => {
     const file = e.target.files?.[0];
     if (file) {
+      const extension = file.name.split('.').pop()?.toLowerCase();
+      if (extension !== 'pdf' && extension !== 'docx') {
+        toast({
+          title: "Unsupported file format",
+          description: "Please upload only PDF or DOCX files.",
+          variant: "destructive",
+        });
+        clearFileInput(e.target.id);
+        return;
+      }
+
+      // Clear existing data based on file type
       if (type === 'cv') {
-        setCVData(null);
+        setCVData(null); // Clear CV data when new file is selected
       }
       setSelectedFile(file);
     } else {
@@ -168,15 +187,10 @@ export const MyCredentialsPage: FC = () => {
     setUploadProgress(0);
 
     try {
-      const driverLicenseType = documentTypes.find(dt => dt.code === 'driver_lic');
-      if (!driverLicenseType) {
-        throw new Error("Unable to upload document - configuration error");
-      }
-
       const formData = new FormData();
       formData.append('file', selectedFile);
-      formData.append('documentTypeId', driverLicenseType.id.toString());
-      formData.append('documentType', driverLicenseType.code);
+      formData.append('documentType', 'drivers_license');
+      formData.append('documentTypeId', '49');
 
       const response = await fetch('/api/documents/upload', {
         method: 'POST',
@@ -223,7 +237,7 @@ export const MyCredentialsPage: FC = () => {
 
     setIsUploading(true);
     setUploadProgress(0);
-    setCVData(null);
+    setCVData(null); // Clear existing CV data when starting new upload
 
     try {
       const formData = new FormData();
@@ -252,7 +266,7 @@ export const MyCredentialsPage: FC = () => {
       }
     } catch (error) {
       console.error('Error uploading CV:', error);
-      setCVData(null);
+      setCVData(null); // Clear CV data on error
       toast({
         title: "Upload failed",
         description: error instanceof Error ? error.message : "Failed to upload CV",
@@ -302,7 +316,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="license-file"
                       type="file"
-                      accept=".pdf,.docx,.jpg,.jpeg,.png"
+                      accept=".pdf,.docx"
                       onChange={(e) => handleFileSelect(e, 'license')}
                       disabled={isUploading}
                     />
@@ -487,8 +501,8 @@ export const MyCredentialsPage: FC = () => {
                       <DocumentUploadForm
                         documentType={docType}
                         categoryName={category.name}
-                        onUploadSuccess={handleUploadSuccess}
                       />
+                      <DocumentViewer documentTypeId={docType.id} />
                     </div>
                   ))}
               </div>

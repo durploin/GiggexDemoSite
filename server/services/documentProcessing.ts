@@ -5,7 +5,7 @@ import { processDriverLicense } from "./driverLicenseProcessing";
 import { processCV } from "./CVProcessing";
 import { parseAddress, type ParsedAddress, parseName, type ParsedName } from "./addressParser";
 
-export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string, documentType: string, mimeType: string): Promise<void> {
+export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string, documentType: string): Promise<void> {
   const processingMetadata = {
     startTime: new Date().toISOString(),
     status: 'processing' as const
@@ -15,8 +15,8 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
     let extractedData;
 
     if (documentType === 'drivers_license') {
-      // Process driver's license - validation happens inside processDriverLicense
-      const driverLicenseData = await processDriverLicense(documentBuffer, mimeType);
+      // Process driver's license
+      const driverLicenseData = await processDriverLicense(documentBuffer);
       if (!driverLicenseData) {
         throw new Error('Failed to process driver license data');
       }
@@ -52,15 +52,13 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
           zipCode: parsedAddress.zipCode
         })
       };
-
     } else if (documentType === 'cv') {
-      // Process CV - validation happens inside processCV
+      // Process CV
       const cvData = await processCV(documentBuffer);
       if (!cvData) {
         throw new Error('Failed to process CV data');
       }
       extractedData = cvData;
-
     } else {
       throw new Error(`Unsupported document type: ${documentType}`);
     }
@@ -130,4 +128,18 @@ export async function getDocumentProcessingStatus(documentId: number): Promise<D
     error: metadata?.error,
     processingMetadata: metadata?.processingMetadata
   };
+}
+
+function getMimeType(fileName: string): string {
+  const extension = fileName.split('.').pop()?.toLowerCase();
+  const mimeTypes: Record<string, string> = {
+    'pdf': 'application/pdf',
+    'jpg': 'image/jpeg',
+    'jpeg': 'image/jpeg',
+    'png': 'image/png',
+    'gif': 'image/gif',
+    'bmp': 'image/bmp',
+    'tiff': 'image/tiff'
+  };
+  return mimeTypes[extension || ''] || 'application/octet-stream';
 }

@@ -2,11 +2,12 @@ import { FC, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useDocumentUpload } from '@/hooks/use-document-upload';
-import { documentUploadSchema, DocumentType, DocumentUploadInput, getFileTypeDescription } from '@/types/documents';
+import { documentUploadSchema, DocumentType, DocumentUploadInput } from '@/types/documents';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormItem, FormMessage } from '@/components/ui/form';
 import { Card, CardContent } from '@/components/ui/card';
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 import { Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 
@@ -39,9 +40,10 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
   });
 
   const form = useForm<DocumentUploadInput>({
-    resolver: zodResolver(documentUploadSchema(documentType)),
+    resolver: zodResolver(documentUploadSchema),
     defaultValues: {
       documentTypeId: documentType.id,
+      categoryName,
       metadata: {}
     }
   });
@@ -85,7 +87,7 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
                         setProcessingStatus('idle');
                       }
                     }}
-                    placeholder={`Click here to select your ${documentType.name.toLowerCase()} file`}
+                    placeholder="Click here to select your drivers license file"
                     className="cursor-pointer"
                   />
                 </FormControl>
@@ -93,8 +95,8 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
               </FormItem>
 
               <div className="text-xs text-muted-foreground space-y-1">
-                <p>allowed file types: {getFileTypeDescription(documentType.allowedMimeTypes)}</p>
-                <p>max. size: {documentType.maxFileSizeMb}MB</p>
+                <p>allowed file types: PDF, JPEG, PNG</p>
+                <p>max. size: 10MB</p>
               </div>
 
               {processingStatus !== 'idle' && (
