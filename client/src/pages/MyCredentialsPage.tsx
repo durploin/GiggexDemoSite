@@ -176,8 +176,15 @@ export const MyCredentialsPage: FC = () => {
     try {
       const formData = new FormData();
       formData.append('file', selectedFile);
-      formData.append('documentType', 'drivers_license');
-      formData.append('documentTypeId', '49');
+
+      // Get the document type for driver's license
+      const driverLicenseType = documentTypes.find(dt => dt.code === 'driver_lic');
+      if (!driverLicenseType) {
+        throw new Error("Driver's license document type not found");
+      }
+
+      formData.append('documentType', driverLicenseType.code);
+      formData.append('documentTypeId', driverLicenseType.id.toString());
 
       const response = await fetch('/api/documents/upload', {
         method: 'POST',
