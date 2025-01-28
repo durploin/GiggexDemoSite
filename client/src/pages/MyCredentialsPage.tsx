@@ -4,11 +4,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import DocumentUploadForm from '@/components/DocumentUploadForm';
 import DocumentViewer from '@/components/DocumentViewer';
-import { Button } from '@/components/ui/button';
-import { Upload } from 'lucide-react';
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
 
 interface CredentialCategory {
   id: number;
@@ -64,19 +61,21 @@ export const MyCredentialsPage: FC = () => {
       const extractedData = data.metadata?.extractedData || {};
       console.log('Extracted data:', extractedData);
 
-      setPersonalInfo(prev => ({
-        ...prev,
-        firstName: extractedData.firstName || '',
-        middleName: extractedData.middleName || '',
-        lastName: extractedData.lastName || '',
-        dateOfBirth: extractedData.dateOfBirth || '',
-        address1: extractedData.address1 || '',
-        address2: extractedData.address2 || '',
-        city: extractedData.city || '',
-        state: extractedData.state || '',
-        zipCode: extractedData.zipCode || '',
-        licenseNumber: extractedData.documentNumber || '',
-      }));
+      if (extractedData) {
+        setPersonalInfo(prev => ({
+          ...prev,
+          firstName: extractedData.firstName || prev.firstName,
+          middleName: extractedData.middleName || prev.middleName,
+          lastName: extractedData.lastName || prev.lastName,
+          dateOfBirth: extractedData.dateOfBirth || prev.dateOfBirth,
+          address1: extractedData.address1 || prev.address1,
+          address2: extractedData.address2 || prev.address2,
+          city: extractedData.city || prev.city,
+          state: extractedData.state || prev.state,
+          zipCode: extractedData.zipCode || prev.zipCode,
+          licenseNumber: extractedData.documentNumber || prev.licenseNumber,
+        }));
+      }
     } catch (error) {
       console.error('Error fetching document data:', error);
     }
@@ -85,187 +84,6 @@ export const MyCredentialsPage: FC = () => {
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
   const personalInfoCategory = sortedCategories.find(cat => cat.name === 'Personal Information');
   const defaultTabValue = personalInfoCategory?.id.toString() || "1";
-
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [isUploading, setIsUploading] = useState(false);
-  const { toast } = useToast();
-  const [cvData, setCVData] = useState<{
-    personalInfo: {
-      name: string;
-      email: string;
-      phone: string;
-      location: string;
-    };
-    education: Array<{
-      degree: string;
-      institution: string;
-      year: string;
-    }>;
-    workExperience: Array<{
-      title: string;
-      company: string;
-      duration: string;
-      responsibilities: string[];
-    }>;
-    skills: string[];
-    certifications: string[];
-  } | null>(null);
-
-  const clearFileInput = (inputId: string) => {
-    const fileInput = document.getElementById(inputId) as HTMLInputElement;
-    if (fileInput) {
-      fileInput.value = '';
-    }
-  };
-
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: 'license' | 'cv') => {
-    const file = e.target.files?.[0];
-    if (file) {
-      // Clear existing data based on file type
-      if (type === 'cv') {
-        setCVData(null); // Clear CV data when new file is selected
-      }
-      setSelectedFile(file);
-    } else {
-      setSelectedFile(null);
-      if (type === 'cv') {
-        setCVData(null);
-      }
-    }
-  };
-
-  const handleUploadLicense = async () => {
-    if (!selectedFile) {
-      toast({
-        title: "No file selected",
-        description: "Please select a file to upload",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setIsUploading(true);
-    setUploadProgress(0);
-
-    try {
-      const formData = new FormData();
-      formData.append('file', selectedFile);
-      formData.append('documentType', 'driver_lic');
-      formData.append('documentTypeId', '49');
-
-      const response = await fetch('/api/documents/upload', {
-        method: 'POST',
-        body: formData,
-        credentials: 'include',
-      });
-
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
-
-      const data = await response.json();
-
-      if (data.documentId) {
-        await handleUploadSuccess(data.documentId);
-        toast({
-          title: "License uploaded successfully",
-          description: "Your driver's license has been uploaded and analyzed.",
-        });
-      }
-    } catch (error) {
-      console.error('Error uploading license:', error);
-      toast({
-        title: "Upload failed",
-        description: error instanceof Error ? error.message : "Failed to upload driver's license",
-        variant: "destructive",
-      });
-    } finally {
-      setIsUploading(false);
-      setSelectedFile(null);
-      clearFileInput('license-file');
-    }
-  };
-
-  const handleUploadCV = async () => {
-    if (!selectedFile) {
-      toast({
-        title: "No file selected",
-        description: "Please select a file to upload",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setIsUploading(true);
-    setUploadProgress(0);
-    setCVData(null); // Clear existing CV data when starting new upload
-
-    try {
-      const formData = new FormData();
-      formData.append('file', selectedFile);
-      formData.append('documentType', 'cv');
-      formData.append('documentTypeId', '50');
-
-      const response = await fetch('/api/documents/upload', {
-        method: 'POST',
-        body: formData,
-        credentials: 'include',
-      });
-
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
-
-      const data = await response.json();
-
-      if (data.documentId) {
-        await handleCVUploadSuccess(data.documentId);
-        toast({
-          title: "CV uploaded successfully",
-          description: "Your CV has been uploaded and analyzed.",
-        });
-      }
-    } catch (error) {
-      console.error('Error uploading CV:', error);
-      setCVData(null); // Clear CV data on error
-      toast({
-        title: "Upload failed",
-        description: error instanceof Error ? error.message : "Failed to upload CV",
-        variant: "destructive",
-      });
-    } finally {
-      setIsUploading(false);
-      setSelectedFile(null);
-      clearFileInput('cv-file');
-    }
-  };
-
-  const handleCVUploadSuccess = async (documentId: string) => {
-    try {
-      const response = await fetch(`/api/documents/${documentId}/content`);
-      if (!response.ok) throw new Error('Failed to fetch document data');
-
-      const data = await response.json();
-      console.log('Received CV data:', data);
-
-      if (!data.metadata?.extractedData) {
-        throw new Error('No CV data extracted');
-      }
-
-      // Simply use the extracted data as-is from the backend
-      setCVData(data.metadata.extractedData);
-    } catch (error) {
-      console.error('Error fetching CV data:', error);
-      setCVData(null);
-      toast({
-        title: "Error",
-        description: "Failed to process CV data",
-        variant: "destructive",
-      });
-    }
-  };
-
 
   return (
     <div className="container mx-auto px-4 pt-3 pb-6">
@@ -296,7 +114,7 @@ export const MyCredentialsPage: FC = () => {
           <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
             {category.name === 'Personal Information' ? (
               <div className="space-y-6">
-                {/* Use DocumentUploadForm for driver's license */}
+                {/* Display document upload form for driver's license */}
                 {documentTypes
                   .filter(docType => docType.code === 'driver_lic')
                   .map(docType => (
@@ -306,115 +124,12 @@ export const MyCredentialsPage: FC = () => {
                         categoryName={category.name}
                         onUploadSuccess={handleUploadSuccess}
                       />
+                      <DocumentViewer documentTypeId={docType.id} />
                     </div>
                   ))}
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-4">
-                    <div className="space-y-0.5">
-                      <Label htmlFor="firstName" className="text-xs">First Name</Label>
-                      <Input
-                        id="firstName"
-                        value={personalInfo.firstName}
-                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, firstName: e.target.value }))}
-                        className="rounded-none h-8"
-                      />
-                    </div>
+                {/* Removed redundant manual input fields */}
 
-                    <div className="space-y-0.5">
-                      <Label htmlFor="middleName" className="text-xs">Middle Name</Label>
-                      <Input
-                        id="middleName"
-                        value={personalInfo.middleName}
-                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, middleName: e.target.value }))}
-                        className="rounded-none h-8"
-                      />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <Label htmlFor="lastName" className="text-xs">Last Name</Label>
-                      <Input
-                        id="lastName"
-                        value={personalInfo.lastName}
-                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, lastName: e.target.value }))}
-                        className="rounded-none h-8"
-                      />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <Label htmlFor="dateOfBirth" className="text-xs">Date of Birth</Label>
-                      <Input
-                        id="dateOfBirth"
-                        value={personalInfo.dateOfBirth}
-                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, dateOfBirth: e.target.value }))}
-                        className="rounded-none h-8"
-                      />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <Label htmlFor="licenseNumber" className="text-xs">License Number</Label>
-                      <Input
-                        id="licenseNumber"
-                        value={personalInfo.licenseNumber}
-                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, licenseNumber: e.target.value }))}
-                        className="rounded-none h-8"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <div className="space-y-0.5">
-                      <Label htmlFor="address1" className="text-xs">Address 1</Label>
-                      <Input
-                        id="address1"
-                        value={personalInfo.address1}
-                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, address1: e.target.value }))}
-                        className="rounded-none h-8"
-                      />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <Label htmlFor="address2" className="text-xs">Address 2</Label>
-                      <Input
-                        id="address2"
-                        value={personalInfo.address2}
-                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, address2: e.target.value }))}
-                        className="rounded-none h-8"
-                      />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <Label htmlFor="city" className="text-xs">City</Label>
-                      <Input
-                        id="city"
-                        value={personalInfo.city}
-                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, city: e.target.value }))}
-                        className="rounded-none h-8"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-0.5">
-                        <Label htmlFor="state" className="text-xs">State</Label>
-                        <Input
-                          id="state"
-                          value={personalInfo.state}
-                          onChange={(e) => setPersonalInfo(prev => ({ ...prev, state: e.target.value }))}
-                          className="rounded-none h-8"
-                        />
-                      </div>
-                      <div className="space-y-0.5">
-                        <Label htmlFor="zipCode" className="text-xs">Zip</Label>
-                        <Input
-                          id="zipCode"
-                          value={personalInfo.zipCode}
-                          onChange={(e) => setPersonalInfo(prev => ({ ...prev, zipCode: e.target.value }))}
-                          className="rounded-none h-8"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
