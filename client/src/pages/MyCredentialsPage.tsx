@@ -304,7 +304,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="license-file"
                       type="file"
-                      accept=".pdf,.docx,.jpg,.jpeg,.png"
+                      accept=".pdf,.docx"
                       onChange={(e) => handleFileSelect(e, 'license')}
                       disabled={isUploading}
                     />
@@ -489,7 +489,6 @@ export const MyCredentialsPage: FC = () => {
                       <DocumentUploadForm
                         documentType={docType}
                         categoryName={category.name}
-                        onUploadSuccess={handleUploadSuccess}
                       />
                       <DocumentViewer documentTypeId={docType.id} />
                     </div>
