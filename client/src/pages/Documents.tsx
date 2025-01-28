@@ -22,6 +22,14 @@ interface Category {
   display_order: number;
 }
 
+// List of allowed file types from driverLicenseProcessing.ts
+const ALLOWED_DRIVER_LICENSE_TYPES = [
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'image/jpeg',
+  'image/png'
+];
+
 export default function Documents() {
   const { data: categories } = useQuery<Category[]>({
     queryKey: ['/api/credential-categories'],
@@ -38,6 +46,16 @@ export default function Documents() {
   const handleFileUpload = async (documentTypeId: number, documentType: string, event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
+
+    // For driver's license, validate mime type
+    if (documentType === 'driver_lic' && !ALLOWED_DRIVER_LICENSE_TYPES.includes(file.type)) {
+      toast.toast({
+        variant: "destructive",
+        title: "Invalid file type",
+        description: "Driver's license must be PDF, DOCX, JPEG, or PNG",
+      });
+      return;
+    }
 
     setUploading(true);
     const formData = new FormData();
@@ -112,8 +130,6 @@ export default function Documents() {
                   title={category.name}
                   description={category.description}
                   isActive={category.required}
-                  className="cursor-pointer"
-                  onClick={() => toggleCategory(category.id)}
                 >
                   <div className="flex items-center gap-2">
                     <span>{category.name}</span>
@@ -133,7 +149,7 @@ export default function Documents() {
                           type="file"
                           id={`file-${docType.id}`}
                           className="hidden"
-                          accept="image/*,.pdf"
+                          accept={docType.code === 'driver_lic' ? ".pdf,.docx,.jpg,.jpeg,.png" : "image/*,.pdf"}
                           onChange={(e) => handleFileUpload(docType.id, docType.code, e)}
                         />
                         <Button 
