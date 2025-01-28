@@ -131,39 +131,71 @@ export default function Documents() {
                   description={category.description}
                   isActive={category.required}
                 >
-                  <div className="flex items-center gap-2">
-                    <span>{category.name}</span>
-                    {categoryDocTypes?.length > 0 && (
-                      isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />
-                    )}
+                  <div className="flex items-center justify-between gap-2 cursor-pointer" onClick={() => toggleCategory(category.id)}>
+                    <div className="flex items-center gap-2">
+                      <span>{category.name}</span>
+                      {categoryDocTypes?.length > 0 && (
+                        isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />
+                      )}
+                    </div>
                   </div>
 
-                  {isExpanded && categoryDocTypes?.map(docType => (
-                    <Step
-                      key={docType.id}
-                      title={docType.name}
-                      description={`Upload a valid ${docType.name}`}
-                    >
-                      <div className="flex items-center gap-2 mt-2">
-                        <input
-                          type="file"
-                          id={`file-${docType.id}`}
-                          className="hidden"
-                          accept={docType.code === 'driver_lic' ? ".pdf,.docx,.jpg,.jpeg,.png" : "image/*,.pdf"}
-                          onChange={(e) => handleFileUpload(docType.id, docType.code, e)}
-                        />
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          disabled={uploading}
-                          onClick={() => document.getElementById(`file-${docType.id}`)?.click()}
-                        >
-                          <Upload className="w-4 h-4 mr-2" />
-                          {uploading ? "Uploading..." : `Upload ${docType.name}`}
-                        </Button>
-                      </div>
-                    </Step>
-                  ))}
+                  {isExpanded && (
+                    <div className="mt-4 space-y-4">
+                      {category.name === 'Personal Information' && (
+                        <div className="space-y-2">
+                          <h3 className="text-sm font-medium">Driver's License</h3>
+                          <div className="flex items-center gap-4">
+                            <input
+                              type="file"
+                              id="driver-license-upload"
+                              className="hidden"
+                              accept=".pdf,.docx,.jpg,.jpeg,.png"
+                              onChange={(e) => {
+                                const licenseDocType = documentTypes?.find(dt => dt.code === 'driver_lic');
+                                if (licenseDocType) {
+                                  handleFileUpload(licenseDocType.id, 'driver_lic', e);
+                                }
+                              }}
+                            />
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              disabled={uploading}
+                              onClick={() => document.getElementById('driver-license-upload')?.click()}
+                            >
+                              <Upload className="w-4 h-4 mr-2" />
+                              {uploading ? "Uploading..." : "Upload Driver's License"}
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+
+                      {categoryDocTypes?.filter(dt => dt.code !== 'driver_lic').map(docType => (
+                        <div key={docType.id} className="space-y-2">
+                          <h3 className="text-sm font-medium">{docType.name}</h3>
+                          <div className="flex items-center gap-4">
+                            <input
+                              type="file"
+                              id={`file-${docType.id}`}
+                              className="hidden"
+                              accept={docType.code === 'driver_lic' ? ".pdf,.docx,.jpg,.jpeg,.png" : "image/*,.pdf"}
+                              onChange={(e) => handleFileUpload(docType.id, docType.code, e)}
+                            />
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              disabled={uploading}
+                              onClick={() => document.getElementById(`file-${docType.id}`)?.click()}
+                            >
+                              <Upload className="w-4 h-4 mr-2" />
+                              {uploading ? "Uploading..." : `Upload ${docType.name}`}
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </Step>
               );
             })}
