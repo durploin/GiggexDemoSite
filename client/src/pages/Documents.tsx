@@ -24,11 +24,11 @@ interface Category {
 
 export default function Documents() {
   const { data: categories } = useQuery<Category[]>({
-    queryKey: ["/api/credential-categories"],
+    queryKey: ['/api/credential-categories'],
   });
 
   const { data: documentTypes } = useQuery<DocumentType[]>({
-    queryKey: ["/api/document-types"],
+    queryKey: ['/api/document-types'],
   });
 
   const toast = useToast();
@@ -91,19 +91,23 @@ export default function Documents() {
       <Card>
         <CardContent className="pt-6">
           <Stepper>
-            {sortedCategories.map((category) => (
-              <Step
-                key={category.id}
-                title={category.name}
-                description={category.description}
-                isActive={category.required}
-              >
-                {category.name === "Personal Information" && documentTypes?.map(docType => 
-                  docType.code === "driver_lic" && (
+            {sortedCategories.map((category) => {
+              const categoryDocTypes = documentTypes?.filter(
+                docType => docType.category_id === category.id
+              );
+
+              return (
+                <Step
+                  key={category.id}
+                  title={category.name}
+                  description={category.description}
+                  isActive={category.required}
+                >
+                  {categoryDocTypes?.map(docType => (
                     <Step
                       key={docType.id}
-                      title="Driver's License"
-                      description="Upload a valid driver's license"
+                      title={docType.name}
+                      description={`Upload a valid ${docType.name}`}
                     >
                       <div className="flex items-center gap-2 mt-2">
                         <input
@@ -120,14 +124,14 @@ export default function Documents() {
                           onClick={() => document.getElementById(`file-${docType.id}`)?.click()}
                         >
                           <Upload className="w-4 h-4 mr-2" />
-                          {uploading ? "Uploading..." : "Upload License"}
+                          {uploading ? "Uploading..." : `Upload ${docType.name}`}
                         </Button>
                       </div>
                     </Step>
-                  )
-                )}
-              </Step>
-            ))}
+                  ))}
+                </Step>
+              );
+            })}
           </Stepper>
         </CardContent>
       </Card>
