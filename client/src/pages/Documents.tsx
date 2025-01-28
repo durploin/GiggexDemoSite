@@ -85,7 +85,6 @@ export default function Documents() {
               <Step
                 key={category.id}
                 title={category.name}
-                description={category.description || undefined}
                 isActive={category.required}
                 hasSubSteps={category.name === "Personal Information"}
               >
@@ -93,7 +92,6 @@ export default function Documents() {
                   <div className="space-y-4">
                     <Step 
                       title="Driver's License"
-                      description="Upload your current driver's license"
                       isActive={true}
                     >
                       <div className="mt-4 space-y-4">
