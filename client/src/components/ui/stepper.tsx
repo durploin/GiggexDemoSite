@@ -20,18 +20,25 @@ export function Step({
   children,
   className,
 }: StepProps) {
+  const [isExpanded, setIsExpanded] = React.useState(isActive);
+  const hasChildren = React.Children.count(children) > 0;
+
   return (
     <div className={cn("relative", className)}>
       <div className="flex items-center">
         <div
           className={cn(
             "flex h-8 w-8 items-center justify-center rounded-full border-2",
+            hasChildren && "cursor-pointer hover:bg-accent/10",
             isCompleted
               ? "border-primary bg-primary text-primary-foreground"
               : isActive
               ? "border-primary"
               : "border-muted"
           )}
+          onClick={() => hasChildren && setIsExpanded(!isExpanded)}
+          role={hasChildren ? "button" : undefined}
+          tabIndex={hasChildren ? 0 : undefined}
         >
           {isCompleted ? (
             <svg
@@ -72,7 +79,12 @@ export function Step({
         </div>
       </div>
       {children && (
-        <div className="ml-4 mt-2 border-l pl-8">
+        <div
+          className={cn(
+            "ml-4 mt-2 border-l pl-8 overflow-hidden transition-all duration-200 ease-in-out",
+            isExpanded ? "opacity-100 max-h-[500px]" : "opacity-0 max-h-0"
+          )}
+        >
           {children}
         </div>
       )}
