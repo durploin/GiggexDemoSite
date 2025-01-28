@@ -60,8 +60,8 @@ export default function Documents() {
     setUploading(true);
     const formData = new FormData();
     formData.append('file', file);
-    formData.append('documentTypeId', documentTypeId.toString());
     formData.append('documentType', documentType);
+    formData.append('documentTypeId', documentTypeId.toString());
 
     try {
       const response = await fetch('/api/documents/upload', {
@@ -171,7 +171,7 @@ export default function Documents() {
                         </div>
                       )}
 
-                      {categoryDocTypes?.filter(dt => dt.code !== 'driver_lic').map(docType => (
+                      {categoryDocTypes?.map(docType => (
                         <div key={docType.id} className="space-y-2">
                           <h3 className="text-sm font-medium">{docType.name}</h3>
                           <div className="flex items-center gap-4">
