@@ -2,7 +2,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Stepper, Step } from "@/components/ui/stepper";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Upload } from "lucide-react";
+import { Upload, ChevronDown, ChevronRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 
@@ -33,6 +33,7 @@ export default function Documents() {
 
   const toast = useToast();
   const [uploading, setUploading] = useState(false);
+  const [expandedCategories, setExpandedCategories] = useState<number[]>([]);
 
   const handleFileUpload = async (documentTypeId: number, documentType: string, event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -81,6 +82,14 @@ export default function Documents() {
     }
   };
 
+  const toggleCategory = (categoryId: number) => {
+    setExpandedCategories(prev => 
+      prev.includes(categoryId)
+        ? prev.filter(id => id !== categoryId)
+        : [...prev, categoryId]
+    );
+  };
+
   // Sort categories by display_order
   const sortedCategories = [...(categories || [])].sort((a, b) => 
     a.display_order - b.display_order
@@ -95,6 +104,7 @@ export default function Documents() {
               const categoryDocTypes = documentTypes?.filter(
                 docType => docType.category_id === category.id
               );
+              const isExpanded = expandedCategories.includes(category.id);
 
               return (
                 <Step
@@ -102,8 +112,17 @@ export default function Documents() {
                   title={category.name}
                   description={category.description}
                   isActive={category.required}
+                  className="cursor-pointer"
+                  onClick={() => toggleCategory(category.id)}
                 >
-                  {categoryDocTypes?.map(docType => (
+                  <div className="flex items-center gap-2">
+                    <span>{category.name}</span>
+                    {categoryDocTypes?.length > 0 && (
+                      isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />
+                    )}
+                  </div>
+
+                  {isExpanded && categoryDocTypes?.map(docType => (
                     <Step
                       key={docType.id}
                       title={docType.name}
