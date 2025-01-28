@@ -77,9 +77,9 @@ export default function Documents() {
   };
 
   return (
-    <div className="container mx-auto max-w-7xl py-6">
+    <div className="container mx-auto max-w-7xl py-4">
       <Card>
-        <CardContent className="pt-6">
+        <CardContent className="pt-4">
           <Stepper>
             {categories?.map((category) => (
               <Step
@@ -89,13 +89,14 @@ export default function Documents() {
                 hasSubSteps={category.name === "Personal Information"}
               >
                 {category.name === "Personal Information" && (
-                  <div className="space-y-4">
+                  <div className="space-y-2">
                     <Step 
                       title="Driver's License"
                       isActive={true}
                     >
-                      <div className="mt-4 space-y-4">
-                        <div className="flex items-center gap-4">
+                      <div className="mt-2 space-y-2">
+                        <p className="text-sm">Upload your current driver's license</p>
+                        <div className="flex items-center gap-2">
                           <div className="flex-1">
                             <Input
                               type="file"
@@ -122,7 +123,7 @@ export default function Documents() {
                             )}
                           </Button>
                         </div>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           Supported formats: PDF, JPEG, PNG
                         </p>
                       </div>
