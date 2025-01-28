@@ -1,24 +1,132 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Stepper, Step } from "@/components/ui/stepper";
 import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Upload } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
+
+interface DocumentType {
+  id: number;
+  name: string;
+  code: string;
+  category_id: number;
+  required: boolean;
+}
+
+interface Category {
+  id: number;
+  name: string;
+  description: string;
+  required: boolean;
+  display_order: number;
+}
 
 export default function Documents() {
-  const { data: categories, isLoading } = useQuery({
+  const { data: categories } = useQuery<Category[]>({
     queryKey: ["/api/credential-categories"],
   });
+
+  const { data: documentTypes } = useQuery<DocumentType[]>({
+    queryKey: ["/api/document-types"],
+  });
+
+  const toast = useToast();
+  const [uploading, setUploading] = useState(false);
+
+  const handleFileUpload = async (documentTypeId: number, documentType: string, event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('documentTypeId', documentTypeId.toString());
+    formData.append('documentType', documentType);
+
+    try {
+      const response = await fetch('/api/documents/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error('Upload failed');
+      }
+
+      const data = await response.json();
+
+      toast.toast({
+        title: "Document uploaded successfully",
+        description: "Your document has been uploaded and is being processed.",
+      });
+
+      // Fetch the processed content
+      const contentResponse = await fetch(`/api/documents/${data.documentId}/content`);
+      const contentData = await contentResponse.json();
+      console.log("Received document data:", contentData);
+
+      if (contentData.metadata?.extractedData) {
+        console.log("Extracted data:", contentData.metadata.extractedData);
+      }
+
+    } catch (error) {
+      toast.toast({
+        variant: "destructive",
+        title: "Upload failed",
+        description: "There was an error uploading your document.",
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // Sort categories by display_order
+  const sortedCategories = [...(categories || [])].sort((a, b) => 
+    a.display_order - b.display_order
+  );
 
   return (
     <div className="container mx-auto max-w-7xl">
       <Card>
         <CardContent className="pt-6">
           <Stepper>
-            {categories?.map((category) => (
+            {sortedCategories.map((category) => (
               <Step
                 key={category.id}
                 title={category.name}
                 description={category.description}
                 isActive={category.required}
-              />
+              >
+                {category.name === "Personal Information" && documentTypes?.map(docType => 
+                  docType.code === "driver_lic" && (
+                    <Step
+                      key={docType.id}
+                      title="Driver's License"
+                      description="Upload a valid driver's license"
+                    >
+                      <div className="flex items-center gap-2 mt-2">
+                        <input
+                          type="file"
+                          id={`file-${docType.id}`}
+                          className="hidden"
+                          accept="image/*,.pdf"
+                          onChange={(e) => handleFileUpload(docType.id, docType.code, e)}
+                        />
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          disabled={uploading}
+                          onClick={() => document.getElementById(`file-${docType.id}`)?.click()}
+                        >
+                          <Upload className="w-4 h-4 mr-2" />
+                          {uploading ? "Uploading..." : "Upload License"}
+                        </Button>
+                      </div>
+                    </Step>
+                  )
+                )}
+              </Step>
             ))}
           </Stepper>
         </CardContent>
