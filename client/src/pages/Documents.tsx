@@ -95,7 +95,6 @@ function Documents() {
 
   const handleUpload = async (type: 'license' | 'cv') => {
     if (!selectedFile || activeUploadType !== type) return;
-
     try {
       const mutation = type === 'license' ? licenseMutation : cvMutation;
       await mutation.mutateAsync(selectedFile);
@@ -112,7 +111,7 @@ function Documents() {
   }
 
   return (
-    <div className="container mx-auto max-w-7xl py-4">
+    <div className="container mx-auto p-8">
       <Card>
         <CardContent className="pt-4">
           <Stepper>
@@ -124,12 +123,12 @@ function Documents() {
                 description={category.description || undefined}
               >
                 {category.name === "Identification" && (
-                  <div className="mt-1 p-0">
+                  <div className="mt-1">
                     <Step
                       title="Driver's License"
                       isActive={true}
                     >
-                      <div className="mt-0 p-0">
+                      <div>
                         <div className="flex items-center gap-4">
                           <div className="w-64">
                             <Input
@@ -169,12 +168,12 @@ function Documents() {
                   </div>
                 )}
                 {category.name === "Professional Experience" && (
-                  <div className="mt-1 p-0">
+                  <div className="mt-1">
                     <Step
                       title="CV"
                       isActive={true}
                     >
-                      <div className="mt-0 p-0">
+                      <div>
                         <div className="flex items-center gap-4">
                           <div className="w-64">
                             <Input

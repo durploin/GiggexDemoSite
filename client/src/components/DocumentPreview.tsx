@@ -5,7 +5,7 @@ import { format } from 'date-fns';
 import { Card } from './ui/card';
 
 interface DocumentPreviewProps {
-  documentId: number;
+  id: number; 
   fileName: string;
   fileUrl: string;
   uploadedAt: string;
@@ -14,6 +14,7 @@ interface DocumentPreviewProps {
 }
 
 export const DocumentPreview: FC<DocumentPreviewProps> = ({
+  id,
   fileName,
   fileUrl,
   uploadedAt,
@@ -57,7 +58,7 @@ export const DocumentPreview: FC<DocumentPreviewProps> = ({
             <FileText className="h-8 w-8 text-muted-foreground" />
           )}
         </div>
-        
+
         <div className="flex-1">
           <h4 className="font-medium text-sm">{fileName}</h4>
           <p className="text-xs text-muted-foreground mt-1">
