@@ -334,9 +334,9 @@ export function registerRoutes(app: Express): Server {
         // Get base64 data using the utility function
         const { base64, mimeType } = await getBlobAsBase64(blobPath);
 
-        // Return as data URL
+        // Return the base64 data directly (without data: prefix)
         res.json({ 
-          url: `data:${mimeType};base64,${base64}`,
+          url: base64,
           mimeType: mimeType
         });
 
