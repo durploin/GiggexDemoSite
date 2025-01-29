@@ -10,6 +10,7 @@ import ApplicationsPage from "@/pages/ApplicationsPage";
 import JobApplicantsPage from "@/pages/JobApplicantsPage";
 import MyCredentialsPage from "@/pages/MyCredentialsPage";
 import Documents from "@/pages/Documents";
+import TestPage from "@/pages/TestPage";  // Add import
 import { HospitalPortalLayout } from "@/components/layout/HospitalPortalLayout";
 import { NursePortalLayout } from "@/components/layout/NursePortalLayout";
 import ScrollToTop from "@/components/ScrollToTop";
@@ -73,6 +74,7 @@ function App() {
               <Route path="/profile" component={ProfilePage} />
               <Route path="/credentials" component={MyCredentialsPage} />
               <Route path="/documents" component={Documents} />
+              <Route path="/test" component={TestPage} /> {/* Add TestPage route */}
               <Route path="/" component={Home} />
               <Route>
                 <Redirect to="/" />
