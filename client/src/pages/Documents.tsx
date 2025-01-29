@@ -140,17 +140,14 @@ function Documents() {
                 description={category.description || undefined}
               >
                 {category.name === "Identification" && (
-                  <div className="mt-4 space-y-6">
+                  <div className="mt-1 space-y-1">
                     <Step
                       title="Driver's License"
                       isActive={true}
                     >
-                      <div className="mt-4 space-y-6">
+                      <div className="mt-1 space-y-1">
                         <div className="flex items-center gap-4">
                           <div className="w-64">
-                            <Label htmlFor="license-file" className="text-sm mb-2 block">
-                              Select your Driver License file
-                            </Label>
                             <Input
                               id="license-file"
                               type="file"
