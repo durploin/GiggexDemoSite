@@ -264,16 +264,31 @@ export const MyCredentialsPage: FC = () => {
 
   return (
     <div className="container mx-auto px-4 pt-3 pb-6">
-      <Tabs defaultValue={sortedCategories[0]?.id.toString() || "1"} className="w-full space-y-4">
-        <TabsList>
+      <Tabs defaultValue={sortedCategories[0]?.id.toString() || "1"} className="w-full">
+        <TabsList className="w-full h-auto flex-wrap gap-3 justify-start bg-transparent p-0 mb-0">
           {sortedCategories.map((category) => (
-            <TabsTrigger key={category.id} value={category.id.toString()}>
+            <TabsTrigger
+              key={category.id}
+              value={category.id.toString()}
+              className={cn(
+                "border-2 rounded-none",
+                "px-4 py-2",
+                "hover:bg-accent hover:text-accent-foreground",
+                "data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary",
+                "data-[state=active]:shadow-none",
+                "transition-colors",
+                "whitespace-nowrap"
+              )}
+            >
               {category.name}
             </TabsTrigger>
           ))}
         </TabsList>
+
+        <div className="h-px w-full bg-border mt-3" />
+
         {sortedCategories.map((category) => (
-          <TabsContent key={category.id} value={category.id.toString()}>
+          <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
             {category.name === 'Identification' ? (
               <div className="space-y-6">
                 <div className="flex items-center gap-4">
@@ -319,9 +334,89 @@ export const MyCredentialsPage: FC = () => {
                         className="rounded-none h-8"
                       />
                     </div>
-                    {/* ... rest of the personal info inputs ... */}
+                    <div className="space-y-0.5">
+                      <Label htmlFor="middleName" className="text-xs">Middle Name</Label>
+                      <Input
+                        id="middleName"
+                        value={personalInfo.middleName}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, middleName: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="lastName" className="text-xs">Last Name</Label>
+                      <Input
+                        id="lastName"
+                        value={personalInfo.lastName}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, lastName: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="dateOfBirth" className="text-xs">Date of Birth</Label>
+                      <Input
+                        id="dateOfBirth"
+                        type="date"
+                        value={personalInfo.dateOfBirth}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, dateOfBirth: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="address1" className="text-xs">Address 1</Label>
+                      <Input
+                        id="address1"
+                        value={personalInfo.address1}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, address1: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="address2" className="text-xs">Address 2</Label>
+                      <Input
+                        id="address2"
+                        value={personalInfo.address2}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, address2: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="city" className="text-xs">City</Label>
+                      <Input
+                        id="city"
+                        value={personalInfo.city}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, city: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="state" className="text-xs">State</Label>
+                      <Input
+                        id="state"
+                        value={personalInfo.state}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, state: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="zipCode" className="text-xs">Zip Code</Label>
+                      <Input
+                        id="zipCode"
+                        value={personalInfo.zipCode}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, zipCode: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="licenseNumber" className="text-xs">License Number</Label>
+                      <Input
+                        id="licenseNumber"
+                        value={personalInfo.licenseNumber}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, licenseNumber: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
                   </div>
-                  {/* ... rest of the personal info inputs ... */}
                 </div>
               </div>
             ) : category.name === 'Education' ? (
