@@ -1,4 +1,4 @@
-import { BlobServiceClient, BlobSASPermissions } from "@azure/storage-blob";
+import { BlobServiceClient, BlobSASPermissions, StorageSharedKeyCredential } from "@azure/storage-blob";
 import { randomUUID } from "crypto";
 
 if (!process.env.AZURE_STORAGE_CONNECTION_STRING) {
@@ -147,7 +147,7 @@ export async function generateSasUrl(blobPath: string, options: GenerateSasUrlOp
   }
 }
 
-export async function deleteDocument(blobPath: string): Promise<{ deleted: boolean, error?: string }> {
+export async function deleteDocument(blobPath: string): Promise<{ deleted: boolean; error?: string }> {
   try {
     const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
     const blockBlobClient = containerClient.getBlockBlobClient(blobPath);
@@ -171,5 +171,60 @@ export async function deleteDocument(blobPath: string): Promise<{ deleted: boole
       deleted: false,
       error: error instanceof Error ? error.message : String(error)
     };
+  }
+}
+
+// Add new function for base64 streaming
+export async function getBlobAsBase64(blobPath: string): Promise<{ base64: string; mimeType: string }> {
+  try {
+    console.log('Getting blob as base64:', { blobPath });
+
+    const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
+    const blobClient = containerClient.getBlobClient(blobPath);
+
+    // Verify blob exists
+    const exists = await blobClient.exists();
+    if (!exists) {
+      throw new Error(`Blob does not exist: ${blobPath}`);
+    }
+
+    // Get blob properties for mime type
+    const properties = await blobClient.getProperties();
+    const mimeType = properties.contentType || 'application/octet-stream';
+
+    // Download the blob
+    const downloadResponse = await blobClient.download();
+
+    if (!downloadResponse.readableStreamBody) {
+      throw new Error('No readable stream available');
+    }
+
+    // Convert stream to base64
+    return new Promise((resolve, reject) => {
+      const chunks: Buffer[] = [];
+      const stream = downloadResponse.readableStreamBody!;
+
+      stream.on('data', (chunk) => {
+        chunks.push(Buffer.from(chunk));
+      });
+
+      stream.on('end', () => {
+        const buffer = Buffer.concat(chunks);
+        const base64 = buffer.toString('base64');
+        resolve({ 
+          base64,
+          mimeType 
+        });
+      });
+
+      stream.on('error', (error) => {
+        console.error('Stream error:', error);
+        reject(error);
+      });
+    });
+
+  } catch (error) {
+    console.error('Error getting blob as base64:', error);
+    throw error;
   }
 }
