@@ -143,7 +143,7 @@ function Documents() {
                       title="Driver's License"
                       isActive={true}
                     >
-                      <div>
+                      <div className="space-y-4">
                         <div className="flex items-center gap-4">
                           <div className="w-64">
                             <Input
@@ -172,12 +172,15 @@ function Documents() {
                             )}
                           </Button>
                         </div>
-                        {getLicenseDocuments().map(doc => (
-                          <DocumentPreview
-                            key={doc.id}
-                            {...doc}
-                          />
-                        ))}
+                        {getLicenseDocuments().length > 0 && (
+                          <div className="mt-4">
+                            <img 
+                              src={getLicenseDocuments()[0].fileUrl} 
+                              alt="License thumbnail"
+                              className="max-w-[200px] h-auto border rounded-md shadow-sm"
+                            />
+                          </div>
+                        )}
                       </div>
                     </Step>
                   </div>
@@ -188,7 +191,7 @@ function Documents() {
                       title="CV"
                       isActive={true}
                     >
-                      <div>
+                      <div className="space-y-4">
                         <div className="flex items-center gap-4">
                           <div className="w-64">
                             <Input
@@ -217,12 +220,15 @@ function Documents() {
                             )}
                           </Button>
                         </div>
-                        {getCVDocuments().map(doc => (
-                          <DocumentPreview
-                            key={doc.id}
-                            {...doc}
-                          />
-                        ))}
+                        {getCVDocuments().length > 0 && (
+                          <div className="mt-4">
+                            <img 
+                              src={getCVDocuments()[0].fileUrl} 
+                              alt="CV thumbnail"
+                              className="max-w-[200px] h-auto border rounded-md shadow-sm"
+                            />
+                          </div>
+                        )}
                       </div>
                     </Step>
                   </div>
