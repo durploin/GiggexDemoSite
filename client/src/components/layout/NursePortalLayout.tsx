@@ -12,7 +12,8 @@ import {
   ClipboardList,
   Settings,
   Award,
-  FileText
+  FileText,
+  TestTube // Added icon for Test page
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -33,7 +34,8 @@ const menuItems = [
   { label: "My Applications", icon: ClipboardList, href: "/applications" },
   { label: "My Documents", icon: FileText, href: "/documents" },
   { label: "My Credentials", icon: Award, href: "/credentials" },
-  { label: "My Profile", icon: Settings, href: "/profile" }
+  { label: "My Profile", icon: Settings, href: "/profile" },
+  { label: "Test Page", icon: TestTube, href: "/test" } // Added Test page menu item
 ];
 
 export function NursePortalLayout({ children }: { children: React.ReactNode }) {
