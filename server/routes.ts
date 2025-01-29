@@ -334,9 +334,9 @@ export function registerRoutes(app: Express): Server {
         // Get base64 data using the utility function
         const { base64, mimeType } = await getBlobAsBase64(blobPath);
 
-        // Return the base64 data directly (without data: prefix)
+        // Return with proper data URL format
         res.json({ 
-          url: base64,
+          url: `data:${mimeType};base64,${base64}`,
           mimeType: mimeType
         });
 
@@ -941,7 +941,7 @@ export function registerRoutes(app: Express): Server {
             ? eq(jobListings.hospital_id, req.user?.hospitalId!)
             : eq(userApplications.userId, req.user?.id!)
         )
-        .orderBy(desc(jobApplications.updatedAt));
+                .orderBy(desc(jobApplications.updatedAt));
 
       res.json(applications);
 
