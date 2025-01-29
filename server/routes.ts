@@ -21,7 +21,7 @@ import {
   credentialDocuments
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
-import { uploadDocument } from "./services/azure-storage";
+import { uploadDocument, getBlobAsBase64 } from "./services/azure-storage";
 import { processDocument, getDocumentProcessingStatus } from "./services/documentProcessing";
 import path from "path";
 import { BlobServiceClient, StorageSharedKeyCredential } from "@azure/storage-blob";
