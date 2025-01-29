@@ -951,7 +951,7 @@ export function registerRoutes(app: Express): Server {
         .limit(1);
 
       if (!application) {
-        return resstatus(404).json({ error: "Application not found" });
+        return res.status(404).json({ error: "Application not found"});
       }
 
       // Update the application status to withdrawn
@@ -978,7 +978,7 @@ export function registerRoutes(app: Express): Server {
   });
 
 
-  // Add new endpoint to get document URL
+  // Get document URL endpoint
   app.get("/api/documents/:documentId/url", requireAuth, async (req, res) => {
     try {
       const { documentId } = req.params;
@@ -997,13 +997,12 @@ export function registerRoutes(app: Express): Server {
       // Azure Storage account credentials
       const accountName = process.env.AZURE_STORAGE_ACCOUNT_NAME;
       const accountKey = process.env.AZURE_STORAGE_ACCOUNT_KEY;
+      const containerName = "credential-documents";
 
       if (!accountName || !accountKey) {
         console.error('Azure storage credentials missing:', { accountName: !!accountName, accountKey: !!accountKey });
         return res.status(500).json({ error: "Storage credentials not properly configured" });
       }
-
-      const containerName = "credential-documents";
 
       // Create credentials and client
       const sharedKeyCredential = new StorageSharedKeyCredential(accountName, accountKey);
@@ -1015,21 +1014,18 @@ export function registerRoutes(app: Express): Server {
       // Get container client
       const containerClient = blobServiceClient.getContainerClient(containerName);
 
-      // Get blob client using the stored blob path
+      // Get blob client
       const blobClient = containerClient.getBlobClient(document.storage_path || document.blob_path);
 
-      // Generate SAS URL that expires in 1 hour
-      const sasUrl = await blobClient.generateSasUrl({
-        permissions: "r",
-        expiresOn: new Date(new Date().valueOf() + 3600 * 1000),
-      });
+      // Get URL - this will be the full URL to access the blob
+      const url = blobClient.url;
 
-      res.json({ url: sasUrl });
+      res.json({ url });
 
     } catch (error) {
-      console.error('Error generating document URL:', error);
+      console.error('Error getting document URL:', error);
       res.status(500).json({
-        error: "Failed to generate document URL",
+        error: "Failed to get document URL",
         details: error instanceof Error ? error.message : String(error)
       });
     }
