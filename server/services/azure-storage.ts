@@ -156,9 +156,9 @@ export async function deleteDocument(blobPath: string): Promise<{ deleted: boole
     const exists = await blockBlobClient.exists();
     if (!exists) {
       console.log('Document does not exist in Azure storage:', { blobPath });
-      return { 
-        deleted: false, 
-        error: 'Document not found in storage' 
+      return {
+        deleted: false,
+        error: 'Document not found in storage'
       };
     }
 
@@ -167,8 +167,8 @@ export async function deleteDocument(blobPath: string): Promise<{ deleted: boole
     return { deleted: true };
   } catch (error) {
     console.error('Error deleting document:', error);
-    return { 
-      deleted: false, 
+    return {
+      deleted: false,
       error: error instanceof Error ? error.message : String(error)
     };
   }
