@@ -950,8 +950,7 @@ export function registerRoutes(app: Express): Server {
         ))
         .limit(1);
 
-      if (!application) {
-        return res.status(404).json({ error: "Application not found"});
+      if (!application) {        return res.status(404).json({ error: "Application not found"});
       }
 
       // Update the application status to withdrawn
@@ -994,7 +993,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Document not found" });
       }
 
-      // Azure Storage account credentials
+      // Azure Storage account credentials from environment
       const accountName = process.env.AZURE_STORAGE_ACCOUNT_NAME;
       const accountKey = process.env.AZURE_STORAGE_ACCOUNT_KEY;
       const containerName = "credential-documents";
@@ -1014,18 +1013,53 @@ export function registerRoutes(app: Express): Server {
       // Get container client
       const containerClient = blobServiceClient.getContainerClient(containerName);
 
-      // Get blob client
+      // Get blob client using the stored path
       const blobClient = containerClient.getBlobClient(document.storage_path || document.blob_path);
 
-      // Get URL - this will be the full URL to access the blob
-      const url = blobClient.url;
+      // Download the blob
+      const downloadResponse = await blobClient.download();
 
-      res.json({ url });
+      if (!downloadResponse.readableStreamBody) {
+        throw new Error('No readable stream available');
+      }
+
+      // Convert stream to base64
+      const chunks: Buffer[] = [];
+      const readableStream = downloadResponse.readableStreamBody;
+
+      return new Promise((resolve, reject) => {
+        readableStream.on('data', (data) => {
+          const content: Buffer = data instanceof Buffer ? data : Buffer.from(data);
+          chunks.push(content);
+        });
+
+        readableStream.on('end', () => {
+          const imageBuffer = Buffer.concat(chunks);
+          const base64String = imageBuffer.toString('base64');
+          const mimeType = document.mime_type || 'application/octet-stream';
+
+          // Return data URL format
+          res.json({ 
+            url: `data:${mimeType};base64,${base64String}`,
+            mimeType: mimeType
+          });
+          resolve(null);
+        });
+
+        readableStream.on('error', (err) => {
+          console.error('Stream error:', err);
+          res.status(500).json({ 
+            error: "Failed to stream document",
+            details: err instanceof Error ? err.message : String(err)
+          });
+          reject(err);
+        });
+      });
 
     } catch (error) {
-      console.error('Error getting document URL:', error);
+      console.error('Error getting document data:', error);
       res.status(500).json({
-        error: "Failed to get document URL",
+        error: "Failed to get document data",
         details: error instanceof Error ? error.message : String(error)
       });
     }
