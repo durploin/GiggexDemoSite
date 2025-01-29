@@ -1,6 +1,5 @@
 import { FC, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import DocumentUploadForm from '@/components/DocumentUploadForm';
 import DocumentViewer from '@/components/DocumentViewer';
@@ -9,6 +8,7 @@ import { Upload } from 'lucide-react';
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 interface CredentialCategory {
   id: number;
@@ -77,7 +77,6 @@ export const MyCredentialsPage: FC = () => {
       const extractedData = data.extractedData || {};
       console.log('Extracted data:', extractedData);
 
-      // Simply use the data as-is from the backend
       setPersonalInfo(prev => ({
         ...prev,
         firstName: extractedData.firstName || '',
@@ -121,7 +120,6 @@ export const MyCredentialsPage: FC = () => {
         throw new Error('No CV data extracted');
       }
 
-      // Simply use the extracted data as-is from the backend
       setCVData(data.metadata.extractedData);
     } catch (error) {
       console.error('Error fetching CV data:', error);
@@ -148,9 +146,8 @@ export const MyCredentialsPage: FC = () => {
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: 'license' | 'cv') => {
     const file = e.target.files?.[0];
     if (file) {
-      // Clear existing data based on file type
       if (type === 'cv') {
-        setCVData(null); // Clear CV data when new file is selected
+        setCVData(null); 
       }
       setSelectedFile(file);
     } else {
@@ -225,7 +222,7 @@ export const MyCredentialsPage: FC = () => {
 
     setIsUploading(true);
     setUploadProgress(0);
-    setCVData(null); // Clear existing CV data when starting new upload
+    setCVData(null); 
 
     try {
       const formData = new FormData();
@@ -254,7 +251,7 @@ export const MyCredentialsPage: FC = () => {
       }
     } catch (error) {
       console.error('Error uploading CV:', error);
-      setCVData(null); // Clear CV data on error
+      setCVData(null); 
       toast({
         title: "Upload failed",
         description: error instanceof Error ? error.message : "Failed to upload CV",
@@ -269,235 +266,223 @@ export const MyCredentialsPage: FC = () => {
 
   return (
     <div className="container mx-auto px-4 pt-3 pb-6">
-      <Tabs defaultValue={defaultTabValue} className="w-full">
-        <TabsList className="w-full h-auto flex-wrap gap-3 justify-start bg-transparent p-0 mb-0">
-          {sortedCategories.map((category) => (
-            <TabsTrigger
-              key={category.id}
-              value={category.id.toString()}
-              className={cn(
-                "border-2 rounded-none",
-                "px-4 py-2",
-                "hover:bg-accent hover:text-accent-foreground",
-                "data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary",
-                "data-[state=active]:shadow-none",
-                "transition-colors",
-                "whitespace-nowrap"
-              )}
-            >
-              {category.name}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        <div className="h-px w-full bg-border mt-3" />
-
+      <Accordion type="single" collapsible className="w-full space-y-4">
         {sortedCategories.map((category) => (
-          <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
-            {category.name === 'Identification' ? (
-              <div className="space-y-6">
-                <div className="flex items-center gap-4">
-                  <div className="w-64">
-                    <Label htmlFor="license-file" className="text-sm mb-2 block">
-                      Select your Driver License file
-                    </Label>
-                    <Input
-                      id="license-file"
-                      type="file"
-                      accept=".pdf,.docx"
-                      onChange={(e) => handleFileSelect(e, 'license')}
-                      disabled={isUploading}
-                    />
+          <AccordionItem key={category.id} value={category.id.toString()}>
+            <AccordionTrigger className={cn(
+              "text-lg font-medium px-4 py-2",
+              "hover:bg-accent hover:text-accent-foreground",
+              "data-[state=open]:bg-primary data-[state=open]:text-primary-foreground",
+              "transition-colors"
+            )}>
+              {category.name}
+            </AccordionTrigger>
+            <AccordionContent className="pt-4 px-4">
+              {category.name === 'Identification' ? (
+                <div className="space-y-6">
+                  <div className="flex items-center gap-4">
+                    <div className="w-64">
+                      <Label htmlFor="license-file" className="text-sm mb-2 block">
+                        Select your Driver License file
+                      </Label>
+                      <Input
+                        id="license-file"
+                        type="file"
+                        accept=".pdf,.docx"
+                        onChange={(e) => handleFileSelect(e, 'license')}
+                        disabled={isUploading}
+                      />
+                    </div>
+                    <Button
+                      variant="outline"
+                      onClick={handleUploadLicense}
+                      disabled={!selectedFile || isUploading}
+                    >
+                      {isUploading ? (
+                        <>
+                          <Upload className="h-4 w-4 mr-2 animate-spin" />
+                          Uploading...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="h-4 w-4 mr-2" />
+                          Upload
+                        </>
+                      )}
+                    </Button>
                   </div>
-                  <Button
-                    variant="outline"
-                    onClick={handleUploadLicense}
-                    disabled={!selectedFile || isUploading}
-                  >
-                    {isUploading ? (
-                      <>
-                        <Upload className="h-4 w-4 mr-2 animate-spin" />
-                        Uploading...
-                      </>
-                    ) : (
-                      <>
-                        <Upload className="h-4 w-4 mr-2" />
-                        Upload
-                      </>
-                    )}
-                  </Button>
-                </div>
 
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-4">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="firstName" className="text-xs">First Name</Label>
+                        <Input
+                          id="firstName"
+                          value={personalInfo.firstName}
+                          onChange={(e) => setPersonalInfo(prev => ({ ...prev, firstName: e.target.value }))}
+                          className="rounded-none h-8"
+                        />
+                      </div>
+
+                      <div className="space-y-0.5">
+                        <Label htmlFor="middleName" className="text-xs">Middle Name</Label>
+                        <Input
+                          id="middleName"
+                          value={personalInfo.middleName}
+                          onChange={(e) => setPersonalInfo(prev => ({ ...prev, middleName: e.target.value }))}
+                          className="rounded-none h-8"
+                        />
+                      </div>
+
+                      <div className="space-y-0.5">
+                        <Label htmlFor="lastName" className="text-xs">Last Name</Label>
+                        <Input
+                          id="lastName"
+                          value={personalInfo.lastName}
+                          onChange={(e) => setPersonalInfo(prev => ({ ...prev, lastName: e.target.value }))}
+                          className="rounded-none h-8"
+                        />
+                      </div>
+
+                      <div className="space-y-0.5">
+                        <Label htmlFor="dateOfBirth" className="text-xs">Date of Birth</Label>
+                        <Input
+                          id="dateOfBirth"
+                          value={personalInfo.dateOfBirth}
+                          onChange={(e) => setPersonalInfo(prev => ({ ...prev, dateOfBirth: e.target.value }))}
+                          className="rounded-none h-8"
+                        />
+                      </div>
+
+                      <div className="space-y-0.5">
+                        <Label htmlFor="licenseNumber" className="text-xs">License Number</Label>
+                        <Input
+                          id="licenseNumber"
+                          value={personalInfo.licenseNumber}
+                          onChange={(e) => setPersonalInfo(prev => ({ ...prev, licenseNumber: e.target.value }))}
+                          className="rounded-none h-8"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="address1" className="text-xs">Address 1</Label>
+                        <Input
+                          id="address1"
+                          value={personalInfo.address1}
+                          onChange={(e) => setPersonalInfo(prev => ({ ...prev, address1: e.target.value }))}
+                          className="rounded-none h-8"
+                        />
+                      </div>
+
+                      <div className="space-y-0.5">
+                        <Label htmlFor="address2" className="text-xs">Address 2</Label>
+                        <Input
+                          id="address2"
+                          value={personalInfo.address2}
+                          onChange={(e) => setPersonalInfo(prev => ({ ...prev, address2: e.target.value }))}
+                          className="rounded-none h-8"
+                        />
+                      </div>
+
+                      <div className="space-y-0.5">
+                        <Label htmlFor="city" className="text-xs">City</Label>
+                        <Input
+                          id="city"
+                          value={personalInfo.city}
+                          onChange={(e) => setPersonalInfo(prev => ({ ...prev, city: e.target.value }))}
+                          className="rounded-none h-8"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-0.5">
+                          <Label htmlFor="state" className="text-xs">State</Label>
+                          <Input
+                            id="state"
+                            value={personalInfo.state}
+                            onChange={(e) => setPersonalInfo(prev => ({ ...prev, state: e.target.value }))}
+                            className="rounded-none h-8"
+                          />
+                        </div>
+                        <div className="space-y-0.5">
+                          <Label htmlFor="zipCode" className="text-xs">Zip</Label>
+                          <Input
+                            id="zipCode"
+                            value={personalInfo.zipCode}
+                            onChange={(e) => setPersonalInfo(prev => ({ ...prev, zipCode: e.target.value }))}
+                            className="rounded-none h-8"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : category.name === 'Education' ? (
+                <div className="space-y-6">
+                  <div className="flex items-center gap-4">
+                    <div className="w-64">
+                      <Label htmlFor="cv-file" className="text-sm mb-2 block">
+                        Upload your CV
+                      </Label>
+                      <Input
+                        id="cv-file"
+                        type="file"
+                        accept=".pdf,.docx"
+                        onChange={(e) => handleFileSelect(e, 'cv')}
+                        disabled={isUploading}
+                      />
+                    </div>
+                    <Button
+                      variant="outline"
+                      onClick={handleUploadCV}
+                      disabled={!selectedFile || isUploading}
+                    >
+                      {isUploading ? (
+                        <>
+                          <Upload className="h-4 w-4 mr-2 animate-spin" />
+                          Uploading...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="h-4 w-4 mr-2" />
+                          Upload
+                        </>
+                      )}
+                    </Button>
+                  </div>
+
+                  {cvData && (
+                    <div className="mt-6">
+                      <Label className="text-sm mb-2 block">Parsed CV Data</Label>
+                      <textarea
+                        className="w-full h-96 p-4 font-mono text-sm border rounded-md"
+                        value={JSON.stringify(cvData, null, 2)}
+                        readOnly
+                      />
+                    </div>
+                  )}
+                </div>
+              ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-4">
-                    <div className="space-y-0.5">
-                      <Label htmlFor="firstName" className="text-xs">First Name</Label>
-                      <Input
-                        id="firstName"
-                        value={personalInfo.firstName}
-                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, firstName: e.target.value }))}
-                        className="rounded-none h-8"
-                      />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <Label htmlFor="middleName" className="text-xs">Middle Name</Label>
-                      <Input
-                        id="middleName"
-                        value={personalInfo.middleName}
-                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, middleName: e.target.value }))}
-                        className="rounded-none h-8"
-                      />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <Label htmlFor="lastName" className="text-xs">Last Name</Label>
-                      <Input
-                        id="lastName"
-                        value={personalInfo.lastName}
-                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, lastName: e.target.value }))}
-                        className="rounded-none h-8"
-                      />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <Label htmlFor="dateOfBirth" className="text-xs">Date of Birth</Label>
-                      <Input
-                        id="dateOfBirth"
-                        value={personalInfo.dateOfBirth}
-                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, dateOfBirth: e.target.value }))}
-                        className="rounded-none h-8"
-                      />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <Label htmlFor="licenseNumber" className="text-xs">License Number</Label>
-                      <Input
-                        id="licenseNumber"
-                        value={personalInfo.licenseNumber}
-                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, licenseNumber: e.target.value }))}
-                        className="rounded-none h-8"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <div className="space-y-0.5">
-                      <Label htmlFor="address1" className="text-xs">Address 1</Label>
-                      <Input
-                        id="address1"
-                        value={personalInfo.address1}
-                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, address1: e.target.value }))}
-                        className="rounded-none h-8"
-                      />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <Label htmlFor="address2" className="text-xs">Address 2</Label>
-                      <Input
-                        id="address2"
-                        value={personalInfo.address2}
-                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, address2: e.target.value }))}
-                        className="rounded-none h-8"
-                      />
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <Label htmlFor="city" className="text-xs">City</Label>
-                      <Input
-                        id="city"
-                        value={personalInfo.city}
-                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, city: e.target.value }))}
-                        className="rounded-none h-8"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-0.5">
-                        <Label htmlFor="state" className="text-xs">State</Label>
-                        <Input
-                          id="state"
-                          value={personalInfo.state}
-                          onChange={(e) => setPersonalInfo(prev => ({ ...prev, state: e.target.value }))}
-                          className="rounded-none h-8"
+                  {documentTypes
+                    .filter(docType => docType.categoryId === category.id)
+                    .map(docType => (
+                      <div key={docType.id} className="space-y-6">
+                        <DocumentUploadForm
+                          documentType={docType}
+                          categoryName={category.name}
                         />
+                        <DocumentViewer documentTypeId={docType.id} />
                       </div>
-                      <div className="space-y-0.5">
-                        <Label htmlFor="zipCode" className="text-xs">Zip</Label>
-                        <Input
-                          id="zipCode"
-                          value={personalInfo.zipCode}
-                          onChange={(e) => setPersonalInfo(prev => ({ ...prev, zipCode: e.target.value }))}
-                          className="rounded-none h-8"
-                        />
-                      </div>
-                    </div>
-                  </div>
+                    ))}
                 </div>
-              </div>
-            ) : category.name === 'Education' ? (
-              <div className="space-y-6">
-                <div className="flex items-center gap-4">
-                  <div className="w-64">
-                    <Label htmlFor="cv-file" className="text-sm mb-2 block">
-                      Upload your CV
-                    </Label>
-                    <Input
-                      id="cv-file"
-                      type="file"
-                      accept=".pdf,.docx"
-                      onChange={(e) => handleFileSelect(e, 'cv')}
-                      disabled={isUploading}
-                    />
-                  </div>
-                  <Button
-                    variant="outline"
-                    onClick={handleUploadCV}
-                    disabled={!selectedFile || isUploading}
-                  >
-                    {isUploading ? (
-                      <>
-                        <Upload className="h-4 w-4 mr-2 animate-spin" />
-                        Uploading...
-                      </>
-                    ) : (
-                      <>
-                        <Upload className="h-4 w-4 mr-2" />
-                        Upload
-                      </>
-                    )}
-                  </Button>
-                </div>
-
-                {cvData && (
-                  <div className="mt-6">
-                    <Label className="text-sm mb-2 block">Parsed CV Data</Label>
-                    <textarea
-                      className="w-full h-96 p-4 font-mono text-sm border rounded-md"
-                      value={JSON.stringify(cvData, null, 2)}
-                      readOnly
-                    />
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {documentTypes
-                  .filter(docType => docType.categoryId === category.id)
-                  .map(docType => (
-                    <div key={docType.id} className="space-y-6">
-                      <DocumentUploadForm
-                        documentType={docType}
-                        categoryName={category.name}
-                      />
-                      <DocumentViewer documentTypeId={docType.id} />
-                    </div>
-                  ))}
-              </div>
-            )}
-          </TabsContent>
+              )}
+            </AccordionContent>
+          </AccordionItem>
         ))}
-      </Tabs>
+      </Accordion>
     </div>
   );
 };
