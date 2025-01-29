@@ -133,7 +133,7 @@ export function registerRoutes(app: Express): Server {
           credential_id: documentTypeId,
           document_type: documentType,
           file_name: req.file.originalname,
-          file_url: '',  // Keep this as it exists in schema
+          file_url: '',  // Initially empty, updated after blob storage
           mime_type: req.file.mimetype,
           file_size: req.file.size,
           uploaded_by: userId,
@@ -953,7 +953,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Application not found" });
       }
 
-      //      // Update the application status to withdrawn
+      // Update the application status to withdrawn
       await db
         .update(userApplications)
         .set({
