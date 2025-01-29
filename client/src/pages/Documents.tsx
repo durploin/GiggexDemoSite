@@ -1,11 +1,12 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Stepper, Step } from "@/components/ui/stepper";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import DocumentPreview from "@/components/DocumentPreview";
 
 interface Category {
   id: number;
@@ -14,13 +15,28 @@ interface Category {
   required: boolean;
 }
 
+interface Document {
+  id: number;
+  fileName: string;
+  fileUrl: string;
+  uploadedAt: string;
+  status: string;
+  mimeType: string;
+  documentTypeId: number;
+}
+
 function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [activeUploadType, setActiveUploadType] = useState<'license' | 'cv' | null>(null);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: categories, isLoading } = useQuery<Category[]>({
     queryKey: ["/api/credential-categories"],
+  });
+
+  const { data: documents = [] } = useQuery<Document[]>({
+    queryKey: ["/api/documents"],
   });
 
   const createUploadMutation = (type: 'license' | 'cv') => useMutation({
@@ -51,6 +67,7 @@ function Documents() {
       setActiveUploadType(null);
       const fileInput = document.querySelector(`input#${type}-file`) as HTMLInputElement;
       if (fileInput) fileInput.value = '';
+      queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
     },
     onError: (error) => {
       toast({
@@ -87,6 +104,9 @@ function Documents() {
     }
   };
 
+  const getLicenseDocuments = () => documents.filter(doc => doc.documentTypeId === 49);
+  const getCVDocuments = () => documents.filter(doc => doc.documentTypeId === 50);
+
   if (isLoading) {
     return <div>Loading...</div>;
   }
@@ -115,7 +135,7 @@ function Documents() {
                             <Input
                               id="license-file"
                               type="file"
-                              accept=".pdf,.docx"
+                              accept=".pdf,.docx,.jpg,.jpeg,.png"
                               onChange={(e) => handleFileSelect(e, 'license')}
                               disabled={licenseMutation.isPending}
                             />
@@ -138,6 +158,12 @@ function Documents() {
                             )}
                           </Button>
                         </div>
+                        {getLicenseDocuments().map(doc => (
+                          <DocumentPreview
+                            key={doc.id}
+                            {...doc}
+                          />
+                        ))}
                       </div>
                     </Step>
                   </div>
@@ -177,6 +203,12 @@ function Documents() {
                             )}
                           </Button>
                         </div>
+                        {getCVDocuments().map(doc => (
+                          <DocumentPreview
+                            key={doc.id}
+                            {...doc}
+                          />
+                        ))}
                       </div>
                     </Step>
                   </div>
