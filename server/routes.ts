@@ -24,6 +24,7 @@ import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
 import { uploadDocument } from "./services/azure-storage";
 import { processDocument, getDocumentProcessingStatus } from "./services/documentProcessing";
 import path from "path";
+import { BlobServiceClient, StorageSharedKeyCredential } from "@azure/storage-blob";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -976,6 +977,65 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+
+  // Add new endpoint to get document URL
+  app.get("/api/documents/:documentId/url", requireAuth, async (req, res) => {
+    try {
+      const { documentId } = req.params;
+      if (!documentId) {
+        return res.status(400).json({ error: "Document ID is required" });
+      }
+
+      const document = await db.query.credentialDocuments.findFirst({
+        where: eq(credentialDocuments.id, parseInt(documentId)),
+      });
+
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      // Azure Storage account credentials
+      const accountName = process.env.AZURE_STORAGE_ACCOUNT_NAME;
+      const accountKey = process.env.AZURE_STORAGE_ACCOUNT_KEY;
+      const containerName = "credential-documents";
+
+      if (!accountName || !accountKey) {
+        return res.status(500).json({ error: "Storage credentials not configured" });
+      }
+
+      // Create credentials and client
+      const sharedKeyCredential = new StorageSharedKeyCredential(
+        accountName,
+        accountKey
+      );
+
+      const blobServiceClient = new BlobServiceClient(
+        `https://${accountName}.blob.core.windows.net`,
+        sharedKeyCredential
+      );
+
+      // Get container client
+      const containerClient = blobServiceClient.getContainerClient(containerName);
+
+      // Construct blob path
+      const userId = document.uploaded_by.toString();
+      const documentType = document.document_type;
+      const dateStr = document.created_at.toISOString().split('T')[0];
+      const blobPath = `${userId}/${documentType}_${dateStr}/${document.id}_${document.file_name}`;
+
+      // Get blob client and URL
+      const blobClient = containerClient.getBlobClient(blobPath);
+      const url = blobClient.url;
+
+      res.json({ url });
+    } catch (error) {
+      console.error('Error getting document URL:', error);
+      res.status(500).json({
+        error: "Failed to get document URL",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
 
   // Create the HTTP server
   const httpServer = createServer(app);

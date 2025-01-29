@@ -34,8 +34,21 @@ function Documents() {
     queryKey: ["/api/credential-categories"],
   });
 
+  const getDocumentUrl = async (doc: Document): Promise<string> => {
+    try {
+      const response = await fetch(`/api/documents/${doc.id}/url`);
+      if (!response.ok) throw new Error('Failed to get document URL');
+      const data = await response.json();
+      return data.url;
+    } catch (error) {
+      console.error('Error getting document URL:', error);
+      return '';
+    }
+  };
+
   const { data: documents = [] } = useQuery<Document[]>({
     queryKey: ["/api/documents"],
+    refetchInterval: false,
   });
 
   const createUploadMutation = (type: 'license' | 'cv') => useMutation({
@@ -111,16 +124,6 @@ function Documents() {
     return documents.filter(doc => doc.documentTypeId === 50);
   };
 
-  const getAzureBlobUrl = (doc: Document) => {
-    const accountName = "cloudburstdev";
-    const containerName = "credential-documents";
-    const userId = "3"; // We'll get this from user context later
-    const documentType = doc.documentTypeId === 49 ? 'driver_lic' : 'cv';
-    const today = new Date().toISOString().split('T')[0]; // Format: YYYY-MM-DD
-    const fileName = doc.fileName;
-
-    return `https://${accountName}.blob.core.windows.net/${containerName}/${userId}/${documentType}_${today}/${doc.id}_${fileName}`;
-  };
 
   if (isLoading) {
     return <div>Loading...</div>;
@@ -176,7 +179,7 @@ function Documents() {
                         {getLicenseDocuments().length > 0 && (
                           <div className="mt-4">
                             <img
-                              src={getAzureBlobUrl(getLicenseDocuments()[0])}
+                              src={async () => await getDocumentUrl(getLicenseDocuments()[0])}
                               alt="License thumbnail"
                               className="max-w-[200px] h-auto border rounded-md shadow-sm"
                             />
@@ -224,7 +227,7 @@ function Documents() {
                         {getCVDocuments().length > 0 && (
                           <div className="mt-4">
                             <img
-                              src={getAzureBlobUrl(getCVDocuments()[0])}
+                              src={async () => await getDocumentUrl(getCVDocuments()[0])}
                               alt="CV thumbnail"
                               className="max-w-[200px] h-auto border rounded-md shadow-sm"
                             />
