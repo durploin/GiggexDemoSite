@@ -16,18 +16,19 @@ interface Category {
 
 function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [activeUploadType, setActiveUploadType] = useState<'license' | 'cv' | null>(null);
   const { toast } = useToast();
 
   const { data: categories, isLoading } = useQuery<Category[]>({
     queryKey: ["/api/credential-categories"],
   });
 
-  const uploadMutation = useMutation({
-    mutationFn: async (data: { file: File; documentType: string; documentTypeId: string }) => {
+  const createUploadMutation = (type: 'license' | 'cv') => useMutation({
+    mutationFn: async (file: File) => {
       const formData = new FormData();
-      formData.append('file', data.file);
-      formData.append('documentType', data.documentType);
-      formData.append('documentTypeId', data.documentTypeId);
+      formData.append('file', file);
+      formData.append('documentType', type === 'license' ? 'driver_lic' : 'cv');
+      formData.append('documentTypeId', type === 'license' ? '49' : '50');
 
       const response = await fetch('/api/documents/upload', {
         method: 'POST',
@@ -41,13 +42,14 @@ function Documents() {
 
       return await response.json();
     },
-    onSuccess: (_, variables) => {
+    onSuccess: () => {
       toast({
         title: "Document uploaded",
-        description: `Your ${variables.documentType === 'driver_lic' ? "driver's license" : "CV"} has been uploaded successfully.`,
+        description: `Your ${type === 'license' ? "driver's license" : "CV"} has been uploaded successfully.`,
       });
       setSelectedFile(null);
-      const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+      setActiveUploadType(null);
+      const fileInput = document.querySelector(`input#${type}-file`) as HTMLInputElement;
       if (fileInput) fileInput.value = '';
     },
     onError: (error) => {
@@ -56,26 +58,30 @@ function Documents() {
         description: error instanceof Error ? error.message : "Failed to upload document",
         variant: "destructive",
       });
+      setActiveUploadType(null);
     },
   });
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const licenseMutation = createUploadMutation('license');
+  const cvMutation = createUploadMutation('cv');
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: 'license' | 'cv') => {
     const file = e.target.files?.[0];
     if (file) {
       setSelectedFile(file);
+      setActiveUploadType(type);
     } else {
       setSelectedFile(null);
+      setActiveUploadType(null);
     }
   };
 
-  const handleUpload = async (documentType: string, documentTypeId: string) => {
-    if (!selectedFile) return;
+  const handleUpload = async (type: 'license' | 'cv') => {
+    if (!selectedFile || activeUploadType !== type) return;
+
     try {
-      await uploadMutation.mutateAsync({
-        file: selectedFile,
-        documentType,
-        documentTypeId
-      });
+      const mutation = type === 'license' ? licenseMutation : cvMutation;
+      await mutation.mutateAsync(selectedFile);
     } catch (error) {
       console.error('Upload failed:', error);
     }
@@ -110,16 +116,16 @@ function Documents() {
                               id="license-file"
                               type="file"
                               accept=".pdf,.docx"
-                              onChange={handleFileSelect}
-                              disabled={uploadMutation.isPending}
+                              onChange={(e) => handleFileSelect(e, 'license')}
+                              disabled={licenseMutation.isPending}
                             />
                           </div>
                           <Button
                             variant="outline"
-                            onClick={() => handleUpload('driver_lic', '49')}
-                            disabled={!selectedFile || uploadMutation.isPending}
+                            onClick={() => handleUpload('license')}
+                            disabled={!selectedFile || activeUploadType !== 'license' || licenseMutation.isPending}
                           >
-                            {uploadMutation.isPending ? (
+                            {licenseMutation.isPending ? (
                               <>
                                 <Upload className="h-4 w-4 mr-2 animate-spin" />
                                 Uploading...
@@ -149,16 +155,16 @@ function Documents() {
                               id="cv-file"
                               type="file"
                               accept=".pdf,.docx"
-                              onChange={handleFileSelect}
-                              disabled={uploadMutation.isPending}
+                              onChange={(e) => handleFileSelect(e, 'cv')}
+                              disabled={cvMutation.isPending}
                             />
                           </div>
                           <Button
                             variant="outline"
-                            onClick={() => handleUpload('cv', '50')}
-                            disabled={!selectedFile || uploadMutation.isPending}
+                            onClick={() => handleUpload('cv')}
+                            disabled={!selectedFile || activeUploadType !== 'cv' || cvMutation.isPending}
                           >
-                            {uploadMutation.isPending ? (
+                            {cvMutation.isPending ? (
                               <>
                                 <Upload className="h-4 w-4 mr-2 animate-spin" />
                                 Uploading...
