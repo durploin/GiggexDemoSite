@@ -27,12 +27,24 @@ function TestPage() {
       )}
       {data?.url && (
         <div className="p-4">
-          <img
-            src={`${data.url}&timestamp=${new Date().getTime()}`}
-            alt="Driver's License"
-            className="max-w-full h-auto border"
-            onError={(e) => ((e.target as HTMLImageElement).style.display = "none")}
-          />
+          {data.mimeType?.startsWith("image/") ? (
+            <img
+              src={`${data.url}&timestamp=${new Date().getTime()}`}
+              alt="Driver's License"
+              className="max-w-full h-auto border"
+              onError={(e) => ((e.target as HTMLImageElement).style.display = "none")}
+            />
+          ) : data.mimeType === "application/pdf" ? (
+            <iframe
+              src={data.url}
+              title="Driver's License PDF"
+              className="w-full h-[500px] border"
+            />
+          ) : (
+            <a href={data.url} download className="text-blue-600 underline">
+              Download File
+            </a>
+          )}
           <div className="mt-4 text-sm text-gray-500">
             <p>MIME Type: {data.mimeType || "Not specified"}</p>
             <p>URL starts with: {data.url.substring(0, 30)}...</p>
