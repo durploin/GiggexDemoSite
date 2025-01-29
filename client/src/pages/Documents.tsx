@@ -3,10 +3,9 @@ import { Stepper, Step } from "@/components/ui/stepper";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import DocumentPreview from "@/components/DocumentPreview";
 
 interface Category {
   id: number;
@@ -35,11 +34,8 @@ function Documents() {
     queryKey: ["/api/credential-categories"],
   });
 
-  const { data: documents = [], onSuccess } = useQuery<Document[]>({
+  const { data: documents = [] } = useQuery<Document[]>({
     queryKey: ["/api/documents"],
-    onSuccess: (data) => {
-      console.log("Fetched documents:", data);
-    }
   });
 
   const createUploadMutation = (type: 'license' | 'cv') => useMutation({
@@ -110,15 +106,21 @@ function Documents() {
   };
 
   const getLicenseDocuments = () => {
-    const docs = documents.filter(doc => doc.documentTypeId === 49);
-    console.log('License documents:', docs);
-    return docs;
+    return documents.filter(doc => doc.documentTypeId === 49);
   };
 
   const getCVDocuments = () => {
-    const docs = documents.filter(doc => doc.documentTypeId === 50);
-    console.log('CV documents:', docs);
-    return docs;
+    return documents.filter(doc => doc.documentTypeId === 50);
+  };
+
+  const getAzureBlobUrl = (doc: Document) => {
+    const accountName = "cloudburstdev";
+    const containerName = "credential-documents";
+    const fileName = doc.fileName;
+    const documentType = doc.documentTypeId === 49 ? 'driver_lic' : 'cv';
+    const today = new Date().toISOString().split('T')[0];
+
+    return `https://${accountName}.blob.core.windows.net/${containerName}/3/${documentType}_${today}/${doc.id}_${fileName}`;
   };
 
   if (isLoading) {
@@ -175,7 +177,7 @@ function Documents() {
                         {getLicenseDocuments().length > 0 && (
                           <div className="mt-4">
                             <img 
-                              src={getLicenseDocuments()[0].fileUrl} 
+                              src={getAzureBlobUrl(getLicenseDocuments()[0])} 
                               alt="License thumbnail"
                               className="max-w-[200px] h-auto border rounded-md shadow-sm"
                             />
@@ -223,7 +225,7 @@ function Documents() {
                         {getCVDocuments().length > 0 && (
                           <div className="mt-4">
                             <img 
-                              src={getCVDocuments()[0].fileUrl} 
+                              src={getAzureBlobUrl(getCVDocuments()[0])} 
                               alt="CV thumbnail"
                               className="max-w-[200px] h-auto border rounded-md shadow-sm"
                             />
