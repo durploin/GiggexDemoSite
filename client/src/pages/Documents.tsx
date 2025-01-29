@@ -1,9 +1,9 @@
+import { FC, useState, useEffect } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Stepper, Step } from "@/components/ui/stepper";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useState, useEffect } from "react";
 import { Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -24,6 +24,41 @@ interface Document {
   documentTypeId: number;
 }
 
+interface DocumentThumbnailProps {
+  document: Document;
+}
+
+const DocumentThumbnail: FC<DocumentThumbnailProps> = ({ document }) => {
+  const [imageUrl, setImageUrl] = useState<string>('');
+
+  useEffect(() => {
+    const fetchUrl = async () => {
+      try {
+        const response = await fetch(`/api/documents/${document.id}/url`);
+        if (!response.ok) throw new Error('Failed to get document URL');
+        const data = await response.json();
+        setImageUrl(data.url);
+      } catch (error) {
+        console.error('Error getting document URL:', error);
+      }
+    };
+
+    fetchUrl();
+  }, [document.id]);
+
+  if (!imageUrl) {
+    return <div>Loading...</div>;
+  }
+
+  return (
+    <img
+      src={imageUrl}
+      alt="Document thumbnail"
+      className="max-w-[200px] h-auto border rounded-md shadow-sm"
+    />
+  );
+};
+
 function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [activeUploadType, setActiveUploadType] = useState<'license' | 'cv' | null>(null);
@@ -33,18 +68,6 @@ function Documents() {
   const { data: categories, isLoading } = useQuery<Category[]>({
     queryKey: ["/api/credential-categories"],
   });
-
-  const getDocumentUrl = async (doc: Document): Promise<string> => {
-    try {
-      const response = await fetch(`/api/documents/${doc.id}/url`);
-      if (!response.ok) throw new Error('Failed to get document URL');
-      const data = await response.json();
-      return data.url;
-    } catch (error) {
-      console.error('Error getting document URL:', error);
-      return '';
-    }
-  };
 
   const { data: documents = [] } = useQuery<Document[]>({
     queryKey: ["/api/documents"],
@@ -124,7 +147,6 @@ function Documents() {
     return documents.filter(doc => doc.documentTypeId === 50);
   };
 
-
   if (isLoading) {
     return <div>Loading...</div>;
   }
@@ -178,11 +200,7 @@ function Documents() {
                         </div>
                         {getLicenseDocuments().length > 0 && (
                           <div className="mt-4">
-                            <img
-                              src={async () => await getDocumentUrl(getLicenseDocuments()[0])}
-                              alt="License thumbnail"
-                              className="max-w-[200px] h-auto border rounded-md shadow-sm"
-                            />
+                            <DocumentThumbnail document={getLicenseDocuments()[0]} />
                           </div>
                         )}
                       </div>
@@ -226,11 +244,7 @@ function Documents() {
                         </div>
                         {getCVDocuments().length > 0 && (
                           <div className="mt-4">
-                            <img
-                              src={async () => await getDocumentUrl(getCVDocuments()[0])}
-                              alt="CV thumbnail"
-                              className="max-w-[200px] h-auto border rounded-md shadow-sm"
-                            />
+                            <DocumentThumbnail document={getCVDocuments()[0]} />
                           </div>
                         )}
                       </div>
