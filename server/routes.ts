@@ -279,7 +279,7 @@ export function registerRoutes(app: Express): Server {
         const { base64, mimeType } = await getBlobAsBase64(blobPath);
 
         // Return as data URL
-        res.json({ 
+        res.json({
           url: `data:${mimeType};base64,${base64}`,
           mimeType: mimeType
         });
@@ -317,7 +317,7 @@ export function registerRoutes(app: Express): Server {
         .from(credentialDocuments)
         .where(and(
           eq(credentialDocuments.uploaded_by, userId),
-          eq(credentialDocuments.document_type, 'driver_license') // Ensure correct document type
+          eq(credentialDocuments.document_type, 'driver_lic') // Fixed document type code
         ))
         .orderBy(desc(credentialDocuments.created_at))
         .limit(1);
@@ -349,7 +349,7 @@ export function registerRoutes(app: Express): Server {
         console.log('Successfully retrieved blob data with MIME type:', mimeType);
 
         // Return with proper data URL format
-        res.json({ 
+        res.json({
           url: `data:${mimeType};base64,${base64}`,
           mimeType: mimeType,
           originalPath: blobPath
@@ -944,7 +944,7 @@ export function registerRoutes(app: Express): Server {
           },
           job: jobListings, // Select all job fields
           hospital: hospitals, // Select all hospital fields
-          specialty: specialties // Select all specialty fields
+          specialty: specialties // Select allspecialty fields
         })
         .from(jobApplications)
         .innerJoin(userApplications, eq(jobApplications.userApplicationId, userApplications.id))
@@ -1070,7 +1070,8 @@ export function registerRoutes(app: Express): Server {
         ))
         .limit(1);
 
-      if (!application) {        return res.status(404).json({ error: "Application not found"});
+      if (!application) {
+        return res.status(404).json({ error: "Application not found" });
       }
 
       // Update the application status to withdrawn
