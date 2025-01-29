@@ -40,7 +40,6 @@ function Documents() {
 
   const createUploadMutation = (type: 'license' | 'cv') => useMutation({
     mutationFn: async (file: File) => {
-      console.log(`Starting ${type} upload...`);
       const formData = new FormData();
       formData.append('file', file);
       formData.append('documentType', type === 'license' ? 'driver_lic' : 'cv');
@@ -57,7 +56,6 @@ function Documents() {
       }
 
       const result = await response.json();
-      console.log(`Upload response for ${type}:`, result);
       return result;
     },
     onSuccess: () => {
@@ -120,7 +118,7 @@ function Documents() {
     const documentType = doc.documentTypeId === 49 ? 'driver_lic' : 'cv';
     const today = new Date().toISOString().split('T')[0];
 
-    return `https://${accountName}.blob.core.windows.net/${containerName}/3/${documentType}_${today}/${doc.id}_${fileName}`;
+    return `https://${accountName}.blob.core.windows.net/${containerName}/${doc.documentTypeId}/${documentType}_${today}/${doc.id}_${fileName}`;
   };
 
   if (isLoading) {
