@@ -309,35 +309,50 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "User ID not found" });
       }
 
+      console.log('Fetching latest license document for user:', userId);
+
       // Get the latest driver's license document
       const [document] = await db
         .select()
         .from(credentialDocuments)
         .where(and(
           eq(credentialDocuments.uploaded_by, userId),
-          eq(credentialDocuments.credential_id, 49) // Driver's license credential ID
+          eq(credentialDocuments.document_type, 'driver_license') // Ensure correct document type
         ))
         .orderBy(desc(credentialDocuments.created_at))
         .limit(1);
 
       if (!document) {
+        console.log('No driver\'s license document found for user:', userId);
         return res.status(404).json({ error: "No driver's license document found" });
       }
+
+      console.log('Found document:', {
+        id: document.id,
+        type: document.document_type,
+        mime_type: document.mime_type,
+        file_name: document.file_name
+      });
 
       // Get the blob path
       const blobPath = document.storage_path || document.blob_path;
       if (!blobPath) {
+        console.log('Document blob path not found for document:', document.id);
         return res.status(404).json({ error: "Document blob path not found" });
       }
+
+      console.log('Using blob path:', blobPath);
 
       try {
         // Get base64 data using the utility function
         const { base64, mimeType } = await getBlobAsBase64(blobPath);
+        console.log('Successfully retrieved blob data with MIME type:', mimeType);
 
         // Return with proper data URL format
         res.json({ 
           url: `data:${mimeType};base64,${base64}`,
-          mimeType: mimeType
+          mimeType: mimeType,
+          originalPath: blobPath
         });
 
       } catch (error) {
@@ -941,7 +956,7 @@ export function registerRoutes(app: Express): Server {
             ? eq(jobListings.hospital_id, req.user?.hospitalId!)
             : eq(userApplications.userId, req.user?.id!)
         )
-                .orderBy(desc(jobApplications.updatedAt));
+        .orderBy(desc(jobApplications.updatedAt));
 
       res.json(applications);
 
