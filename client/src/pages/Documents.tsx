@@ -4,9 +4,8 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
-import { Upload, Loader2, ChevronDown, ChevronUp } from "lucide-react";
+import { Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 
 interface Category {
@@ -16,10 +15,9 @@ interface Category {
   required: boolean;
 }
 
-export default function Documents() {
+function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const { toast } = useToast();
-  const [expandedSteps, setExpandedSteps] = useState<Record<string, boolean>>({});
   const [personalInfo, setPersonalInfo] = useState({
     firstName: '',
     middleName: '',
@@ -125,13 +123,6 @@ export default function Documents() {
     }
   };
 
-  const toggleStep = (stepId: string) => {
-    setExpandedSteps(prev => ({
-      ...prev,
-      [stepId]: !prev[stepId]
-    }));
-  };
-
   if (isLoading) {
     return <div>Loading...</div>;
   }
@@ -148,7 +139,7 @@ export default function Documents() {
                 isActive={category.required}
                 description={category.description || undefined}
               >
-                {category.name === "Personal Information" && (
+                {category.name === "Identification" && (
                   <div className="mt-4 space-y-6">
                     <Step
                       title="Driver's License"
@@ -299,3 +290,5 @@ export default function Documents() {
     </div>
   );
 }
+
+export default Documents;
