@@ -945,7 +945,8 @@ export function registerRoutes(app: Express): Server {
         .from(jobApplications)
         .innerJoin(userApplications, eq(jobApplications.userApplicationId, userApplications.id))
         .where(and(
-          eq(jobApplications.id, applicationId),          eq(userApplications.userId, req.user?.id!)
+          eq(jobApplications.id, applicationId),
+          eq(userApplications.userId, req.user?.id!)
         ))
         .limit(1);
 
@@ -999,7 +1000,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       try {
-        // Get base64 data using the utility function from azure-storage.ts
+        // Get base64 data using the new utility function
         const { base64, mimeType } = await getBlobAsBase64(blobPath);
 
         // Return as data URL
@@ -1723,8 +1724,7 @@ export function registerRoutes(app: Express): Server {
         ))
         .limit(1);
 
-      if (!application) {
-        return res.status(404).json({ error: "Application not found"});
+      if (!application) {        return res.status(404).json({ error: "Application not found"});
       }
 
       // Update the application status to withdrawn
