@@ -24,19 +24,36 @@ export const DocumentPreview: FC<DocumentPreviewProps> = ({
   const [numPages, setNumPages] = useState<number>();
   const [error, setError] = useState<Error | null>(null);
 
+  console.log('DocumentPreview props:', {
+    id,
+    fileName,
+    fileUrl,
+    uploadedAt,
+    status,
+    mimeType
+  });
+
   const isPDF = mimeType === 'application/pdf';
   const isImage = mimeType.startsWith('image/');
   const isDoc = mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+  if (!fileUrl) {
+    console.error('No fileUrl provided for document:', fileName);
+    return null;
+  }
 
   return (
     <Card className="p-4 mt-4">
       <div className="flex items-start gap-4">
         <div className="w-24 h-24 border rounded-md overflow-hidden flex items-center justify-center bg-muted">
-          {isPDF ? (
+          {isPDF && fileUrl ? (
             <Document
               file={fileUrl}
               onLoadSuccess={({ numPages }) => setNumPages(numPages)}
-              onLoadError={(error) => setError(error)}
+              onLoadError={(error) => {
+                console.error('PDF load error:', error);
+                setError(error);
+              }}
               loading={<Upload className="h-8 w-8 animate-spin text-muted-foreground" />}
               error={<AlertCircle className="h-8 w-8 text-destructive" />}
             >
@@ -47,12 +64,15 @@ export const DocumentPreview: FC<DocumentPreviewProps> = ({
                 renderTextLayer={false}
               />
             </Document>
-          ) : isImage ? (
+          ) : isImage && fileUrl ? (
             <img
               src={fileUrl}
               alt={fileName}
               className="w-full h-full object-cover"
-              onError={() => setError(new Error('Failed to load image'))}
+              onError={(e) => {
+                console.error('Image load error:', e);
+                setError(new Error('Failed to load image'));
+              }}
             />
           ) : (
             <FileText className="h-8 w-8 text-muted-foreground" />
@@ -72,6 +92,11 @@ export const DocumentPreview: FC<DocumentPreviewProps> = ({
             >
               {status}
             </span>
+            {error && (
+              <span className="text-xs text-destructive">
+                Failed to load preview
+              </span>
+            )}
           </div>
         </div>
       </div>
