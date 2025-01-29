@@ -63,6 +63,41 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Get user's documents
+  app.get("/api/documents", requireAuth, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "User ID not found" });
+      }
+
+      const documents = await db
+        .select({
+          id: credentialDocuments.id,
+          credential_id: credentialDocuments.credential_id,
+          document_type: credentialDocuments.document_type,
+          file_name: credentialDocuments.file_name,
+          file_url: credentialDocuments.file_url,
+          mime_type: credentialDocuments.mime_type,
+          file_size: credentialDocuments.file_size,
+          verification_status: credentialDocuments.verification_status,
+          created_at: credentialDocuments.created_at,
+          updated_at: credentialDocuments.updated_at,
+        })
+        .from(credentialDocuments)
+        .where(eq(credentialDocuments.uploaded_by, userId))
+        .orderBy(desc(credentialDocuments.created_at));
+
+      res.json(documents);
+    } catch (error) {
+      console.error('Error fetching documents:', error);
+      res.status(500).json({
+        error: "Failed to fetch documents",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Document upload endpoint
   app.post("/api/documents/upload", requireAuth, upload.single('file'), async (req, res) => {
     try {
@@ -918,7 +953,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Application not found" });
       }
 
-      // Update the application status to withdrawn
+      //      // Update the application status to withdrawn
       await db
         .update(userApplications)
         .set({
