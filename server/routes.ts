@@ -951,7 +951,7 @@ export function registerRoutes(app: Express): Server {
         .limit(1);
 
       if (!application) {
-        return res.status(404).json({ error: "Application not found" });
+        return resstatus(404).json({ error: "Application not found" });
       }
 
       // Update the application status to withdrawn
@@ -997,18 +997,16 @@ export function registerRoutes(app: Express): Server {
       // Azure Storage account credentials
       const accountName = process.env.AZURE_STORAGE_ACCOUNT_NAME;
       const accountKey = process.env.AZURE_STORAGE_ACCOUNT_KEY;
-      const containerName = "credential-documents";
 
       if (!accountName || !accountKey) {
-        return res.status(500).json({ error: "Storage credentials not configured" });
+        console.error('Azure storage credentials missing:', { accountName: !!accountName, accountKey: !!accountKey });
+        return res.status(500).json({ error: "Storage credentials not properly configured" });
       }
 
-      // Create credentials and client
-      const sharedKeyCredential = new StorageSharedKeyCredential(
-        accountName,
-        accountKey
-      );
+      const containerName = "credential-documents";
 
+      // Create credentials and client
+      const sharedKeyCredential = new StorageSharedKeyCredential(accountName, accountKey);
       const blobServiceClient = new BlobServiceClient(
         `https://${accountName}.blob.core.windows.net`,
         sharedKeyCredential
@@ -1017,21 +1015,21 @@ export function registerRoutes(app: Express): Server {
       // Get container client
       const containerClient = blobServiceClient.getContainerClient(containerName);
 
-      // Construct blob path
-      const userId = document.uploaded_by.toString();
-      const documentType = document.document_type;
-      const dateStr = document.created_at.toISOString().split('T')[0];
-      const blobPath = `${userId}/${documentType}_${dateStr}/${document.id}_${document.file_name}`;
+      // Get blob client using the stored blob path
+      const blobClient = containerClient.getBlobClient(document.storage_path || document.blob_path);
 
-      // Get blob client and URL
-      const blobClient = containerClient.getBlobClient(blobPath);
-      const url = blobClient.url;
+      // Generate SAS URL that expires in 1 hour
+      const sasUrl = await blobClient.generateSasUrl({
+        permissions: "r",
+        expiresOn: new Date(new Date().valueOf() + 3600 * 1000),
+      });
 
-      res.json({ url });
+      res.json({ url: sasUrl });
+
     } catch (error) {
-      console.error('Error getting document URL:', error);
+      console.error('Error generating document URL:', error);
       res.status(500).json({
-        error: "Failed to get document URL",
+        error: "Failed to generate document URL",
         details: error instanceof Error ? error.message : String(error)
       });
     }
