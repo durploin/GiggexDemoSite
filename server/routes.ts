@@ -317,7 +317,7 @@ export function registerRoutes(app: Express): Server {
         .from(credentialDocuments)
         .where(and(
           eq(credentialDocuments.uploaded_by, userId),
-          eq(credentialDocuments.document_type, 'driver_lic') // Fixed document type code
+          eq(credentialDocuments.document_type, 'driver_lic')
         ))
         .orderBy(desc(credentialDocuments.created_at))
         .limit(1);
@@ -345,10 +345,13 @@ export function registerRoutes(app: Express): Server {
 
       try {
         // Get base64 data using the utility function
-        const { base64, mimeType } = await getBlobAsBase64(blobPath);
-        console.log('Successfully retrieved blob data with MIME type:', mimeType);
+        const { base64 } = await getBlobAsBase64(blobPath);
 
-        // Return with proper data URL format
+        // Use the document's original MIME type
+        const mimeType = document.mime_type;
+        console.log('Serving document with original MIME type:', mimeType);
+
+        // Return with proper data URL format and original MIME type
         res.json({
           url: `data:${mimeType};base64,${base64}`,
           mimeType: mimeType,
@@ -940,8 +943,7 @@ export function registerRoutes(app: Express): Server {
           userApplication: {
             id: userApplications.id,
             status: userApplications.status,
-            coverLetter: userApplications.coverLetter,
-          },
+            coverLetter: userApplications.coverLetter,          },
           job: jobListings, // Select all job fields
           hospital: hospitals, // Select all hospital fields
           specialty: specialties // Select allspecialty fields
