@@ -4,8 +4,9 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
-import { Upload, Loader2 } from "lucide-react";
+import { Upload, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 interface Category {
   id: number;
@@ -17,6 +18,7 @@ interface Category {
 export default function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const { toast } = useToast();
+  const [expandedSteps, setExpandedSteps] = useState<Record<string, boolean>>({});
 
   const { data: categories, isLoading } = useQuery<Category[]>({
     queryKey: ["/api/credential-categories"],
@@ -27,7 +29,7 @@ export default function Documents() {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('documentType', 'driver_lic');
-      formData.append('documentTypeId', '1');  // ID for driver's license doc type
+      formData.append('documentTypeId', '1');
 
       const response = await fetch('/api/documents/upload', {
         method: 'POST',
@@ -47,7 +49,6 @@ export default function Documents() {
         description: "Your driver's license has been uploaded successfully.",
       });
       setSelectedFile(null);
-      // Clear the file input
       const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
       if (fileInput) fileInput.value = '';
     },
@@ -76,6 +77,13 @@ export default function Documents() {
     }
   };
 
+  const toggleStep = (stepId: string) => {
+    setExpandedSteps(prev => ({
+      ...prev,
+      [stepId]: !prev[stepId]
+    }));
+  };
+
   return (
     <div className="container mx-auto max-w-7xl py-4">
       <Card>
@@ -88,48 +96,64 @@ export default function Documents() {
                 isActive={category.required}
                 hasSubSteps={category.name === "Personal Information"}
               >
-                {category.name === "Personal Information" && (
-                  <div className="space-y-2">
-                    <Step 
-                      title="Driver's License"
-                      isActive={true}
-                    >
-                      <div className="mt-2 space-y-2">
-                        <p className="text-sm">Upload your current driver's license</p>
-                        <div className="flex items-center gap-2">
-                          <div className="flex-1">
-                            <Input
-                              type="file"
-                              accept=".pdf,.jpg,.jpeg,.png"
-                              onChange={handleFileSelect}
-                              placeholder="Upload Driver's License"
-                            />
+                <div 
+                  className="flex justify-between items-center cursor-pointer py-2"
+                  onClick={() => toggleStep(category.id.toString())}
+                >
+                  <span className="text-sm font-medium">{category.name}</span>
+                  {expandedSteps[category.id.toString()] ? (
+                    <ChevronUp className="h-4 w-4" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4" />
+                  )}
+                </div>
+                <div className={cn(
+                  "overflow-hidden transition-all duration-300",
+                  expandedSteps[category.id.toString()] ? "max-h-[1000px]" : "max-h-0"
+                )}>
+                  {category.name === "Personal Information" && (
+                    <div className="space-y-2">
+                      <Step 
+                        title="Driver's License"
+                        isActive={true}
+                      >
+                        <div className="mt-2 space-y-2">
+                          <p className="text-sm">Upload your current driver's license</p>
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1">
+                              <Input
+                                type="file"
+                                accept=".pdf,.jpg,.jpeg,.png"
+                                onChange={handleFileSelect}
+                                placeholder="Upload Driver's License"
+                              />
+                            </div>
+                            <Button 
+                              variant="outline" 
+                              disabled={!selectedFile || uploadMutation.isPending}
+                              onClick={handleUpload}
+                            >
+                              {uploadMutation.isPending ? (
+                                <>
+                                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                  Uploading...
+                                </>
+                              ) : (
+                                <>
+                                  <Upload className="h-4 w-4 mr-2" />
+                                  Upload
+                                </>
+                              )}
+                            </Button>
                           </div>
-                          <Button 
-                            variant="outline" 
-                            disabled={!selectedFile || uploadMutation.isPending}
-                            onClick={handleUpload}
-                          >
-                            {uploadMutation.isPending ? (
-                              <>
-                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                Uploading...
-                              </>
-                            ) : (
-                              <>
-                                <Upload className="h-4 w-4 mr-2" />
-                                Upload
-                              </>
-                            )}
-                          </Button>
+                          <p className="text-xs text-muted-foreground">
+                            Supported formats: PDF, JPEG, PNG
+                          </p>
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                          Supported formats: PDF, JPEG, PNG
-                        </p>
-                      </div>
-                    </Step>
-                  </div>
-                )}
+                      </Step>
+                    </div>
+                  )}
+                </div>
               </Step>
             ))}
           </Stepper>
