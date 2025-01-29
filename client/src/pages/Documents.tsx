@@ -16,12 +16,13 @@ interface Category {
 
 interface Document {
   id: number;
-  fileName: string;
-  fileUrl: string;
-  uploadedAt: string;
-  status: string;
-  mimeType: string;
-  documentTypeId: number;
+  file_name: string;
+  file_url: string;
+  created_at: string;
+  verification_status: string;
+  mime_type: string;
+  credential_id: number;
+  uploaded_by: number;
 }
 
 interface DocumentThumbnailProps {
@@ -140,11 +141,11 @@ function Documents() {
   };
 
   const getLicenseDocuments = () => {
-    return documents.filter(doc => doc.documentTypeId === 49);
+    return documents.filter(doc => doc.credential_id === 49);
   };
 
   const getCVDocuments = () => {
-    return documents.filter(doc => doc.documentTypeId === 50);
+    return documents.filter(doc => doc.credential_id === 50);
   };
 
   if (isLoading) {
