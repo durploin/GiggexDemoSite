@@ -23,11 +23,11 @@ function Documents() {
   });
 
   const uploadMutation = useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async (data: { file: File; documentType: string; documentTypeId: string }) => {
       const formData = new FormData();
-      formData.append('file', file);
-      formData.append('documentType', 'driver_lic');
-      formData.append('documentTypeId', '49');
+      formData.append('file', data.file);
+      formData.append('documentType', data.documentType);
+      formData.append('documentTypeId', data.documentTypeId);
 
       const response = await fetch('/api/documents/upload', {
         method: 'POST',
@@ -41,10 +41,10 @@ function Documents() {
 
       return await response.json();
     },
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       toast({
         title: "Document uploaded",
-        description: "Your driver's license has been uploaded successfully.",
+        description: `Your ${variables.documentType === 'driver_lic' ? "driver's license" : "CV"} has been uploaded successfully.`,
       });
       setSelectedFile(null);
       const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
@@ -68,10 +68,14 @@ function Documents() {
     }
   };
 
-  const handleUpload = async () => {
+  const handleUpload = async (documentType: string, documentTypeId: string) => {
     if (!selectedFile) return;
     try {
-      await uploadMutation.mutateAsync(selectedFile);
+      await uploadMutation.mutateAsync({
+        file: selectedFile,
+        documentType,
+        documentTypeId
+      });
     } catch (error) {
       console.error('Upload failed:', error);
     }
@@ -112,7 +116,46 @@ function Documents() {
                           </div>
                           <Button
                             variant="outline"
-                            onClick={handleUpload}
+                            onClick={() => handleUpload('driver_lic', '49')}
+                            disabled={!selectedFile || uploadMutation.isPending}
+                          >
+                            {uploadMutation.isPending ? (
+                              <>
+                                <Upload className="h-4 w-4 mr-2 animate-spin" />
+                                Uploading...
+                              </>
+                            ) : (
+                              <>
+                                <Upload className="h-4 w-4 mr-2" />
+                                Upload
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                      </div>
+                    </Step>
+                  </div>
+                )}
+                {category.name === "Professional Experience" && (
+                  <div className="mt-1 p-0">
+                    <Step
+                      title="CV"
+                      isActive={true}
+                    >
+                      <div className="mt-0 p-0">
+                        <div className="flex items-center gap-4">
+                          <div className="w-64">
+                            <Input
+                              id="cv-file"
+                              type="file"
+                              accept=".pdf,.docx"
+                              onChange={handleFileSelect}
+                              disabled={uploadMutation.isPending}
+                            />
+                          </div>
+                          <Button
+                            variant="outline"
+                            onClick={() => handleUpload('cv', '50')}
                             disabled={!selectedFile || uploadMutation.isPending}
                           >
                             {uploadMutation.isPending ? (
