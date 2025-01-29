@@ -35,12 +35,16 @@ function Documents() {
     queryKey: ["/api/credential-categories"],
   });
 
-  const { data: documents = [] } = useQuery<Document[]>({
+  const { data: documents = [], onSuccess } = useQuery<Document[]>({
     queryKey: ["/api/documents"],
+    onSuccess: (data) => {
+      console.log("Fetched documents:", data);
+    }
   });
 
   const createUploadMutation = (type: 'license' | 'cv') => useMutation({
     mutationFn: async (file: File) => {
+      console.log(`Starting ${type} upload...`);
       const formData = new FormData();
       formData.append('file', file);
       formData.append('documentType', type === 'license' ? 'driver_lic' : 'cv');
@@ -56,7 +60,9 @@ function Documents() {
         throw new Error(await response.text());
       }
 
-      return await response.json();
+      const result = await response.json();
+      console.log(`Upload response for ${type}:`, result);
+      return result;
     },
     onSuccess: () => {
       toast({
@@ -103,8 +109,17 @@ function Documents() {
     }
   };
 
-  const getLicenseDocuments = () => documents.filter(doc => doc.documentTypeId === 49);
-  const getCVDocuments = () => documents.filter(doc => doc.documentTypeId === 50);
+  const getLicenseDocuments = () => {
+    const docs = documents.filter(doc => doc.documentTypeId === 49);
+    console.log('License documents:', docs);
+    return docs;
+  };
+
+  const getCVDocuments = () => {
+    const docs = documents.filter(doc => doc.documentTypeId === 50);
+    console.log('CV documents:', docs);
+    return docs;
+  };
 
   if (isLoading) {
     return <div>Loading...</div>;
