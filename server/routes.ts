@@ -21,7 +21,7 @@ import {
   credentialDocuments
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
-import { uploadDocument, getBlobAsBase64 } from "./services/azure-storage";
+import { uploadDocument, generateSasUrl } from "./services/azure-storage";
 import { processDocument, getDocumentProcessingStatus } from "./services/documentProcessing";
 import path from "path";
 import { BlobServiceClient, StorageSharedKeyCredential } from "@azure/storage-blob";
@@ -313,7 +313,6 @@ export function registerRoutes(app: Express): Server {
 
       console.log('Fetching latest license document for user:', userId);
 
-      // Get the latest driver's license document
       const [document] = await db
         .select()
         .from(credentialDocuments)
@@ -329,32 +328,20 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "No driver's license document found" });
       }
 
-      console.log('Found document:', {
-        id: document.id,
-        type: document.document_type,
-        mime_type: document.mime_type,
-        file_name: document.file_name
-      });
-
-      // Get the blob path
       const blobPath = document.storage_path || document.blob_path;
       if (!blobPath) {
-        console.log('Document blob path not found for document:', document.id);
         return res.status(404).json({ error: "Document blob path not found" });
       }
 
       console.log('Using blob path:', blobPath);
 
       try {
-        // Generate SAS URL using the blob path
         const sasUrl = await generateSasUrl(blobPath);
         console.log('Generated SAS URL for document');
 
-        // Return the SAS URL and MIME type
         res.json({
           url: sasUrl,
-          mimeType: document.mime_type,
-          originalPath: blobPath
+          mimeType: document.mime_type
         });
 
       } catch (error) {
@@ -949,7 +936,7 @@ export function registerRoutes(app: Express): Server {
           specialty: specialties // Select allspecialty fields
         })
         .from(jobApplications)
-        .innerJoin(userApplications, eq(jobApplications.userApplicationId, userApplications.id))
+        .innerJoin(userApplications, eq(jobApplications.id, userApplications.id))
         .innerJoin(jobListings, eq(jobApplications.jobId, jobListings.id))
         .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
         .leftJoin(specialties, eq(jobListings.specialty, specialties.name))
@@ -1103,19 +1090,4 @@ export function registerRoutes(app: Express): Server {
   // Create the HTTP server
   const httpServer = createServer(app);
   return httpServer;
-}
-
-// Placeholder function - needs to be implemented in a separate file
-async function getDocumentProcessingStatus(documentId: number): Promise<{ status: string }> {
-  return { status: 'pending' };
-}
-//This function needs to be implemented separately.  It is assumed to exist for the edited code to function correctly
-async function getBlobAsBase64(blobPath: string): Promise<{ base64: string; mimeType: string }> {
-  //Implementation to fetch blob and convert to base64 would go here.  This is a placeholder
-  return { base64: "base64data", mimeType: "application/pdf" };
-}
-
-async function generateSasUrl(blobPath: string): Promise<string> {
-  //Implementation for SAS URL generation would go here.  This is a placeholder.  Requires Azure SDK.
-  return "sasurl";
 }
