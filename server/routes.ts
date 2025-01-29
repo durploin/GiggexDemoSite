@@ -275,19 +275,21 @@ export function registerRoutes(app: Express): Server {
       }
 
       try {
-        // Get base64 data using the new utility function
-        const { base64, mimeType } = await getBlobAsBase64(blobPath);
+        // Generate SAS URL using the blob path
+        const sasUrl = await generateSasUrl(blobPath);
+        console.log('Generated SAS URL for document');
 
-        // Return as data URL
+        // Return the SAS URL and MIME type
         res.json({
-          url: `data:${mimeType};base64,${base64}`,
-          mimeType: mimeType
+          url: sasUrl,
+          mimeType: document.mime_type,
+          originalPath: blobPath
         });
 
       } catch (error) {
-        console.error('Error getting document as base64:', error);
+        console.error('Error generating SAS URL:', error);
         res.status(500).json({
-          error: "Failed to get document data",
+          error: "Failed to get document URL",
           details: error instanceof Error ? error.message : String(error)
         });
       }
@@ -344,24 +346,21 @@ export function registerRoutes(app: Express): Server {
       console.log('Using blob path:', blobPath);
 
       try {
-        // Get base64 data using the utility function
-        const { base64 } = await getBlobAsBase64(blobPath);
+        // Generate SAS URL using the blob path
+        const sasUrl = await generateSasUrl(blobPath);
+        console.log('Generated SAS URL for document');
 
-        // Use the document's original MIME type
-        const mimeType = document.mime_type;
-        console.log('Serving document with original MIME type:', mimeType);
-
-        // Return with proper data URL format and original MIME type
+        // Return the SAS URL and MIME type
         res.json({
-          url: `data:${mimeType};base64,${base64}`,
-          mimeType: mimeType,
+          url: sasUrl,
+          mimeType: document.mime_type,
           originalPath: blobPath
         });
 
       } catch (error) {
-        console.error('Error getting document as base64:', error);
+        console.error('Error generating SAS URL:', error);
         res.status(500).json({
-          error: "Failed to get document data",
+          error: "Failed to get document URL",
           details: error instanceof Error ? error.message : String(error)
         });
       }
@@ -943,7 +942,8 @@ export function registerRoutes(app: Express): Server {
           userApplication: {
             id: userApplications.id,
             status: userApplications.status,
-            coverLetter: userApplications.coverLetter,          },
+            coverLetter: userApplications.coverLetter,
+          },
           job: jobListings, // Select all job fields
           hospital: hospitals, // Select all hospital fields
           specialty: specialties // Select allspecialty fields
@@ -1113,4 +1113,9 @@ async function getDocumentProcessingStatus(documentId: number): Promise<{ status
 async function getBlobAsBase64(blobPath: string): Promise<{ base64: string; mimeType: string }> {
   //Implementation to fetch blob and convert to base64 would go here.  This is a placeholder
   return { base64: "base64data", mimeType: "application/pdf" };
+}
+
+async function generateSasUrl(blobPath: string): Promise<string> {
+  //Implementation for SAS URL generation would go here.  This is a placeholder.  Requires Azure SDK.
+  return "sasurl";
 }
