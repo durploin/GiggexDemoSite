@@ -276,7 +276,7 @@ export function registerRoutes(app: Express): Server {
 
       try {
         // Generate SAS URL using the blob path
-        const sasUrl = await generateSasUrl(blobPath);
+        const sasUrl = await generateSasUrl(blobPath, {permissions: 'read', expiresInMinutes: 60});
         console.log('Generated SAS URL for document');
 
         // Return the SAS URL and MIME type
@@ -336,7 +336,10 @@ export function registerRoutes(app: Express): Server {
       console.log('Using blob path:', blobPath);
 
       try {
-        const sasUrl = await generateSasUrl(blobPath);
+        const sasUrl = await generateSasUrl(blobPath, {
+          permissions: 'read',
+          expiresInMinutes: 60
+        });
         console.log('Generated SAS URL for document');
 
         res.json({
