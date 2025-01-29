@@ -294,7 +294,7 @@ export const MyCredentialsPage: FC = () => {
 
         {sortedCategories.map((category) => (
           <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
-            {category.name === 'Personal Information' ? (
+            {category.name === 'Identification' ? (
               <div className="space-y-6">
                 <div className="flex items-center gap-4">
                   <div className="w-64">
@@ -435,7 +435,7 @@ export const MyCredentialsPage: FC = () => {
                   </div>
                 </div>
               </div>
-            ) : category.name === 'Employment History' ? (
+            ) : category.name === 'Education' ? (
               <div className="space-y-6">
                 <div className="flex items-center gap-4">
                   <div className="w-64">
