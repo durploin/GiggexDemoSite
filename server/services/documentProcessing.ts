@@ -33,38 +33,45 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
       // For CV documents, generate thumbnail before processing
       if (mimeType === 'application/pdf') {
         try {
-          console.log('Generating thumbnail for CV document:', documentId);
+          console.log('Starting thumbnail generation for CV document:', documentId);
 
           // Load the PDF document
           const pdfDoc = await PDFDocument.load(documentBuffer);
           const pages = pdfDoc.getPages();
 
           if (pages.length > 0) {
+            console.log('PDF loaded successfully, pages found:', pages.length);
             const firstPage = pages[0];
             const { width, height } = firstPage.getSize();
+            console.log('First page dimensions:', { width, height });
 
             // Create a new PDF with just the first page
             const singlePagePdf = await PDFDocument.create();
             const [copiedPage] = await singlePagePdf.copyPages(pdfDoc, [0]);
             singlePagePdf.addPage(copiedPage);
 
-            // Convert to PNG format with white background
-            const pngBytes = await singlePagePdf.saveAsBase64({
-              format: 'png'
-            });
+            // Convert to PNG format
+            console.log('Converting PDF page to PNG...');
+            const pngBytes = await singlePagePdf.saveAsBase64();
+            console.log('PNG base64 data length:', pngBytes.length);
 
+            // Convert base64 to buffer
             const pngBuffer = Buffer.from(pngBytes, 'base64');
+            console.log('PNG buffer size:', pngBuffer.length);
 
-            console.log('Generating thumbnail from PNG...');
-
+            console.log('Processing with Sharp...');
             // Generate thumbnail using sharp
-            const thumbnailBuffer = await sharp(pngBuffer)
+            const thumbnailBuffer = await sharp(pngBuffer, {
+              density: 300  // Increase DPI for better quality
+            })
               .resize(800, 1132, { // A4 proportion
                 fit: 'contain',
                 background: { r: 255, g: 255, b: 255, alpha: 1 }
               })
               .png()
               .toBuffer();
+
+            console.log('Thumbnail generated, size:', thumbnailBuffer.length);
 
             // Construct thumbnail path based on original document path
             const storagePath = document.storage_path || document.blob_path;
@@ -93,6 +100,10 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
           }
         } catch (error) {
           console.error('Error generating CV thumbnail:', error);
+          // Log full error details for debugging
+          if (error instanceof Error) {
+            console.error('Error stack:', error.stack);
+          }
           // Continue processing even if thumbnail generation fails
         }
       }
@@ -151,35 +162,4 @@ function getMimeType(fileName: string): string {
     'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   };
   return mimeTypes[extension || ''] || 'application/octet-stream';
-}
-
-export interface DocumentProcessingResult {
-  documentId: number;
-  status: 'completed' | 'failed' | 'processing';
-  extractedData?: any;
-  error?: string;
-  processingMetadata?: {
-    startTime: string;
-    endTime?: string;
-  };
-}
-
-export async function getDocumentProcessingStatus(documentId: number): Promise<DocumentProcessingResult> {
-  const document = await db.query.credentialDocuments.findFirst({
-    where: eq(credentialDocuments.id, documentId),
-  });
-
-  if (!document) {
-    throw new Error(`Document not found: ${documentId}`);
-  }
-
-  const metadata = document.metadata as any;
-
-  return {
-    documentId,
-    status: metadata?.processingStatus || 'failed',
-    extractedData: metadata?.extractedData,
-    error: metadata?.error,
-    processingMetadata: metadata?.processingMetadata
-  };
 }
