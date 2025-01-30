@@ -1,19 +1,15 @@
-import { FC, useState } from 'react';
-import { FileText, FileImage, Upload, AlertCircle } from 'lucide-react';
+import { FC } from 'react';
+import { FileText, FileImage, AlertCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { Card } from './ui/card';
-import { PdfThumbnail } from './PdfThumbnail';
 
 interface DocumentPreviewProps {
-  id: number; 
+  id: number;
   fileName: string;
   fileUrl: string;
   uploadedAt: string;
   status: string;
   mimeType: string;
-  metadata?: {
-    thumbnailUrl?: string;
-  };
 }
 
 export const DocumentPreview: FC<DocumentPreviewProps> = ({
@@ -23,45 +19,22 @@ export const DocumentPreview: FC<DocumentPreviewProps> = ({
   uploadedAt,
   status,
   mimeType,
-  metadata
 }) => {
-  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(metadata?.thumbnailUrl || null);
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-
   const isPDF = mimeType === 'application/pdf';
   const isImage = mimeType.startsWith('image/');
-
-  const handleError = (err: string) => {
-    console.error('Document preview error:', err);
-    setError(err);
-    setIsLoading(false);
-  };
 
   return (
     <Card className="p-4 mt-4">
       <div className="flex items-start gap-4">
         <div className="w-24 h-24 border rounded-md overflow-hidden flex items-center justify-center bg-muted">
           {isPDF ? (
-            // Use stored thumbnail if available, otherwise try to generate one
-            thumbnailUrl ? (
-              <img
-                src={thumbnailUrl}
-                alt={fileName}
-                className="w-full h-full object-contain"
-                onError={() => handleError('Failed to load PDF preview')}
-              />
-            ) : (
-              <div className="relative w-full h-full">
-                <FileText className="h-8 w-8 text-muted-foreground" />
-              </div>
-            )
+            <FileText className="h-8 w-8 text-muted-foreground" />
           ) : isImage ? (
             <img
               src={fileUrl}
               alt={fileName}
               className="w-full h-full object-cover"
-              onError={() => handleError('Failed to load image')}
+              onError={() => console.error('Failed to load image:', fileName)}
             />
           ) : (
             <FileText className="h-8 w-8 text-muted-foreground" />
@@ -82,12 +55,6 @@ export const DocumentPreview: FC<DocumentPreviewProps> = ({
             >
               {status}
             </span>
-            {error && (
-              <span className="inline-flex items-center gap-1 text-xs text-destructive">
-                <AlertCircle className="h-3 w-3" />
-                {error}
-              </span>
-            )}
           </div>
         </div>
       </div>

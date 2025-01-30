@@ -5,12 +5,7 @@ import { processDriverLicense } from "./driverLicenseProcessing";
 import { processCV } from "./CVProcessing";
 import { uploadDocument } from './azure-storage';
 
-export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string, documentType: string, thumbnailBuffer?: Buffer): Promise<void> {
-  const processingMetadata = {
-    startTime: new Date().toISOString(),
-    status: 'processing' as const
-  };
-
+export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string, documentType: string): Promise<void> {
   try {
     // First fetch the document details from the database
     const document = await db.query.credentialDocuments.findFirst({
@@ -24,7 +19,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
     let extractedData;
     const mimeType = getMimeType(originalFileName);
 
-    // Upload the main document first
+    // Upload the document
     const uploadResult = await uploadDocument(
       {
         buffer: documentBuffer,
@@ -40,42 +35,14 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
       }
     );
 
-    // Upload thumbnail if provided (for PDFs)
-    let thumbnailUrl: string | undefined;
-    if (thumbnailBuffer) {
-      try {
-        // Store thumbnail in same folder structure but with _thumb suffix
-        const thumbnailResult = await uploadDocument(
-          {
-            buffer: thumbnailBuffer,
-            originalname: `${documentId}_thumb.png`,
-            mimetype: 'image/png'
-          },
-          {
-            userId: document.uploaded_by,
-            documentType: {
-              code: documentType
-            },
-            documentId: documentId.toString()
-          }
-        );
-        thumbnailUrl = thumbnailResult.file_url;
-      } catch (error) {
-        console.error('Failed to upload thumbnail:', error);
-        // Continue processing even if thumbnail upload fails
-      }
-    }
-
     // Process document based on type
     if (documentType === 'driver_lic') {
-      extractedData = await processDriverLicense(documentBuffer, mimeType, documentType);
+      extractedData = await processDriverLicense(documentBuffer);
     } else if (documentType === 'cv') {
       extractedData = await processCV(documentBuffer);
-    } else {
-      throw new Error(`Unsupported document type: ${documentType}`);
     }
 
-    // Update document record with analysis information
+    // Update document record with processing results
     await db.update(credentialDocuments)
       .set({
         file_url: uploadResult.file_url,
@@ -83,9 +50,8 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
         metadata: {
           processingStatus: 'completed',
           extractedData,
-          thumbnailUrl,
           processingMetadata: {
-            ...processingMetadata,
+            startTime: new Date().toISOString(),
             endTime: new Date().toISOString()
           }
         },
@@ -102,7 +68,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
           processingStatus: 'failed',
           error: error instanceof Error ? error.message : String(error),
           processingMetadata: {
-            ...processingMetadata,
+            startTime: new Date().toISOString(),
             endTime: new Date().toISOString()
           }
         },
