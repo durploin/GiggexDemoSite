@@ -19,21 +19,24 @@ async function generatePDFThumbnail(pdfBuffer: Buffer): Promise<Buffer> {
   }
 
   // Get the first page
-  const page = pages[0];
-  const { width, height } = page.getSize();
+  const firstPage = pages[0];
+  const { width, height } = firstPage.getSize();
 
   // Create a new PDF with just the first page
   const thumbnailDoc = await PDFDocument.create();
   const [copiedPage] = await thumbnailDoc.copyPages(pdfDoc, [0]);
   thumbnailDoc.addPage(copiedPage);
 
+  // Save the single-page PDF
+  const thumbnailPdfBytes = await thumbnailDoc.save();
 
-  //Convert the page to PNG before using sharp
-  const pngImage = await copiedPage.render({
-    width: 800,
-    height: height * (800 / width)
-  });
-  const pngBuffer = await pngImage.toBuffer();
+  // Convert PDF to PNG using Sharp with higher DPI
+  const pngBuffer = await sharp(thumbnailPdfBytes, {
+    density: 300 // Higher DPI for better quality
+  })
+    .resize(800, Math.round(height * (800 / width))) // Maintain aspect ratio
+    .png()
+    .toBuffer();
 
   return pngBuffer;
 }
@@ -60,8 +63,10 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
     // Generate thumbnail for PDFs
     if (mimeType === 'application/pdf') {
       try {
+        console.log('Generating thumbnail for PDF document:', originalFileName);
         const thumbnailBuffer = await generatePDFThumbnail(documentBuffer);
         const thumbnailFileName = originalFileName.replace('.pdf', '_thumb.png');
+        console.log('Generated thumbnail, uploading:', thumbnailFileName);
 
         // Upload the thumbnail using the same path structure but with _thumb.png suffix
         await uploadDocument(
@@ -76,6 +81,8 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
             documentId: documentId.toString()
           }
         );
+
+        console.log('Thumbnail uploaded successfully');
       } catch (error) {
         console.error('Error generating thumbnail:', error);
         // Continue processing even if thumbnail generation fails
