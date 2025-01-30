@@ -42,9 +42,6 @@ function TestPage() {
               }}
             />
           </div>
-          <div className="p-2 bg-gray-50 text-xs text-gray-600">
-            <p>MIME Type: {data.mimeType}</p>
-          </div>
         </div>
       )}
     </div>
