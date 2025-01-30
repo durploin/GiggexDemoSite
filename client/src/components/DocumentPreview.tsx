@@ -1,8 +1,8 @@
 import { FC, useState } from 'react';
-import { Document, Page } from 'react-pdf';
 import { FileText, FileImage, Upload, AlertCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { Card } from './ui/card';
+import { PdfThumbnail } from './PdfThumbnail';
 
 interface DocumentPreviewProps {
   id: number; 
@@ -21,21 +21,11 @@ export const DocumentPreview: FC<DocumentPreviewProps> = ({
   status,
   mimeType
 }) => {
-  const [numPages, setNumPages] = useState<number>();
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
   const [error, setError] = useState<Error | null>(null);
-
-  console.log('DocumentPreview props:', {
-    id,
-    fileName,
-    fileUrl,
-    uploadedAt,
-    status,
-    mimeType
-  });
 
   const isPDF = mimeType === 'application/pdf';
   const isImage = mimeType.startsWith('image/');
-  const isDoc = mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
   if (!fileUrl) {
     console.error('No fileUrl provided for document:', fileName);
@@ -46,25 +36,26 @@ export const DocumentPreview: FC<DocumentPreviewProps> = ({
     <Card className="p-4 mt-4">
       <div className="flex items-start gap-4">
         <div className="w-24 h-24 border rounded-md overflow-hidden flex items-center justify-center bg-muted">
-          {isPDF && fileUrl ? (
-            <Document
-              file={fileUrl}
-              onLoadSuccess={({ numPages }) => setNumPages(numPages)}
-              onLoadError={(error) => {
-                console.error('PDF load error:', error);
-                setError(error);
-              }}
-              loading={<Upload className="h-8 w-8 animate-spin text-muted-foreground" />}
-              error={<AlertCircle className="h-8 w-8 text-destructive" />}
-            >
-              <Page
-                pageNumber={1}
-                width={96}
-                renderAnnotationLayer={false}
-                renderTextLayer={false}
-              />
-            </Document>
-          ) : isImage && fileUrl ? (
+          {isPDF && (
+            <>
+              {thumbnailUrl ? (
+                <img
+                  src={thumbnailUrl}
+                  alt={fileName}
+                  className="w-full h-full object-contain"
+                />
+              ) : (
+                <>
+                  <PdfThumbnail
+                    url={fileUrl}
+                    width={96}
+                    onThumbnailGenerated={setThumbnailUrl}
+                  />
+                  <Upload className="h-8 w-8 animate-spin text-muted-foreground" />
+                </>
+              )}
+            </>
+          ) : isImage ? (
             <img
               src={fileUrl}
               alt={fileName}
