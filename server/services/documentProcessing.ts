@@ -3,42 +3,74 @@ import { credentialDocuments } from "@db/schema";
 import { eq } from "drizzle-orm";
 import { processDriverLicense } from "./driverLicenseProcessing";
 import { processCV } from "./CVProcessing";
-import { createWorker } from 'tesseract.js';
-import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
-import sharp from 'sharp';
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.js';
+import { Canvas, createCanvas, ImageData } from 'canvas';
 import { uploadDocument } from './azure-storage';
+import path from 'path';
 
-async function generatePDFThumbnail(pdfBuffer: Buffer): Promise<Buffer> {
-  // Load the PDF document
-  const pdfDoc = await PDFDocument.load(pdfBuffer);
+// Configure pdf.js for Node environment
+const PDFJS = pdfjsLib;
+PDFJS.GlobalWorkerOptions.workerSrc = path.resolve(process.cwd(), 'node_modules/pdfjs-dist/legacy/build/pdf.worker.js');
 
-  // Get the first page
-  const pages = pdfDoc.getPages();
-  if (pages.length === 0) {
-    throw new Error('PDF has no pages');
+// Create a NodeCanvasFactory implementation
+class NodeCanvasFactory {
+  create(width: number, height: number) {
+    const canvas = createCanvas(width, height);
+    const context = canvas.getContext('2d');
+    return {
+      canvas: canvas,
+      context: context,
+    };
   }
 
-  // Get the first page
-  const firstPage = pages[0];
-  const { width, height } = firstPage.getSize();
+  reset(canvasAndContext: any, width: number, height: number) {
+    canvasAndContext.canvas.width = width;
+    canvasAndContext.canvas.height = height;
+  }
 
-  // Create a new PDF with just the first page
-  const thumbnailDoc = await PDFDocument.create();
-  const [copiedPage] = await thumbnailDoc.copyPages(pdfDoc, [0]);
-  thumbnailDoc.addPage(copiedPage);
+  destroy(canvasAndContext: any) {
+    // Destroy not needed in Node
+  }
+}
 
-  // Save the single-page PDF
-  const thumbnailPdfBytes = await thumbnailDoc.save();
+async function generatePDFThumbnail(pdfBuffer: Buffer): Promise<Buffer> {
+  try {
+    // Load the PDF document
+    const loadingTask = PDFJS.getDocument({ data: pdfBuffer });
+    const pdfDocument = await loadingTask.promise;
 
-  // Convert PDF to PNG using Sharp with higher DPI
-  const pngBuffer = await sharp(thumbnailPdfBytes, {
-    density: 300 // Higher DPI for better quality
-  })
-    .resize(800, Math.round(height * (800 / width))) // Maintain aspect ratio
-    .png()
-    .toBuffer();
+    // Get the first page
+    const page = await pdfDocument.getPage(1);
 
-  return pngBuffer;
+    // Set desired width and calculate height to maintain aspect ratio
+    const desiredWidth = 800;
+    const viewport = page.getViewport({ scale: 1.0 });
+    const scale = desiredWidth / viewport.width;
+    const scaledViewport = page.getViewport({ scale });
+
+    // Create a canvas using the NodeCanvasFactory
+    const canvasFactory = new NodeCanvasFactory();
+    const canvasAndContext = canvasFactory.create(
+      scaledViewport.width,
+      scaledViewport.height
+    );
+
+    // Prepare render context
+    const renderContext = {
+      canvasContext: canvasAndContext.context,
+      viewport: scaledViewport,
+      canvasFactory: canvasFactory
+    };
+
+    // Render PDF page to canvas
+    await page.render(renderContext).promise;
+
+    // Convert canvas to PNG buffer
+    return canvasAndContext.canvas.toBuffer('image/png');
+  } catch (error) {
+    console.error('Error in generatePDFThumbnail:', error);
+    throw error;
+  }
 }
 
 export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string, documentType: string): Promise<void> {
