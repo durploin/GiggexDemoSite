@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { PdfThumbnail } from "@/components/PdfThumbnail";
+import { DocumentPreview } from "@/components/DocumentPreview";
 
 interface Category {
   id: number;
@@ -64,6 +66,7 @@ function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [activeUploadType, setActiveUploadType] = useState<'license' | 'cv' | null>(null);
   const [thumbnailDataUrl, setThumbnailDataUrl] = useState<string | null>(null);
+  const [selectedFileUrl, setSelectedFileUrl] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -76,6 +79,15 @@ function Documents() {
     refetchInterval: false,
   });
 
+  useEffect(() => {
+    // Create object URL for the selected file
+    if (selectedFile) {
+      const fileUrl = URL.createObjectURL(selectedFile);
+      setSelectedFileUrl(fileUrl);
+      return () => URL.revokeObjectURL(fileUrl);
+    }
+  }, [selectedFile]);
+
   const createUploadMutation = (type: 'license' | 'cv') => useMutation({
     mutationFn: async (file: File) => {
       const formData = new FormData();
@@ -83,6 +95,7 @@ function Documents() {
       formData.append('documentType', type === 'license' ? 'driver_lic' : 'cv');
       formData.append('documentTypeId', type === 'license' ? '49' : '50');
 
+      // Only append thumbnail for PDFs
       if (file.type === 'application/pdf' && thumbnailDataUrl) {
         const response = await fetch(thumbnailDataUrl);
         const blob = await response.blob();
@@ -99,8 +112,7 @@ function Documents() {
         throw new Error(await response.text());
       }
 
-      const result = await response.json();
-      return result;
+      return await response.json();
     },
     onSuccess: () => {
       toast({
@@ -108,6 +120,7 @@ function Documents() {
         description: `Your ${type === 'license' ? "driver's license" : "CV"} has been uploaded successfully.`,
       });
       setSelectedFile(null);
+      setSelectedFileUrl(null);
       setActiveUploadType(null);
       setThumbnailDataUrl(null);
       const fileInput = document.querySelector(`input#${type}-file`) as HTMLInputElement;
@@ -135,9 +148,91 @@ function Documents() {
       setThumbnailDataUrl(null);
     } else {
       setSelectedFile(null);
+      setSelectedFileUrl(null);
       setActiveUploadType(null);
       setThumbnailDataUrl(null);
     }
+  };
+
+  const handleThumbnailGenerated = (dataUrl: string) => {
+    console.log("Thumbnail generated:", dataUrl.substring(0, 50) + "...");
+    setThumbnailDataUrl(dataUrl);
+  };
+
+  const renderFileUpload = (type: 'license' | 'cv') => {
+    const mutation = type === 'license' ? licenseMutation : cvMutation;
+    const isPdf = selectedFile?.type === 'application/pdf';
+
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center gap-4">
+          <div className="w-64">
+            <Input
+              id={`${type}-file`}
+              type="file"
+              accept={type === 'license' ? ".pdf,.jpg,.jpeg,.png" : ".pdf,.docx"}
+              onChange={(e) => handleFileSelect(e, type)}
+              disabled={mutation.isPending}
+            />
+          </div>
+          <Button
+            variant="outline"
+            onClick={() => selectedFile && handleUpload(type)}
+            disabled={!selectedFile || activeUploadType !== type || mutation.isPending || (isPdf && !thumbnailDataUrl)}
+          >
+            {mutation.isPending ? (
+              <>
+                <Upload className="h-4 w-4 mr-2 animate-spin" />
+                Uploading...
+              </>
+            ) : (
+              <>
+                <Upload className="h-4 w-4 mr-2" />
+                Upload
+              </>
+            )}
+          </Button>
+        </div>
+
+        {/* Show thumbnail generation for PDFs */}
+        {selectedFile && selectedFileUrl && isPdf && !thumbnailDataUrl && (
+          <div className="mt-4">
+            <div className="text-sm text-muted-foreground">Generating preview...</div>
+            <PdfThumbnail
+              url={selectedFileUrl}
+              width={200}
+              onThumbnailGenerated={handleThumbnailGenerated}
+            />
+          </div>
+        )}
+
+        {/* Show selected file preview */}
+        {selectedFile && (
+          <div className="mt-4">
+            <DocumentPreview
+              id={0}
+              fileName={selectedFile.name}
+              fileUrl={selectedFileUrl || ''}
+              uploadedAt={new Date().toISOString()}
+              status="pending"
+              mimeType={selectedFile.type}
+            />
+          </div>
+        )}
+
+        {(type === 'license' ? getLicenseDocuments() : getCVDocuments()).map((doc) => (
+          <DocumentPreview
+            key={doc.id}
+            id={doc.id}
+            fileName={doc.file_name}
+            fileUrl={doc.file_url}
+            uploadedAt={doc.created_at}
+            status={doc.verification_status}
+            mimeType={doc.mime_type}
+          />
+        ))}
+      </div>
+    );
   };
 
   const handleUpload = async (type: 'license' | 'cv') => {
@@ -156,10 +251,6 @@ function Documents() {
 
   const getCVDocuments = () => {
     return documents.filter(doc => doc.credential_id === 50);
-  };
-
-  const handleThumbnailGenerated = (dataUrl: string) => {
-    setThumbnailDataUrl(dataUrl);
   };
 
   if (isLoading) {
@@ -184,41 +275,7 @@ function Documents() {
                       title="Driver's License"
                       isActive={true}
                     >
-                      <div className="space-y-4">
-                        <div className="flex items-center gap-4">
-                          <div className="w-64">
-                            <Input
-                              id="license-file"
-                              type="file"
-                              accept=".pdf,.docx,.jpg,.jpeg,.png"
-                              onChange={(e) => handleFileSelect(e, 'license')}
-                              disabled={licenseMutation.isPending}
-                            />
-                          </div>
-                          <Button
-                            variant="outline"
-                            onClick={() => handleUpload('license')}
-                            disabled={!selectedFile || activeUploadType !== 'license' || licenseMutation.isPending}
-                          >
-                            {licenseMutation.isPending ? (
-                              <>
-                                <Upload className="h-4 w-4 mr-2 animate-spin" />
-                                Uploading...
-                              </>
-                            ) : (
-                              <>
-                                <Upload className="h-4 w-4 mr-2" />
-                                Upload
-                              </>
-                            )}
-                          </Button>
-                        </div>
-                        {getLicenseDocuments().length > 0 && (
-                          <div className="mt-4">
-                            <DocumentThumbnail document={getLicenseDocuments()[0]} />
-                          </div>
-                        )}
-                      </div>
+                      {renderFileUpload('license')}
                     </Step>
                   </div>
                 )}
@@ -228,41 +285,7 @@ function Documents() {
                       title="CV"
                       isActive={true}
                     >
-                      <div className="space-y-4">
-                        <div className="flex items-center gap-4">
-                          <div className="w-64">
-                            <Input
-                              id="cv-file"
-                              type="file"
-                              accept=".pdf,.docx"
-                              onChange={(e) => handleFileSelect(e, 'cv')}
-                              disabled={cvMutation.isPending}
-                            />
-                          </div>
-                          <Button
-                            variant="outline"
-                            onClick={() => handleUpload('cv')}
-                            disabled={!selectedFile || activeUploadType !== 'cv' || cvMutation.isPending}
-                          >
-                            {cvMutation.isPending ? (
-                              <>
-                                <Upload className="h-4 w-4 mr-2 animate-spin" />
-                                Uploading...
-                              </>
-                            ) : (
-                              <>
-                                <Upload className="h-4 w-4 mr-2" />
-                                Upload
-                              </>
-                            )}
-                          </Button>
-                        </div>
-                        {getCVDocuments().length > 0 && (
-                          <div className="mt-4">
-                            <DocumentThumbnail document={getCVDocuments()[0]} />
-                          </div>
-                        )}
-                      </div>
+                      {renderFileUpload('cv')}
                     </Step>
                   </div>
                 )}
