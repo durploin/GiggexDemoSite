@@ -364,6 +364,77 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Get latest CV document
+  app.get("/api/documents/cv", requireAuth, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "User ID not found" });
+      }
+
+      console.log('Fetching latest CV document for user:', userId);
+
+      const [document] = await db
+        .select()
+        .from(credentialDocuments)
+        .where(and(
+          eq(credentialDocuments.uploaded_by, userId),
+          eq(credentialDocuments.document_type, 'cv')
+        ))
+        .orderBy(desc(credentialDocuments.created_at))
+        .limit(1);
+
+      if (!document) {
+        console.log('No CV document found for user:', userId);
+        return res.status(404).json({ error: "No CV document found" });
+      }
+
+      const blobPath = document.storage_path || document.blob_path;
+      const thumbnailPath = blobPath.replace('.pdf', '_thumb.png');
+
+      if (!blobPath) {
+        return res.status(404).json({ error: "Document blob path not found" });
+      }
+
+      console.log('Using blob paths:', { pdf: blobPath, thumbnail: thumbnailPath });
+
+      try {
+        // Generate SAS URLs for both PDF and thumbnail
+        const pdfUrl = await generateSasUrl(blobPath, {
+          permissions: 'read',
+          expiresInMinutes: 60
+        });
+
+        const thumbnailUrl = await generateSasUrl(thumbnailPath, {
+          permissions: 'read',
+          expiresInMinutes: 60
+        });
+
+        console.log('Generated SAS URLs for CV document');
+
+        res.json({
+          url: pdfUrl,
+          thumbnailUrl: thumbnailUrl,
+          mimeType: document.mime_type
+        });
+
+      } catch (error) {
+        console.error('Error generating SAS URLs:', error);
+        res.status(500).json({
+          error: "Failed to get document URLs",
+          details: error instanceof Error ? error.message : String(error)
+        });
+      }
+
+    } catch (error) {
+      console.error('Error fetching latest CV:', error);
+      res.status(500).json({
+        error: "Failed to fetch latest CV",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Get all cities
   app.get("/api/cities", async (req, res) => {
     try {
