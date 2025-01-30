@@ -22,7 +22,7 @@ import {
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
 import { uploadDocument, generateSasUrl } from "./services/azure-storage";
-import { processDocument, getDocumentProcessingStatus } from "./services/documentProcessing";
+import { processDocument } from "./services/documentProcessing";
 import path from "path";
 import { BlobServiceClient, StorageSharedKeyCredential } from "@azure/storage-blob";
 
@@ -192,21 +192,6 @@ export function registerRoutes(app: Express): Server {
       console.error('Error processing document upload:', error);
       res.status(500).json({
         error: "Failed to process document",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Add endpoint to check processing status
-  app.get("/api/documents/:documentId/status", requireAuth, async (req, res) => {
-    try {
-      const { documentId } = req.params;
-      const status = await getDocumentProcessingStatus(parseInt(documentId));
-      res.json(status);
-    } catch (error) {
-      console.error('Error checking document status:', error);
-      res.status(500).json({
-        error: "Failed to check document status",
         details: error instanceof Error ? error.message : String(error)
       });
     }
