@@ -8,7 +8,7 @@ interface LicenseResponse {
 
 interface CVResponse {
   url: string;
-  thumbnailUrl: string;
+  thumbnailUrl: string | null;
   mimeType: string;
 }
 
@@ -60,7 +60,7 @@ function TestPage() {
           )}
         </div>
 
-        {/* CV PDF Thumbnail */}
+        {/* CV Document with Thumbnail */}
         <div>
           <h2 className="text-lg font-medium mb-2">CV Document</h2>
           {cvLoading && <div className="p-4">Loading...</div>}
@@ -71,11 +71,12 @@ function TestPage() {
           {cvData && (
             <DocumentPreview
               id={2}
-              fileName="CV Document.pdf"
-              fileUrl={cvData.thumbnailUrl} // Use the thumbnail URL for preview
+              fileName="CV Document"
+              fileUrl={cvData.thumbnailUrl || cvData.url} // Use thumbnail if available, fallback to original
+              originalUrl={cvData.url} // Keep original URL for potential full-view
               uploadedAt={new Date().toISOString()}
               status="completed"
-              mimeType="image/png" // Since we're using a pre-generated PNG thumbnail
+              mimeType={cvData.thumbnailUrl ? 'image/png' : cvData.mimeType} // Use PNG mime type for thumbnail
             />
           )}
         </div>

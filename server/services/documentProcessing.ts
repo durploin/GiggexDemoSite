@@ -8,6 +8,37 @@ import { PDFDocument } from 'pdf-lib';
 import sharp from 'sharp';
 import { uploadDocument } from './azure-storage';
 
+async function generatePDFThumbnail(pdfBuffer: Buffer): Promise<Buffer> {
+  // Load the PDF document
+  const pdfDoc = await PDFDocument.load(pdfBuffer);
+
+  // Get the first page
+  const pages = pdfDoc.getPages();
+  if (pages.length === 0) {
+    throw new Error('PDF has no pages');
+  }
+
+  // Get the first page dimensions
+  const page = pages[0];
+  const { width, height } = page.getSize();
+
+  // Create a new PDF with just the first page
+  const thumbnailDoc = await PDFDocument.create();
+  const [copiedPage] = await thumbnailDoc.copyPages(pdfDoc, [0]);
+  thumbnailDoc.addPage(copiedPage);
+
+  // Convert to PNG using sharp
+  const pngBuffer = await sharp(await thumbnailDoc.save())
+    .resize(800, undefined, { // 800px width, maintain aspect ratio
+      fit: 'contain',
+      background: { r: 255, g: 255, b: 255, alpha: 1 }
+    })
+    .png()
+    .toBuffer();
+
+  return pngBuffer;
+}
+
 export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string, documentType: string): Promise<void> {
   const processingMetadata = {
     startTime: new Date().toISOString(),
@@ -26,6 +57,31 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
 
     let extractedData;
     const mimeType = getMimeType(originalFileName);
+
+    // Generate thumbnail for PDFs
+    if (mimeType === 'application/pdf') {
+      try {
+        const thumbnailBuffer = await generatePDFThumbnail(documentBuffer);
+        const thumbnailFileName = originalFileName.replace('.pdf', '_thumb.png');
+
+        // Upload the thumbnail using the same path structure but with _thumb.png suffix
+        await uploadDocument(
+          { 
+            buffer: thumbnailBuffer, 
+            originalname: thumbnailFileName,
+            mimetype: 'image/png'
+          },
+          {
+            userId: document.uploaded_by,
+            documentType: { code: documentType },
+            documentId: documentId.toString()
+          }
+        );
+      } catch (error) {
+        console.error('Error generating thumbnail:', error);
+        // Continue processing even if thumbnail generation fails
+      }
+    }
 
     if (documentType === 'driver_lic') {
       extractedData = await processDriverLicense(documentBuffer, mimeType, documentType);
