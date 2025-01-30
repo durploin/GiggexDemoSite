@@ -43,16 +43,16 @@ function TestPage() {
           )}
         </div>
 
-        {/* CV PDF Thumbnail */}
+        {/* CV PDF Thumbnail - Using pre-generated thumbnail */}
         <div>
           <h2 className="text-lg font-medium mb-2">CV Document</h2>
           <DocumentPreview
             id={2}
             fileName="Example CV.pdf"
-            fileUrl="/attached_assets/Rude-1.pdf"
+            fileUrl="/attached_assets/cv_thumbnail.png" // Using the pre-generated thumbnail
             uploadedAt={new Date().toISOString()}
             status="completed"
-            mimeType="application/pdf"
+            mimeType="image/png" // Changed to image/png since we're using a thumbnail
           />
         </div>
       </div>
