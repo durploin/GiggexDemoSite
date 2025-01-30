@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { processDriverLicense } from "./driverLicenseProcessing";
 import { processCV } from "./CVProcessing";
 import { createWorker } from 'tesseract.js';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import sharp from 'sharp';
 import { uploadDocument } from './azure-storage';
 
@@ -18,7 +18,7 @@ async function generatePDFThumbnail(pdfBuffer: Buffer): Promise<Buffer> {
     throw new Error('PDF has no pages');
   }
 
-  // Get the first page dimensions
+  // Get the first page
   const page = pages[0];
   const { width, height } = page.getSize();
 
@@ -27,14 +27,13 @@ async function generatePDFThumbnail(pdfBuffer: Buffer): Promise<Buffer> {
   const [copiedPage] = await thumbnailDoc.copyPages(pdfDoc, [0]);
   thumbnailDoc.addPage(copiedPage);
 
-  // Convert to PNG using sharp
-  const pngBuffer = await sharp(await thumbnailDoc.save())
-    .resize(800, undefined, { // 800px width, maintain aspect ratio
-      fit: 'contain',
-      background: { r: 255, g: 255, b: 255, alpha: 1 }
-    })
-    .png()
-    .toBuffer();
+
+  //Convert the page to PNG before using sharp
+  const pngImage = await copiedPage.render({
+    width: 800,
+    height: height * (800 / width)
+  });
+  const pngBuffer = await pngImage.toBuffer();
 
   return pngBuffer;
 }
