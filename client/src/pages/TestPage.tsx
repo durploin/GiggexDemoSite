@@ -31,11 +31,11 @@ function TestPage() {
       )}
       {data?.url && (
         <div className="inline-block border rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-          <div className="w-48 h-48 relative">
+          <div className="w-48 h-48 relative p-2 flex items-center justify-center bg-white">
             <img
               src={data.url}
               alt="License Thumbnail"
-              className="w-full h-full object-cover"
+              className="max-w-full max-h-full object-contain"
               onError={(e) => {
                 console.error("Image loading failed");
                 (e.target as HTMLImageElement).style.display = "none";
