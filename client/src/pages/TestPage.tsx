@@ -18,33 +18,32 @@ function TestPage() {
   });
 
   return (
-    <div className="container mx-auto p-8 border rounded-lg bg-white">
-      <h1 className="text-2xl font-bold mb-4">Test Page - Driver's License Display</h1>
+    <div className="container mx-auto p-8">
+      <h1 className="text-2xl font-bold mb-4">Test Page - License Thumbnail</h1>
       <div className="text-sm text-gray-500 mb-4">
-        Displaying driver's license (dl7.png) using SAS URL
+        Displaying driver's license thumbnail
       </div>
 
-      {isLoading && <div className="p-8">Loading...</div>}
-      {error && <div className="p-8 text-red-500">Error: {error.message}</div>}
+      {isLoading && <div className="p-4">Loading...</div>}
+      {error && <div className="p-4 text-red-500">Error: {error.message}</div>}
       {!isLoading && !error && !data?.url && (
-        <div className="p-8 text-yellow-500">No license image available</div>
+        <div className="p-4 text-yellow-500">No license image available</div>
       )}
       {data?.url && (
-        <div className="p-4">
-          <div className="border rounded-lg overflow-hidden">
+        <div className="inline-block border rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+          <div className="w-48 h-48 relative">
             <img
               src={data.url}
-              alt="Driver's License (dl7.png)"
-              className="max-w-full h-auto"
+              alt="License Thumbnail"
+              className="w-full h-full object-cover"
               onError={(e) => {
                 console.error("Image loading failed");
                 (e.target as HTMLImageElement).style.display = "none";
               }}
             />
           </div>
-          <div className="mt-4 text-sm text-gray-500">
+          <div className="p-2 bg-gray-50 text-xs text-gray-600">
             <p>MIME Type: {data.mimeType}</p>
-            <p>File: dl7.png</p>
           </div>
         </div>
       )}
