@@ -7,8 +7,11 @@ import * as pdfjsLib from 'pdfjs-dist';
 import App from './App';
 import "./index.css";
 
-// Configure PDF.js worker to use CDN worker file for better compatibility
-pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+// Configure PDF.js worker using dynamic import for better compatibility
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+  'pdfjs-dist/build/pdf.worker.min.js',
+  import.meta.url
+).toString();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

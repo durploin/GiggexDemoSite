@@ -1,5 +1,7 @@
-import { FC, useEffect, useRef } from 'react';
+import { FC, useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
+import { useToast } from '@/hooks/use-toast';
+import { AlertCircle } from 'lucide-react';
 
 interface PdfThumbnailProps {
   url: string;
@@ -9,46 +11,106 @@ interface PdfThumbnailProps {
 
 export const PdfThumbnail: FC<PdfThumbnailProps> = ({ url, width = 96, onThumbnailGenerated }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
 
   useEffect(() => {
     const generateThumbnail = async () => {
-      if (!url || !canvasRef.current) return;
+      if (!url || !canvasRef.current) {
+        console.error('Missing required props:', { url, canvasRef: !!canvasRef.current });
+        return;
+      }
 
       try {
-        const loadingTask = pdfjsLib.getDocument(url);
-        const pdf = await loadingTask.promise;
-        const page = await pdf.getPage(1);
+        console.log('Starting PDF thumbnail generation for:', url);
 
-        // Calculate height to maintain aspect ratio
+        // Load the PDF document
+        const loadingTask = pdfjsLib.getDocument({
+          url,
+          verbosity: pdfjsLib.VerbosityLevel.ERRORS
+        });
+
+        // Add progress callback
+        loadingTask.onProgress = (progress) => {
+          console.log('Loading progress:', progress);
+        };
+
+        const pdf = await loadingTask.promise;
+        console.log('PDF loaded successfully, pages:', pdf.numPages);
+
+        // Get the first page
+        const page = await pdf.getPage(1);
+        console.log('First page retrieved');
+
+        // Calculate dimensions
         const viewport = page.getViewport({ scale: 1.0 });
         const scale = width / viewport.width;
         const scaledViewport = page.getViewport({ scale });
 
+        // Setup canvas
         const canvas = canvasRef.current;
-        const context = canvas.getContext('2d');
+        const context = canvas.getContext('2d', { alpha: false });
 
-        if (!context) return;
+        if (!context) {
+          throw new Error('Could not get canvas context');
+        }
 
         canvas.width = scaledViewport.width;
         canvas.height = scaledViewport.height;
 
+        // Render page
         const renderContext = {
           canvasContext: context,
           viewport: scaledViewport,
+          enableWebGL: true
         };
 
         await page.render(renderContext).promise;
+        console.log('Page rendered to canvas');
 
-        // Convert canvas to data URL and pass it to parent
-        const thumbnailUrl = canvas.toDataURL('image/png');
-        onThumbnailGenerated?.(thumbnailUrl);
+        // Generate thumbnail
+        try {
+          const thumbnailUrl = canvas.toDataURL('image/png');
+          console.log('Thumbnail generated successfully');
+          onThumbnailGenerated?.(thumbnailUrl);
+          setIsLoading(false);
+        } catch (dataUrlError) {
+          console.error('Error converting canvas to data URL:', dataUrlError);
+          throw dataUrlError;
+        }
+
       } catch (error) {
         console.error('Error generating PDF thumbnail:', error);
+        setError(error as Error);
+        toast({
+          variant: "destructive",
+          title: "Failed to generate thumbnail",
+          description: error instanceof Error ? error.message : 'Unknown error occurred'
+        });
+        setIsLoading(false);
       }
     };
 
     generateThumbnail();
-  }, [url, width, onThumbnailGenerated]);
+  }, [url, width, onThumbnailGenerated, toast]);
+
+  if (error) {
+    return (
+      <div className="flex items-center gap-2 text-sm text-destructive">
+        <AlertCircle className="h-4 w-4" />
+        <span>Failed to generate thumbnail: {error.message}</span>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center w-full h-full min-h-[96px] bg-muted rounded-md">
+        <div className="text-sm text-muted-foreground">Generating preview...</div>
+      </div>
+    );
+  }
 
   return <canvas ref={canvasRef} className="hidden" />;
 };
