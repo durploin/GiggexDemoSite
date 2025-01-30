@@ -7,9 +7,10 @@ interface PdfThumbnailProps {
   url: string;
   width?: number;
   onThumbnailGenerated?: (thumbnailUrl: string) => void;
+  onError?: (error: string) => void;
 }
 
-export const PdfThumbnail: FC<PdfThumbnailProps> = ({ url, width = 96, onThumbnailGenerated }) => {
+export const PdfThumbnail: FC<PdfThumbnailProps> = ({ url, width = 96, onThumbnailGenerated, onError }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState<Error | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -32,7 +33,7 @@ export const PdfThumbnail: FC<PdfThumbnailProps> = ({ url, width = 96, onThumbna
         });
 
         // Add progress callback
-        loadingTask.onProgress = (progress) => {
+        loadingTask.onProgress = (progress: { loaded: number; total: number }) => {
           console.log('Loading progress:', progress);
         };
 
@@ -77,23 +78,27 @@ export const PdfThumbnail: FC<PdfThumbnailProps> = ({ url, width = 96, onThumbna
           setIsLoading(false);
         } catch (dataUrlError) {
           console.error('Error converting canvas to data URL:', dataUrlError);
-          throw dataUrlError;
+          const errorMessage = 'Failed to generate thumbnail image';
+          onError?.(errorMessage);
+          throw new Error(errorMessage);
         }
 
       } catch (error) {
         console.error('Error generating PDF thumbnail:', error);
-        setError(error as Error);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+        setError(error instanceof Error ? error : new Error(errorMessage));
+        onError?.(errorMessage);
         toast({
           variant: "destructive",
           title: "Failed to generate thumbnail",
-          description: error instanceof Error ? error.message : 'Unknown error occurred'
+          description: errorMessage
         });
         setIsLoading(false);
       }
     };
 
     generateThumbnail();
-  }, [url, width, onThumbnailGenerated, toast]);
+  }, [url, width, onThumbnailGenerated, onError, toast]);
 
   if (error) {
     return (
