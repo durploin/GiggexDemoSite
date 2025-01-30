@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { processDriverLicense } from "./driverLicenseProcessing";
 import { processCV } from "./CVProcessing";
 import { createWorker } from 'tesseract.js';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, rgb } from 'pdf-lib';
 import sharp from 'sharp';
 import { uploadDocument } from './azure-storage';
 
@@ -37,20 +37,23 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
 
           // Load the PDF document
           const pdfDoc = await PDFDocument.load(documentBuffer);
-
-          // Get the first page
           const pages = pdfDoc.getPages();
-          if (pages.length > 0) {
-            console.log('Converting first page to PNG...');
 
-            // Convert first page to PNG using proper method
-            const pdfBytes = await pdfDoc.save();
-            const base64String = await pdfDoc.saveAsBase64({
-              includeRange: [0, 1] // Only include first page
+          if (pages.length > 0) {
+            const firstPage = pages[0];
+            const { width, height } = firstPage.getSize();
+
+            // Create a new PDF with just the first page
+            const singlePagePdf = await PDFDocument.create();
+            const [copiedPage] = await singlePagePdf.copyPages(pdfDoc, [0]);
+            singlePagePdf.addPage(copiedPage);
+
+            // Convert to PNG format with white background
+            const pngBytes = await singlePagePdf.saveAsBase64({
+              format: 'png'
             });
 
-            // Convert base64 to buffer
-            const pngBuffer = Buffer.from(base64String, 'base64');
+            const pngBuffer = Buffer.from(pngBytes, 'base64');
 
             console.log('Generating thumbnail from PNG...');
 
@@ -60,7 +63,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
                 fit: 'contain',
                 background: { r: 255, g: 255, b: 255, alpha: 1 }
               })
-              .toFormat('png')
+              .png()
               .toBuffer();
 
             // Construct thumbnail path based on original document path
@@ -69,6 +72,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
               const thumbnailPath = storagePath.replace('.pdf', '_thumb.png');
               console.log('Uploading thumbnail to:', thumbnailPath);
 
+              // Upload thumbnail
               await uploadDocument(
                 {
                   buffer: thumbnailBuffer,
