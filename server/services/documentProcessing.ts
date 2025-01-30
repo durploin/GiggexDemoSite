@@ -15,6 +15,15 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
   };
 
   try {
+    // First fetch the document details from the database
+    const document = await db.query.credentialDocuments.findFirst({
+      where: eq(credentialDocuments.id, documentId)
+    });
+
+    if (!document) {
+      throw new Error(`Document not found: ${documentId}`);
+    }
+
     let extractedData;
     const mimeType = getMimeType(originalFileName);
 
@@ -24,18 +33,26 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
       // For CV documents, generate thumbnail before processing
       if (mimeType === 'application/pdf') {
         try {
+          console.log('Generating thumbnail for CV document:', documentId);
+
           // Load the PDF document
           const pdfDoc = await PDFDocument.load(documentBuffer);
 
           // Get the first page
           const pages = pdfDoc.getPages();
           if (pages.length > 0) {
-            const firstPage = pages[0];
-            const { width, height } = firstPage.getSize();
+            console.log('Converting first page to PNG...');
 
-            // Convert first page to PNG
-            const pngBytes = await pdfDoc.saveAsBase64({ includeRange: [0, 1] });
-            const pngBuffer = Buffer.from(pngBytes, 'base64');
+            // Convert first page to PNG using proper method
+            const pdfBytes = await pdfDoc.save();
+            const base64String = await pdfDoc.saveAsBase64({
+              includeRange: [0, 1] // Only include first page
+            });
+
+            // Convert base64 to buffer
+            const pngBuffer = Buffer.from(base64String, 'base64');
+
+            console.log('Generating thumbnail from PNG...');
 
             // Generate thumbnail using sharp
             const thumbnailBuffer = await sharp(pngBuffer)
@@ -46,9 +63,12 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
               .toFormat('png')
               .toBuffer();
 
-            // Upload thumbnail
-            const thumbnailPath = document.storage_path?.replace('.pdf', '_thumb.png');
-            if (thumbnailPath) {
+            // Construct thumbnail path based on original document path
+            const storagePath = document.storage_path || document.blob_path;
+            if (storagePath) {
+              const thumbnailPath = storagePath.replace('.pdf', '_thumb.png');
+              console.log('Uploading thumbnail to:', thumbnailPath);
+
               await uploadDocument(
                 {
                   buffer: thumbnailBuffer,
@@ -63,6 +83,8 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
                   documentId: documentId.toString()
                 }
               );
+
+              console.log('Thumbnail uploaded successfully');
             }
           }
         } catch (error) {
