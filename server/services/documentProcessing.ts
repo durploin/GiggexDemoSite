@@ -24,20 +24,42 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
     let extractedData;
     const mimeType = getMimeType(originalFileName);
 
+    // Upload the main document first to get its path
+    const uploadResult = await uploadDocument(
+      {
+        buffer: documentBuffer,
+        originalname: originalFileName,
+        mimetype: mimeType
+      },
+      {
+        userId: document.uploaded_by,
+        documentType: {
+          code: documentType
+        },
+        documentId: documentId.toString()
+      }
+    );
+
     // Upload thumbnail if provided (for PDFs)
     let thumbnailUrl: string | undefined;
     if (thumbnailBuffer) {
-      const thumbnailFileName = originalFileName.replace('.pdf', '_thumb.png');
       try {
-        const thumbnailUploadResult = await uploadDocument(thumbnailBuffer, {
-          container: 'credential-documents',
-          contentType: 'image/png',
-          filename: thumbnailFileName,
-          userId: document.uploaded_by,
-          documentType: documentType,
-          credentialType: document.credential_id.toString()
-        });
-        thumbnailUrl = thumbnailUploadResult.url;
+        // Use the same path structure as the main document but with _thumb.png suffix
+        const thumbnailResult = await uploadDocument(
+          {
+            buffer: thumbnailBuffer,
+            originalname: originalFileName.replace('.pdf', '_thumb.png'),
+            mimetype: 'image/png'
+          },
+          {
+            userId: document.uploaded_by,
+            documentType: {
+              code: documentType
+            },
+            documentId: `${documentId}_thumb`
+          }
+        );
+        thumbnailUrl = thumbnailResult.file_url;
       } catch (error) {
         console.error('Failed to upload thumbnail:', error);
         // Continue processing even if thumbnail upload fails
@@ -56,10 +78,12 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
     // Update document record with analysis information
     await db.update(credentialDocuments)
       .set({
+        file_url: uploadResult.file_url,
+        storage_path: uploadResult.blobPath,
         metadata: {
           processingStatus: 'completed',
           extractedData,
-          thumbnailUrl, // Store the thumbnail URL in metadata
+          thumbnailUrl,
           processingMetadata: {
             ...processingMetadata,
             endTime: new Date().toISOString()
