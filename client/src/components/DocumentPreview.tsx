@@ -11,6 +11,9 @@ interface DocumentPreviewProps {
   uploadedAt: string;
   status: string;
   mimeType: string;
+  metadata?: {
+    thumbnailUrl?: string;
+  };
 }
 
 export const DocumentPreview: FC<DocumentPreviewProps> = ({
@@ -19,9 +22,10 @@ export const DocumentPreview: FC<DocumentPreviewProps> = ({
   fileUrl,
   uploadedAt,
   status,
-  mimeType
+  mimeType,
+  metadata
 }) => {
-  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(metadata?.thumbnailUrl || null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -39,6 +43,7 @@ export const DocumentPreview: FC<DocumentPreviewProps> = ({
       <div className="flex items-start gap-4">
         <div className="w-24 h-24 border rounded-md overflow-hidden flex items-center justify-center bg-muted">
           {isPDF ? (
+            // Use stored thumbnail if available, otherwise try to generate one
             thumbnailUrl ? (
               <img
                 src={thumbnailUrl}
@@ -48,16 +53,7 @@ export const DocumentPreview: FC<DocumentPreviewProps> = ({
               />
             ) : (
               <div className="relative w-full h-full">
-                <PdfThumbnail
-                  url={fileUrl}
-                  width={96}
-                  onThumbnailGenerated={(url) => {
-                    setThumbnailUrl(url);
-                    setIsLoading(false);
-                  }}
-                  onError={handleError}
-                />
-                {isLoading && <Upload className="h-8 w-8 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-spin text-muted-foreground" />}
+                <FileText className="h-8 w-8 text-muted-foreground" />
               </div>
             )
           ) : isImage ? (

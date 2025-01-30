@@ -24,7 +24,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
     let extractedData;
     const mimeType = getMimeType(originalFileName);
 
-    // Upload the main document first to get its path
+    // Upload the main document first
     const uploadResult = await uploadDocument(
       {
         buffer: documentBuffer,
@@ -44,11 +44,11 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
     let thumbnailUrl: string | undefined;
     if (thumbnailBuffer) {
       try {
-        // Use the same path structure as the main document but with _thumb.png suffix
+        // Store thumbnail in same folder structure but with _thumb suffix
         const thumbnailResult = await uploadDocument(
           {
             buffer: thumbnailBuffer,
-            originalname: originalFileName.replace('.pdf', '_thumb.png'),
+            originalname: `${documentId}_thumb.png`,
             mimetype: 'image/png'
           },
           {
@@ -56,7 +56,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
             documentType: {
               code: documentType
             },
-            documentId: `${documentId}_thumb`
+            documentId: documentId.toString()
           }
         );
         thumbnailUrl = thumbnailResult.file_url;
