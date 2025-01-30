@@ -1,8 +1,5 @@
-import { useEffect, useRef } from "react";
-import * as pdfjsLib from "pdfjs-dist";
-
-// Set the worker source - required for pdf.js to work
-pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+import { FC, useEffect, useRef } from 'react';
+import * as pdfjsLib from 'pdfjs-dist';
 
 interface PdfThumbnailProps {
   url: string;
@@ -10,7 +7,7 @@ interface PdfThumbnailProps {
   onThumbnailGenerated?: (thumbnailUrl: string) => void;
 }
 
-export const PdfThumbnail = ({ url, width = 96, onThumbnailGenerated }: PdfThumbnailProps) => {
+export const PdfThumbnail: FC<PdfThumbnailProps> = ({ url, width = 96, onThumbnailGenerated }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {

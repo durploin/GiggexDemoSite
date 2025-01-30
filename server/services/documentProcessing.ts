@@ -4,7 +4,6 @@ import { eq } from "drizzle-orm";
 import { processDriverLicense } from "./driverLicenseProcessing";
 import { processCV } from "./CVProcessing";
 import { uploadDocument } from './azure-storage';
-import path from 'path';
 
 export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string, documentType: string): Promise<void> {
   const processingMetadata = {

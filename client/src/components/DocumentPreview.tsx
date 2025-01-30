@@ -36,25 +36,23 @@ export const DocumentPreview: FC<DocumentPreviewProps> = ({
     <Card className="p-4 mt-4">
       <div className="flex items-start gap-4">
         <div className="w-24 h-24 border rounded-md overflow-hidden flex items-center justify-center bg-muted">
-          {isPDF && (
-            <>
-              {thumbnailUrl ? (
-                <img
-                  src={thumbnailUrl}
-                  alt={fileName}
-                  className="w-full h-full object-contain"
+          {isPDF ? (
+            thumbnailUrl ? (
+              <img
+                src={thumbnailUrl}
+                alt={fileName}
+                className="w-full h-full object-contain"
+              />
+            ) : (
+              <div className="relative w-full h-full">
+                <PdfThumbnail
+                  url={fileUrl}
+                  width={96}
+                  onThumbnailGenerated={setThumbnailUrl}
                 />
-              ) : (
-                <>
-                  <PdfThumbnail
-                    url={fileUrl}
-                    width={96}
-                    onThumbnailGenerated={setThumbnailUrl}
-                  />
-                  <Upload className="h-8 w-8 animate-spin text-muted-foreground" />
-                </>
-              )}
-            </>
+                <Upload className="h-8 w-8 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-spin text-muted-foreground" />
+              </div>
+            )
           ) : isImage ? (
             <img
               src={fileUrl}
