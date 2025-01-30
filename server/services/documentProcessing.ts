@@ -5,7 +5,7 @@ import { processDriverLicense } from "./driverLicenseProcessing";
 import { processCV } from "./CVProcessing";
 import { uploadDocument } from './azure-storage';
 
-export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string, documentType: string): Promise<void> {
+export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string, documentType: string, thumbnailBuffer?: Buffer): Promise<void> {
   const processingMetadata = {
     startTime: new Date().toISOString(),
     status: 'processing' as const
@@ -24,6 +24,26 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
     let extractedData;
     const mimeType = getMimeType(originalFileName);
 
+    // Upload thumbnail if provided (for PDFs)
+    let thumbnailUrl: string | undefined;
+    if (thumbnailBuffer) {
+      const thumbnailFileName = originalFileName.replace('.pdf', '_thumb.png');
+      try {
+        const thumbnailUploadResult = await uploadDocument(thumbnailBuffer, {
+          container: 'credential-documents',
+          contentType: 'image/png',
+          filename: thumbnailFileName,
+          userId: document.uploaded_by,
+          documentType: documentType,
+          credentialType: document.credential_id.toString()
+        });
+        thumbnailUrl = thumbnailUploadResult.url;
+      } catch (error) {
+        console.error('Failed to upload thumbnail:', error);
+        // Continue processing even if thumbnail upload fails
+      }
+    }
+
     // Process document based on type
     if (documentType === 'driver_lic') {
       extractedData = await processDriverLicense(documentBuffer, mimeType, documentType);
@@ -39,6 +59,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
         metadata: {
           processingStatus: 'completed',
           extractedData,
+          thumbnailUrl, // Store the thumbnail URL in metadata
           processingMetadata: {
             ...processingMetadata,
             endTime: new Date().toISOString()

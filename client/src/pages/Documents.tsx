@@ -63,6 +63,7 @@ const DocumentThumbnail: FC<DocumentThumbnailProps> = ({ document }) => {
 function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [activeUploadType, setActiveUploadType] = useState<'license' | 'cv' | null>(null);
+  const [thumbnailDataUrl, setThumbnailDataUrl] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -81,6 +82,12 @@ function Documents() {
       formData.append('file', file);
       formData.append('documentType', type === 'license' ? 'driver_lic' : 'cv');
       formData.append('documentTypeId', type === 'license' ? '49' : '50');
+
+      if (file.type === 'application/pdf' && thumbnailDataUrl) {
+        const response = await fetch(thumbnailDataUrl);
+        const blob = await response.blob();
+        formData.append('thumbnail', blob, `${file.name.replace('.pdf', '')}_thumb.png`);
+      }
 
       const response = await fetch('/api/documents/upload', {
         method: 'POST',
@@ -102,6 +109,7 @@ function Documents() {
       });
       setSelectedFile(null);
       setActiveUploadType(null);
+      setThumbnailDataUrl(null);
       const fileInput = document.querySelector(`input#${type}-file`) as HTMLInputElement;
       if (fileInput) fileInput.value = '';
       queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
@@ -124,9 +132,11 @@ function Documents() {
     if (file) {
       setSelectedFile(file);
       setActiveUploadType(type);
+      setThumbnailDataUrl(null);
     } else {
       setSelectedFile(null);
       setActiveUploadType(null);
+      setThumbnailDataUrl(null);
     }
   };
 
@@ -146,6 +156,10 @@ function Documents() {
 
   const getCVDocuments = () => {
     return documents.filter(doc => doc.credential_id === 50);
+  };
+
+  const handleThumbnailGenerated = (dataUrl: string) => {
+    setThumbnailDataUrl(dataUrl);
   };
 
   if (isLoading) {
