@@ -1,4 +1,4 @@
-import { FC, useState, useEffect } from 'react';
+import { FC, useState, useEffect, useRef } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Stepper, Step } from "@/components/ui/stepper";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import * as pdfjs from 'pdfjs-dist';
+
 
 interface Category {
   id: number;
@@ -31,6 +33,9 @@ interface DocumentThumbnailProps {
 
 const DocumentThumbnail: FC<DocumentThumbnailProps> = ({ document }) => {
   const [imageUrl, setImageUrl] = useState<string>('');
+  const [pdfThumbnail, setPdfThumbnail] = useState<string | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     const fetchUrl = async () => {
@@ -39,24 +44,72 @@ const DocumentThumbnail: FC<DocumentThumbnailProps> = ({ document }) => {
         if (!response.ok) throw new Error('Failed to get document URL');
         const data = await response.json();
         setImageUrl(data.url);
+
+        // If it's a PDF, generate and upload thumbnail
+        if (document.mime_type === 'application/pdf' && data.url) {
+          const pdf = await pdfjs.getDocument(data.url).promise;
+          const page = await pdf.getPage(1);
+
+          const canvas = canvasRef.current;
+          if (!canvas) return;
+
+          const scale = 0.5;
+          const viewport = page.getViewport({ scale });
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+
+          const context = canvas.getContext('2d');
+          if (!context) return;
+
+          await page.render({
+            canvasContext: context,
+            viewport
+          }).promise;
+
+          // Convert canvas to blob
+          const blob = await new Promise<Blob>((resolve) => {
+            canvas.toBlob((blob) => resolve(blob!), 'image/png');
+          });
+
+          // Create FormData with the thumbnail
+          const formData = new FormData();
+          formData.append('file', blob, `${document.file_name.replace('.pdf', '')}_thumb.png`);
+          formData.append('documentTypeId', document.credential_id.toString());
+          formData.append('documentType', 'cv');
+
+          // Upload the thumbnail
+          const uploadResponse = await fetch('/api/documents/upload', {
+            method: 'POST',
+            body: formData,
+            credentials: 'include'
+          });
+
+          if (uploadResponse.ok) {
+            // Invalidate documents query to refresh the list
+            queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+          }
+        }
       } catch (error) {
         console.error('Error getting document URL:', error);
       }
     };
 
     fetchUrl();
-  }, [document.id]);
+  }, [document.id, document.mime_type, document.file_name, document.credential_id, queryClient]);
 
   if (!imageUrl) {
     return <div>Loading...</div>;
   }
 
   return (
-    <img
-      src={imageUrl}
-      alt="Document thumbnail"
-      className="max-w-[200px] h-auto border rounded-md shadow-sm"
-    />
+    <>
+      <canvas ref={canvasRef} style={{ display: 'none' }} />
+      <img
+        src={imageUrl}
+        alt="Document thumbnail"
+        className="max-w-[200px] h-auto border rounded-md shadow-sm"
+      />
+    </>
   );
 };
 
