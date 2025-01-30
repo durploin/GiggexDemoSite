@@ -1,11 +1,8 @@
-import { FC, useState, useEffect, useRef } from 'react';
-import { Document, Page, pdfjs } from 'react-pdf';
+import { FC, useState } from 'react';
+import { Document, Page } from 'react-pdf';
 import { FileText, FileImage, Upload, AlertCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { Card } from './ui/card';
-
-// Set pdf.js worker
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.js`;
 
 interface DocumentPreviewProps {
   id: number; 
@@ -26,46 +23,19 @@ export const DocumentPreview: FC<DocumentPreviewProps> = ({
 }) => {
   const [numPages, setNumPages] = useState<number>();
   const [error, setError] = useState<Error | null>(null);
-  const [pdfThumbnail, setPdfThumbnail] = useState<string | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  console.log('DocumentPreview props:', {
+    id,
+    fileName,
+    fileUrl,
+    uploadedAt,
+    status,
+    mimeType
+  });
 
   const isPDF = mimeType === 'application/pdf';
   const isImage = mimeType.startsWith('image/');
   const isDoc = mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-
-  useEffect(() => {
-    if (isPDF && fileUrl) {
-      const generateThumbnail = async () => {
-        try {
-          const pdf = await pdfjs.getDocument(fileUrl).promise;
-          const page = await pdf.getPage(1);
-          const scale = 0.5;
-          const viewport = page.getViewport({ scale });
-
-          const canvas = canvasRef.current;
-          if (!canvas) return;
-
-          const context = canvas.getContext('2d');
-          if (!context) return;
-
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
-
-          await page.render({
-            canvasContext: context,
-            viewport: viewport
-          }).promise;
-
-          setPdfThumbnail(canvas.toDataURL('image/png'));
-        } catch (err) {
-          console.error('Error generating PDF thumbnail:', err);
-          setError(err instanceof Error ? err : new Error('Failed to generate thumbnail'));
-        }
-      };
-
-      generateThumbnail();
-    }
-  }, [fileUrl, isPDF]);
 
   if (!fileUrl) {
     console.error('No fileUrl provided for document:', fileName);
@@ -76,14 +46,24 @@ export const DocumentPreview: FC<DocumentPreviewProps> = ({
     <Card className="p-4 mt-4">
       <div className="flex items-start gap-4">
         <div className="w-24 h-24 border rounded-md overflow-hidden flex items-center justify-center bg-muted">
-          {isPDF && pdfThumbnail ? (
-            <img
-              src={pdfThumbnail}
-              alt={`Thumbnail for ${fileName}`}
-              className="w-full h-full object-contain"
-            />
-          ) : isPDF && !pdfThumbnail ? (
-            <canvas ref={canvasRef} style={{ display: 'none' }} />
+          {isPDF && fileUrl ? (
+            <Document
+              file={fileUrl}
+              onLoadSuccess={({ numPages }) => setNumPages(numPages)}
+              onLoadError={(error) => {
+                console.error('PDF load error:', error);
+                setError(error);
+              }}
+              loading={<Upload className="h-8 w-8 animate-spin text-muted-foreground" />}
+              error={<AlertCircle className="h-8 w-8 text-destructive" />}
+            >
+              <Page
+                pageNumber={1}
+                width={96}
+                renderAnnotationLayer={false}
+                renderTextLayer={false}
+              />
+            </Document>
           ) : isImage && fileUrl ? (
             <img
               src={fileUrl}

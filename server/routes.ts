@@ -100,15 +100,9 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Document upload endpoint
-  app.post("/api/documents/upload", requireAuth, upload.fields([
-    { name: 'file', maxCount: 1 },
-    { name: 'thumbnail', maxCount: 1 }
-  ]), async (req, res) => {
+  app.post("/api/documents/upload", requireAuth, upload.single('file'), async (req, res) => {
     try {
-      const mainFile = req.files['file']?.[0];
-      const thumbnailFile = req.files['thumbnail']?.[0];
-
-      if (!mainFile) {
+      if (!req.file) {
         return res.status(400).json({ error: "No file uploaded" });
       }
 
@@ -129,10 +123,9 @@ export function registerRoutes(app: Express): Server {
         userId,
         documentTypeId,
         documentType,
-        filename: mainFile.originalname,
-        mimetype: mainFile.mimetype,
-        size: mainFile.size,
-        hasThumbnail: !!thumbnailFile
+        filename: req.file.originalname,
+        mimetype: req.file.mimetype,
+        size: req.file.size
       });
 
       // Create document record first
@@ -140,10 +133,10 @@ export function registerRoutes(app: Express): Server {
         .values({
           credential_id: documentTypeId,
           document_type: documentType,
-          file_name: mainFile.originalname,
+          file_name: req.file.originalname,
           file_url: '',  // Initially empty, updated after blob storage
-          mime_type: mainFile.mimetype,
-          file_size: mainFile.size,
+          mime_type: req.file.mimetype,
+          file_size: req.file.size,
           uploaded_by: userId,
           verification_status: 'pending',
           metadata: {
@@ -154,12 +147,12 @@ export function registerRoutes(app: Express): Server {
         })
         .returning();
 
-      // Upload main file to blob storage
+      // Upload to blob storage with proper document type structure
       const uploadResult = await uploadDocument(
         {
-          buffer: mainFile.buffer,
-          originalname: mainFile.originalname,
-          mimetype: mainFile.mimetype,
+          buffer: req.file.buffer,
+          originalname: req.file.originalname,
+          mimetype: req.file.mimetype,
         },
         {
           userId,
@@ -170,25 +163,6 @@ export function registerRoutes(app: Express): Server {
         }
       );
 
-      // Upload thumbnail if provided
-      let thumbnailResult = null;
-      if (thumbnailFile) {
-        thumbnailResult = await uploadDocument(
-          {
-            buffer: thumbnailFile.buffer,
-            originalname: thumbnailFile.originalname,
-            mimetype: thumbnailFile.mimetype,
-          },
-          {
-            userId,
-            documentType: {
-              code: documentType
-            },
-            documentId: document.id.toString()
-          }
-        );
-      }
-
       // Update document with storage info
       await db.update(credentialDocuments)
         .set({
@@ -198,21 +172,19 @@ export function registerRoutes(app: Express): Server {
           blob_container: uploadResult.blobContainer,
           metadata: {
             processingStatus: 'processing',
-            uploadInfo: uploadResult,
-            thumbnailPath: thumbnailResult?.blobPath
+            uploadInfo: uploadResult
           },
           updated_at: new Date()
         })
         .where(eq(credentialDocuments.id, document.id));
 
-      // Process document
-      await processDocument(document.id, mainFile.buffer, mainFile.originalname, documentType);
+      // Process document with Form Recognizer
+      await processDocument(document.id, req.file.buffer, req.file.originalname, documentType);
 
       res.json({
         success: true,
         documentId: document.id,
         blobPath: uploadResult.blobPath,
-        thumbnailPath: thumbnailResult?.blobPath,
         uploadResult
       });
 
