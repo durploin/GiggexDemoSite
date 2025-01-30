@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { DocumentPreview } from "@/components/DocumentPreview";
 
 interface LicenseResponse {
   url: string;
@@ -12,38 +13,49 @@ const fetchLatestLicense = async (): Promise<LicenseResponse> => {
 };
 
 function TestPage() {
-  const { data, isLoading, error } = useQuery<LicenseResponse>({
+  const { data: licenseData, isLoading: licenseLoading, error: licenseError } = useQuery<LicenseResponse>({
     queryKey: ["/api/documents/latest-license"],
     queryFn: fetchLatestLicense,
   });
 
   return (
     <div className="container mx-auto p-8">
-      <h1 className="text-2xl font-bold mb-4">Test Page - License Thumbnail</h1>
-      <div className="text-sm text-gray-500 mb-4">
-        Displaying driver's license thumbnail
-      </div>
+      <h1 className="text-2xl font-bold mb-4">Document Thumbnails Test</h1>
 
-      {isLoading && <div className="p-4">Loading...</div>}
-      {error && <div className="p-4 text-red-500">Error: {error.message}</div>}
-      {!isLoading && !error && !data?.url && (
-        <div className="p-4 text-yellow-500">No license image available</div>
-      )}
-      {data?.url && (
-        <div className="inline-block border rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-          <div className="w-48 h-48 relative p-2 flex items-center justify-center bg-white">
-            <img
-              src={data.url}
-              alt="License Thumbnail"
-              className="max-w-full max-h-full object-contain"
-              onError={(e) => {
-                console.error("Image loading failed");
-                (e.target as HTMLImageElement).style.display = "none";
-              }}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        {/* License Image Thumbnail */}
+        <div>
+          <h2 className="text-lg font-medium mb-2">License Image</h2>
+          {licenseLoading && <div className="p-4">Loading...</div>}
+          {licenseError && <div className="p-4 text-red-500">Error: {licenseError.message}</div>}
+          {!licenseLoading && !licenseError && !licenseData?.url && (
+            <div className="p-4 text-yellow-500">No license image available</div>
+          )}
+          {licenseData?.url && (
+            <DocumentPreview
+              id={1}
+              fileName="Driver's License"
+              fileUrl={licenseData.url}
+              uploadedAt={new Date().toISOString()}
+              status="completed"
+              mimeType={licenseData.mimeType}
             />
-          </div>
+          )}
         </div>
-      )}
+
+        {/* CV PDF Thumbnail */}
+        <div>
+          <h2 className="text-lg font-medium mb-2">CV Document</h2>
+          <DocumentPreview
+            id={2}
+            fileName="Example CV.pdf"
+            fileUrl="/attached_assets/Rude-1.pdf"
+            uploadedAt={new Date().toISOString()}
+            status="completed"
+            mimeType="application/pdf"
+          />
+        </div>
+      </div>
     </div>
   );
 }
