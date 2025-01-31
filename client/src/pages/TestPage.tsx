@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { DocumentPreview } from "@/components/DocumentPreview";
-import { useState } from 'react';
-import { Document, Page } from 'react-pdf';
+import { useEffect, useRef } from 'react';
+import * as pdfjsLib from 'pdfjs-dist';
+
+// Set worker path for pdf.js
+pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
 
 interface LicenseResponse {
   url: string;
@@ -10,6 +13,7 @@ interface LicenseResponse {
 
 interface CVResponse {
   url: string;
+  thumbnailUrl: string | null;
   mimeType: string;
 }
 
@@ -26,9 +30,7 @@ const fetchCVDocument = async (): Promise<CVResponse> => {
 };
 
 function TestPage() {
-  const [numPages, setNumPages] = useState<number | null>(null);
-  const [pageNumber, setPageNumber] = useState<number>(1);
-  const [pdfError, setPdfError] = useState<string | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const { data: licenseData, isLoading: licenseLoading, error: licenseError } = useQuery<LicenseResponse>({
     queryKey: ["/api/documents/latest-license"],
@@ -40,15 +42,39 @@ function TestPage() {
     queryFn: fetchCVDocument,
   });
 
-  function onDocumentLoadSuccess({ numPages }: { numPages: number }) {
-    setNumPages(numPages);
-    setPdfError(null);
-  }
+  useEffect(() => {
+    const renderPDF = async () => {
+      if (cvData?.url && canvasRef.current) {
+        try {
+          // Fetch the PDF from Azure
+          const pdf = await pdfjsLib.getDocument(cvData.url).promise;
 
-  function onDocumentLoadError(error: Error) {
-    console.error('Error loading PDF:', error);
-    setPdfError(error.message);
-  }
+          // Get the first page
+          const page = await pdf.getPage(1);
+
+          // Set canvas size to match the PDF page
+          const viewport = page.getViewport({ scale: 1.5 });
+          const canvas = canvasRef.current;
+          const context = canvas.getContext('2d');
+
+          if (context) {
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+
+            // Render the PDF page
+            await page.render({
+              canvasContext: context,
+              viewport: viewport
+            }).promise;
+          }
+        } catch (error) {
+          console.error('Error rendering PDF:', error);
+        }
+      }
+    };
+
+    renderPDF();
+  }, [cvData?.url]);
 
   return (
     <div className="container mx-auto p-8">
@@ -80,38 +106,13 @@ function TestPage() {
           <h2 className="text-lg font-medium mb-2">CV First Page Preview</h2>
           {cvLoading && <div className="p-4">Loading...</div>}
           {cvError && <div className="p-4 text-red-500">Error: {cvError.message}</div>}
-          {pdfError && <div className="p-4 text-red-500">PDF Error: {pdfError}</div>}
           {!cvLoading && !cvError && !cvData && (
             <div className="p-4 text-yellow-500">No CV document available</div>
           )}
-          {cvData?.url && (
-            <div className="border border-gray-200 rounded-lg shadow-sm">
-              <Document
-                file={cvData.url}
-                onLoadSuccess={onDocumentLoadSuccess}
-                onLoadError={onDocumentLoadError}
-                loading={<div className="p-4">Loading PDF...</div>}
-                error={<div className="p-4 text-red-500">Failed to load PDF</div>}
-                options={{
-                  cMapUrl: `https://unpkg.com/pdfjs-dist@3.4.120/cmaps/`,
-                  cMapPacked: true,
-                  standardFontDataUrl: `https://unpkg.com/pdfjs-dist@3.4.120/standard_fonts/`
-                }}
-              >
-                <Page 
-                  pageNumber={pageNumber} 
-                  width={600}
-                  renderAnnotationLayer={false}
-                  renderTextLayer={false}
-                />
-              </Document>
-              {numPages && (
-                <div className="p-2 text-center text-sm text-gray-600">
-                  Page {pageNumber} of {numPages}
-                </div>
-              )}
-            </div>
-          )}
+          <canvas 
+            ref={canvasRef}
+            className="border border-gray-200 rounded-lg shadow-sm"
+          />
         </div>
       </div>
     </div>

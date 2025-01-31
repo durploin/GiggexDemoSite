@@ -349,7 +349,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update CV document endpoint to return SAS URL
+  // Get latest CV document
   app.get("/api/documents/cv", requireAuth, async (req, res) => {
     try {
       const userId = req.user?.id;
@@ -375,28 +375,38 @@ export function registerRoutes(app: Express): Server {
       }
 
       const blobPath = document.storage_path || document.blob_path;
+      const thumbnailPath = blobPath.replace('.pdf', '_thumb.png');
+
       if (!blobPath) {
         return res.status(404).json({ error: "Document blob path not found" });
       }
 
-      console.log('Using blob path:', blobPath);
+      console.log('Using blob paths:', { pdf: blobPath, thumbnail: thumbnailPath });
 
       try {
-        const sasUrl = await generateSasUrl(blobPath, {
+        // Generate SAS URLs for both PDF and thumbnail
+        const pdfUrl = await generateSasUrl(blobPath, {
           permissions: 'read',
           expiresInMinutes: 60
         });
-        console.log('Generated SAS URL for document');
+
+        const thumbnailUrl = await generateSasUrl(thumbnailPath, {
+          permissions: 'read',
+          expiresInMinutes: 60
+        });
+
+        console.log('Generated SAS URLs for CV document');
 
         res.json({
-          url: sasUrl,
+          url: pdfUrl,
+          thumbnailUrl: thumbnailUrl,
           mimeType: document.mime_type
         });
 
       } catch (error) {
-        console.error('Error generating SAS URL:', error);
+        console.error('Error generating SAS URLs:', error);
         res.status(500).json({
-          error: "Failed to get document URL",
+          error: "Failed to get document URLs",
           details: error instanceof Error ? error.message : String(error)
         });
       }
@@ -409,6 +419,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+
   // Get all cities
   app.get("/api/cities", async (req, res) => {
     try {
