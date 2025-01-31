@@ -4,11 +4,35 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { DocumentPreview } from "@/components/DocumentPreview";
 import { useEffect, useRef } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 
 // Set worker path for pdf.js
 pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+
+interface LicenseResponse {
+  url: string;
+  mimeType: string;
+}
+
+interface CVResponse {
+  url: string;
+  thumbnailUrl: string | null;
+  mimeType: string;
+}
+
+const fetchLatestLicense = async (): Promise<LicenseResponse> => {
+  const response = await fetch("/api/documents/latest-license");
+  if (!response.ok) throw new Error("Failed to fetch latest license");
+  return response.json();
+};
+
+const fetchCVDocument = async (): Promise<CVResponse> => {
+  const response = await fetch("/api/documents/cv");
+  if (!response.ok) throw new Error("Failed to fetch CV");
+  return response.json();
+};
 
 function TestPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -112,17 +136,68 @@ function TestPage() {
     }
   };
 
-
-  const { data: cvData, isLoading: cvLoading, error: cvError } = useQuery<any>({ //Type any since CVResponse is removed
-    queryKey: ["/api/documents/cv"],
-    queryFn: () => fetch("/api/documents/cv").then(res => res.json()) //Simplified fetch
+  const { data: licenseData, isLoading: licenseLoading, error: licenseError } = useQuery<LicenseResponse>({
+    queryKey: ["/api/documents/latest-license"],
+    queryFn: fetchLatestLicense,
   });
+
+  const { data: cvData, isLoading: cvLoading, error: cvError } = useQuery<CVResponse>({
+    queryKey: ["/api/documents/cv"],
+    queryFn: fetchCVDocument,
+  });
+
+  useEffect(() => {
+    const renderPDF = async () => {
+      if (cvData?.url && canvasRef.current) {
+        try {
+          const pdf = await pdfjsLib.getDocument(cvData?.url).promise;
+          const page = await pdf.getPage(1);
+          const viewport = page.getViewport({ scale: 1.5 });
+          const canvas = canvasRef.current;
+          const context = canvas.getContext('2d');
+
+          if (context) {
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+            await page.render({
+              canvasContext: context,
+              viewport: viewport
+            }).promise;
+          }
+        } catch (error) {
+          console.error('Error rendering PDF:', error);
+        }
+      }
+    };
+
+    renderPDF();
+  }, [cvData?.url]);
 
   return (
     <div className="container mx-auto p-8">
-      <h1 className="text-2xl font-bold mb-4">PDF Preview Test</h1>
+      <h1 className="text-2xl font-bold mb-4">Document Preview Test</h1>
 
       <div className="grid grid-cols-1 gap-8">
+        {/* License Image Thumbnail */}
+        <div>
+          <h2 className="text-lg font-medium mb-2">License Image</h2>
+          {licenseLoading && <div className="p-4">Loading...</div>}
+          {licenseError && <div className="p-4 text-red-500">Error: {licenseError.message}</div>}
+          {!licenseLoading && !licenseError && !licenseData?.url && (
+            <div className="p-4 text-yellow-500">No license image available</div>
+          )}
+          {licenseData?.url && (
+            <DocumentPreview
+              id={1}
+              fileName="Driver's License"
+              fileUrl={licenseData.url}
+              uploadedAt={new Date().toISOString()}
+              status="completed"
+              mimeType={licenseData.mimeType}
+            />
+          )}
+        </div>
+
         {/* PDF Upload Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-4">
@@ -154,7 +229,7 @@ function TestPage() {
             </Button>
           </div>
 
-          {/* PDF Preview */}
+          {/* PDF Preview Section */}
           <div>
             <h2 className="text-lg font-medium mb-2">PDF Preview</h2>
             <div className="space-y-4">
@@ -175,6 +250,17 @@ function TestPage() {
                   />
                 </div>
               )}
+
+              {/* CV Preview */}
+              <div>
+                <h2 className="text-lg font-medium mb-2">CV Preview</h2>
+                {cvLoading && <div className="p-4">Loading...</div>}
+                {cvError && <div className="p-4 text-red-500">Error: {cvError.message}</div>}
+                {!cvLoading && !cvError && !cvData && (
+                  <div className="p-4 text-yellow-500">No CV document available</div>
+                )}
+                {cvData && <DocumentPreview id={2} fileName="CV" fileUrl={cvData.url} uploadedAt={new Date().toISOString()} status="completed" mimeType={cvData.mimeType}/>}
+              </div>
             </div>
           </div>
         </div>
