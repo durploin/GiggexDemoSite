@@ -1,33 +1,47 @@
-import { PDFDocument } from 'pdf-lib';
+import { spawn } from 'child_process';
 import sharp from 'sharp';
+import { promises as fs } from 'fs';
+import path from 'path';
 
 export async function convertFirstPageToPng(pdfBuffer: Buffer): Promise<Buffer> {
   try {
-    // Load the PDF document
-    const pdfDoc = await PDFDocument.load(pdfBuffer);
+    // Create temp directory
+    const tmpDir = '/tmp/pdf-conversion';
+    await fs.mkdir(tmpDir, { recursive: true });
 
-    // Get the first page
-    const pages = pdfDoc.getPages();
-    if (pages.length === 0) {
-      throw new Error('PDF has no pages');
-    }
+    // Save PDF buffer to temp file
+    const tmpPdfPath = path.join(tmpDir, 'input.pdf');
+    const tmpPngPath = path.join(tmpDir, 'output.png');
+    await fs.writeFile(tmpPdfPath, pdfBuffer);
 
-    const firstPage = pages[0];
+    // Use ghostscript to convert first page of PDF to PNG
+    await new Promise<void>((resolve, reject) => {
+      const gs = spawn('gs', [
+        '-sDEVICE=png16m',
+        '-dFirstPage=1',
+        '-dLastPage=1',
+        '-dNOPAUSE',
+        '-dBATCH',
+        '-r150',
+        `-sOutputFile=${tmpPngPath}`,
+        tmpPdfPath
+      ]);
 
-    // Create a new PDF with just the first page
-    const singlePagePdf = await PDFDocument.create();
-    const [copiedPage] = await singlePagePdf.copyPages(pdfDoc, [0]);
-    singlePagePdf.addPage(copiedPage);
+      gs.on('error', reject);
+      gs.on('close', code => {
+        if (code === 0) resolve();
+        else reject(new Error(`Ghostscript failed with code ${code}`));
+      });
+    });
 
-    // Save the single page PDF
-    const pdfBytes = await singlePagePdf.save();
+    // Read the PNG file
+    const pngBuffer = await fs.readFile(tmpPngPath);
 
-    // Convert to PNG using sharp
-    const image = await sharp(Buffer.from(pdfBytes), { density: 300 })
-      .png()
-      .toBuffer();
+    // Clean up temp files
+    await fs.unlink(tmpPdfPath);
+    await fs.unlink(tmpPngPath);
 
-    return image;
+    return pngBuffer;
   } catch (error) {
     console.error('Error converting PDF to PNG:', error);
     throw error;
