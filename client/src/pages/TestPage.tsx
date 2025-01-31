@@ -1,133 +1,43 @@
-import { useEffect, useState } from "react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Upload } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { useEffect, useRef } from "react";
+import * as pdfjsLib from 'pdfjs-dist';
 
 function TestPage() {
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const { toast } = useToast();
-  const [licenseUrl, setLicenseUrl] = useState<string | null>(null);
-  const [licenseError, setLicenseError] = useState<Error | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  // License Image Loading
   useEffect(() => {
-    const fetchLicenseDocument = async () => {
-      try {
-        const response = await fetch('/api/documents/latest-license', {
-          credentials: 'include'
-        });
+    const renderPDF = async () => {
+      if (canvasRef.current) {
+        try {
+          const pdf = await pdfjsLib.getDocument('/attached_assets/Rude-1.pdf').promise;
+          const page = await pdf.getPage(1);
+          const viewport = page.getViewport({ scale: 1.0 });
+          const canvas = canvasRef.current;
+          const context = canvas.getContext('2d');
 
-        if (!response.ok) {
-          throw new Error('Failed to fetch license');
+          if (context) {
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+            await page.render({
+              canvasContext: context,
+              viewport: viewport
+            }).promise;
+          }
+        } catch (error) {
+          console.error('Error rendering PDF:', error);
         }
-
-        const data = await response.json();
-        setLicenseUrl(data.url);
-      } catch (error) {
-        console.error('Error fetching license:', error);
-        setLicenseError(error instanceof Error ? error : new Error('Failed to fetch license'));
       }
     };
 
-    fetchLicenseDocument();
+    renderPDF();
   }, []);
-
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-    } else {
-      setSelectedFile(null);
-    }
-  };
-
-  const handleUpload = async () => {
-    if (!selectedFile) return;
-
-    const formData = new FormData();
-    formData.append('file', selectedFile);
-    formData.append('documentType', 'cv');
-    formData.append('documentTypeId', '50');
-
-    try {
-      const response = await fetch('/api/documents/upload', {
-        method: 'POST',
-        body: formData,
-        credentials: 'include',
-      });
-
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
-
-      const result = await response.json();
-      console.log('Upload successful:', result);
-
-      toast({
-        title: "Document uploaded",
-        description: "Your PDF has been uploaded successfully.",
-      });
-
-      setSelectedFile(null);
-      const fileInput = document.querySelector('input#pdf-file') as HTMLInputElement;
-      if (fileInput) fileInput.value = '';
-    } catch (error) {
-      console.error('Upload failed:', error);
-      toast({
-        title: "Upload failed",
-        description: error instanceof Error ? error.message : "Failed to upload document",
-        variant: "destructive",
-      });
-    }
-  };
 
   return (
     <div className="container mx-auto p-8">
-      <h1 className="text-2xl font-bold mb-4">Document Tests</h1>
-
-      <div className="grid grid-cols-1 gap-8">
-        {/* License Image Thumbnail */}
-        <div>
-          <h2 className="text-lg font-medium mb-2">License Image</h2>
-          {licenseError ? (
-            <div className="text-sm text-red-500">
-              Failed to load license: {licenseError.message}
-            </div>
-          ) : licenseUrl ? (
-            <img
-              src={licenseUrl}
-              alt="Driver's License"
-              className="max-w-md border rounded shadow-sm"
-            />
-          ) : (
-            <div className="animate-pulse bg-gray-200 h-48 w-80 rounded" />
-          )}
-        </div>
-
-        {/* PDF Upload Section */}
-        <div className="space-y-4">
-          <h2 className="text-lg font-medium mb-2">PDF Upload Test</h2>
-          <div className="flex items-center gap-4">
-            <div className="w-64">
-              <Input
-                id="pdf-file"
-                type="file"
-                accept=".pdf"
-                onChange={handleFileSelect}
-              />
-            </div>
-            <Button
-              variant="outline"
-              onClick={handleUpload}
-              disabled={!selectedFile}
-            >
-              <Upload className="h-4 w-4 mr-2" />
-              Upload
-            </Button>
-          </div>
-        </div>
-      </div>
+      <h1 className="text-2xl font-bold mb-4">PDF First Page Preview</h1>
+      <canvas 
+        ref={canvasRef}
+        className="border border-gray-200 rounded-lg shadow-sm"
+      />
     </div>
   );
 }
