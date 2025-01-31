@@ -1,10 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { DocumentPreview } from "@/components/DocumentPreview";
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { pdfjs } from 'react-pdf';
 
 // Configure PDF.js for our usage
-pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
+pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+  'pdfjs-dist/build/pdf.worker.min.js',
+  import.meta.url,
+).toString();
 
 interface LicenseResponse {
   url: string;
@@ -30,6 +33,7 @@ const fetchCVDocument = async (): Promise<CVResponse> => {
 
 function TestPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [renderError, setRenderError] = useState<string | null>(null);
 
   const { data: licenseData, isLoading: licenseLoading, error: licenseError } = useQuery<LicenseResponse>({
     queryKey: ["/api/documents/latest-license"],
@@ -45,22 +49,11 @@ function TestPage() {
     const renderPDF = async () => {
       if (cvData?.url && canvasRef.current) {
         try {
+          setRenderError(null);
           console.log('Attempting to render PDF from URL:', cvData.url);
 
-          // Create a temporary hidden anchor to trigger download
-          const link = document.createElement('a');
-          link.style.display = 'none';
-          document.body.appendChild(link);
-
-          // Fetch the PDF data as a blob
-          const response = await fetch(cvData.url);
-          const pdfBlob = await response.blob();
-
-          // Convert blob to array buffer for PDF.js
-          const arrayBuffer = await pdfBlob.arrayBuffer();
-
-          // Load PDF using array buffer
-          const loadingTask = pdfjs.getDocument({ data: arrayBuffer });
+          // Load the PDF directly using the URL
+          const loadingTask = pdfjs.getDocument({ url: cvData.url });
           const pdf = await loadingTask.promise;
           console.log('PDF loaded successfully, pages:', pdf.numPages);
 
@@ -86,11 +79,9 @@ function TestPage() {
             await page.render(renderContext).promise;
             console.log('PDF page rendered successfully');
           }
-
-          // Clean up
-          document.body.removeChild(link);
         } catch (error) {
           console.error('Error rendering PDF:', error);
+          setRenderError(error instanceof Error ? error.message : 'Failed to render PDF');
         }
       }
     };
@@ -128,6 +119,7 @@ function TestPage() {
           <h2 className="text-lg font-medium mb-2">CV First Page Preview</h2>
           {cvLoading && <div className="p-4">Loading...</div>}
           {cvError && <div className="p-4 text-red-500">Error: {cvError.message}</div>}
+          {renderError && <div className="p-4 text-red-500">Render Error: {renderError}</div>}
           {!cvLoading && !cvError && !cvData && (
             <div className="p-4 text-yellow-500">No CV document available</div>
           )}
