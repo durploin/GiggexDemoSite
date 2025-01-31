@@ -13,18 +13,26 @@ function TestPage() {
       setError(null);
       setThumbnailUrl(null);
 
+      console.log('Starting PDF generation process...');
+
+      // Load PDF directly as URL first
+      const pdfUrl = '/attached_assets/Rude-1.pdf';
+      console.log('Loading PDF from:', pdfUrl);
+
+      const loadingTask = pdfjsLib.getDocument(pdfUrl);
+      loadingTask.onProgress = (progress) => {
+        console.log('Loading progress:', Math.round(progress.loaded / progress.total * 100), '%');
+      };
+
+      const pdf = await loadingTask.promise;
+      console.log('PDF loaded successfully, pages:', pdf.numPages);
+
       // Create temporary canvas
       const canvas = document.createElement('canvas');
       const context = canvas.getContext('2d');
       if (!context) {
         throw new Error('Failed to get canvas context');
       }
-
-      // Load PDF from attached_assets
-      const response = await fetch('/attached_assets/Rude-1.pdf');
-      const pdfBlob = await response.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({data: pdfBlob}).promise;
-      console.log('PDF loaded successfully');
 
       // Get first page
       const page = await pdf.getPage(1);
@@ -44,7 +52,8 @@ function TestPage() {
 
     } catch (error) {
       console.error('PDF processing error:', error);
-      setError(`Failed to process PDF: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      setError(`Failed to process PDF: ${errorMessage}`);
     }
   };
 
