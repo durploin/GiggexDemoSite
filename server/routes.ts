@@ -21,7 +21,7 @@ import {
   credentialDocuments
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
-import { uploadDocument, generateSasUrl } from "./services/azure-storage";
+import { uploadDocument, generateSasUrl, generateAndStorePDFThumbnail } from "./services/azure-storage";
 import { processDocument } from "./services/documentProcessing";
 import path from "path";
 import { BlobServiceClient, StorageSharedKeyCredential } from "@azure/storage-blob";
@@ -303,7 +303,7 @@ export function registerRoutes(app: Express): Server {
         .from(credentialDocuments)
         .where(and(
           eq(credentialDocuments.uploaded_by, userId),
-          sql`${credentialDocuments.document_type} = 'driver_lic'`
+          eq(credentialDocuments.document_type, 'driver_lic')
         ))
         .orderBy(desc(credentialDocuments.created_at))
         .limit(1);
@@ -364,7 +364,7 @@ export function registerRoutes(app: Express): Server {
         .from(credentialDocuments)
         .where(and(
           eq(credentialDocuments.uploaded_by, userId),
-          sql`${credentialDocuments.document_type} = 'cv'`
+          eq(credentialDocuments.document_type, 'cv')
         ))
         .orderBy(desc(credentialDocuments.created_at))
         .limit(1);
@@ -436,7 +436,7 @@ export function registerRoutes(app: Express): Server {
         .from(credentialDocuments)
         .where(and(
           eq(credentialDocuments.uploaded_by, userId),
-          sql`${credentialDocuments.document_type} = 'cv'`
+          eq(credentialDocuments.document_type, 'cv')
         ))
         .orderBy(desc(credentialDocuments.created_at))
         .limit(1);
@@ -451,7 +451,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Document blob path not found" });
       }
 
-      // Generate the thumbnail path
+      // Generate thumbnail path
       const thumbnailPath = blobPath.replace('.pdf', '_thumb.png');
 
       try {
@@ -893,7 +893,7 @@ export function registerRoutes(app: Express): Server {
         query = query.where(
           sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${lng}::float, ${lat}::float), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
             ${radiusInMeters}
           )`
         );
@@ -967,7 +967,7 @@ export function registerRoutes(app: Express): Server {
         conditions.push(
           sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${lng}::float, ${lat}::float), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat asstring)}), 4326)::geography,
             ${radiusInMeters}
           )`
         );
