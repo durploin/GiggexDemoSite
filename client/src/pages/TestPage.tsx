@@ -12,6 +12,31 @@ function TestPage() {
   const queryClient = useQueryClient();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [pngUrl, setPngUrl] = useState<string | null>(null);
+  const [licenseUrl, setLicenseUrl] = useState<string | null>(null);
+  const [licenseError, setLicenseError] = useState<Error | null>(null);
+
+  // License Image Loading
+  useEffect(() => {
+    const fetchLicenseDocument = async () => {
+      try {
+        const response = await fetch('/api/documents/latest-license', {
+          credentials: 'include'
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch license');
+        }
+
+        const data = await response.json();
+        setLicenseUrl(data.url);
+      } catch (error) {
+        console.error('Error fetching license:', error);
+        setLicenseError(error instanceof Error ? error : new Error('Failed to fetch license'));
+      }
+    };
+
+    fetchLicenseDocument();
+  }, []);
 
   // PDF Preview functionality
   useEffect(() => {
@@ -111,8 +136,19 @@ function TestPage() {
         {/* License Image Thumbnail */}
         <div>
           <h2 className="text-lg font-medium mb-2">License Image</h2>
-          {/* License loading and error handling remains */}
-          {/* License Image display remains */}
+          {licenseError ? (
+            <div className="text-sm text-red-500">
+              Failed to load license: {licenseError.message}
+            </div>
+          ) : licenseUrl ? (
+            <img
+              src={licenseUrl}
+              alt="Driver's License"
+              className="max-w-md border rounded shadow-sm"
+            />
+          ) : (
+            <div className="animate-pulse bg-gray-200 h-48 w-80 rounded" />
+          )}
         </div>
 
         {/* PDF Upload Section */}
