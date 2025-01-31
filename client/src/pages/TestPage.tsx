@@ -116,19 +116,17 @@ function TestPage() {
 
         {/* PDF Thumbnail Test Section */}
         <div>
-          <h2 className="text-lg font-medium mb-2">CV First Page Thumbnail</h2>
+          <h2 className="text-lg font-medium mb-2">CV First Page Preview</h2>
           {cvLoading && <div className="p-4">Loading PDF...</div>}
           {cvError && <div className="p-4 text-red-500">Error: {cvError.message}</div>}
           {error && <div className="p-4 text-red-500">Error: {error}</div>}
 
           {thumbnailUrl && (
-            <div>
-              <img 
-                src={thumbnailUrl} 
-                alt="PDF Thumbnail"
-                className="border border-gray-200 rounded-lg shadow-sm max-w-[200px]"
-              />
-            </div>
+            <img 
+              src={thumbnailUrl} 
+              alt="PDF Thumbnail"
+              className="border border-gray-200 rounded-lg shadow-sm max-w-[200px]"
+            />
           )}
         </div>
       </div>
