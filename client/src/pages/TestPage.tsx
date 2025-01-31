@@ -13,7 +13,6 @@ interface LicenseResponse {
 
 interface CVResponse {
   url: string;
-  thumbnailUrl: string | null;
   mimeType: string;
 }
 
@@ -46,13 +45,18 @@ function TestPage() {
     const renderPDF = async () => {
       if (cvData?.url && canvasRef.current) {
         try {
-          // Fetch the PDF from Azure
-          const pdf = await pdfjsLib.getDocument(cvData.url).promise;
+          console.log('Attempting to render PDF from URL:', cvData.url);
+
+          // Fetch the PDF from Azure using the SAS URL
+          const loadingTask = pdfjsLib.getDocument(cvData.url);
+          const pdf = await loadingTask.promise;
+          console.log('PDF loaded successfully, pages:', pdf.numPages);
 
           // Get the first page
           const page = await pdf.getPage(1);
+          console.log('First page loaded successfully');
 
-          // Set canvas size to match the PDF page
+          // Set canvas size to match the PDF page with higher resolution
           const viewport = page.getViewport({ scale: 1.5 });
           const canvas = canvasRef.current;
           const context = canvas.getContext('2d');
@@ -62,10 +66,13 @@ function TestPage() {
             canvas.width = viewport.width;
 
             // Render the PDF page
-            await page.render({
+            const renderContext = {
               canvasContext: context,
               viewport: viewport
-            }).promise;
+            };
+
+            await page.render(renderContext).promise;
+            console.log('PDF page rendered successfully');
           }
         } catch (error) {
           console.error('Error rendering PDF:', error);
