@@ -1,10 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { DocumentPreview } from "@/components/DocumentPreview";
-import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
+import { useEffect, useRef } from 'react';
+import * as pdfjsLib from 'pdfjs-dist';
+
+// Set worker path for pdf.js
+pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
 
 interface LicenseResponse {
   url: string;
+  mimeType: string;
+}
+
+interface CVResponse {
+  url: string;
+  thumbnailUrl: string | null;
   mimeType: string;
 }
 
@@ -14,36 +23,58 @@ const fetchLatestLicense = async (): Promise<LicenseResponse> => {
   return response.json();
 };
 
+const fetchCVDocument = async (): Promise<CVResponse> => {
+  const response = await fetch("/api/documents/cv");
+  if (!response.ok) throw new Error("Failed to fetch CV");
+  return response.json();
+};
+
 function TestPage() {
-  const { toast } = useToast();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
   const { data: licenseData, isLoading: licenseLoading, error: licenseError } = useQuery<LicenseResponse>({
     queryKey: ["/api/documents/latest-license"],
     queryFn: fetchLatestLicense,
   });
 
-  const handleConvertPDF = async () => {
-    try {
-      const response = await fetch('/api/test/convert-pdf', {
-        method: 'POST',
-        credentials: 'include'
-      });
+  const { data: cvData, isLoading: cvLoading, error: cvError } = useQuery<CVResponse>({
+    queryKey: ["/api/documents/cv"],
+    queryFn: fetchCVDocument,
+  });
 
-      if (!response.ok) {
-        throw new Error(await response.text());
+  useEffect(() => {
+    const renderPDF = async () => {
+      if (cvData?.url && canvasRef.current) {
+        try {
+          // Fetch the PDF from Azure
+          const pdf = await pdfjsLib.getDocument(cvData.url).promise;
+
+          // Get the first page
+          const page = await pdf.getPage(1);
+
+          // Set canvas size to match the PDF page
+          const viewport = page.getViewport({ scale: 1.5 });
+          const canvas = canvasRef.current;
+          const context = canvas.getContext('2d');
+
+          if (context) {
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+
+            // Render the PDF page
+            await page.render({
+              canvasContext: context,
+              viewport: viewport
+            }).promise;
+          }
+        } catch (error) {
+          console.error('Error rendering PDF:', error);
+        }
       }
+    };
 
-      toast({
-        title: "Success",
-        description: "PDF converted to PNG and stored in Azure"
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to convert PDF",
-        variant: "destructive"
-      });
-    }
-  };
+    renderPDF();
+  }, [cvData?.url]);
 
   return (
     <div className="container mx-auto p-8">
@@ -70,13 +101,18 @@ function TestPage() {
           )}
         </div>
 
-        {/* PDF to PNG Conversion Test */}
+        {/* PDF First Page Preview */}
         <div>
-          <h2 className="text-lg font-medium mb-2">PDF to PNG Conversion Test</h2>
-          <Button onClick={handleConvertPDF}>Convert Test PDF to PNG</Button>
-          <p className="mt-2 text-sm text-muted-foreground">
-            This will convert '3/cv_2025-01-31/170_WJM updated CV.pdf' to PNG and store it in Azure
-          </p>
+          <h2 className="text-lg font-medium mb-2">CV First Page Preview</h2>
+          {cvLoading && <div className="p-4">Loading...</div>}
+          {cvError && <div className="p-4 text-red-500">Error: {cvError.message}</div>}
+          {!cvLoading && !cvError && !cvData && (
+            <div className="p-4 text-yellow-500">No CV document available</div>
+          )}
+          <canvas 
+            ref={canvasRef}
+            className="border border-gray-200 rounded-lg shadow-sm"
+          />
         </div>
       </div>
     </div>
