@@ -4,23 +4,11 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { DocumentPreview } from "@/components/DocumentPreview";
 import { useEffect, useRef } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 
 // Set worker path for pdf.js
 pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
-
-interface LicenseResponse {
-  url: string;
-  mimeType: string;
-}
-
-interface CVResponse {
-  url: string;
-  thumbnailUrl: string | null;
-  mimeType: string;
-}
 
 function TestPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -28,45 +16,6 @@ function TestPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  const uploadMutation = useMutation({
-    mutationFn: async (file: File) => {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('documentType', 'cv');
-      formData.append('documentTypeId', '50');
-
-      const response = await fetch('/api/documents/upload', {
-        method: 'POST',
-        body: formData,
-        credentials: 'include',
-      });
-
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
-
-      const result = await response.json();
-      return result;
-    },
-    onSuccess: () => {
-      toast({
-        title: "Document uploaded",
-        description: "Your PDF has been uploaded successfully.",
-      });
-      setSelectedFile(null);
-      const fileInput = document.querySelector('input#pdf-file') as HTMLInputElement;
-      if (fileInput) fileInput.value = '';
-      queryClient.invalidateQueries({ queryKey: ["/api/documents/cv"] });
-    },
-    onError: (error) => {
-      toast({
-        title: "Upload failed",
-        description: error instanceof Error ? error.message : "Failed to upload document",
-        variant: "destructive",
-      });
-    },
-  });
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -115,6 +64,45 @@ function TestPage() {
     }
   };
 
+  const uploadMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('documentType', 'cv');
+      formData.append('documentTypeId', '50');
+
+      const response = await fetch('/api/documents/upload', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      const result = await response.json();
+      return result;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Document uploaded",
+        description: "Your PDF has been uploaded successfully.",
+      });
+      setSelectedFile(null);
+      const fileInput = document.querySelector('input#pdf-file') as HTMLInputElement;
+      if (fileInput) fileInput.value = '';
+      queryClient.invalidateQueries({ queryKey: ["/api/documents/cv"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "Failed to upload document",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleUpload = async () => {
     if (!selectedFile) return;
     try {
@@ -124,54 +112,17 @@ function TestPage() {
     }
   };
 
-  const { data: licenseData, isLoading: licenseLoading, error: licenseError } = useQuery<LicenseResponse>({
-    queryKey: ["/api/documents/latest-license"],
-    queryFn: fetchLatestLicense,
-  });
 
-  const { data: cvData, isLoading: cvLoading, error: cvError } = useQuery<CVResponse>({
+  const { data: cvData, isLoading: cvLoading, error: cvError } = useQuery<any>({ //Type any since CVResponse is removed
     queryKey: ["/api/documents/cv"],
-    queryFn: fetchCVDocument,
+    queryFn: () => fetch("/api/documents/cv").then(res => res.json()) //Simplified fetch
   });
-
-
-  const fetchLatestLicense = async (): Promise<LicenseResponse> => {
-    const response = await fetch("/api/documents/latest-license");
-    if (!response.ok) throw new Error("Failed to fetch latest license");
-    return response.json();
-  };
-
-  const fetchCVDocument = async (): Promise<CVResponse> => {
-    const response = await fetch("/api/documents/cv");
-    if (!response.ok) throw new Error("Failed to fetch CV");
-    return response.json();
-  };
 
   return (
     <div className="container mx-auto p-8">
       <h1 className="text-2xl font-bold mb-4">PDF Preview Test</h1>
 
       <div className="grid grid-cols-1 gap-8">
-        {/* License Image Thumbnail */}
-        <div>
-          <h2 className="text-lg font-medium mb-2">License Image</h2>
-          {licenseLoading && <div className="p-4">Loading...</div>}
-          {licenseError && <div className="p-4 text-red-500">Error: {licenseError.message}</div>}
-          {!licenseLoading && !licenseError && !licenseData?.url && (
-            <div className="p-4 text-yellow-500">No license image available</div>
-          )}
-          {licenseData?.url && (
-            <DocumentPreview
-              id={1}
-              fileName="Driver's License"
-              fileUrl={licenseData.url}
-              uploadedAt={new Date().toISOString()}
-              status="completed"
-              mimeType={licenseData.mimeType}
-            />
-          )}
-        </div>
-
         {/* PDF Upload Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-4">
