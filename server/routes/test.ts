@@ -4,9 +4,9 @@ import { getBlobAsBase64, uploadDocument } from '../services/azure-storage';
 
 const router = Router();
 
-router.get('/test-pdf-conversion', async (req, res) => {
+router.post('/convert-pdf', async (req, res) => {
   try {
-    // Get the test PDF from Azure Blob Storage using our working service
+    // Get the test PDF from Azure Blob Storage
     const pdfPath = '3/cv_2025-01-31/170_WJM updated CV.pdf';
     console.log('Fetching PDF from Azure:', pdfPath);
 
@@ -17,11 +17,12 @@ router.get('/test-pdf-conversion', async (req, res) => {
     console.log('Converting PDF to PNG...');
     const pngBuffer = await convertFirstPageToPng(pdfBuffer);
 
-    // Upload PNG back to Azure using our working service
-    const pngPath = pdfPath.replace('.pdf', '_thumb.png');
-    console.log('Uploading PNG to Azure:', pngPath);
+    // Generate a unique identifier for the thumbnail
+    const timestamp = new Date().getTime();
+    const pngPath = `3/cv_2025-01-31/${timestamp}_thumbnail.png`;
 
-    await uploadDocument(
+    console.log('Uploading PNG to Azure:', pngPath);
+    const uploadResult = await uploadDocument(
       {
         buffer: pngBuffer,
         originalname: 'thumbnail.png',
@@ -30,14 +31,15 @@ router.get('/test-pdf-conversion', async (req, res) => {
       {
         userId: 3,
         documentType: { code: 'cv_thumb' },
-        documentId: new Date().getTime().toString()
+        documentId: timestamp.toString()
       }
     );
 
     res.json({ 
       success: true, 
       message: 'PDF converted and PNG stored in Azure',
-      pngPath
+      pngPath,
+      uploadResult
     });
 
   } catch (error) {
