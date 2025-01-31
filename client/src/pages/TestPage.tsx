@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { DocumentPreview } from "@/components/DocumentPreview";
 import { useEffect, useRef } from 'react';
-import * as pdfjsLib from 'pdfjs-dist';
+import { pdfjs } from 'react-pdf';
 
-// Set worker path for pdf.js
-pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+// Configure PDF.js for our usage
+pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
 
 interface LicenseResponse {
   url: string;
@@ -47,8 +47,20 @@ function TestPage() {
         try {
           console.log('Attempting to render PDF from URL:', cvData.url);
 
-          // Fetch the PDF from Azure using the SAS URL
-          const loadingTask = pdfjsLib.getDocument(cvData.url);
+          // Create a temporary hidden anchor to trigger download
+          const link = document.createElement('a');
+          link.style.display = 'none';
+          document.body.appendChild(link);
+
+          // Fetch the PDF data as a blob
+          const response = await fetch(cvData.url);
+          const pdfBlob = await response.blob();
+
+          // Convert blob to array buffer for PDF.js
+          const arrayBuffer = await pdfBlob.arrayBuffer();
+
+          // Load PDF using array buffer
+          const loadingTask = pdfjs.getDocument({ data: arrayBuffer });
           const pdf = await loadingTask.promise;
           console.log('PDF loaded successfully, pages:', pdf.numPages);
 
@@ -74,6 +86,9 @@ function TestPage() {
             await page.render(renderContext).promise;
             console.log('PDF page rendered successfully');
           }
+
+          // Clean up
+          document.body.removeChild(link);
         } catch (error) {
           console.error('Error rendering PDF:', error);
         }
