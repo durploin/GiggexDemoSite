@@ -25,6 +25,7 @@ import { uploadDocument, generateSasUrl } from "./services/azure-storage";
 import { processDocument } from "./services/documentProcessing";
 import path from "path";
 import { BlobServiceClient, StorageSharedKeyCredential } from "@azure/storage-blob";
+import testRoutes from './routes/test';
 
 // Configure multer for file uploads
 const upload = multer({
@@ -37,6 +38,9 @@ const upload = multer({
 export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
+
+  // Register test routes
+  app.use('/api', testRoutes);
 
   // Middleware to ensure user is authenticated
   const requireAuth = (req: any, res: any, next: any) => {
