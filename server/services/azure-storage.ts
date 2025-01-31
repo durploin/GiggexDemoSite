@@ -1,5 +1,7 @@
 import { BlobServiceClient, BlobSASPermissions, StorageSharedKeyCredential } from "@azure/storage-blob";
 import { randomUUID } from "crypto";
+import sharp from 'sharp';
+import { PDFDocument } from 'pdf-lib';
 
 if (!process.env.AZURE_STORAGE_CONNECTION_STRING) {
   throw new Error("Azure Storage connection string not configured");
@@ -211,9 +213,9 @@ export async function getBlobAsBase64(blobPath: string): Promise<{ base64: strin
       stream.on('end', () => {
         const buffer = Buffer.concat(chunks);
         const base64 = buffer.toString('base64');
-        resolve({ 
+        resolve({
           base64,
-          mimeType 
+          mimeType
         });
       });
 
@@ -226,5 +228,87 @@ export async function getBlobAsBase64(blobPath: string): Promise<{ base64: strin
   } catch (error) {
     console.error('Error getting blob as base64:', error);
     throw error;
+  }
+}
+
+// Add after the getBlobAsBase64 function
+export async function convertPDFPageToPNG(pdfBuffer: Buffer, pageNumber: number = 0): Promise<Buffer> {
+  try {
+    // Load the PDF document
+    const pdfDoc = await PDFDocument.load(pdfBuffer);
+
+    // Get the specified page
+    const pages = pdfDoc.getPages();
+    if (pageNumber >= pages.length) {
+      throw new Error(`Page ${pageNumber} does not exist in PDF`);
+    }
+
+    const page = pages[pageNumber];
+    const { width, height } = page.getSize();
+
+    // Create a new PDF with just the first page
+    const singlePagePDF = await PDFDocument.create();
+    const [copiedPage] = await singlePagePDF.copyPages(pdfDoc, [pageNumber]);
+    singlePagePDF.addPage(copiedPage);
+
+    // Save the single-page PDF
+    const singlePageBuffer = await singlePagePDF.save();
+
+    // Convert to PNG using Sharp
+    const pngBuffer = await sharp(singlePageBuffer)
+      .png()
+      .resize(800, undefined, {
+        fit: 'contain',
+        background: { r: 255, g: 255, b: 255, alpha: 1 }
+      })
+      .toBuffer();
+
+    return pngBuffer;
+  } catch (error) {
+    console.error('Error converting PDF to PNG:', error);
+    throw new Error(`Failed to convert PDF to PNG: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+export async function generateAndStorePDFThumbnail(pdfBlobPath: string): Promise<string> {
+  try {
+    console.log('Generating thumbnail for PDF:', pdfBlobPath);
+
+    // Get the PDF content
+    const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
+    const pdfBlobClient = containerClient.getBlobClient(pdfBlobPath);
+
+    // Download the PDF
+    const downloadResponse = await pdfBlobClient.download();
+    const chunks: Buffer[] = [];
+
+    await new Promise((resolve, reject) => {
+      downloadResponse.readableStreamBody!.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
+      downloadResponse.readableStreamBody!.on('end', () => resolve(undefined));
+      downloadResponse.readableStreamBody!.on('error', reject);
+    });
+
+    const pdfBuffer = Buffer.concat(chunks);
+
+    // Convert first page to PNG
+    const pngBuffer = await convertPDFPageToPNG(pdfBuffer, 0);
+
+    // Generate thumbnail path
+    const thumbnailPath = pdfBlobPath.replace('.pdf', '_thumb.png');
+
+    // Upload thumbnail
+    const thumbnailBlobClient = containerClient.getBlockBlobClient(thumbnailPath);
+    await thumbnailBlobClient.upload(pngBuffer, pngBuffer.length, {
+      blobHTTPHeaders: {
+        blobContentType: 'image/png'
+      }
+    });
+
+    console.log('Thumbnail generated and stored:', thumbnailPath);
+    return thumbnailPath;
+
+  } catch (error) {
+    console.error('Error generating PDF thumbnail:', error);
+    throw new Error(`Failed to generate PDF thumbnail: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
