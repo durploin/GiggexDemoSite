@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Upload } from "lucide-react";
@@ -8,7 +7,6 @@ import { useToast } from "@/hooks/use-toast";
 function TestPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const [licenseUrl, setLicenseUrl] = useState<string | null>(null);
   const [licenseError, setLicenseError] = useState<Error | null>(null);
 
@@ -35,46 +33,6 @@ function TestPage() {
     fetchLicenseDocument();
   }, []);
 
-  // Upload mutation
-  const uploadMutation = useMutation({
-    mutationFn: async (file: File) => {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('documentType', 'cv');
-      formData.append('documentTypeId', '50');
-
-      const response = await fetch('/api/documents/upload', {
-        method: 'POST',
-        body: formData,
-        credentials: 'include',
-      });
-
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
-
-      const result = await response.json();
-      return result;
-    },
-    onSuccess: () => {
-      toast({
-        title: "Document uploaded",
-        description: "Your PDF has been uploaded successfully.",
-      });
-      setSelectedFile(null);
-      const fileInput = document.querySelector('input#pdf-file') as HTMLInputElement;
-      if (fileInput) fileInput.value = '';
-      queryClient.invalidateQueries({ queryKey: ["/api/documents/cv"] });
-    },
-    onError: (error) => {
-      toast({
-        title: "Upload failed",
-        description: error instanceof Error ? error.message : "Failed to upload document",
-        variant: "destructive",
-      });
-    },
-  });
-
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -86,10 +44,41 @@ function TestPage() {
 
   const handleUpload = async () => {
     if (!selectedFile) return;
+
+    const formData = new FormData();
+    formData.append('file', selectedFile);
+    formData.append('documentType', 'cv');
+    formData.append('documentTypeId', '50');
+
     try {
-      await uploadMutation.mutateAsync(selectedFile);
+      const response = await fetch('/api/documents/upload', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      const result = await response.json();
+      console.log('Upload successful:', result);
+
+      toast({
+        title: "Document uploaded",
+        description: "Your PDF has been uploaded successfully.",
+      });
+
+      setSelectedFile(null);
+      const fileInput = document.querySelector('input#pdf-file') as HTMLInputElement;
+      if (fileInput) fileInput.value = '';
     } catch (error) {
       console.error('Upload failed:', error);
+      toast({
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "Failed to upload document",
+        variant: "destructive",
+      });
     }
   };
 
@@ -126,25 +115,15 @@ function TestPage() {
                 type="file"
                 accept=".pdf"
                 onChange={handleFileSelect}
-                disabled={uploadMutation.isPending}
               />
             </div>
             <Button
               variant="outline"
               onClick={handleUpload}
-              disabled={!selectedFile || uploadMutation.isPending}
+              disabled={!selectedFile}
             >
-              {uploadMutation.isPending ? (
-                <>
-                  <Upload className="h-4 w-4 mr-2 animate-spin" />
-                  Uploading...
-                </>
-              ) : (
-                <>
-                  <Upload className="h-4 w-4 mr-2" />
-                  Upload
-                </>
-              )}
+              <Upload className="h-4 w-4 mr-2" />
+              Upload
             </Button>
           </div>
         </div>
