@@ -1,13 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { DocumentPreview } from "@/components/DocumentPreview";
-import { useEffect, useRef, useState } from 'react';
-import { pdfjs } from 'react-pdf';
-
-// Configure PDF.js for our usage
-pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.js',
-  import.meta.url,
-).toString();
+import { useState } from 'react';
+import { Document, Page } from 'react-pdf';
 
 interface LicenseResponse {
   url: string;
@@ -32,8 +26,9 @@ const fetchCVDocument = async (): Promise<CVResponse> => {
 };
 
 function TestPage() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [renderError, setRenderError] = useState<string | null>(null);
+  const [numPages, setNumPages] = useState<number | null>(null);
+  const [pageNumber, setPageNumber] = useState<number>(1);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   const { data: licenseData, isLoading: licenseLoading, error: licenseError } = useQuery<LicenseResponse>({
     queryKey: ["/api/documents/latest-license"],
@@ -45,49 +40,15 @@ function TestPage() {
     queryFn: fetchCVDocument,
   });
 
-  useEffect(() => {
-    const renderPDF = async () => {
-      if (cvData?.url && canvasRef.current) {
-        try {
-          setRenderError(null);
-          console.log('Attempting to render PDF from URL:', cvData.url);
+  function onDocumentLoadSuccess({ numPages }: { numPages: number }) {
+    setNumPages(numPages);
+    setPdfError(null);
+  }
 
-          // Load the PDF directly using the URL
-          const loadingTask = pdfjs.getDocument({ url: cvData.url });
-          const pdf = await loadingTask.promise;
-          console.log('PDF loaded successfully, pages:', pdf.numPages);
-
-          // Get the first page
-          const page = await pdf.getPage(1);
-          console.log('First page loaded successfully');
-
-          // Set canvas size to match the PDF page with higher resolution
-          const viewport = page.getViewport({ scale: 1.5 });
-          const canvas = canvasRef.current;
-          const context = canvas.getContext('2d');
-
-          if (context) {
-            canvas.height = viewport.height;
-            canvas.width = viewport.width;
-
-            // Render the PDF page
-            const renderContext = {
-              canvasContext: context,
-              viewport: viewport
-            };
-
-            await page.render(renderContext).promise;
-            console.log('PDF page rendered successfully');
-          }
-        } catch (error) {
-          console.error('Error rendering PDF:', error);
-          setRenderError(error instanceof Error ? error.message : 'Failed to render PDF');
-        }
-      }
-    };
-
-    renderPDF();
-  }, [cvData?.url]);
+  function onDocumentLoadError(error: Error) {
+    console.error('Error loading PDF:', error);
+    setPdfError(error.message);
+  }
 
   return (
     <div className="container mx-auto p-8">
@@ -119,14 +80,33 @@ function TestPage() {
           <h2 className="text-lg font-medium mb-2">CV First Page Preview</h2>
           {cvLoading && <div className="p-4">Loading...</div>}
           {cvError && <div className="p-4 text-red-500">Error: {cvError.message}</div>}
-          {renderError && <div className="p-4 text-red-500">Render Error: {renderError}</div>}
+          {pdfError && <div className="p-4 text-red-500">PDF Error: {pdfError}</div>}
           {!cvLoading && !cvError && !cvData && (
             <div className="p-4 text-yellow-500">No CV document available</div>
           )}
-          <canvas 
-            ref={canvasRef}
-            className="border border-gray-200 rounded-lg shadow-sm"
-          />
+          {cvData?.url && (
+            <div className="border border-gray-200 rounded-lg shadow-sm">
+              <Document
+                file={cvData.url}
+                onLoadSuccess={onDocumentLoadSuccess}
+                onLoadError={onDocumentLoadError}
+                loading={<div className="p-4">Loading PDF...</div>}
+                error={<div className="p-4 text-red-500">Failed to load PDF</div>}
+              >
+                <Page 
+                  pageNumber={pageNumber} 
+                  width={600}
+                  renderAnnotationLayer={false}
+                  renderTextLayer={false}
+                />
+              </Document>
+              {numPages && (
+                <div className="p-2 text-center text-sm text-gray-600">
+                  Page {pageNumber} of {numPages}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>
