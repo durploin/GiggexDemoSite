@@ -1,16 +1,18 @@
-import { BlobServiceClient, BlobSASPermissions, StorageSharedKeyCredential } from "@azure/storage-blob";
+import { BlobServiceClient, BlobSASPermissions } from "@azure/storage-blob";
 import { randomUUID } from "crypto";
 
-if (!process.env.AZURE_STORAGE_CONNECTION_STRING) {
+// Get Azure storage connection string from environment
+const connectionString = process.env.AZURE_STORAGE_CONNECTION_STRING;
+
+if (!connectionString) {
   throw new Error("Azure Storage connection string not configured");
 }
 
-const blobServiceClient = BlobServiceClient.fromConnectionString(
-  process.env.AZURE_STORAGE_CONNECTION_STRING
-);
+// Create client using connection string
+const blobServiceClient = BlobServiceClient.fromConnectionString(connectionString);
 
 // Default container for storing credential documents
-const DEFAULT_CONTAINER = "credential-documents";
+const DEFAULT_CONTAINER = process.env.AZURE_STORAGE_CONTAINER || "credential-documents";
 
 export async function ensureContainer() {
   try {
@@ -174,7 +176,6 @@ export async function deleteDocument(blobPath: string): Promise<{ deleted: boole
   }
 }
 
-// Add new function for base64 streaming
 export async function getBlobAsBase64(blobPath: string): Promise<{ base64: string; mimeType: string }> {
   try {
     console.log('Getting blob as base64:', { blobPath });
@@ -211,9 +212,9 @@ export async function getBlobAsBase64(blobPath: string): Promise<{ base64: strin
       stream.on('end', () => {
         const buffer = Buffer.concat(chunks);
         const base64 = buffer.toString('base64');
-        resolve({ 
+        resolve({
           base64,
-          mimeType 
+          mimeType
         });
       });
 
