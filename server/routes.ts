@@ -967,8 +967,7 @@ export function registerRoutes(app: Express): Server {
         conditions.push(
           sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat asstring)}), 4326)::geography,
-            ${radiusInMeters}
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,            ${radiusInMeters}
           )`
         );
         console.log(`DEBUG: Filtering by location: lat=${lat}, lng=${lng},radius=${radius} miles`);
