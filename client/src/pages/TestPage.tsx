@@ -22,20 +22,9 @@ interface CVResponse {
   mimeType: string;
 }
 
-const fetchLatestLicense = async (): Promise<LicenseResponse> => {
-  const response = await fetch("/api/documents/latest-license");
-  if (!response.ok) throw new Error("Failed to fetch latest license");
-  return response.json();
-};
-
-const fetchCVDocument = async (): Promise<CVResponse> => {
-  const response = await fetch("/api/documents/cv");
-  if (!response.ok) throw new Error("Failed to fetch CV");
-  return response.json();
-};
-
 function TestPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [pngDataUrl, setPngDataUrl] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -83,8 +72,46 @@ function TestPage() {
     const file = e.target.files?.[0];
     if (file) {
       setSelectedFile(file);
+      // Convert selected PDF file to PNG preview
+      renderPDFPreview(file);
     } else {
       setSelectedFile(null);
+      setPngDataUrl(null);
+    }
+  };
+
+  const renderPDFPreview = async (file: File) => {
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+      const page = await pdf.getPage(1);
+      const viewport = page.getViewport({ scale: 1.5 });
+
+      if (canvasRef.current) {
+        const canvas = canvasRef.current;
+        const context = canvas.getContext('2d');
+
+        if (context) {
+          canvas.height = viewport.height;
+          canvas.width = viewport.width;
+
+          await page.render({
+            canvasContext: context,
+            viewport: viewport
+          }).promise;
+
+          // Convert canvas to PNG data URL
+          const pngData = canvas.toDataURL('image/png');
+          setPngDataUrl(pngData);
+        }
+      }
+    } catch (error) {
+      console.error('Error rendering PDF preview:', error);
+      toast({
+        title: "Preview failed",
+        description: "Failed to generate PDF preview",
+        variant: "destructive",
+      });
     }
   };
 
@@ -107,37 +134,22 @@ function TestPage() {
     queryFn: fetchCVDocument,
   });
 
-  useEffect(() => {
-    const renderPDF = async () => {
-      if (cvData?.url && canvasRef.current) {
-        try {
-          const pdf = await pdfjsLib.getDocument(cvData.url).promise;
-          const page = await pdf.getPage(1);
-          const viewport = page.getViewport({ scale: 1.5 });
-          const canvas = canvasRef.current;
-          const context = canvas.getContext('2d');
 
-          if (context) {
-            canvas.height = viewport.height;
-            canvas.width = viewport.width;
-            await page.render({
-              canvasContext: context,
-              viewport: viewport
-            }).promise;
-          }
-        } catch (error) {
-          console.error('Error rendering PDF:', error);
-        }
-      }
-    };
+  const fetchLatestLicense = async (): Promise<LicenseResponse> => {
+    const response = await fetch("/api/documents/latest-license");
+    if (!response.ok) throw new Error("Failed to fetch latest license");
+    return response.json();
+  };
 
-    renderPDF();
-  }, [cvData?.url]);
-
+  const fetchCVDocument = async (): Promise<CVResponse> => {
+    const response = await fetch("/api/documents/cv");
+    if (!response.ok) throw new Error("Failed to fetch CV");
+    return response.json();
+  };
 
   return (
     <div className="container mx-auto p-8">
-      <h1 className="text-2xl font-bold mb-4">Document Thumbnails Test</h1>
+      <h1 className="text-2xl font-bold mb-4">PDF Preview Test</h1>
 
       <div className="grid grid-cols-1 gap-8">
         {/* License Image Thumbnail */}
@@ -190,18 +202,29 @@ function TestPage() {
               )}
             </Button>
           </div>
-          {/* PDF First Page Preview */}
+
+          {/* PDF Preview */}
           <div>
-            <h2 className="text-lg font-medium mb-2">CV First Page Preview</h2>
-            {cvLoading && <div className="p-4">Loading...</div>}
-            {cvError && <div className="p-4 text-red-500">Error: {cvError.message}</div>}
-            {!cvLoading && !cvError && !cvData && (
-              <div className="p-4 text-yellow-500">No CV document available</div>
-            )}
-            <canvas
-              ref={canvasRef}
-              className="border border-gray-200 rounded-lg shadow-sm"
-            />
+            <h2 className="text-lg font-medium mb-2">PDF Preview</h2>
+            <div className="space-y-4">
+              {/* Hidden canvas for rendering */}
+              <canvas
+                ref={canvasRef}
+                style={{ display: 'none' }}
+              />
+
+              {/* PNG Preview */}
+              {pngDataUrl && (
+                <div className="border rounded-lg p-4">
+                  <h3 className="text-sm font-medium mb-2">PNG Preview:</h3>
+                  <img 
+                    src={pngDataUrl}
+                    alt="PDF Preview"
+                    className="max-w-full h-auto border rounded shadow-sm"
+                  />
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
