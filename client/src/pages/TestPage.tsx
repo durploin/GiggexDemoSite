@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { DocumentPreview } from "@/components/DocumentPreview";
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 
 // Set worker path for pdf.js
@@ -31,6 +31,8 @@ const fetchCVDocument = async (): Promise<CVResponse> => {
 
 function TestPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const { data: licenseData, isLoading: licenseLoading, error: licenseError } = useQuery<LicenseResponse>({
     queryKey: ["/api/documents/latest-license"],
@@ -46,14 +48,15 @@ function TestPage() {
     const renderPDF = async () => {
       if (cvData?.url && canvasRef.current) {
         try {
+          setError(null);
           // Fetch the PDF from Azure
           const pdf = await pdfjsLib.getDocument(cvData.url).promise;
 
           // Get the first page
           const page = await pdf.getPage(1);
 
-          // Set canvas size to match the PDF page
-          const viewport = page.getViewport({ scale: 1.5 });
+          // Set canvas size for a reasonable thumbnail size
+          const viewport = page.getViewport({ scale: 0.5 }); // Reduced scale for thumbnail
           const canvas = canvasRef.current;
           const context = canvas.getContext('2d');
 
@@ -66,9 +69,19 @@ function TestPage() {
               canvasContext: context,
               viewport: viewport
             }).promise;
+
+            // Convert canvas to PNG
+            try {
+              const thumbnailDataUrl = canvas.toDataURL('image/png');
+              setThumbnailUrl(thumbnailDataUrl);
+            } catch (e) {
+              console.error('Error converting to PNG:', e);
+              setError('Failed to create thumbnail');
+            }
           }
         } catch (error) {
           console.error('Error rendering PDF:', error);
+          setError('Failed to render PDF');
         }
       }
     };
@@ -80,7 +93,7 @@ function TestPage() {
     <div className="container mx-auto p-8">
       <h1 className="text-2xl font-bold mb-4">Document Thumbnails Test</h1>
 
-      <div className="grid grid-cols-1 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* License Image Thumbnail */}
         <div>
           <h2 className="text-lg font-medium mb-2">License Image</h2>
@@ -101,18 +114,35 @@ function TestPage() {
           )}
         </div>
 
-        {/* PDF First Page Preview */}
+        {/* PDF First Page Preview and Thumbnail */}
         <div>
           <h2 className="text-lg font-medium mb-2">CV First Page Preview</h2>
           {cvLoading && <div className="p-4">Loading...</div>}
           {cvError && <div className="p-4 text-red-500">Error: {cvError.message}</div>}
-          {!cvLoading && !cvError && !cvData && (
-            <div className="p-4 text-yellow-500">No CV document available</div>
-          )}
-          <canvas 
-            ref={canvasRef}
-            className="border border-gray-200 rounded-lg shadow-sm"
-          />
+          {error && <div className="p-4 text-red-500">Error: {error}</div>}
+
+          <div className="space-y-4">
+            {/* Original Canvas Render */}
+            <div>
+              <h3 className="text-sm font-medium mb-2">Original PDF Page</h3>
+              <canvas 
+                ref={canvasRef}
+                className="border border-gray-200 rounded-lg shadow-sm max-w-full"
+              />
+            </div>
+
+            {/* Generated Thumbnail */}
+            {thumbnailUrl && (
+              <div>
+                <h3 className="text-sm font-medium mb-2">Generated Thumbnail</h3>
+                <img 
+                  src={thumbnailUrl} 
+                  alt="PDF Thumbnail"
+                  className="border border-gray-200 rounded-lg shadow-sm max-w-[200px]"
+                />
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
