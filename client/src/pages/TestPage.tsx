@@ -18,8 +18,8 @@ function TestPage() {
       }
 
       // Load PDF from attached_assets
-      const pdfData = await fetch('/attached_assets/Rude-1.pdf');
-      const pdfBlob = await pdfData.arrayBuffer();
+      const response = await fetch('/attached_assets/Rude-1.pdf');
+      const pdfBlob = await response.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({data: pdfBlob}).promise;
       console.log('PDF loaded successfully');
 
