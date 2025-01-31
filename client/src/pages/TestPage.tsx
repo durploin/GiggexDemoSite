@@ -1,9 +1,6 @@
 import { useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 
-// Set worker path for pdf.js
-pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
-
 function TestPage() {
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -11,6 +8,7 @@ function TestPage() {
   const generateThumbnail = async () => {
     try {
       setError(null);
+      setThumbnailUrl(null);
 
       // Create temporary canvas
       const canvas = document.createElement('canvas');
@@ -19,42 +17,31 @@ function TestPage() {
         throw new Error('Failed to get canvas context');
       }
 
-      // Load PDF from local file
-      const pdfUrl = '/attached_assets/Rude-1.pdf';
-      console.log('Loading PDF from:', pdfUrl);
-      const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
+      // Load PDF from attached_assets
+      const pdfData = await fetch('/attached_assets/Rude-1.pdf');
+      const pdfBlob = await pdfData.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({data: pdfBlob}).promise;
       console.log('PDF loaded successfully');
 
       // Get first page
       const page = await pdf.getPage(1);
-      console.log('Got first page');
-
-      // Set canvas size for thumbnail (scaled down)
       const viewport = page.getViewport({ scale: 0.5 });
       canvas.height = viewport.height;
       canvas.width = viewport.width;
 
       // Render PDF page to canvas
-      console.log('Rendering page to canvas');
       await page.render({
         canvasContext: context,
         viewport: viewport
       }).promise;
-      console.log('Page rendered successfully');
 
       // Convert to PNG
-      try {
-        const thumbnailDataUrl = canvas.toDataURL('image/png');
-        console.log('Successfully converted to PNG');
-        setThumbnailUrl(thumbnailDataUrl);
-      } catch (e) {
-        console.error('Error converting to PNG:', e);
-        setError('Failed to create thumbnail: PNG conversion error');
-      }
+      const thumbnailDataUrl = canvas.toDataURL('image/png');
+      setThumbnailUrl(thumbnailDataUrl);
 
     } catch (error) {
-      console.error('Error generating thumbnail:', error);
-      setError(`Failed to render PDF: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      console.error('PDF processing error:', error);
+      setError(`Failed to process PDF: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   };
 
@@ -69,14 +56,21 @@ function TestPage() {
         Generate Thumbnail
       </button>
 
-      {error && <div className="p-4 text-red-500">Error: {error}</div>}
+      {error && (
+        <div className="mt-4 p-4 border border-red-200 bg-red-50 text-red-600 rounded-md">
+          {error}
+        </div>
+      )}
 
       {thumbnailUrl && (
-        <img 
-          src={thumbnailUrl} 
-          alt="PDF Thumbnail"
-          className="border border-gray-200 rounded-lg shadow-sm max-w-[200px] mt-4"
-        />
+        <div className="mt-4">
+          <h2 className="text-lg font-semibold mb-2">Generated Thumbnail:</h2>
+          <img 
+            src={thumbnailUrl} 
+            alt="PDF Thumbnail"
+            className="border border-gray-200 rounded-lg shadow-sm max-w-[200px]"
+          />
+        </div>
       )}
     </div>
   );
