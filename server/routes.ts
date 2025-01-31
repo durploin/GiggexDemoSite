@@ -21,7 +21,7 @@ import {
   credentialDocuments
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
-import { uploadDocument, generateSasUrl, generateAndStorePDFThumbnail } from "./services/azure-storage";
+import { uploadDocument, generateSasUrl } from "./services/azure-storage";
 import { processDocument } from "./services/documentProcessing";
 import path from "path";
 import { BlobServiceClient, StorageSharedKeyCredential } from "@azure/storage-blob";
@@ -261,7 +261,7 @@ export function registerRoutes(app: Express): Server {
 
       try {
         // Generate SAS URL using the blob path
-        const sasUrl = await generateSasUrl(blobPath, { permissions: 'read', expiresInMinutes: 60 });
+        const sasUrl = await generateSasUrl(blobPath, {permissions: 'read', expiresInMinutes: 60});
         console.log('Generated SAS URL for document');
 
         // Return the SAS URL and MIME type
@@ -415,87 +415,6 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching latest CV:', error);
       res.status(500).json({
         error: "Failed to fetch latest CV",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Update the /api/documents/pdf-thumbnail endpoint
-  app.get("/api/documents/pdf-thumbnail", requireAuth, async (req, res) => {
-    try {
-      const userId = req.user?.id;
-      if (!userId) {
-        return res.status(401).json({ error: "User ID not found" });
-      }
-
-      console.log('Fetching latest CV document for PDF thumbnail generation');
-
-      // Get the latest CV document
-      const [document] = await db
-        .select()
-        .from(credentialDocuments)
-        .where(and(
-          eq(credentialDocuments.uploaded_by, userId),
-          eq(credentialDocuments.document_type, 'cv')
-        ))
-        .orderBy(desc(credentialDocuments.created_at))
-        .limit(1);
-
-      if (!document) {
-        console.log('No CV document found for user:', userId);
-        return res.status(404).json({ error: "No CV document found" });
-      }
-
-      const blobPath = document.storage_path || document.blob_path;
-      if (!blobPath) {
-        return res.status(404).json({ error: "Document blob path not found" });
-      }
-
-      // Generate thumbnail path
-      const thumbnailPath = blobPath.replace('.pdf', '_thumb.png');
-
-      try {
-        // Get the original PDF URL
-        const pdfUrl = await generateSasUrl(blobPath, {
-          permissions: 'read',
-          expiresInMinutes: 60
-        });
-
-        // Try to get the thumbnail URL
-        let thumbnailUrl;
-        try {
-          thumbnailUrl = await generateSasUrl(thumbnailPath, {
-            permissions: 'read',
-            expiresInMinutes: 60
-          });
-        } catch (error) {
-          // If thumbnail doesn't exist, generate it
-          console.log('Thumbnail not found, generating new thumbnail');
-          const newThumbnailPath = await generateAndStorePDFThumbnail(blobPath);
-          thumbnailUrl = await generateSasUrl(newThumbnailPath, {
-            permissions: 'read',
-            expiresInMinutes: 60
-          });
-        }
-
-        res.json({
-          thumbnailUrl: thumbnailUrl,
-          originalPdfUrl: pdfUrl,
-          mimeType: document.mime_type
-        });
-
-      } catch (error) {
-        console.error('Error generating URLs:', error);
-        res.status(500).json({
-          error: "Failed to get document URLs",
-          details: error instanceof Error ? error.message : String(error)
-        });
-      }
-
-    } catch (error) {
-      console.error('Error in PDF thumbnail endpoint:', error);
-      res.status(500).json({
-        error: "Failed to process PDF thumbnail request",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -967,10 +886,11 @@ export function registerRoutes(app: Express): Server {
         conditions.push(
           sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,            ${radiusInMeters}
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+            ${radiusInMeters}
           )`
         );
-        console.log(`DEBUG: Filtering by location: lat=${lat}, lng=${lng},radius=${radius} miles`);
+        console.log(`DEBUG: Filtering by location: lat=${lat}, lng=${lng}, radius=${radius} miles`);
       } else {
         return res.status(400).json({ error: "Either hospitalId or location coordinates (lat/lng) must be provided" });
       }

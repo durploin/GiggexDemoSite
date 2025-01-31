@@ -1,7 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { DocumentPreview } from "@/components/DocumentPreview";
-import { Card } from "@/components/ui/card";
-import { Loader2 } from "lucide-react";
 import { useEffect, useRef } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 
@@ -19,12 +17,6 @@ interface CVResponse {
   mimeType: string;
 }
 
-interface PDFThumbnailResponse {
-  thumbnailUrl: string;
-  originalPdfUrl: string;
-  mimeType: string;
-}
-
 const fetchLatestLicense = async (): Promise<LicenseResponse> => {
   const response = await fetch("/api/documents/latest-license");
   if (!response.ok) throw new Error("Failed to fetch latest license");
@@ -34,12 +26,6 @@ const fetchLatestLicense = async (): Promise<LicenseResponse> => {
 const fetchCVDocument = async (): Promise<CVResponse> => {
   const response = await fetch("/api/documents/cv");
   if (!response.ok) throw new Error("Failed to fetch CV");
-  return response.json();
-};
-
-const fetchPDFThumbnail = async (): Promise<PDFThumbnailResponse> => {
-  const response = await fetch("/api/documents/pdf-thumbnail");
-  if (!response.ok) throw new Error("Failed to fetch PDF thumbnail");
   return response.json();
 };
 
@@ -56,17 +42,17 @@ function TestPage() {
     queryFn: fetchCVDocument,
   });
 
-  const { data: thumbnailData, isLoading: thumbnailLoading, error: thumbnailError } = useQuery<PDFThumbnailResponse>({
-    queryKey: ["/api/documents/pdf-thumbnail"],
-    queryFn: fetchPDFThumbnail,
-  });
-
   useEffect(() => {
     const renderPDF = async () => {
       if (cvData?.url && canvasRef.current) {
         try {
+          // Fetch the PDF from Azure
           const pdf = await pdfjsLib.getDocument(cvData.url).promise;
+
+          // Get the first page
           const page = await pdf.getPage(1);
+
+          // Set canvas size to match the PDF page
           const viewport = page.getViewport({ scale: 1.5 });
           const canvas = canvasRef.current;
           const context = canvas.getContext('2d');
@@ -74,6 +60,8 @@ function TestPage() {
           if (context) {
             canvas.height = viewport.height;
             canvas.width = viewport.width;
+
+            // Render the PDF page
             await page.render({
               canvasContext: context,
               viewport: viewport
@@ -92,7 +80,7 @@ function TestPage() {
     <div className="container mx-auto p-8">
       <h1 className="text-2xl font-bold mb-4">Document Thumbnails Test</h1>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 gap-8">
         {/* License Image Thumbnail */}
         <div>
           <h2 className="text-lg font-medium mb-2">License Image</h2>
@@ -121,42 +109,11 @@ function TestPage() {
           {!cvLoading && !cvError && !cvData && (
             <div className="p-4 text-yellow-500">No CV document available</div>
           )}
-          <canvas
+          <canvas 
             ref={canvasRef}
             className="border border-gray-200 rounded-lg shadow-sm"
           />
         </div>
-
-        {/* PDF Thumbnail Preview */}
-        <Card className="p-4">
-          <h2 className="text-lg font-medium mb-4">PDF First Page Preview (PNG)</h2>
-          {thumbnailLoading && (
-            <div className="flex items-center justify-center p-8">
-              <Loader2 className="h-8 w-8 animate-spin" />
-            </div>
-          )}
-          {thumbnailError && (
-            <div className="p-4 text-red-500">
-              Error: {thumbnailError instanceof Error ? thumbnailError.message : "Failed to load thumbnail"}
-            </div>
-          )}
-          {thumbnailData && (
-            <div className="space-y-4">
-              <DocumentPreview
-                id={2}
-                fileName="Test PDF Thumbnail"
-                fileUrl={thumbnailData.thumbnailUrl}
-                uploadedAt={new Date().toISOString()}
-                status="completed"
-                mimeType="image/png"
-              />
-              <div className="mt-4 text-sm text-muted-foreground">
-                <p>Original PDF URL: {thumbnailData.originalPdfUrl}</p>
-                <p>Thumbnail URL: {thumbnailData.thumbnailUrl}</p>
-              </div>
-            </div>
-          )}
-        </Card>
       </div>
     </div>
   );
