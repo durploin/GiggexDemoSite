@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
-import { pdfjs } from 'react-pdf';
 
-// Ensure PDF.js worker is configured
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjs.GlobalWorkerOptions.workerSrc;
+// Configure PDF.js worker
+pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
 
 function TestPage() {
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
