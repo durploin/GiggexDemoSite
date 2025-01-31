@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { DocumentPreview } from "@/components/DocumentPreview";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 
 interface LicenseResponse {
   url: string;
@@ -13,10 +15,35 @@ const fetchLatestLicense = async (): Promise<LicenseResponse> => {
 };
 
 function TestPage() {
+  const { toast } = useToast();
   const { data: licenseData, isLoading: licenseLoading, error: licenseError } = useQuery<LicenseResponse>({
     queryKey: ["/api/documents/latest-license"],
     queryFn: fetchLatestLicense,
   });
+
+  const handleConvertPDF = async () => {
+    try {
+      const response = await fetch('/api/test/convert-pdf', {
+        method: 'POST',
+        credentials: 'include'
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      toast({
+        title: "Success",
+        description: "PDF converted to PNG and stored in Azure"
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to convert PDF",
+        variant: "destructive"
+      });
+    }
+  };
 
   return (
     <div className="container mx-auto p-8">
@@ -43,10 +70,13 @@ function TestPage() {
           )}
         </div>
 
-        {/* Server-generated PNG Thumbnail */}
+        {/* PDF to PNG Conversion Test */}
         <div>
-          <h2 className="text-lg font-medium mb-2">CV First Page (Server-generated PNG)</h2>
-          <div className="p-4">Loading server-generated thumbnail...</div>
+          <h2 className="text-lg font-medium mb-2">PDF to PNG Conversion Test</h2>
+          <Button onClick={handleConvertPDF}>Convert Test PDF to PNG</Button>
+          <p className="mt-2 text-sm text-muted-foreground">
+            This will convert '3/cv_2025-01-31/170_WJM updated CV.pdf' to PNG and store it in Azure
+          </p>
         </div>
       </div>
     </div>

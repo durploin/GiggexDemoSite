@@ -35,6 +35,14 @@ const upload = multer({
   }
 });
 
+// Middleware to ensure user is authenticated
+const requireAuth = (req: any, res: any, next: any) => {
+  if (req.isAuthenticated()) {
+    return next();
+  }
+  res.status(401).json({ error: "Not authenticated" });
+};
+
 export function registerRoutes(app: Express): Server {
   // Setup authentication first
   setupAuth(app);
@@ -42,13 +50,66 @@ export function registerRoutes(app: Express): Server {
   // Register test routes
   app.use('/api', testRoutes);
 
-  // Middleware to ensure user is authenticated
-  const requireAuth = (req: any, res: any, next: any) => {
-    if (req.isAuthenticated()) {
-      return next();
+  // Add after the other test routes
+  app.post("/api/test/convert-pdf", requireAuth, async (req, res) => {
+    try {
+      const pdfPath = '3/cv_2025-01-31/170_WJM updated CV.pdf';
+      const pngPath = pdfPath.replace('.pdf', '_thumb.png');
+
+      console.log('Fetching PDF from Azure:', pdfPath);
+
+      // Get PDF from Azure
+      const storageAccount = process.env.AZURE_STORAGE_ACCOUNT;
+      const storageKey = process.env.AZURE_STORAGE_KEY;
+      const containerName = process.env.AZURE_STORAGE_CONTAINER;
+
+      if (!storageAccount || !storageKey || !containerName) {
+        throw new Error('Azure storage credentials not configured');
+      }
+
+      const credentials = new StorageSharedKeyCredential(storageAccount, storageKey);
+      const blobServiceClient = new BlobServiceClient(
+        `https://${storageAccount}.blob.core.windows.net`,
+        credentials
+      );
+
+      const containerClient = blobServiceClient.getContainerClient(containerName);
+      const pdfBlobClient = containerClient.getBlobClient(pdfPath);
+      const pdfResponse = await pdfBlobClient.download();
+
+      if (!pdfResponse.readableStreamBody) {
+        throw new Error('Could not read PDF from Azure');
+      }
+
+      // Convert stream to buffer
+      const chunks: Buffer[] = [];
+      for await (const chunk of pdfResponse.readableStreamBody) {
+        chunks.push(Buffer.from(chunk));
+      }
+      const pdfBuffer = Buffer.concat(chunks);
+
+      console.log('Converting PDF to PNG...');
+
+      // Convert to PNG
+      const { convertFirstPageToPng } = require('./utils/pdfToImage');
+      const pngBuffer = await convertFirstPageToPng(pdfBuffer);
+
+      console.log('Uploading PNG to Azure:', pngPath);
+
+      // Upload PNG back to Azure
+      const pngBlobClient = containerClient.getBlobClient(pngPath);
+      await pngBlobClient.upload(pngBuffer, pngBuffer.length);
+
+      res.json({ success: true, message: 'PDF converted and PNG stored in Azure' });
+
+    } catch (error) {
+      console.error('Error in PDF conversion test:', error);
+      res.status(500).json({
+        error: "Failed to convert PDF",
+        details: error instanceof Error ? error.message : String(error)
+      });
     }
-    res.status(401).json({ error: "Not authenticated" });
-  };
+  });
 
   // Get credential categories (new endpoint)
   app.get("/api/credential-categories", requireAuth, async (req, res) => {
@@ -954,7 +1015,7 @@ export function registerRoutes(app: Express): Server {
         .values({
           title,
           description,
-                    salary,
+          salary,
           duration,
           requirements,
           specialty_id,
