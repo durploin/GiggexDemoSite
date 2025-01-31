@@ -1,17 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import * as pdfjsLib from 'pdfjs-dist';
 
 function TestPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [pngUrl, setPngUrl] = useState<string | null>(null);
   const [licenseUrl, setLicenseUrl] = useState<string | null>(null);
   const [licenseError, setLicenseError] = useState<Error | null>(null);
 
@@ -36,38 +33,6 @@ function TestPage() {
     };
 
     fetchLicenseDocument();
-  }, []);
-
-  // PDF Preview functionality
-  useEffect(() => {
-    const renderPDF = async () => {
-      if (canvasRef.current) {
-        try {
-          const pdf = await pdfjsLib.getDocument('/attached_assets/Rude-1.pdf').promise;
-          const page = await pdf.getPage(1);
-          const viewport = page.getViewport({ scale: 1.0 });
-          const canvas = canvasRef.current;
-          const context = canvas.getContext('2d');
-
-          if (context) {
-            canvas.height = viewport.height;
-            canvas.width = viewport.width;
-            await page.render({
-              canvasContext: context,
-              viewport: viewport
-            }).promise;
-
-            // Convert canvas to PNG
-            const pngData = canvas.toDataURL('image/png');
-            setPngUrl(pngData);
-          }
-        } catch (error) {
-          console.error('Error rendering PDF:', error);
-        }
-      }
-    };
-
-    renderPDF();
   }, []);
 
   // Upload mutation
@@ -182,19 +147,6 @@ function TestPage() {
               )}
             </Button>
           </div>
-        </div>
-
-        {/* PDF Preview Section */}
-        <div>
-          <h2 className="text-lg font-medium mb-2">PDF First Page Preview</h2>
-          <canvas ref={canvasRef} style={{ display: 'none' }} />
-          {pngUrl && (
-            <img 
-              src={pngUrl} 
-              alt="First page" 
-              className="border border-gray-200 rounded-lg shadow-sm"
-            />
-          )}
         </div>
       </div>
     </div>
