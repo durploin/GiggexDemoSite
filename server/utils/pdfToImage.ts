@@ -20,15 +20,11 @@ export async function convertFirstPageToPng(pdfBuffer: Buffer): Promise<Buffer> 
     singlePagePdf.addPage(copiedPage);
 
     // Save the single page PDF
-    const singlePagePdfBytes = await singlePagePdf.save();
+    const pdfBytes = await singlePagePdf.save();
 
-    // Convert to PNG using sharp with PDF input
-    const image = await sharp(singlePagePdfBytes, { density: 300 })
-      .resize(800, undefined, {
-        fit: 'contain',
-        background: { r: 255, g: 255, b: 255, alpha: 1 }
-      })
-      .toFormat('png')
+    // Convert to PNG using sharp
+    const image = await sharp(Buffer.from(pdfBytes), { density: 300 })
+      .png()
       .toBuffer();
 
     return image;
