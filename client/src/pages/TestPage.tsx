@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { DocumentPreview } from "@/components/DocumentPreview";
 import { useState } from 'react';
-import { Document, Page, pdfjs } from 'react-pdf';
+import { Document, Page } from 'react-pdf';
 
 interface LicenseResponse {
   url: string;
@@ -93,9 +93,9 @@ function TestPage() {
                 loading={<div className="p-4">Loading PDF...</div>}
                 error={<div className="p-4 text-red-500">Failed to load PDF</div>}
                 options={{
-                  cMapUrl: 'https://unpkg.com/pdfjs-dist@3.4.120/cmaps/',
+                  cMapUrl: `https://unpkg.com/pdfjs-dist@3.4.120/cmaps/`,
                   cMapPacked: true,
-                  standardFontDataUrl: 'https://unpkg.com/pdfjs-dist@3.4.120/standard_fonts/'
+                  standardFontDataUrl: `https://unpkg.com/pdfjs-dist@3.4.120/standard_fonts/`
                 }}
               >
                 <Page 

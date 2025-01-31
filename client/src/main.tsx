@@ -7,11 +7,9 @@ import { pdfjs } from 'react-pdf';
 import App from './App';
 import "./index.css";
 
-// Configure PDF.js worker to use local worker file
-pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.js',
-  import.meta.url,
-).toString();
+// Configure PDF.js worker
+const pdfjsVersion = '3.4.120';
+pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsVersion}/build/pdf.worker.min.js`;
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
