@@ -4,14 +4,18 @@ import { randomUUID } from "crypto";
 // Get Azure storage connection string from environment
 const connectionString = process.env.AZURE_STORAGE_CONNECTION_STRING;
 
+// Add more detailed error logging
 if (!connectionString) {
+  console.error('Azure Storage connection string is missing from environment');
   throw new Error("Azure Storage connection string not configured");
 }
+
+console.log('Initializing Azure Storage client with connection string');
 
 // Create client using connection string
 const blobServiceClient = BlobServiceClient.fromConnectionString(connectionString);
 
-// Default container for storing credential documents
+// Default container for storing credential documents  
 const DEFAULT_CONTAINER = process.env.AZURE_STORAGE_CONTAINER || "credential-documents";
 
 export async function ensureContainer() {
@@ -47,6 +51,8 @@ export async function uploadDocument(file: {
   mimetype: string;
 }, options: UploadDocumentOptions) {
   try {
+    console.log('Starting document upload with connection string:', connectionString ? 'present' : 'missing');
+
     if (!options.documentType?.code) {
       throw new Error('Document type code is required');
     }
