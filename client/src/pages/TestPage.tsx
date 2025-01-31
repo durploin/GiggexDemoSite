@@ -32,6 +32,7 @@ const fetchCVDocument = async (): Promise<CVResponse> => {
 function TestPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [pngThumbnail, setPngThumbnail] = useState<string | null>(null);
+  const [renderError, setRenderError] = useState<string | null>(null);
 
   const { data: licenseData, isLoading: licenseLoading, error: licenseError } = useQuery<LicenseResponse>({
     queryKey: ["/api/documents/latest-license"],
@@ -42,6 +43,53 @@ function TestPage() {
     queryKey: ["/api/documents/cv"],
     queryFn: fetchCVDocument,
   });
+
+  useEffect(() => {
+    const renderPDF = async () => {
+      if (cvData?.url && canvasRef.current) {
+        try {
+          setRenderError(null);
+
+          // Load the PDF document
+          const loadingTask = pdfjsLib.getDocument(cvData.url);
+          const pdf = await loadingTask.promise;
+
+          // Get the first page
+          const page = await pdf.getPage(1);
+
+          // Set canvas size to match the PDF page
+          const viewport = page.getViewport({ scale: 1.5 });
+          const canvas = canvasRef.current;
+          const context = canvas.getContext('2d');
+
+          if (context) {
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+
+            // Render the PDF page
+            const renderContext = {
+              canvasContext: context,
+              viewport: viewport,
+              enableWebGL: true,
+              renderInteractiveForms: false
+            };
+
+            try {
+              await page.render(renderContext).promise;
+            } catch (renderError) {
+              console.error('Error during page render:', renderError);
+              setRenderError('Failed to render PDF page');
+            }
+          }
+        } catch (error) {
+          console.error('Error rendering PDF:', error);
+          setRenderError('Failed to load PDF document');
+        }
+      }
+    };
+
+    renderPDF();
+  }, [cvData?.url]);
 
   useEffect(() => {
     const fetchThumbnail = async () => {
@@ -57,40 +105,6 @@ function TestPage() {
 
     fetchThumbnail();
   }, []);
-
-  useEffect(() => {
-    const renderPDF = async () => {
-      if (cvData?.url && canvasRef.current) {
-        try {
-          // Fetch the PDF from Azure
-          const pdf = await pdfjsLib.getDocument(cvData.url).promise;
-
-          // Get the first page
-          const page = await pdf.getPage(1);
-
-          // Set canvas size to match the PDF page
-          const viewport = page.getViewport({ scale: 1.5 });
-          const canvas = canvasRef.current;
-          const context = canvas.getContext('2d');
-
-          if (context) {
-            canvas.height = viewport.height;
-            canvas.width = viewport.width;
-
-            // Render the PDF page
-            await page.render({
-              canvasContext: context,
-              viewport: viewport
-            }).promise;
-          }
-        } catch (error) {
-          console.error('Error rendering PDF:', error);
-        }
-      }
-    };
-
-    renderPDF();
-  }, [cvData?.url]);
 
   return (
     <div className="container mx-auto p-8">
@@ -122,6 +136,7 @@ function TestPage() {
           <h2 className="text-lg font-medium mb-2">CV First Page Preview (Client-side PDF.js)</h2>
           {cvLoading && <div className="p-4">Loading...</div>}
           {cvError && <div className="p-4 text-red-500">Error: {cvError.message}</div>}
+          {renderError && <div className="p-4 text-red-500">Error: {renderError}</div>}
           {!cvLoading && !cvError && !cvData && (
             <div className="p-4 text-yellow-500">No CV document available</div>
           )}
