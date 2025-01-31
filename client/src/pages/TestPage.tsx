@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { DocumentPreview } from "@/components/DocumentPreview";
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 
 // Set worker path for pdf.js
@@ -31,6 +31,7 @@ const fetchCVDocument = async (): Promise<CVResponse> => {
 
 function TestPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [pngThumbnail, setPngThumbnail] = useState<string | null>(null);
 
   const { data: licenseData, isLoading: licenseLoading, error: licenseError } = useQuery<LicenseResponse>({
     queryKey: ["/api/documents/latest-license"],
@@ -41,6 +42,21 @@ function TestPage() {
     queryKey: ["/api/documents/cv"],
     queryFn: fetchCVDocument,
   });
+
+  useEffect(() => {
+    const fetchThumbnail = async () => {
+      try {
+        const response = await fetch('/api/test-pdf-conversion');
+        if (!response.ok) throw new Error('Failed to fetch thumbnail');
+        const blob = await response.blob();
+        setPngThumbnail(URL.createObjectURL(blob));
+      } catch (error) {
+        console.error('Error fetching thumbnail:', error);
+      }
+    };
+
+    fetchThumbnail();
+  }, []);
 
   useEffect(() => {
     const renderPDF = async () => {
@@ -103,7 +119,7 @@ function TestPage() {
 
         {/* PDF First Page Preview */}
         <div>
-          <h2 className="text-lg font-medium mb-2">CV First Page Preview</h2>
+          <h2 className="text-lg font-medium mb-2">CV First Page Preview (Client-side PDF.js)</h2>
           {cvLoading && <div className="p-4">Loading...</div>}
           {cvError && <div className="p-4 text-red-500">Error: {cvError.message}</div>}
           {!cvLoading && !cvError && !cvData && (
@@ -113,6 +129,19 @@ function TestPage() {
             ref={canvasRef}
             className="border border-gray-200 rounded-lg shadow-sm"
           />
+        </div>
+
+        {/* Server-generated PNG Thumbnail */}
+        <div>
+          <h2 className="text-lg font-medium mb-2">CV First Page (Server-generated PNG)</h2>
+          {!pngThumbnail && <div className="p-4">Loading server-generated thumbnail...</div>}
+          {pngThumbnail && (
+            <img 
+              src={pngThumbnail} 
+              alt="CV First Page" 
+              className="border border-gray-200 rounded-lg shadow-sm"
+            />
+          )}
         </div>
       </div>
     </div>

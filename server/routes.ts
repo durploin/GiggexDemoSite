@@ -954,7 +954,7 @@ export function registerRoutes(app: Express): Server {
         .values({
           title,
           description,
-          salary,
+                    salary,
           duration,
           requirements,
           specialty_id,
