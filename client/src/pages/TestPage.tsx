@@ -22,6 +22,7 @@ interface CVResponse {
   mimeType: string;
 }
 
+// Define fetch functions before the component
 const fetchLatestLicense = async (): Promise<LicenseResponse> => {
   const response = await fetch("/api/documents/latest-license");
   if (!response.ok) throw new Error("Failed to fetch latest license");
