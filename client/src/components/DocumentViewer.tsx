@@ -5,7 +5,6 @@ interface Document {
   id: number;
   fileName: string;
   fileUrl: string;
-  mimeType: string;
 }
 
 interface DocumentViewerProps {
@@ -17,18 +16,13 @@ const DocumentViewer: FC<DocumentViewerProps> = ({ documentTypeId }) => {
     queryKey: [`/api/documents/type/${documentTypeId}`],
   });
 
-  const filteredDocuments = documents.filter(doc => 
-    doc.mimeType.startsWith('image/') || 
-    doc.mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-  );
-
-  if (filteredDocuments.length === 0) {
+  if (documents.length === 0) {
     return null;
   }
 
   return (
     <div className="space-y-4">
-      {filteredDocuments.map((doc) => (
+      {documents.map((doc) => (
         <div key={doc.id} className="border p-4 rounded-md">
           <p className="text-sm text-gray-600">{doc.fileName}</p>
           {doc.fileUrl && (

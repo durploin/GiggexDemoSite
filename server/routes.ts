@@ -105,19 +105,20 @@ export function registerRoutes(app: Express): Server {
       if (!req.file) {
         return res.status(400).json({ error: "No file uploaded" });
       }
-  
+
       const userId = req.user?.id;
       if (!userId) {
         return res.status(401).json({ error: "User ID not found" });
       }
-  
+
       const documentTypeId = parseInt(req.body.documentTypeId);
       if (isNaN(documentTypeId)) {
         return res.status(400).json({ error: "Invalid document type ID" });
       }
-  
+
+      // Extract document type from form data
       const documentType = req.body.documentType;
-  
+
       console.log('Processing document upload:', {
         userId,
         documentTypeId,
@@ -126,7 +127,7 @@ export function registerRoutes(app: Express): Server {
         mimetype: req.file.mimetype,
         size: req.file.size
       });
-  
+
       // Create document record first
       const [document] = await db.insert(credentialDocuments)
         .values({
@@ -145,8 +146,8 @@ export function registerRoutes(app: Express): Server {
           updated_at: new Date()
         })
         .returning();
-  
-      // Upload to blob storage
+
+      // Upload to blob storage with proper document type structure
       const uploadResult = await uploadDocument(
         {
           buffer: req.file.buffer,
@@ -161,7 +162,7 @@ export function registerRoutes(app: Express): Server {
           documentId: document.id.toString()
         }
       );
-  
+
       // Update document with storage info
       await db.update(credentialDocuments)
         .set({
@@ -176,17 +177,17 @@ export function registerRoutes(app: Express): Server {
           updated_at: new Date()
         })
         .where(eq(credentialDocuments.id, document.id));
-  
+
       // Process document with Form Recognizer
       await processDocument(document.id, req.file.buffer, req.file.originalname, documentType);
-  
+
       res.json({
         success: true,
         documentId: document.id,
         blobPath: uploadResult.blobPath,
         uploadResult
       });
-  
+
     } catch (error) {
       console.error('Error processing document upload:', error);
       res.status(500).json({
@@ -243,31 +244,33 @@ export function registerRoutes(app: Express): Server {
       if (!documentId) {
         return res.status(400).json({ error: "Document ID is required" });
       }
-  
+
       const document = await db.query.credentialDocuments.findFirst({
         where: eq(credentialDocuments.id, parseInt(documentId)),
       });
-  
+
       if (!document) {
         return res.status(404).json({ error: "Document not found" });
       }
-  
+
+      // Use the stored blob path from the document
       const blobPath = document.storage_path || document.blob_path;
       if (!blobPath) {
         return res.status(404).json({ error: "Document blob path not found" });
       }
-  
+
       try {
-        const sasUrl = await generateSasUrl(blobPath, {
-          permissions: 'read',
-          expiresInMinutes: 60
-        });
-  
+        // Generate SAS URL using the blob path
+        const sasUrl = await generateSasUrl(blobPath, {permissions: 'read', expiresInMinutes: 60});
+        console.log('Generated SAS URL for document');
+
+        // Return the SAS URL and MIME type
         res.json({
           url: sasUrl,
-          mimeType: document.mime_type
+          mimeType: document.mime_type,
+          originalPath: blobPath
         });
-  
+
       } catch (error) {
         console.error('Error generating SAS URL:', error);
         res.status(500).json({
@@ -275,7 +278,7 @@ export function registerRoutes(app: Express): Server {
           details: error instanceof Error ? error.message : String(error)
         });
       }
-  
+
     } catch (error) {
       console.error('Error in document URL endpoint:', error);
       res.status(500).json({
@@ -372,12 +375,13 @@ export function registerRoutes(app: Express): Server {
       }
 
       const blobPath = document.storage_path || document.blob_path;
-      
+      const thumbnailPath = blobPath.replace('.pdf', '_thumb.png');
+
       if (!blobPath) {
         return res.status(404).json({ error: "Document blob path not found" });
       }
 
-      console.log('Using blob paths:', { pdf: blobPath });
+      console.log('Using blob paths:', { pdf: blobPath, thumbnail: thumbnailPath });
 
       try {
         // Generate SAS URLs for both PDF and thumbnail
@@ -385,11 +389,17 @@ export function registerRoutes(app: Express): Server {
           permissions: 'read',
           expiresInMinutes: 60
         });
-        
+
+        const thumbnailUrl = await generateSasUrl(thumbnailPath, {
+          permissions: 'read',
+          expiresInMinutes: 60
+        });
+
         console.log('Generated SAS URLs for CV document');
 
         res.json({
           url: pdfUrl,
+          thumbnailUrl: thumbnailUrl,
           mimeType: document.mime_type
         });
 

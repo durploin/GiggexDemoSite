@@ -78,7 +78,7 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
                 <FormControl>
                   <Input
                     type="file"
-                    accept=".jpg,.jpeg,.png,.docx"
+                    accept=".pdf,.docx,.jpg,.jpeg,.png"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) {
@@ -95,7 +95,7 @@ const DocumentUploadForm: FC<Props> = ({ documentType, categoryName, onUploadSuc
               </FormItem>
 
               <div className="text-xs text-muted-foreground space-y-1">
-                <p>allowed file types: DOCX, JPEG, PNG</p>
+                <p>allowed file types: PDF, DOCX, JPEG, PNG</p>
                 <p>max. size: 10MB</p>
               </div>
 
