@@ -933,7 +933,7 @@ export function registerRoutes(app: Express): Server {
         error: "Failed to fetch jobs",
         details: error instanceof Error ? error.message : String(error)
       });
-    }
+    }    }
   });
 
   // Create new job
@@ -1144,7 +1144,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
 
   // Create the HTTP server
   const httpServer = createServer(app);
