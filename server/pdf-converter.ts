@@ -1,27 +1,37 @@
-import sharp from 'sharp';
-import { exec } from 'child_process';
-import { promisify } from 'util';
-import path from 'path';
-import fs from 'fs';
 
-const execAsync = promisify(exec);
+import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
+import { Canvas } from 'canvas';
+import * as path from 'path';
 
-export async function convertFirstPageToPng(pdfPath: string, outputPath: string) {
+// Configure PDF.js worker
+GlobalWorkerOptions.workerSrc = path.resolve(__dirname, '../node_modules/pdfjs-dist/build/pdf.worker.js');
+
+export async function convertFirstPageToPng(pdfPath: string, outputPath: string): Promise<boolean> {
   try {
-    // Use pdftoppm to convert first page of PDF to PPM format
-    const ppmOutput = '/tmp/firstpage';
-    await execAsync(`pdftoppm -f 1 -l 1 ${pdfPath} ${ppmOutput}`);
+    // Load the PDF document
+    const pdfData = new Uint8Array(await require('fs').promises.readFile(pdfPath));
+    const pdfDoc = await getDocument({ data: pdfData }).promise;
     
-    // Find the generated PPM file (pdftoppm adds -1.ppm to the output name)
-    const ppmFile = `${ppmOutput}-1.ppm`;
+    // Get the first page
+    const page = await pdfDoc.getPage(1);
+    const viewport = page.getViewport({ scale: 1.5 });
     
-    // Convert PPM to PNG using sharp
-    await sharp(ppmFile)
-      .png()
-      .toFile(outputPath);
-      
-    // Clean up temporary PPM file
-    fs.unlinkSync(ppmFile);
+    // Create canvas
+    const canvas = new Canvas(viewport.width, viewport.height);
+    const context = canvas.getContext('2d');
+    
+    // Prepare canvas for PDF rendering
+    const renderContext = {
+      canvasContext: context,
+      viewport: viewport
+    };
+
+    // Render PDF page to canvas
+    await page.render(renderContext).promise;
+    
+    // Save canvas as PNG
+    const buffer = canvas.toBuffer('image/png');
+    await require('fs').promises.writeFile(outputPath, buffer);
     
     return true;
   } catch (error) {
