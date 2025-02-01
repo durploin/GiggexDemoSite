@@ -261,7 +261,7 @@ export function registerRoutes(app: Express): Server {
 
       try {
         // Generate SAS URL using the blob path
-        const sasUrl = await generateSasUrl(blobPath, {permissions: 'read', expiresInMinutes: 60});
+        const sasUrl = await generateSasUrl(blobPath, { permissions: 'read', expiresInMinutes: 60 });
         console.log('Generated SAS URL for document');
 
         // Return the SAS URL and MIME type
@@ -831,7 +831,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add more detailed logging for specialty filter
   app.get("/api/jobs", async (req, res) => {
     try {
       const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
@@ -933,7 +932,7 @@ export function registerRoutes(app: Express): Server {
         error: "Failed to fetch jobs",
         details: error instanceof Error ? error.message : String(error)
       });
-    }    }
+    }
   });
 
   // Create new job
