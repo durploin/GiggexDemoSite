@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { DocumentPreview } from "@/components/DocumentPreview";
+import path from 'path';
+import pdf from 'pdf-poppler';
 
+// Keep existing interfaces
 interface LicenseResponse {
   url: string;
   mimeType: string;
@@ -12,71 +15,46 @@ interface CVResponse {
   mimeType: string;
 }
 
-const fetchLatestLicense = async (): Promise<LicenseResponse> => {
-  const response = await fetch("/api/documents/latest-license");
-  if (!response.ok) throw new Error("Failed to fetch latest license");
-  return response.json();
-};
+// Add function to convert PDF to image
+async function convertPdfToImage() {
+  const file = path.join(process.cwd(), 'attached_assets', 'Rude-1.pdf');
 
-const fetchCVDocument = async (): Promise<CVResponse> => {
-  const response = await fetch("/api/documents/cv");
-  if (!response.ok) throw new Error("Failed to fetch CV");
-  return response.json();
-};
+  const opts = {
+    format: 'png',
+    out_dir: path.join(process.cwd(), 'attached_assets'),
+    out_prefix: 'rude1_page',
+    page: 1  // Only convert first page
+  };
+
+  try {
+    await pdf.convert(file, opts);
+    return path.join(process.cwd(), 'attached_assets', 'rude1_page-1.png');
+  } catch (error) {
+    console.error('PDF conversion failed:', error);
+    throw error;
+  }
+}
 
 function TestPage() {
-  const { data: licenseData, isLoading: licenseLoading, error: licenseError } = useQuery<LicenseResponse>({
-    queryKey: ["/api/documents/latest-license"],
-    queryFn: fetchLatestLicense,
-  });
-
-  const { data: cvData, isLoading: cvLoading, error: cvError } = useQuery<CVResponse>({
-    queryKey: ["/api/documents/cv"],
-    queryFn: fetchCVDocument,
+  const { data: pdfImage, isLoading: imageLoading, error: imageError } = useQuery({
+    queryKey: ['pdf-first-page'],
+    queryFn: convertPdfToImage
   });
 
   return (
     <div className="container mx-auto p-8">
-      <h1 className="text-2xl font-bold mb-4">Document Thumbnails Test</h1>
+      <h1 className="text-2xl font-bold mb-4">PDF First Page Test</h1>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        {/* License Image Thumbnail */}
+      <div className="grid grid-cols-1 gap-8">
         <div>
-          <h2 className="text-lg font-medium mb-2">License Image</h2>
-          {licenseLoading && <div className="p-4">Loading...</div>}
-          {licenseError && <div className="p-4 text-red-500">Error: {licenseError.message}</div>}
-          {!licenseLoading && !licenseError && !licenseData?.url && (
-            <div className="p-4 text-yellow-500">No license image available</div>
-          )}
-          {licenseData?.url && (
-            <DocumentPreview
-              id={1}
-              fileName="Driver's License"
-              fileUrl={licenseData.url}
-              uploadedAt={new Date().toISOString()}
-              status="completed"
-              mimeType={licenseData.mimeType}
-            />
-          )}
-        </div>
-
-        {/* CV Document with Thumbnail */}
-        <div>
-          <h2 className="text-lg font-medium mb-2">CV Document</h2>
-          {cvLoading && <div className="p-4">Loading...</div>}
-          {cvError && <div className="p-4 text-red-500">Error: {cvError.message}</div>}
-          {!cvLoading && !cvError && !cvData && (
-            <div className="p-4 text-yellow-500">No CV document available</div>
-          )}
-          {cvData && (
-            <DocumentPreview
-              id={2}
-              fileName="CV Document"
-              fileUrl={cvData.thumbnailUrl || cvData.url} // Use thumbnail if available, fallback to original
-              originalUrl={cvData.url} // Keep original URL for potential full-view
-              uploadedAt={new Date().toISOString()}
-              status="completed"
-              mimeType={cvData.thumbnailUrl ? 'image/png' : cvData.mimeType} // Use PNG mime type for thumbnail
+          <h2 className="text-lg font-medium mb-2">PDF First Page</h2>
+          {imageLoading && <div className="p-4">Converting PDF...</div>}
+          {imageError && <div className="p-4 text-red-500">Error: {imageError instanceof Error ? imageError.message : 'Failed to convert PDF'}</div>}
+          {pdfImage && (
+            <img 
+              src={pdfImage} 
+              alt="First page of PDF"
+              className="max-w-full h-auto border rounded-md shadow-sm"
             />
           )}
         </div>
