@@ -176,7 +176,7 @@ function Documents() {
                             <Input
                               id="license-file"
                               type="file"
-                              accept=".pdf,.docx,.jpg,.jpeg,.png"
+                              accept=".jpg,.jpeg,.png,.docx"
                               onChange={(e) => handleFileSelect(e, 'license')}
                               disabled={licenseMutation.isPending}
                             />
@@ -220,7 +220,7 @@ function Documents() {
                             <Input
                               id="cv-file"
                               type="file"
-                              accept=".pdf,.docx"
+                              accept=".docx"
                               onChange={(e) => handleFileSelect(e, 'cv')}
                               disabled={cvMutation.isPending}
                             />
