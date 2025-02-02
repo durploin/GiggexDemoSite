@@ -352,7 +352,7 @@ export function registerRoutes(app: Express): Server {
   // Add this endpoint after other document-related endpoints
   app.get("/api/pdf/first-page", async (req, res) => {
     const pdfcoApiKey = process.env.PDFCO_API_KEY;
-    const sourceFile = "https://ecc8b6c0-7bc0-4c84-aead-cf8999c9fd0a.id.repl.co/Rude-1.pdf";
+    const sourceFile = `${req.protocol}://${req.get('host')}/Rude-1.pdf`;
 
     try {
       // First API call to convert PDF page to PNG
@@ -382,7 +382,6 @@ export function registerRoutes(app: Express): Server {
       res.status(500).json({ error: String(error) });
     }
   });
-
 
   // Get latest CV document
   app.get("/api/documents/cv", requireAuth, async (req, res) => {
@@ -937,7 +936,7 @@ export function registerRoutes(app: Express): Server {
       // Apply all conditions using AND
       const query = conditions.length > 0
         ? baseQuery.where(and(...conditions))
-        : baseQuery;
+                : baseQuery;
 
       // Execute query with ordering
       const jobs = await query.orderBy(desc(jobListings.posted_at));
