@@ -3,7 +3,6 @@ import { credentialDocuments } from "@db/schema";
 import { eq } from "drizzle-orm";
 import { processDriverLicense } from "./driverLicenseProcessing";
 import { processCV } from "./CVProcessing";
-import { Canvas, createCanvas, ImageData } from 'canvas';
 import { uploadDocument } from './azure-storage';
 import path from 'path';
 

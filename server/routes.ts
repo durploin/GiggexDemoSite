@@ -375,31 +375,24 @@ export function registerRoutes(app: Express): Server {
       }
 
       const blobPath = document.storage_path || document.blob_path;
-      const thumbnailPath = blobPath.replace('.pdf', '_thumb.png');
 
       if (!blobPath) {
         return res.status(404).json({ error: "Document blob path not found" });
       }
 
-      console.log('Using blob paths:', { pdf: blobPath, thumbnail: thumbnailPath });
+      console.log('Using blob paths:', { pdf: blobPath });
 
       try {
-        // Generate SAS URLs for both PDF and thumbnail
+        // Generate SAS URL for PDF
         const pdfUrl = await generateSasUrl(blobPath, {
           permissions: 'read',
           expiresInMinutes: 60
         });
 
-        const thumbnailUrl = await generateSasUrl(thumbnailPath, {
-          permissions: 'read',
-          expiresInMinutes: 60
-        });
-
-        console.log('Generated SAS URLs for CV document');
+        console.log('Generated SAS URL for CV document');
 
         res.json({
           url: pdfUrl,
-          thumbnailUrl: thumbnailUrl,
           mimeType: document.mime_type
         });
 
@@ -937,7 +930,7 @@ export function registerRoutes(app: Express): Server {
 
   // Create new job
   app.post("/api/jobs", requireAuth, async (req, res) => {
-    try {
+    try{
       if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
