@@ -349,13 +349,24 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add this endpoint after other document-related endpoints
+  // Update the PDF first page endpoint
   app.get("/api/pdf/first-page", async (req, res) => {
-    const pdfcoApiKey = process.env.PDFCO_API_KEY;
-    const sourceFile = `${req.protocol}://${req.get('host')}/Rude-1.pdf`;
-
     try {
-      // First API call to convert PDF page to PNG
+      const pdfcoApiKey = process.env.PDFCO_API_KEY;
+      if (!pdfcoApiKey) {
+        throw new Error("PDF.co API key not configured");
+      }
+
+      // Generate SAS URL for the specific PDF file
+      const blobPath = "3/cv_2025-02-02/186_Resume - Elizabeth Glynn.pdf";
+      const sasUrl = await generateSasUrl(blobPath, {
+        permissions: 'read',
+        expiresInMinutes: 60
+      });
+
+      console.log('Generated SAS URL for PDF conversion:', sasUrl);
+
+      // Call PDF.co API with the SAS URL
       const convertUrl = `https://api.pdf.co/v1/pdf/convert/to/png`;
       const convertResponse = await fetch(convertUrl, {
         method: 'POST',
@@ -364,13 +375,14 @@ export function registerRoutes(app: Express): Server {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          url: sourceFile,
+          url: sasUrl,
           pages: "1",
           async: false
         })
       });
 
       const convertResult = await convertResponse.json();
+      console.log('PDF.co conversion result:', convertResult);
 
       if (convertResult.error) {
         throw new Error(convertResult.message);
