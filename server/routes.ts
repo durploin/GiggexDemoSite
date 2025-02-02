@@ -388,7 +388,9 @@ export function registerRoutes(app: Express): Server {
         throw new Error(convertResult.message);
       }
 
-      res.json({ url: convertResult.url });
+      // Return the full conversion result
+      res.json(convertResult);
+
     } catch (error) {
       console.error('PDF.co API error:', error);
       res.status(500).json({ error: String(error) });
