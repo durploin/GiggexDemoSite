@@ -1,8 +1,15 @@
 import { useState, useEffect } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 function TestPage() {
   const [pngUrl, setPngUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   useEffect(() => {
     fetch('/api/pdf/first-page')
@@ -30,7 +37,10 @@ function TestPage() {
           <div>
             <h2 className="text-lg font-medium mb-2">PDF Thumbnail</h2>
             <div className="border rounded-lg p-4 bg-white">
-              <div className="w-[200px] h-[100px] overflow-hidden">
+              <div 
+                className="w-[200px] h-[100px] overflow-hidden cursor-pointer"
+                onClick={() => setIsDialogOpen(true)}
+              >
                 <img 
                   src={pngUrl} 
                   alt="First page thumbnail" 
@@ -41,6 +51,24 @@ function TestPage() {
             </div>
           </div>
         )}
+
+        {/* Full size image dialog */}
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogContent className="max-w-4xl">
+            <DialogHeader>
+              <DialogTitle>Full Page Preview</DialogTitle>
+            </DialogHeader>
+            <div className="overflow-y-auto max-h-[80vh]">
+              {pngUrl && (
+                <img 
+                  src={pngUrl} 
+                  alt="Full page preview" 
+                  className="w-full h-auto"
+                />
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
