@@ -1,4 +1,4 @@
-import { FC, useState } from 'react';
+import { FC, useState, useEffect } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Stepper, Step } from "@/components/ui/stepper";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -24,6 +24,41 @@ interface Document {
   credential_id: number;
   uploaded_by: number;
 }
+
+interface DocumentThumbnailProps {
+  document: Document;
+}
+
+const DocumentThumbnail: FC<DocumentThumbnailProps> = ({ document }) => {
+  const [imageUrl, setImageUrl] = useState<string>('');
+
+  useEffect(() => {
+    const fetchUrl = async () => {
+      try {
+        const response = await fetch(`/api/documents/${document.id}/url`);
+        if (!response.ok) throw new Error('Failed to get document URL');
+        const data = await response.json();
+        setImageUrl(data.url);
+      } catch (error) {
+        console.error('Error getting document URL:', error);
+      }
+    };
+
+    fetchUrl();
+  }, [document.id]);
+
+  if (!imageUrl) {
+    return <div>Loading...</div>;
+  }
+
+  return (
+    <img
+      src={imageUrl}
+      alt="Document thumbnail"
+      className="max-w-[200px] h-auto border rounded-md shadow-sm"
+    />
+  );
+};
 
 function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -166,9 +201,7 @@ function Documents() {
                         </div>
                         {getLicenseDocuments().length > 0 && (
                           <div className="mt-4">
-                            <p className="text-sm text-gray-500">
-                              Latest upload: {getLicenseDocuments()[0].file_name}
-                            </p>
+                            <DocumentThumbnail document={getLicenseDocuments()[0]} />
                           </div>
                         )}
                       </div>
@@ -212,9 +245,7 @@ function Documents() {
                         </div>
                         {getCVDocuments().length > 0 && (
                           <div className="mt-4">
-                            <p className="text-sm text-gray-500">
-                              Latest upload: {getCVDocuments()[0].file_name}
-                            </p>
+                            <DocumentThumbnail document={getCVDocuments()[0]} />
                           </div>
                         )}
                       </div>
