@@ -10,8 +10,10 @@ function TestPage() {
       .then(data => {
         if (data.error) {
           setError(data.error);
+        } else if (data.urls && data.urls[0]) {
+          setPngUrl(data.urls[0]);
         } else {
-          setPngUrl(data.url);
+          setError('No PNG URL returned from conversion');
         }
       })
       .catch(err => setError(String(err)));
