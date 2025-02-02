@@ -28,9 +28,16 @@ function TestPage() {
         )}
         {pngUrl && (
           <div>
-            <h2 className="text-lg font-medium mb-2">PDF First Page</h2>
+            <h2 className="text-lg font-medium mb-2">PDF Thumbnail</h2>
             <div className="border rounded-lg p-4 bg-white">
-              <img src={pngUrl} alt="First page" className="max-w-full h-auto" />
+              <div className="w-[200px] h-[100px] overflow-hidden">
+                <img 
+                  src={pngUrl} 
+                  alt="First page thumbnail" 
+                  className="w-full object-cover object-top"
+                  style={{ height: '200px' }} // Show top portion only
+                />
+              </div>
             </div>
           </div>
         )}
