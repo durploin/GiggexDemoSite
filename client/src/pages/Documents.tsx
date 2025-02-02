@@ -6,6 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface Category {
   id: number;
@@ -25,44 +31,11 @@ interface Document {
   uploaded_by: number;
 }
 
-interface DocumentThumbnailProps {
-  document: Document;
-}
-
-const DocumentThumbnail: FC<DocumentThumbnailProps> = ({ document }) => {
-  const [imageUrl, setImageUrl] = useState<string>('');
-
-  useEffect(() => {
-    const fetchUrl = async () => {
-      try {
-        const response = await fetch(`/api/documents/${document.id}/url`);
-        if (!response.ok) throw new Error('Failed to get document URL');
-        const data = await response.json();
-        setImageUrl(data.url);
-      } catch (error) {
-        console.error('Error getting document URL:', error);
-      }
-    };
-
-    fetchUrl();
-  }, [document.id]);
-
-  if (!imageUrl) {
-    return <div>Loading...</div>;
-  }
-
-  return (
-    <img
-      src={imageUrl}
-      alt="Document thumbnail"
-      className="max-w-[200px] h-auto border rounded-md shadow-sm"
-    />
-  );
-};
-
 function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [activeUploadType, setActiveUploadType] = useState<'license' | 'cv' | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [pngUrl, setPngUrl] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -93,6 +66,15 @@ function Documents() {
       }
 
       const result = await response.json();
+
+      if (type === 'cv') {
+        const pngResponse = await fetch('/api/pdf/first-page');
+        const pngData = await pngResponse.json();
+        if (pngData.urls && pngData.urls[0]) {
+          setPngUrl(pngData.urls[0]);
+        }
+      }
+
       return result;
     },
     onSuccess: () => {
@@ -113,6 +95,7 @@ function Documents() {
         variant: "destructive",
       });
       setActiveUploadType(null);
+      setPngUrl(null);
     },
   });
 
@@ -199,9 +182,9 @@ function Documents() {
                             )}
                           </Button>
                         </div>
-                        {getLicenseDocuments().length > 0 && (
+                         {getLicenseDocuments().length > 0 && (
                           <div className="mt-4">
-                            <DocumentThumbnail document={getLicenseDocuments()[0]} />
+                            {/* Removed DocumentThumbnail component here */}
                           </div>
                         )}
                       </div>
@@ -243,9 +226,38 @@ function Documents() {
                             )}
                           </Button>
                         </div>
-                        {getCVDocuments().length > 0 && (
+
+                        {pngUrl && (
                           <div className="mt-4">
-                            <DocumentThumbnail document={getCVDocuments()[0]} />
+                            <div className="border rounded-lg p-4 bg-white">
+                              <div 
+                                className="w-[200px] h-[280px] overflow-hidden cursor-pointer border-[3px] border-gray-100 rounded-md hover:border-gray-200 transition-colors"
+                                onClick={() => setIsDialogOpen(true)}
+                              >
+                                <img 
+                                  src={pngUrl} 
+                                  alt="First page thumbnail" 
+                                  className="w-full object-cover object-top"
+                                  style={{ height: '200px' }}
+                                />
+                              </div>
+                            </div>
+
+                            {/* Full size image dialog */}
+                            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                              <DialogContent className="max-w-4xl">
+                                <DialogHeader>
+                                  <DialogTitle>Full Page Preview</DialogTitle>
+                                </DialogHeader>
+                                <div className="overflow-y-auto max-h-[80vh]">
+                                  <img 
+                                    src={pngUrl} 
+                                    alt="Full page preview" 
+                                    className="w-full h-auto"
+                                  />
+                                </div>
+                              </DialogContent>
+                            </Dialog>
                           </div>
                         )}
                       </div>
