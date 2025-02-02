@@ -9,6 +9,12 @@ import { Upload } from 'lucide-react';
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface CredentialCategory {
   id: number;
@@ -35,6 +41,8 @@ export const MyCredentialsPage: FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [pngUrl, setPngUrl] = useState<string | null>(null);
   const { toast } = useToast();
   const [cvData, setCVData] = useState<{
     personalInfo: {
@@ -57,6 +65,7 @@ export const MyCredentialsPage: FC = () => {
     skills: string[];
     certifications: string[];
   } | null>(null);
+
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
@@ -109,27 +118,53 @@ export const MyCredentialsPage: FC = () => {
   });
 
   const handleCVUploadSuccess = async (documentId: string) => {
-    try {
-      const response = await fetch(`/api/documents/${documentId}/content`);
-      if (!response.ok) throw new Error('Failed to fetch document data');
+      try {
+          const response = await fetch(`/api/documents/${documentId}/content`);
+          if (!response.ok) throw new Error('Failed to fetch document data');
+  
+          const data = await response.json();
+          console.log('Received CV data:', data);
+  
+          if (!data.metadata?.extractedData) {
+              throw new Error('No CV data extracted');
+          }
+          
+          setCVData(data.metadata.extractedData);
+  
+          if (data.content && data.contentType === 'application/pdf') {
+            const pdfData = new Uint8Array(atob(data.content).split('').map(char => char.charCodeAt(0)));
+            const blob = new Blob([pdfData], { type: 'application/pdf' });
+            const blobUrl = URL.createObjectURL(blob);
 
-      const data = await response.json();
-      console.log('Received CV data:', data);
+            const pdfjsLib = await import('pdfjs-dist');
+            pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
 
-      if (!data.metadata?.extractedData) {
-        throw new Error('No CV data extracted');
+
+            const pdf = await pdfjsLib.getDocument(blobUrl).promise;
+            const page = await pdf.getPage(1);
+            const viewport = page.getViewport({ scale: 0.5 });
+            const canvas = document.createElement('canvas');
+            const canvasContext = canvas.getContext('2d');
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+
+            await page.render({
+                canvasContext: canvasContext as any,
+                viewport,
+            }).promise;
+             setPngUrl(canvas.toDataURL('image/png'));
+        } else {
+           setPngUrl(null);
+        }
+      } catch (error) {
+          console.error('Error fetching CV data:', error);
+          setCVData(null);
+          toast({
+              title: "Error",
+              description: "Failed to process CV data",
+              variant: "destructive",
+          });
       }
-
-      setCVData(data.metadata.extractedData);
-    } catch (error) {
-      console.error('Error fetching CV data:', error);
-      setCVData(null);
-      toast({
-        title: "Error",
-        description: "Failed to process CV data",
-        variant: "destructive",
-      });
-    }
   };
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
@@ -146,12 +181,14 @@ export const MyCredentialsPage: FC = () => {
     if (file) {
       if (type === 'cv') {
         setCVData(null);
+        setPngUrl(null);
       }
       setSelectedFile(file);
     } else {
       setSelectedFile(null);
       if (type === 'cv') {
         setCVData(null);
+        setPngUrl(null);
       }
     }
   };
@@ -221,6 +258,7 @@ export const MyCredentialsPage: FC = () => {
     setIsUploading(true);
     setUploadProgress(0);
     setCVData(null);
+    setPngUrl(null);
 
     try {
       const formData = new FormData();
@@ -241,6 +279,11 @@ export const MyCredentialsPage: FC = () => {
       const data = await response.json();
 
       if (data.documentId) {
+          const pngResponse = await fetch('/api/pdf/first-page');
+          const pngData = await pngResponse.json();
+          if (pngData.urls && pngData.urls[0]) {
+            setPngUrl(pngData.urls[0]);
+          }
         await handleCVUploadSuccess(data.documentId);
         toast({
           title: "CV uploaded successfully",
@@ -250,6 +293,7 @@ export const MyCredentialsPage: FC = () => {
     } catch (error) {
       console.error('Error uploading CV:', error);
       setCVData(null);
+      setPngUrl(null);
       toast({
         title: "Upload failed",
         description: error instanceof Error ? error.message : "Failed to upload CV",
@@ -454,13 +498,52 @@ export const MyCredentialsPage: FC = () => {
                 </div>
 
                 {cvData && (
-                  <div className="mt-6">
-                    <Label className="text-sm mb-2 block">Parsed CV Data</Label>
-                    <textarea
-                      className="w-full h-96 p-4 font-mono text-sm border rounded-md"
-                      value={JSON.stringify(cvData, null, 2)}
-                      readOnly
-                    />
+                  <div className="mt-6 space-y-4">
+                    <div>
+                      <h3 className="text-sm font-medium mb-2">Document Preview</h3>
+                      <div className="border rounded-lg p-4 bg-white">
+                        <div 
+                          className="w-[200px] h-[280px] overflow-hidden cursor-pointer border-[3px] border-gray-100 rounded-md hover:border-gray-200 transition-colors"
+                          onClick={() => setIsDialogOpen(true)}
+                        >
+                          {pngUrl && (
+                            <img 
+                              src={pngUrl} 
+                              alt="First page thumbnail" 
+                              className="w-full object-cover object-top"
+                              style={{ height: '200px' }}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <Label className="text-sm mb-2 block">Parsed CV Data</Label>
+                      <textarea
+                        className="w-full h-96 p-4 font-mono text-sm border rounded-md"
+                        value={JSON.stringify(cvData, null, 2)}
+                        readOnly
+                      />
+                    </div>
+
+                    {/* Full size image dialog */}
+                    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                      <DialogContent className="max-w-4xl">
+                        <DialogHeader>
+                          <DialogTitle>Full Page Preview</DialogTitle>
+                        </DialogHeader>
+                        <div className="overflow-y-auto max-h-[80vh]">
+                          {pngUrl && (
+                            <img 
+                              src={pngUrl} 
+                              alt="Full page preview" 
+                              className="w-full h-auto"
+                            />
+                          )}
+                        </div>
+                      </DialogContent>
+                    </Dialog>
                   </div>
                 )}
               </div>
