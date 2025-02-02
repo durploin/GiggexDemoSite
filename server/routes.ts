@@ -349,6 +349,41 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add this endpoint after other document-related endpoints
+  app.get("/api/pdf/first-page", async (req, res) => {
+    const pdfcoApiKey = process.env.PDFCO_API_KEY;
+    const sourceFile = "https://ecc8b6c0-7bc0-4c84-aead-cf8999c9fd0a.id.repl.co/Rude-1.pdf";
+
+    try {
+      // First API call to convert PDF page to PNG
+      const convertUrl = `https://api.pdf.co/v1/pdf/convert/to/png`;
+      const convertResponse = await fetch(convertUrl, {
+        method: 'POST',
+        headers: {
+          'x-api-key': pdfcoApiKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          url: sourceFile,
+          pages: "1",
+          async: false
+        })
+      });
+
+      const convertResult = await convertResponse.json();
+
+      if (convertResult.error) {
+        throw new Error(convertResult.message);
+      }
+
+      res.json({ url: convertResult.url });
+    } catch (error) {
+      console.error('PDF.co API error:', error);
+      res.status(500).json({ error: String(error) });
+    }
+  });
+
+
   // Get latest CV document
   app.get("/api/documents/cv", requireAuth, async (req, res) => {
     try {
@@ -896,7 +931,7 @@ export function registerRoutes(app: Express): Server {
       // Add shift type filter if provided
       if (shiftTypeId && shiftTypeId !== 'all') {
         console.log(`DEBUG: Adding shift type filter: ${shiftTypeId}`);
-        conditions.push(eq(jobListings.shift_type_id, parseInt(shiftTypeId as string)));
+        conditions.push(eq(jobListings.shift_type_id,parseInt(shiftTypeId as string)));
       }
 
       // Apply all conditions using AND
