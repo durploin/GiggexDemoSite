@@ -477,7 +477,7 @@ export const MyCredentialsPage: FC = () => {
                   </Button>
                 </div>
 
-                {cvData && (
+                {pngUrl && (
                   <div className="mt-6 space-y-4">
                     <div>
                       <h3 className="text-sm font-medium mb-2">Document Preview</h3>
@@ -486,25 +486,14 @@ export const MyCredentialsPage: FC = () => {
                           className="w-[200px] h-[280px] overflow-hidden cursor-pointer border-[3px] border-gray-100 rounded-md hover:border-gray-200 transition-colors"
                           onClick={() => setIsDialogOpen(true)}
                         >
-                          {pngUrl && (
-                            <img 
-                              src={pngUrl} 
-                              alt="First page thumbnail" 
-                              className="w-full object-cover object-top"
-                              style={{ height: '200px' }}
-                            />
-                          )}
+                          <img 
+                            src={pngUrl} 
+                            alt="First page thumbnail" 
+                            className="w-full object-cover object-top"
+                            style={{ height: '200px' }}
+                          />
                         </div>
                       </div>
-                    </div>
-
-                    <div>
-                      <Label className="text-sm mb-2 block">Parsed CV Data</Label>
-                      <textarea
-                        className="w-full h-96 p-4 font-mono text-sm border rounded-md"
-                        value={JSON.stringify(cvData, null, 2)}
-                        readOnly
-                      />
                     </div>
 
                     {/* Full size image dialog */}
@@ -514,16 +503,25 @@ export const MyCredentialsPage: FC = () => {
                           <DialogTitle>Full Page Preview</DialogTitle>
                         </DialogHeader>
                         <div className="overflow-y-auto max-h-[80vh]">
-                          {pngUrl && (
-                            <img 
-                              src={pngUrl} 
-                              alt="Full page preview" 
-                              className="w-full h-auto"
-                            />
-                          )}
+                          <img 
+                            src={pngUrl} 
+                            alt="Full page preview" 
+                            className="w-full h-auto"
+                          />
                         </div>
                       </DialogContent>
                     </Dialog>
+                  </div>
+                )}
+
+                {cvData && (
+                  <div className="mt-6">
+                    <Label className="text-sm mb-2 block">Parsed CV Data</Label>
+                    <textarea
+                      className="w-full h-96 p-4 font-mono text-sm border rounded-md"
+                      value={JSON.stringify(cvData, null, 2)}
+                      readOnly
+                    />
                   </div>
                 )}
               </div>
