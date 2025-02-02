@@ -3,9 +3,7 @@ import { credentialDocuments } from "@db/schema";
 import { eq } from "drizzle-orm";
 import { processDriverLicense } from "./driverLicenseProcessing";
 import { processCV } from "./CVProcessing";
-import { Canvas, createCanvas, ImageData } from 'canvas';
 import { uploadDocument } from './azure-storage';
-import path from 'path';
 
 export async function processDocument(documentId: number, documentBuffer: Buffer, originalFileName: string, documentType: string): Promise<void> {
   const processingMetadata = {
@@ -79,6 +77,7 @@ function getMimeType(fileName: string): string {
     'gif': 'image/gif',
     'bmp': 'image/bmp',
     'tiff': 'image/tiff',
+    'pdf': 'application/pdf',
     'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   };
   return mimeTypes[extension || ''] || 'application/octet-stream';
