@@ -38,7 +38,7 @@ function TestPage() {
             <h2 className="text-lg font-medium mb-2">PDF Thumbnail</h2>
             <div className="border rounded-lg p-4 bg-white">
               <div 
-                className="w-[200px] h-[100px] overflow-hidden cursor-pointer border-2 border-gray-100 rounded-md hover:border-gray-200 transition-colors"
+                className="w-[200px] h-[100px] overflow-hidden cursor-pointer border-3 border-gray-100 rounded-md hover:border-gray-200 transition-colors"
                 onClick={() => setIsDialogOpen(true)}
               >
                 <img 
