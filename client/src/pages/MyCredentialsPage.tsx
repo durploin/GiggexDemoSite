@@ -66,7 +66,6 @@ export const MyCredentialsPage: FC = () => {
     certifications: string[];
   } | null>(null);
 
-
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
   });
@@ -121,44 +120,25 @@ export const MyCredentialsPage: FC = () => {
       try {
           const response = await fetch(`/api/documents/${documentId}/content`);
           if (!response.ok) throw new Error('Failed to fetch document data');
-  
+
           const data = await response.json();
           console.log('Received CV data:', data);
-  
+
           if (!data.metadata?.extractedData) {
               throw new Error('No CV data extracted');
           }
-          
+
           setCVData(data.metadata.extractedData);
-  
-          if (data.content && data.contentType === 'application/pdf') {
-            const pdfData = new Uint8Array(atob(data.content).split('').map(char => char.charCodeAt(0)));
-            const blob = new Blob([pdfData], { type: 'application/pdf' });
-            const blobUrl = URL.createObjectURL(blob);
 
-            const pdfjsLib = await import('pdfjs-dist');
-            pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
-
-
-            const pdf = await pdfjsLib.getDocument(blobUrl).promise;
-            const page = await pdf.getPage(1);
-            const viewport = page.getViewport({ scale: 0.5 });
-            const canvas = document.createElement('canvas');
-            const canvasContext = canvas.getContext('2d');
-            canvas.height = viewport.height;
-            canvas.width = viewport.width;
-
-            await page.render({
-                canvasContext: canvasContext as any,
-                viewport,
-            }).promise;
-             setPngUrl(canvas.toDataURL('image/png'));
-        } else {
-           setPngUrl(null);
-        }
+          const pngResponse = await fetch('/api/pdf/first-page');
+          const pngData = await pngResponse.json();
+          if (pngData.urls && pngData.urls[0]) {
+            setPngUrl(pngData.urls[0]);
+          }
       } catch (error) {
           console.error('Error fetching CV data:', error);
           setCVData(null);
+          setPngUrl(null);
           toast({
               title: "Error",
               description: "Failed to process CV data",
