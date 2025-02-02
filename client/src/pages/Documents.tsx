@@ -36,6 +36,7 @@ function Documents() {
   const [activeUploadType, setActiveUploadType] = useState<'license' | 'cv' | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [pngUrl, setPngUrl] = useState<string | null>(null);
+  const [licensePngUrl, setLicensePngUrl] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -67,11 +68,14 @@ function Documents() {
 
       const result = await response.json();
 
-      if (type === 'cv') {
-        const pngResponse = await fetch('/api/pdf/first-page');
-        const pngData = await pngResponse.json();
-        if (pngData.urls && pngData.urls[0]) {
+      // Get PNG URL for either document type
+      const pngResponse = await fetch('/api/pdf/first-page');
+      const pngData = await pngResponse.json();
+      if (pngData.urls && pngData.urls[0]) {
+        if (type === 'cv') {
           setPngUrl(pngData.urls[0]);
+        } else {
+          setLicensePngUrl(pngData.urls[0]);
         }
       }
 
@@ -80,11 +84,11 @@ function Documents() {
     onSuccess: () => {
       toast({
         title: "Document uploaded",
-        description: `Your ${type === 'license' ? "driver's license" : "CV"} has been uploaded successfully.`,
+        description: `Your ${activeUploadType === 'license' ? "driver's license" : "CV"} has been uploaded successfully.`,
       });
       setSelectedFile(null);
       setActiveUploadType(null);
-      const fileInput = document.querySelector(`input#${type}-file`) as HTMLInputElement;
+      const fileInput = document.querySelector(`input#${activeUploadType}-file`) as HTMLInputElement;
       if (fileInput) fileInput.value = '';
       queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
     },
@@ -95,7 +99,11 @@ function Documents() {
         variant: "destructive",
       });
       setActiveUploadType(null);
-      setPngUrl(null);
+      if (activeUploadType === 'cv') {
+        setPngUrl(null);
+      } else {
+        setLicensePngUrl(null);
+      }
     },
   });
 
@@ -182,9 +190,38 @@ function Documents() {
                             )}
                           </Button>
                         </div>
-                         {getLicenseDocuments().length > 0 && (
+
+                        {licensePngUrl && (
                           <div className="mt-4">
-                            {/* Removed DocumentThumbnail component here */}
+                            <div className="border rounded-lg p-4 bg-white">
+                              <div 
+                                className="w-[200px] h-[280px] overflow-hidden cursor-pointer border-[3px] border-gray-100 rounded-md hover:border-gray-200 transition-colors"
+                                onClick={() => setIsDialogOpen(true)}
+                              >
+                                <img 
+                                  src={licensePngUrl} 
+                                  alt="First page thumbnail" 
+                                  className="w-full object-cover object-top"
+                                  style={{ height: '200px' }}
+                                />
+                              </div>
+                            </div>
+
+                            {/* Full size image dialog */}
+                            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                              <DialogContent className="max-w-4xl">
+                                <DialogHeader>
+                                  <DialogTitle>Full Page Preview</DialogTitle>
+                                </DialogHeader>
+                                <div className="overflow-y-auto max-h-[80vh]">
+                                  <img 
+                                    src={licensePngUrl} 
+                                    alt="Full page preview" 
+                                    className="w-full h-auto"
+                                  />
+                                </div>
+                              </DialogContent>
+                            </Dialog>
                           </div>
                         )}
                       </div>
