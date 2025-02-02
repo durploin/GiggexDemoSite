@@ -38,14 +38,14 @@ function TestPage() {
             <h2 className="text-lg font-medium mb-2">PDF Thumbnail</h2>
             <div className="border rounded-lg p-4 bg-white">
               <div 
-                className="w-[200px] h-[100px] overflow-hidden cursor-pointer border-[3px] border-gray-100 rounded-md hover:border-gray-200 transition-colors"
+                className="w-[200px] h-[280px] overflow-hidden cursor-pointer border-[3px] border-gray-100 rounded-md hover:border-gray-200 transition-colors"
                 onClick={() => setIsDialogOpen(true)}
               >
                 <img 
                   src={pngUrl} 
                   alt="First page thumbnail" 
                   className="w-full object-cover object-top"
-                  style={{ height: '200px' }} // Show top portion only
+                  style={{ height: '200px' }}
                 />
               </div>
             </div>
