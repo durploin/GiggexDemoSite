@@ -34,7 +34,8 @@ interface Document {
 function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [activeUploadType, setActiveUploadType] = useState<'license' | 'cv' | null>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isLicenseDialogOpen, setIsLicenseDialogOpen] = useState(false);
+  const [isCVDialogOpen, setIsCVDialogOpen] = useState(false);
   const [pngUrl, setPngUrl] = useState<string | null>(null);
   const [licensePngUrl, setLicensePngUrl] = useState<string | null>(null);
   const { toast } = useToast();
@@ -68,9 +69,10 @@ function Documents() {
 
       const result = await response.json();
 
-      // Get PNG URL for either document type
+      // After successful upload, get the PNG preview
       const pngResponse = await fetch('/api/pdf/first-page');
       const pngData = await pngResponse.json();
+
       if (pngData.urls && pngData.urls[0]) {
         if (type === 'cv') {
           setPngUrl(pngData.urls[0]);
@@ -196,27 +198,26 @@ function Documents() {
                             <div className="border rounded-lg p-4 bg-white">
                               <div 
                                 className="w-[200px] h-[280px] overflow-hidden cursor-pointer border-[3px] border-gray-100 rounded-md hover:border-gray-200 transition-colors"
-                                onClick={() => setIsDialogOpen(true)}
+                                onClick={() => setIsLicenseDialogOpen(true)}
                               >
                                 <img 
                                   src={licensePngUrl} 
-                                  alt="First page thumbnail" 
+                                  alt="License thumbnail" 
                                   className="w-full object-cover object-top"
                                   style={{ height: '200px' }}
                                 />
                               </div>
                             </div>
 
-                            {/* Full size image dialog */}
-                            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                            <Dialog open={isLicenseDialogOpen} onOpenChange={setIsLicenseDialogOpen}>
                               <DialogContent className="max-w-4xl">
                                 <DialogHeader>
-                                  <DialogTitle>Full Page Preview</DialogTitle>
+                                  <DialogTitle>License Preview</DialogTitle>
                                 </DialogHeader>
                                 <div className="overflow-y-auto max-h-[80vh]">
                                   <img 
                                     src={licensePngUrl} 
-                                    alt="Full page preview" 
+                                    alt="License preview" 
                                     className="w-full h-auto"
                                   />
                                 </div>
@@ -269,27 +270,26 @@ function Documents() {
                             <div className="border rounded-lg p-4 bg-white">
                               <div 
                                 className="w-[200px] h-[280px] overflow-hidden cursor-pointer border-[3px] border-gray-100 rounded-md hover:border-gray-200 transition-colors"
-                                onClick={() => setIsDialogOpen(true)}
+                                onClick={() => setIsCVDialogOpen(true)}
                               >
                                 <img 
                                   src={pngUrl} 
-                                  alt="First page thumbnail" 
+                                  alt="CV thumbnail" 
                                   className="w-full object-cover object-top"
                                   style={{ height: '200px' }}
                                 />
                               </div>
                             </div>
 
-                            {/* Full size image dialog */}
-                            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                            <Dialog open={isCVDialogOpen} onOpenChange={setIsCVDialogOpen}>
                               <DialogContent className="max-w-4xl">
                                 <DialogHeader>
-                                  <DialogTitle>Full Page Preview</DialogTitle>
+                                  <DialogTitle>CV Preview</DialogTitle>
                                 </DialogHeader>
                                 <div className="overflow-y-auto max-h-[80vh]">
                                   <img 
                                     src={pngUrl} 
-                                    alt="Full page preview" 
+                                    alt="CV preview" 
                                     className="w-full h-auto"
                                   />
                                 </div>
