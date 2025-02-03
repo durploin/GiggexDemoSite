@@ -288,6 +288,41 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+    // Add this endpoint after the existing document-related endpoints
+  app.get("/api/documents/thumbnail/:thumbnailPath(*)", requireAuth, async (req, res) => {
+    try {
+      const { thumbnailPath } = req.params;
+      if (!thumbnailPath) {
+        return res.status(400).json({ error: "Thumbnail path is required" });
+      }
+
+      try {
+        // Generate SAS URL for the thumbnail
+        const sasUrl = await generateSasUrl(thumbnailPath, {
+          permissions: 'read',
+          expiresInMinutes: 60
+        });
+
+        // Redirect to the SAS URL
+        res.redirect(sasUrl);
+
+      } catch (error) {
+        console.error('Error generating thumbnail SAS URL:', error);
+        res.status(500).json({
+          error: "Failed to get thumbnail URL",
+          details: error instanceof Error ? error.message : String(error)
+        });
+      }
+
+    } catch (error) {
+      console.error('Error in thumbnail endpoint:', error);
+      res.status(500).json({
+        error: "Failed to process thumbnail request",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Get latest driver's license document
   app.get("/api/documents/latest-license", requireAuth, async (req, res) => {
     try {
@@ -918,8 +953,7 @@ export function registerRoutes(app: Express): Server {
       // If hospitalId is provided, filter by that specific hospital
       if (hospitalId) {
         conditions.push(eq(jobListings.hospital_id, parseInt(hospitalId as string)));
-        console.log(`DEBUG: Filtering by hospital ID: ${hospitalId}`);
-      }
+        console.log(`DEBUG: Filtering by hospital ID: ${hospitalId}`);      }
       // Otherwise, if lat/lng provided, filter by location
       else if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters

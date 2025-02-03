@@ -49,6 +49,9 @@ const DocumentContent: FC<Props> = ({ documentId, autoScroll = false }) => {
 
   const { metadata, extractedData } = data;
 
+  // Check for thumbnail path in metadata
+  const thumbnailPath = extractedData?.thumbnailInfo?.path;
+
   return (
     <Card className="mt-4">
       <CardHeader>
@@ -58,6 +61,15 @@ const DocumentContent: FC<Props> = ({ documentId, autoScroll = false }) => {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        {thumbnailPath && (
+          <div className="mb-4">
+            <img 
+              src={`/api/documents/thumbnail/${thumbnailPath}`}
+              alt="Document thumbnail"
+              className="max-w-full h-auto rounded-lg shadow-md"
+            />
+          </div>
+        )}
         <ScrollArea className="h-[400px] rounded-md border p-4">
           <div ref={contentRef}>
             {extractedData && (
