@@ -32,15 +32,9 @@ interface Document {
   uploaded_by: number;
 }
 
-interface CVDocumentResponse {
-  url: string;
-  mimeType: string;
-  metadata?: {
-    thumbnailInfo?: {
-      path: string;
-    }
-  }
-}
+const { data: cvDocument } = useQuery({
+  queryKey: ['/api/documents/cv']
+});
 
 function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -61,18 +55,6 @@ function Documents() {
   const { data: documents = [] } = useQuery<Document[]>({
     queryKey: ["/api/documents"],
     refetchInterval: false,
-  });
-
-  // Query specifically for CV document and its thumbnail
-  const { data: cvDocument } = useQuery<CVDocumentResponse>({
-    queryKey: ['/api/documents/cv'],
-    onSuccess: (data) => {
-      const thumbnailPath = data?.metadata?.thumbnailInfo?.path;
-      if (thumbnailPath) {
-        // Set the thumbnail URL using the path from metadata
-        setCvPreviewUrl(`/api/documents/thumbnail/${thumbnailPath}`);
-      }
-    }
   });
 
   const getDocumentPreviewUrl = async (documentId: string) => {
@@ -218,7 +200,6 @@ function Documents() {
     }
     return null;
   };
-
 
   if (isLoading) {
     return <div>Loading...</div>;
