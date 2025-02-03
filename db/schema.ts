@@ -129,6 +129,8 @@ export const credentialDocuments = pgTable("credential_documents", {
   checksum_md5: text("checksum_md5"),
   blob_container: text("blob_container"),
   blob_path: text("blob_path"),
+  version: integer("version").notNull().default(1),
+  is_current: boolean("is_current").notNull().default(false),
   created_at: timestamp("created_at").defaultNow().notNull(),
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
