@@ -49,8 +49,9 @@ const DocumentContent: FC<Props> = ({ documentId, autoScroll = false }) => {
 
   const { metadata, extractedData } = data;
 
-  // Check for thumbnail path in metadata
+  // Check for thumbnail path in metadata.extractedData
   const thumbnailPath = extractedData?.thumbnailInfo?.path;
+  const thumbnailError = extractedData?.thumbnailError;
 
   return (
     <Card className="mt-4">
@@ -58,6 +59,7 @@ const DocumentContent: FC<Props> = ({ documentId, autoScroll = false }) => {
         <CardTitle>Document Content</CardTitle>
         <CardDescription>
           Processed at: {new Date(metadata?.processingMetadata?.endTime || new Date()).toLocaleString()}
+          {metadata?.version && <span className="ml-2">(Version {metadata.version})</span>}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -69,6 +71,13 @@ const DocumentContent: FC<Props> = ({ documentId, autoScroll = false }) => {
               className="max-w-full h-auto rounded-lg shadow-md"
             />
           </div>
+        )}
+        {thumbnailError && (
+          <Alert variant="destructive" className="mb-4">
+            <AlertDescription>
+              Failed to generate thumbnail: {thumbnailError}
+            </AlertDescription>
+          </Alert>
         )}
         <ScrollArea className="h-[400px] rounded-md border p-4">
           <div ref={contentRef}>

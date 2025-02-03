@@ -159,7 +159,12 @@ export function getThumbnailPath(originalBlobPath: string): string {
   const fileName = pathParts.pop();
   if (!fileName) throw new Error('Invalid blob path');
 
-  const thumbnailName = `thumb_${fileName.replace(/\.[^/.]+$/, '.png')}`;
+  // Extract version from filename if it exists
+  const versionMatch = fileName.match(/_v(\d+)/);
+  const version = versionMatch ? versionMatch[1] : '';
+  const versionSuffix = version ? `_v${version}` : '';
+
+  const thumbnailName = `thumb${versionSuffix}_${fileName.replace(/\.[^/.]+$/, '.png')}`;
   return [...pathParts, thumbnailName].join('/');
 }
 
@@ -178,13 +183,7 @@ export async function uploadThumbnail(
     const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
     const thumbnailPath = getThumbnailPath(originalBlobPath);
 
-    // Check if thumbnail already exists
-    const exists = await doesThumbnailExist(thumbnailPath);
-    if (exists) {
-      console.log('Thumbnail already exists:', thumbnailPath);
-      return thumbnailPath;
-    }
-
+    // Always create a new thumbnail for versioned documents
     const blockBlobClient = containerClient.getBlockBlobClient(thumbnailPath);
 
     await blockBlobClient.upload(thumbnailBuffer, thumbnailBuffer.length, {

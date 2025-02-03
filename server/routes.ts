@@ -119,13 +119,29 @@ export function registerRoutes(app: Express): Server {
       // Extract document type from form data
       const documentType = req.body.documentType;
 
+      // Get latest version number for this document type
+      const [latestDoc] = await db
+        .select({ version: credentialDocuments.version })
+        .from(credentialDocuments)
+        .where(
+          and(
+            eq(credentialDocuments.uploaded_by, userId),
+            eq(credentialDocuments.document_type, documentType)
+          )
+        )
+        .orderBy(desc(credentialDocuments.version))
+        .limit(1);
+
+      const newVersion = (latestDoc?.version || 0) + 1;
+
       console.log('Processing document upload:', {
         userId,
         documentTypeId,
         documentType,
         filename: req.file.originalname,
         mimetype: req.file.mimetype,
-        size: req.file.size
+        size: req.file.size,
+        version: newVersion
       });
 
       // Create document record first
@@ -139,6 +155,7 @@ export function registerRoutes(app: Express): Server {
           file_size: req.file.size,
           uploaded_by: userId,
           verification_status: 'pending',
+          version: newVersion,
           metadata: {
             processingStatus: 'uploading'
           },
@@ -159,7 +176,8 @@ export function registerRoutes(app: Express): Server {
           documentType: {
             code: documentType
           },
-          documentId: document.id.toString()
+          documentId: document.id.toString(),
+          version: newVersion
         }
       );
 
@@ -185,6 +203,7 @@ export function registerRoutes(app: Express): Server {
         success: true,
         documentId: document.id,
         blobPath: uploadResult.blobPath,
+        version: newVersion,
         uploadResult
       });
 
