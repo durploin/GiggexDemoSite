@@ -37,6 +37,7 @@ export interface UploadDocumentOptions {
     code: string;
   };
   documentId: string;
+  version?: number;
 }
 
 export async function uploadDocument(file: {
@@ -53,7 +54,8 @@ export async function uploadDocument(file: {
       filename: file.originalname,
       userId: options.userId,
       documentType: options.documentType.code,
-      documentId: options.documentId
+      documentId: options.documentId,
+      version: options.version
     });
 
     const container = await ensureContainer();
@@ -61,7 +63,10 @@ export async function uploadDocument(file: {
     // Generate the new structured path for the blob
     const currentDate = new Date();
     const dateFolder = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(currentDate.getDate()).padStart(2, '0')}`;
-    const blobPath = `${options.userId}/${options.documentType.code}_${dateFolder}/${options.documentId}_${file.originalname}`;
+
+    // Add version to path if provided
+    const versionSuffix = options.version ? `_v${options.version}` : '';
+    const blobPath = `${options.userId}/${options.documentType.code}_${dateFolder}/${options.documentId}${versionSuffix}_${file.originalname}`;
 
     const blockBlobClient = container.getBlockBlobClient(blobPath);
 
@@ -82,7 +87,8 @@ export async function uploadDocument(file: {
       blobContainer: DEFAULT_CONTAINER,
       blobPath: blobPath,
       fileSize: file.buffer.length,
-      contentType: file.mimetype
+      contentType: file.mimetype,
+      version: options.version
     };
   } catch (error) {
     console.error('Error uploading document:', error);
@@ -147,6 +153,53 @@ export async function generateSasUrl(blobPath: string, options: GenerateSasUrlOp
   }
 }
 
+// Helper function to get thumbnail path from original blob path
+export function getThumbnailPath(originalBlobPath: string): string {
+  const pathParts = originalBlobPath.split('/');
+  const fileName = pathParts.pop();
+  if (!fileName) throw new Error('Invalid blob path');
+
+  const thumbnailName = `thumb_${fileName.replace(/\.[^/.]+$/, '.png')}`;
+  return [...pathParts, thumbnailName].join('/');
+}
+
+// Helper function to check if thumbnail exists
+export async function doesThumbnailExist(thumbnailPath: string): Promise<boolean> {
+  const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
+  const blobClient = containerClient.getBlobClient(thumbnailPath);
+  return await blobClient.exists();
+}
+
+export async function uploadThumbnail(
+  thumbnailBuffer: Buffer,
+  originalBlobPath: string
+): Promise<string> {
+  try {
+    const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
+    const thumbnailPath = getThumbnailPath(originalBlobPath);
+
+    // Check if thumbnail already exists
+    const exists = await doesThumbnailExist(thumbnailPath);
+    if (exists) {
+      console.log('Thumbnail already exists:', thumbnailPath);
+      return thumbnailPath;
+    }
+
+    const blockBlobClient = containerClient.getBlockBlobClient(thumbnailPath);
+
+    await blockBlobClient.upload(thumbnailBuffer, thumbnailBuffer.length, {
+      blobHTTPHeaders: {
+        blobContentType: 'image/png',
+      }
+    });
+
+    console.log('Thumbnail uploaded successfully:', thumbnailPath);
+    return thumbnailPath;
+  } catch (error) {
+    console.error('Error uploading thumbnail:', error);
+    throw new Error(`Failed to upload thumbnail: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
 export async function deleteDocument(blobPath: string): Promise<{ deleted: boolean; error?: string }> {
   try {
     const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);

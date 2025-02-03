@@ -3,7 +3,7 @@ import { DocumentUploadInput, DocumentType, isValidFileType, isValidFileSize } f
 import { useToast } from "@/hooks/use-toast";
 
 interface UseDocumentUploadOptions {
-  onSuccess?: (response: { documentId: string }) => void;
+  onSuccess?: (response: { documentId: string; version?: number }) => void;
   onError?: (error: Error) => void;
   onUploadProgress?: (progress: number) => void;
 }
@@ -18,7 +18,13 @@ export function useDocumentUpload(options: UseDocumentUploadOptions = {}) {
         const formData = new FormData();
         formData.append("file", file);
         formData.append("documentTypeId", documentTypeId.toString());
-        formData.append("metadata", JSON.stringify(metadata));
+
+        // Include version in metadata if available
+        const metadataWithVersion = {
+          ...metadata,
+          version: metadata?.version || 1
+        };
+        formData.append("metadata", JSON.stringify(metadataWithVersion));
 
         xhr.upload.onprogress = (event) => {
           if (event.lengthComputable) {
@@ -52,7 +58,7 @@ export function useDocumentUpload(options: UseDocumentUploadOptions = {}) {
     onSuccess: (response) => {
       toast({
         title: "Document uploaded successfully",
-        description: "Your document has been uploaded.",
+        description: "Your document has been uploaded and thumbnails are being generated.",
       });
       options.onSuccess?.(response);
     },
