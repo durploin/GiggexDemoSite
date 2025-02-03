@@ -52,9 +52,11 @@ function Documents() {
 
   const getDocumentPreviewUrl = async (documentId: string) => {
     try {
+      console.log('Getting preview URL for document:', documentId);
       const response = await fetch(`/api/documents/${documentId}/url`);
       if (!response.ok) throw new Error('Failed to get document URL');
       const data = await response.json();
+      console.log('Received preview URL:', data.url);
       return data.url;
     } catch (error) {
       console.error('Error getting document URL:', error);
@@ -80,10 +82,13 @@ function Documents() {
       }
 
       const result = await response.json();
+      console.log('Upload result:', result);
 
       if (result.documentId) {
         // Get the preview URL for the specific document
         const previewUrl = await getDocumentPreviewUrl(result.documentId);
+        console.log(`${type} preview URL:`, previewUrl);
+
         if (previewUrl) {
           if (type === 'cv') {
             setCvPreviewUrl(previewUrl);
@@ -129,6 +134,12 @@ function Documents() {
     if (file) {
       setSelectedFile(file);
       setActiveUploadType(type);
+      // Clear the preview URLs when a new file is selected
+      if (type === 'cv') {
+        setCvPreviewUrl(null);
+      } else {
+        setLicensePreviewUrl(null);
+      }
     } else {
       setSelectedFile(null);
       setActiveUploadType(null);
