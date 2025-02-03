@@ -53,7 +53,6 @@ function Documents() {
     refetchInterval: false,
   });
 
-  // Replace the existing useQuery hook for CV document
   const { data: cvDocument } = useQuery<{ url: string }>({
     queryKey: ['/api/documents/cv'],
     onSuccess: (data) => {
@@ -171,7 +170,6 @@ function Documents() {
     }
   };
 
-  // Replace the existing renderCVThumbnail function
   const renderCVThumbnail = () => {
     if (cvPreviewUrl) {
       return (
