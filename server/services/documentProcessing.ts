@@ -81,7 +81,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
             },
             body: JSON.stringify({
               url: sasUrl,
-              pages: "1-1",
+              pages: "1",
               async: false
             })
           });
