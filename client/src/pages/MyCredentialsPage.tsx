@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Step } from '@/components/ui/step';
 
 interface CredentialCategory {
   id: number;
@@ -64,6 +65,13 @@ export const MyCredentialsPage: FC = () => {
     }>;
     skills: string[];
     certifications: string[];
+    metadata?: {
+      extractedData: {
+        thumbnailInfo?: {
+          path?: string;
+        }
+      }
+    }
   } | null>(null);
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
@@ -117,34 +125,30 @@ export const MyCredentialsPage: FC = () => {
   });
 
   const handleCVUploadSuccess = async (documentId: string) => {
-      try {
-          const response = await fetch(`/api/documents/${documentId}/content`);
-          if (!response.ok) throw new Error('Failed to fetch document data');
+    try {
+      const response = await fetch(`/api/documents/${documentId}/content`);
+      if (!response.ok) throw new Error('Failed to fetch document data');
 
-          const data = await response.json();
-          console.log('Received CV data:', data);
+      const data = await response.json();
+      console.log('Received CV data:', data);
 
-          if (!data.metadata?.extractedData) {
-              throw new Error('No CV data extracted');
-          }
-
-          setCVData(data.metadata.extractedData);
-
-          const pngResponse = await fetch('/api/pdf/first-page');
-          const pngData = await pngResponse.json();
-          if (pngData.urls && pngData.urls[0]) {
-            setPngUrl(pngData.urls[0]);
-          }
-      } catch (error) {
-          console.error('Error fetching CV data:', error);
-          setCVData(null);
-          setPngUrl(null);
-          toast({
-              title: "Error",
-              description: "Failed to process CV data",
-              variant: "destructive",
-          });
+      if (!data.metadata?.extractedData) {
+        throw new Error('No CV data extracted');
       }
+
+      setCVData(data.metadata.extractedData);
+
+
+    } catch (error) {
+      console.error('Error fetching CV data:', error);
+      setCVData(null);
+      setPngUrl(null);
+      toast({
+        title: "Error",
+        description: "Failed to process CV data",
+        variant: "destructive",
+      });
+    }
   };
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
@@ -259,11 +263,6 @@ export const MyCredentialsPage: FC = () => {
       const data = await response.json();
 
       if (data.documentId) {
-          const pngResponse = await fetch('/api/pdf/first-page');
-          const pngData = await pngResponse.json();
-          if (pngData.urls && pngData.urls[0]) {
-            setPngUrl(pngData.urls[0]);
-          }
         await handleCVUploadSuccess(data.documentId);
         toast({
           title: "CV uploaded successfully",
@@ -443,87 +442,100 @@ export const MyCredentialsPage: FC = () => {
                   </div>
                 </div>
               </div>
-            ) : category.name === 'Education' ? (
-              <div className="space-y-6">
-                <div className="flex items-center gap-4">
-                  <div className="w-64">
-                    <Label htmlFor="cv-file" className="text-sm mb-2 block">
-                      Upload your CV
-                    </Label>
-                    <Input
-                      id="cv-file"
-                      type="file"
-                      accept=".pdf,.docx"
-                      onChange={(e) => handleFileSelect(e, 'cv')}
-                      disabled={isUploading}
-                    />
-                  </div>
-                  <Button
-                    variant="outline"
-                    onClick={handleUploadCV}
-                    disabled={!selectedFile || isUploading}
-                  >
-                    {isUploading ? (
-                      <>
-                        <Upload className="h-4 w-4 mr-2 animate-spin" />
-                        Uploading...
-                      </>
-                    ) : (
-                      <>
-                        <Upload className="h-4 w-4 mr-2" />
-                        Upload
-                      </>
-                    )}
-                  </Button>
-                </div>
+            ) : category.name === 'Professional Experience' ? (
+              <div className="mt-1">
+                <Step
+                  title="CV"
+                  isActive={true}
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-4">
+                      <div className="w-64">
+                        <Label htmlFor="cv-file" className="text-sm mb-2 block">
+                          Upload your CV
+                        </Label>
+                        <Input
+                          id="cv-file"
+                          type="file"
+                          accept=".pdf,.docx"
+                          onChange={(e) => handleFileSelect(e, 'cv')}
+                          disabled={isUploading}
+                        />
+                      </div>
+                      <Button
+                        variant="outline"
+                        onClick={handleUploadCV}
+                        disabled={!selectedFile || isUploading}
+                      >
+                        {isUploading ? (
+                          <>
+                            <Upload className="h-4 w-4 mr-2 animate-spin" />
+                            Uploading...
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="h-4 w-4 mr-2" />
+                            Upload
+                          </>
+                        )}
+                      </Button>
+                    </div>
 
-                {pngUrl && (
-                  <div className="mt-6 space-y-4">
-                    <div>
-                      <h3 className="text-sm font-medium mb-2">Document Preview</h3>
-                      <div className="border rounded-lg p-4 bg-white">
-                        <div 
-                          className="w-[200px] h-[280px] overflow-hidden cursor-pointer border-[3px] border-gray-100 rounded-md hover:border-gray-200 transition-colors"
-                          onClick={() => setIsDialogOpen(true)}
-                        >
-                          <img 
-                            src={pngUrl} 
-                            alt="First page thumbnail" 
-                            className="w-full object-cover object-top"
-                            style={{ height: '200px' }}
+                    {/* Display document preview with thumbnail */}
+                    {cvData && (
+                      <div className="mt-6 space-y-4">
+                        <div>
+                          <h3 className="text-sm font-medium mb-2">Document Preview</h3>
+                          <div className="border rounded-lg p-4 bg-white">
+                            <div
+                              className="w-[200px] h-[280px] overflow-hidden cursor-pointer border-[3px] border-gray-100 rounded-md hover:border-gray-200 transition-colors"
+                              onClick={() => setIsDialogOpen(true)}
+                            >
+                              {/* Use the thumbnail path from document metadata */}
+                              <img
+                                src={`/api/documents/thumbnail/${cvData.metadata?.extractedData?.thumbnailInfo?.path}`}
+                                alt="CV thumbnail"
+                                className="w-full object-cover object-top"
+                                style={{ height: '200px' }}
+                                onError={(e) => {
+                                  console.error('Error loading thumbnail:', e);
+                                  // Fallback to a placeholder or hide the image
+                                  (e.target as HTMLImageElement).style.display = 'none';
+                                }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Full size image dialog */}
+                        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                          <DialogContent className="max-w-4xl">
+                            <DialogHeader>
+                              <DialogTitle>CV Preview</DialogTitle>
+                            </DialogHeader>
+                            <div className="overflow-y-auto max-h-[80vh]">
+                              <img
+                                src={`/api/documents/thumbnail/${cvData.metadata?.extractedData?.thumbnailInfo?.path}`}
+                                alt="Full CV preview"
+                                className="w-full h-auto"
+                              />
+                            </div>
+                          </DialogContent>
+                        </Dialog>
+
+                        {/* Display parsed CV data */}
+                        <div className="mt-6">
+                          <Label className="text-sm mb-2 block">Parsed CV Data</Label>
+                          <textarea
+                            className="w-full h-96 p-4 font-mono text-sm border rounded-md"
+                            value={JSON.stringify(cvData, null, 2)}
+                            readOnly
                           />
                         </div>
                       </div>
-                    </div>
-
-                    {/* Full size image dialog */}
-                    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                      <DialogContent className="max-w-4xl">
-                        <DialogHeader>
-                          <DialogTitle>Full Page Preview</DialogTitle>
-                        </DialogHeader>
-                        <div className="overflow-y-auto max-h-[80vh]">
-                          <img 
-                            src={pngUrl} 
-                            alt="Full page preview" 
-                            className="w-full h-auto"
-                          />
-                        </div>
-                      </DialogContent>
-                    </Dialog>
+                    )}
                   </div>
-                )}
-
-                {cvData && (
-                  <div className="mt-6">
-                    <Label className="text-sm mb-2 block">Parsed CV Data</Label>
-                    <textarea
-                      className="w-full h-96 p-4 font-mono text-sm border rounded-md"
-                      value={JSON.stringify(cvData, null, 2)}
-                      readOnly
-                    />
-                  </div>
-                )}
+                </Step>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
