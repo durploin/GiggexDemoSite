@@ -53,12 +53,13 @@ function Documents() {
     refetchInterval: false,
   });
 
-  // Query specifically for CV document and its thumbnail
+  // Replace the existing useQuery hook for CV document
   const { data: cvDocument } = useQuery<{ url: string }>({
     queryKey: ['/api/documents/cv'],
     onSuccess: (data) => {
+      console.log('CV Document Response:', data); // Debug URL from API
       if (data?.url) {
-        setCvPreviewUrl(data.url);
+        setCvPreviewUrl(data.url); // Set the PNG URL from Azure Blob Storage
       }
     }
   });
@@ -170,44 +171,26 @@ function Documents() {
     }
   };
 
-    const renderCVThumbnail = () => {
+  // Replace the existing renderCVThumbnail function
+  const renderCVThumbnail = () => {
     if (cvPreviewUrl) {
       return (
         <div className="mt-4">
           <div className="border rounded-lg p-4 bg-white">
-            <div 
-              className="w-[200px] h-[280px] overflow-hidden cursor-pointer border-[3px] border-gray-100 rounded-md hover:border-gray-200 transition-colors"
-              onClick={() => setIsCVDialogOpen(true)}
-            >
+            <div className="w-[200px] h-[280px] overflow-hidden cursor-pointer border-[3px] border-gray-100 rounded-md">
               <img 
-                src={cvPreviewUrl} 
+                src={cvPreviewUrl} // Use the Azure Blob Storage PNG URL
                 alt="CV thumbnail" 
-                className="w-full object-cover object-top"
-                style={{ height: '200px' }}
+                className="w-full h-full object-contain"
+                onError={(e) => console.error('Failed to load CV preview:', e)}
               />
             </div>
           </div>
-
-          <Dialog open={isCVDialogOpen} onOpenChange={setIsCVDialogOpen}>
-            <DialogContent className="max-w-4xl">
-              <DialogHeader>
-                <DialogTitle>CV Preview</DialogTitle>
-              </DialogHeader>
-              <div className="overflow-y-auto max-h-[80vh]">
-                <img 
-                  src={cvPreviewUrl} 
-                  alt="CV preview" 
-                  className="w-full h-auto"
-                />
-              </div>
-            </DialogContent>
-          </Dialog>
         </div>
       );
     }
     return null;
   };
-
 
   if (isLoading) {
     return <div>Loading...</div>;
