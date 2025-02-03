@@ -22,6 +22,24 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
       throw new Error(`Document not found: ${documentId}`);
     }
 
+    // For My Documents page, skip extraction and just update metadata
+    if (document.credential_id === null) {
+      await db.update(credentialDocuments)
+        .set({
+          metadata: {
+            processingStatus: 'completed',
+            processingMetadata: {
+              ...processingMetadata,
+              endTime: new Date().toISOString()
+            }
+          },
+          updated_at: new Date(),
+        })
+        .where(eq(credentialDocuments.id, documentId));
+      return;
+    }
+
+    // Only process documents from My Credentials page
     let extractedData;
     const mimeType = getMimeType(originalFileName);
 
