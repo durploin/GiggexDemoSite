@@ -3,7 +3,7 @@ import { credentialDocuments } from "@db/schema";
 import { eq } from "drizzle-orm";
 import { processDriverLicense } from "./driverLicenseProcessing";
 import { processCV } from "./CVProcessing";
-import { uploadDocument, uploadThumbnail } from './azure-storage';
+import { uploadDocument, uploadThumbnail, generateSasUrl } from './azure-storage';
 import path from 'path';
 import fetch from 'node-fetch';
 
@@ -63,6 +63,14 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
             throw new Error("Document blob path not found");
           }
 
+          // Generate a SAS URL for PDF.co to access the blob
+          const sasUrl = await generateSasUrl(blobPath, {
+            permissions: 'read',
+            expiresInMinutes: 60
+          });
+
+          console.log('Generated SAS URL for PDF conversion:', sasUrl);
+
           // Call PDF.co API
           const convertUrl = `https://api.pdf.co/v1/pdf/convert/to/png`;
           const convertResponse = await fetch(convertUrl, {
@@ -72,32 +80,48 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
               'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-              url: document.file_url,
+              url: sasUrl,
               pages: "1",
               async: false
             })
           });
 
-          const convertResult = await convertResponse.json();
+          const convertResult = await convertResponse.json() as any;
+          console.log('PDF.co conversion result:', convertResult);
 
           if (convertResult.error) {
-            throw new Error(convertResult.message);
+            throw new Error(convertResult.message || 'PDF conversion failed');
           }
 
           // Download the generated PNG
           if (convertResult.urls && convertResult.urls[0]) {
             const thumbnailResponse = await fetch(convertResult.urls[0]);
+            if (!thumbnailResponse.ok) {
+              throw new Error(`Failed to download thumbnail: ${thumbnailResponse.statusText}`);
+            }
+
             const thumbnailBuffer = await thumbnailResponse.buffer();
 
             // Upload thumbnail to Azure
             const thumbnailPath = await uploadThumbnail(thumbnailBuffer, blobPath);
+            console.log('Thumbnail uploaded successfully:', thumbnailPath);
 
-            // Update document metadata with thumbnail info
-            extractedData.thumbnailPath = thumbnailPath;
+            // Update extractedData with thumbnail info
+            extractedData = {
+              ...extractedData,
+              thumbnailInfo: {
+                path: thumbnailPath,
+                generatedAt: new Date().toISOString()
+              }
+            };
           }
         } catch (error) {
           console.error('Error generating CV thumbnail:', error);
-          // Continue processing even if thumbnail generation fails
+          // Log error but continue processing
+          extractedData = {
+            ...extractedData,
+            thumbnailError: error instanceof Error ? error.message : String(error)
+          };
         }
       }
     } else {
