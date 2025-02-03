@@ -54,12 +54,11 @@ function Documents() {
   });
 
   // Query specifically for CV document and its thumbnail
-  const { data: cvDocument } = useQuery<{ metadata?: { thumbnailInfo?: { path: string } } }>({
+  const { data: cvDocument } = useQuery<{ url: string }>({
     queryKey: ['/api/documents/cv'],
     onSuccess: (data) => {
-      if (data?.metadata?.thumbnailInfo?.path) {
-        // Set the thumbnail URL using the path from metadata
-        setCvPreviewUrl(`/api/documents/thumbnail/${data.metadata.thumbnailInfo.path}`);
+      if (data?.url) {
+        setCvPreviewUrl(data.url);
       }
     }
   });
