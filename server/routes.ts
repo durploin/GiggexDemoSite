@@ -476,35 +476,18 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "No CV document found" });
       }
 
-      const blobPath = document.storage_path || document.blob_path;
+      const metadata = document.metadata as any;
+      const thumbnailPath = metadata?.thumbnailInfo?.path;
 
-      if (!blobPath) {
-        return res.status(404).json({ error: "Document blob path not found" });
-      }
+      console.log('Document metadata:', metadata);
+      console.log('Thumbnail path:', thumbnailPath);
 
-      console.log('Using blob paths:', { pdf: blobPath });
-
-      try {
-        // Generate SAS URL for PDF
-        const pdfUrl = await generateSasUrl(blobPath, {
-          permissions: 'read',
-          expiresInMinutes: 60
-        });
-
-        console.log('Generated SAS URL for CV document');
-
-        res.json({
-          url: pdfUrl,
-          mimeType: document.mime_type
-        });
-
-      } catch (error) {
-        console.error('Error generating SAS URLs:', error);
-        res.status(500).json({
-          error: "Failed to get document URLs",
-          details: error instanceof Error ? error.message : String(error)
-        });
-      }
+      res.json({
+        metadata: metadata,
+        url: document.file_url,
+        mimeType: document.mime_type,
+        thumbnailPath: thumbnailPath
+      });
 
     } catch (error) {
       console.error('Error fetching latest CV:', error);
