@@ -36,8 +36,8 @@ function Documents() {
   const [activeUploadType, setActiveUploadType] = useState<'license' | 'cv' | null>(null);
   const [isLicenseDialogOpen, setIsLicenseDialogOpen] = useState(false);
   const [isCVDialogOpen, setIsCVDialogOpen] = useState(false);
-  const [pngUrl, setPngUrl] = useState<string | null>(null);
-  const [licensePngUrl, setLicensePngUrl] = useState<string | null>(null);
+  const [cvPreviewUrl, setCvPreviewUrl] = useState<string | null>(null);
+  const [licensePreviewUrl, setLicensePreviewUrl] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -49,6 +49,18 @@ function Documents() {
     queryKey: ["/api/documents"],
     refetchInterval: false,
   });
+
+  const getDocumentPreviewUrl = async (documentId: string) => {
+    try {
+      const response = await fetch(`/api/documents/${documentId}/url`);
+      if (!response.ok) throw new Error('Failed to get document URL');
+      const data = await response.json();
+      return data.url;
+    } catch (error) {
+      console.error('Error getting document URL:', error);
+      return null;
+    }
+  };
 
   const createUploadMutation = (type: 'license' | 'cv') => useMutation({
     mutationFn: async (file: File) => {
@@ -69,15 +81,15 @@ function Documents() {
 
       const result = await response.json();
 
-      // After successful upload, get the PNG preview
-      const pngResponse = await fetch('/api/pdf/first-page');
-      const pngData = await pngResponse.json();
-
-      if (pngData.urls && pngData.urls[0]) {
-        if (type === 'cv') {
-          setPngUrl(pngData.urls[0]);
-        } else {
-          setLicensePngUrl(pngData.urls[0]);
+      if (result.documentId) {
+        // Get the preview URL for the specific document
+        const previewUrl = await getDocumentPreviewUrl(result.documentId);
+        if (previewUrl) {
+          if (type === 'cv') {
+            setCvPreviewUrl(previewUrl);
+          } else {
+            setLicensePreviewUrl(previewUrl);
+          }
         }
       }
 
@@ -102,9 +114,9 @@ function Documents() {
       });
       setActiveUploadType(null);
       if (activeUploadType === 'cv') {
-        setPngUrl(null);
+        setCvPreviewUrl(null);
       } else {
-        setLicensePngUrl(null);
+        setLicensePreviewUrl(null);
       }
     },
   });
@@ -193,7 +205,7 @@ function Documents() {
                           </Button>
                         </div>
 
-                        {licensePngUrl && (
+                        {licensePreviewUrl && (
                           <div className="mt-4">
                             <div className="border rounded-lg p-4 bg-white">
                               <div 
@@ -201,7 +213,7 @@ function Documents() {
                                 onClick={() => setIsLicenseDialogOpen(true)}
                               >
                                 <img 
-                                  src={licensePngUrl} 
+                                  src={licensePreviewUrl} 
                                   alt="License thumbnail" 
                                   className="w-full object-cover object-top"
                                   style={{ height: '200px' }}
@@ -216,7 +228,7 @@ function Documents() {
                                 </DialogHeader>
                                 <div className="overflow-y-auto max-h-[80vh]">
                                   <img 
-                                    src={licensePngUrl} 
+                                    src={licensePreviewUrl} 
                                     alt="License preview" 
                                     className="w-full h-auto"
                                   />
@@ -265,7 +277,7 @@ function Documents() {
                           </Button>
                         </div>
 
-                        {pngUrl && (
+                        {cvPreviewUrl && (
                           <div className="mt-4">
                             <div className="border rounded-lg p-4 bg-white">
                               <div 
@@ -273,7 +285,7 @@ function Documents() {
                                 onClick={() => setIsCVDialogOpen(true)}
                               >
                                 <img 
-                                  src={pngUrl} 
+                                  src={cvPreviewUrl} 
                                   alt="CV thumbnail" 
                                   className="w-full object-cover object-top"
                                   style={{ height: '200px' }}
@@ -288,7 +300,7 @@ function Documents() {
                                 </DialogHeader>
                                 <div className="overflow-y-auto max-h-[80vh]">
                                   <img 
-                                    src={pngUrl} 
+                                    src={cvPreviewUrl} 
                                     alt="CV preview" 
                                     className="w-full h-auto"
                                   />
