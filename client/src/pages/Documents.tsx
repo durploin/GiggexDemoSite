@@ -28,6 +28,7 @@ interface Document {
   verification_status: string;
   mime_type: string;
   credential_id: number;
+  storage_path: string;
   uploaded_by: number;
 }
 
@@ -41,13 +42,26 @@ function Documents() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Query for credential categories
   const { data: categories, isLoading } = useQuery<Category[]>({
     queryKey: ["/api/credential-categories"],
   });
 
+  // Query for all documents
   const { data: documents = [] } = useQuery<Document[]>({
     queryKey: ["/api/documents"],
     refetchInterval: false,
+  });
+
+  // Query specifically for CV document and its thumbnail
+  const { data: cvDocument } = useQuery<{ url: string }>({
+    queryKey: ["/api/documents/cv"],
+    onSuccess: (data) => {
+      if (data?.url) {
+        setCvPreviewUrl(data.url);
+      }
+    },
+    enabled: true // Always fetch the latest CV
   });
 
   const getDocumentPreviewUrl = async (documentId: string) => {
@@ -110,6 +124,7 @@ function Documents() {
       const fileInput = document.querySelector(`input#${activeUploadType}-file`) as HTMLInputElement;
       if (fileInput) fileInput.value = '';
       queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/documents/cv"] });
     },
     onError: (error) => {
       toast({
@@ -154,14 +169,6 @@ function Documents() {
     } catch (error) {
       console.error('Upload failed:', error);
     }
-  };
-
-  const getLicenseDocuments = () => {
-    return documents.filter(doc => doc.credential_id === 49);
-  };
-
-  const getCVDocuments = () => {
-    return documents.filter(doc => doc.credential_id === 50);
   };
 
   if (isLoading) {
