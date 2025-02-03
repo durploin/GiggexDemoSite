@@ -74,6 +74,16 @@ export const MyCredentialsPage: FC = () => {
     queryKey: ['/api/document-types'],
   });
 
+  const { data: initialCV } = useQuery({
+    queryKey: ['/api/documents/cv'],
+    onSuccess: (data) => {
+      if (data?.url) {
+        setPngUrl(data.url);
+      }
+    }
+  });
+
+
   const handleUploadSuccess = async (documentId: string) => {
     try {
       const response = await fetch(`/api/documents/${documentId}/content`);

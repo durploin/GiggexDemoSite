@@ -171,6 +171,45 @@ function Documents() {
     }
   };
 
+    const renderCVThumbnail = () => {
+    if (cvPreviewUrl) {
+      return (
+        <div className="mt-4">
+          <div className="border rounded-lg p-4 bg-white">
+            <div 
+              className="w-[200px] h-[280px] overflow-hidden cursor-pointer border-[3px] border-gray-100 rounded-md hover:border-gray-200 transition-colors"
+              onClick={() => setIsCVDialogOpen(true)}
+            >
+              <img 
+                src={cvPreviewUrl} 
+                alt="CV thumbnail" 
+                className="w-full object-cover object-top"
+                style={{ height: '200px' }}
+              />
+            </div>
+          </div>
+
+          <Dialog open={isCVDialogOpen} onOpenChange={setIsCVDialogOpen}>
+            <DialogContent className="max-w-4xl">
+              <DialogHeader>
+                <DialogTitle>CV Preview</DialogTitle>
+              </DialogHeader>
+              <div className="overflow-y-auto max-h-[80vh]">
+                <img 
+                  src={cvPreviewUrl} 
+                  alt="CV preview" 
+                  className="w-full h-auto"
+                />
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
+      );
+    }
+    return null;
+  };
+
+
   if (isLoading) {
     return <div>Loading...</div>;
   }
@@ -294,39 +333,7 @@ function Documents() {
                             )}
                           </Button>
                         </div>
-
-                        {cvPreviewUrl && (
-                          <div className="mt-4">
-                            <div className="border rounded-lg p-4 bg-white">
-                              <div 
-                                className="w-[200px] h-[280px] overflow-hidden cursor-pointer border-[3px] border-gray-100 rounded-md hover:border-gray-200 transition-colors"
-                                onClick={() => setIsCVDialogOpen(true)}
-                              >
-                                <img 
-                                  src={cvPreviewUrl} 
-                                  alt="CV thumbnail" 
-                                  className="w-full object-cover object-top"
-                                  style={{ height: '200px' }}
-                                />
-                              </div>
-                            </div>
-
-                            <Dialog open={isCVDialogOpen} onOpenChange={setIsCVDialogOpen}>
-                              <DialogContent className="max-w-4xl">
-                                <DialogHeader>
-                                  <DialogTitle>CV Preview</DialogTitle>
-                                </DialogHeader>
-                                <div className="overflow-y-auto max-h-[80vh]">
-                                  <img 
-                                    src={cvPreviewUrl} 
-                                    alt="CV preview" 
-                                    className="w-full h-auto"
-                                  />
-                                </div>
-                              </DialogContent>
-                            </Dialog>
-                          </div>
-                        )}
+                       {renderCVThumbnail()}
                       </div>
                     </Step>
                   </div>
