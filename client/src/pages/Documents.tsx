@@ -32,6 +32,16 @@ interface Document {
   uploaded_by: number;
 }
 
+interface CVDocumentResponse {
+  url: string;
+  mimeType: string;
+  metadata?: {
+    thumbnailInfo?: {
+      path: string;
+    }
+  }
+}
+
 function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [activeUploadType, setActiveUploadType] = useState<'license' | 'cv' | null>(null);
@@ -54,12 +64,13 @@ function Documents() {
   });
 
   // Query specifically for CV document and its thumbnail
-  const { data: cvDocument } = useQuery<{ metadata?: { thumbnailInfo?: { path: string } } }>({
+  const { data: cvDocument } = useQuery<CVDocumentResponse>({
     queryKey: ['/api/documents/cv'],
     onSuccess: (data) => {
-      if (data?.metadata?.thumbnailInfo?.path) {
+      const thumbnailPath = data?.metadata?.thumbnailInfo?.path;
+      if (thumbnailPath) {
         // Set the thumbnail URL using the path from metadata
-        setCvPreviewUrl(`/api/documents/thumbnail/${data.metadata.thumbnailInfo.path}`);
+        setCvPreviewUrl(`/api/documents/thumbnail/${thumbnailPath}`);
       }
     }
   });
@@ -183,8 +194,7 @@ function Documents() {
               <img 
                 src={cvPreviewUrl} 
                 alt="CV thumbnail" 
-                className="w-full object-cover object-top"
-                style={{ height: '200px' }}
+                className="w-full h-full object-contain"
               />
             </div>
           </div>
