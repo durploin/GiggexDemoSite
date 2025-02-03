@@ -38,35 +38,6 @@ interface DocumentType {
   displayOrder: number;
 }
 
-interface CVData {
-  personalInfo: {
-    name: string;
-    email: string;
-    phone: string;
-    location: string;
-  };
-  education: Array<{
-    degree: string;
-    institution: string;
-    year: string;
-  }>;
-  workExperience: Array<{
-    title: string;
-    company: string;
-    duration: string;
-    responsibilities: string[];
-  }>;
-  skills: string[];
-  certifications: string[];
-  metadata: {
-    extractedData: {
-      thumbnailInfo?: {
-        path?: string;
-      }
-    }
-  }
-}
-
 export const MyCredentialsPage: FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -74,7 +45,34 @@ export const MyCredentialsPage: FC = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [pngUrl, setPngUrl] = useState<string | null>(null);
   const { toast } = useToast();
-  const [cvData, setCVData] = useState<CVData | null>(null);
+  const [cvData, setCVData] = useState<{
+    personalInfo: {
+      name: string;
+      email: string;
+      phone: string;
+      location: string;
+    };
+    education: Array<{
+      degree: string;
+      institution: string;
+      year: string;
+    }>;
+    workExperience: Array<{
+      title: string;
+      company: string;
+      duration: string;
+      responsibilities: string[];
+    }>;
+    skills: string[];
+    certifications: string[];
+    metadata?: {
+      extractedData: {
+        thumbnailInfo?: {
+          path?: string;
+        }
+      }
+    }
+  } | null>(null);
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
@@ -134,10 +132,17 @@ export const MyCredentialsPage: FC = () => {
       const data = await response.json();
       console.log('Received CV data:', data);
 
-      setCVData(data);
+      if (!data.metadata?.extractedData) {
+        throw new Error('No CV data extracted');
+      }
+
+      setCVData(data.metadata.extractedData);
+
+
     } catch (error) {
       console.error('Error fetching CV data:', error);
       setCVData(null);
+      setPngUrl(null);
       toast({
         title: "Error",
         description: "Failed to process CV data",
@@ -475,7 +480,9 @@ export const MyCredentialsPage: FC = () => {
                         )}
                       </Button>
                     </div>
-                    {cvData?.metadata?.extractedData?.thumbnailInfo?.path && (
+
+                    {/* Display document preview with thumbnail */}
+                    {cvData && (
                       <div className="mt-6 space-y-4">
                         <div>
                           <h3 className="text-sm font-medium mb-2">Document Preview</h3>
@@ -484,13 +491,15 @@ export const MyCredentialsPage: FC = () => {
                               className="w-[200px] h-[280px] overflow-hidden cursor-pointer border-[3px] border-gray-100 rounded-md hover:border-gray-200 transition-colors"
                               onClick={() => setIsDialogOpen(true)}
                             >
+                              {/* Use the thumbnail path from document metadata */}
                               <img
-                                src={`/api/documents/thumbnail/${cvData.metadata.extractedData.thumbnailInfo.path}`}
+                                src={`/api/documents/thumbnail/${cvData.metadata?.extractedData?.thumbnailInfo?.path}`}
                                 alt="CV thumbnail"
                                 className="w-full object-cover object-top"
                                 style={{ height: '200px' }}
                                 onError={(e) => {
                                   console.error('Error loading thumbnail:', e);
+                                  // Fallback to a placeholder or hide the image
                                   (e.target as HTMLImageElement).style.display = 'none';
                                 }}
                               />
@@ -498,6 +507,7 @@ export const MyCredentialsPage: FC = () => {
                           </div>
                         </div>
 
+                        {/* Full size image dialog */}
                         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                           <DialogContent className="max-w-4xl">
                             <DialogHeader>
@@ -505,24 +515,24 @@ export const MyCredentialsPage: FC = () => {
                             </DialogHeader>
                             <div className="overflow-y-auto max-h-[80vh]">
                               <img
-                                src={`/api/documents/thumbnail/${cvData.metadata.extractedData.thumbnailInfo.path}`}
+                                src={`/api/documents/thumbnail/${cvData.metadata?.extractedData?.thumbnailInfo?.path}`}
                                 alt="Full CV preview"
                                 className="w-full h-auto"
                               />
                             </div>
                           </DialogContent>
                         </Dialog>
+
+                        {/* Display parsed CV data */}
+                        <div className="mt-6">
+                          <Label className="text-sm mb-2 block">Parsed CV Data</Label>
+                          <textarea
+                            className="w-full h-96 p-4 font-mono text-sm border rounded-md"
+                            value={JSON.stringify(cvData, null, 2)}
+                            readOnly
+                          />
+                        </div>
                       </div>
-                    )}
-                    {cvData && (
-                    <div className="mt-6">
-                      <Label className="text-sm mb-2 block">Parsed CV Data</Label>
-                      <textarea
-                        className="w-full h-96 p-4 font-mono text-sm border rounded-md"
-                        value={JSON.stringify(cvData, null, 2)}
-                        readOnly
-                      />
-                    </div>
                     )}
                   </div>
                 </Step>
