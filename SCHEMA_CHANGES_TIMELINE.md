@@ -1,4 +1,4 @@
-# Database Schema Changes Timeline (December 31, 2024 - January 21, 2025)
+# Database Schema Changes Timeline (December 31, 2024 - February 13, 2025)
 
 ## January 1st, 2025 (backup_01012025_hospital_jobs.sql)
 ### Tables Present:
@@ -14,15 +14,15 @@
 1. credential_categories
    - Manages different types of credentials required
    - Added required flag and display order
-   
+
 2. credentials
    - Tracks individual credentials for users
    - Added verification workflow (status, notes, verified_by)
-   
+
 3. credential_documents
    - Document management for credentials
    - Added Azure blob storage integration fields
-   
+
 4. application_workflow_states
    - New workflow management system
    - Tracks application states and transitions
@@ -56,6 +56,12 @@
    - Added hospital_departments table
    - Enhanced city-hospital relationships
    - Added specialty tracking
+
+## February 13, 2025
+### Tables Removed:
+1. migration_audit_log
+   - Removed deprecated audit logging table
+   - Consolidated logging into application-level tracking
 
 This indicates significant development work was done during this period, particularly around:
 - Credential management system
