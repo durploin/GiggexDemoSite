@@ -144,7 +144,7 @@ export const cityHospitals = pgTable("city_hospitals", {
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const jobListings = pgTable("jobs", {
+export const jobListings = pgTable("job_listings", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description").notNull(),
