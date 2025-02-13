@@ -24,14 +24,14 @@ CREATE EXTENSION IF NOT EXISTS postgis WITH SCHEMA public;
 
 
 --
--- Name: EXTENSION postgis; Type: COMMENT; Schema: -; Owner: 
+-- Name: EXTENSION postgis; Type: COMMENT; Schema: -; Owner: -
 --
 
 COMMENT ON EXTENSION postgis IS 'PostGIS geometry and geography spatial types and functions';
 
 
 --
--- Name: application_status; Type: TYPE; Schema: public; Owner: neondb_owner
+-- Name: application_status; Type: TYPE; Schema: public; Owner: -
 --
 
 CREATE TYPE public.application_status AS ENUM (
@@ -49,10 +49,8 @@ CREATE TYPE public.application_status AS ENUM (
 );
 
 
-ALTER TYPE public.application_status OWNER TO neondb_owner;
-
 --
--- Name: credential_status; Type: TYPE; Schema: public; Owner: neondb_owner
+-- Name: credential_status; Type: TYPE; Schema: public; Owner: -
 --
 
 CREATE TYPE public.credential_status AS ENUM (
@@ -64,10 +62,8 @@ CREATE TYPE public.credential_status AS ENUM (
 );
 
 
-ALTER TYPE public.credential_status OWNER TO neondb_owner;
-
 --
--- Name: shift_type; Type: TYPE; Schema: public; Owner: neondb_owner
+-- Name: shift_type; Type: TYPE; Schema: public; Owner: -
 --
 
 CREATE TYPE public.shift_type AS ENUM (
@@ -80,10 +76,8 @@ CREATE TYPE public.shift_type AS ENUM (
 );
 
 
-ALTER TYPE public.shift_type OWNER TO neondb_owner;
-
 --
--- Name: verification_status; Type: TYPE; Schema: public; Owner: neondb_owner
+-- Name: verification_status; Type: TYPE; Schema: public; Owner: -
 --
 
 CREATE TYPE public.verification_status AS ENUM (
@@ -94,14 +88,12 @@ CREATE TYPE public.verification_status AS ENUM (
 );
 
 
-ALTER TYPE public.verification_status OWNER TO neondb_owner;
-
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
 
 --
--- Name: application_workflow_states; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: application_workflow_states; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.application_workflow_states (
@@ -113,10 +105,8 @@ CREATE TABLE public.application_workflow_states (
 );
 
 
-ALTER TABLE public.application_workflow_states OWNER TO neondb_owner;
-
 --
--- Name: application_workflow_states_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: application_workflow_states_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.application_workflow_states_id_seq
@@ -128,17 +118,15 @@ CREATE SEQUENCE public.application_workflow_states_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.application_workflow_states_id_seq OWNER TO neondb_owner;
-
 --
--- Name: application_workflow_states_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: application_workflow_states_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.application_workflow_states_id_seq OWNED BY public.application_workflow_states.id;
 
 
 --
--- Name: cities; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: cities; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.cities (
@@ -150,10 +138,8 @@ CREATE TABLE public.cities (
 );
 
 
-ALTER TABLE public.cities OWNER TO neondb_owner;
-
 --
--- Name: cities_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: cities_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.cities_id_seq
@@ -165,17 +151,15 @@ CREATE SEQUENCE public.cities_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.cities_id_seq OWNER TO neondb_owner;
-
 --
--- Name: cities_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: cities_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.cities_id_seq OWNED BY public.cities.id;
 
 
 --
--- Name: city_hospitals; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: city_hospitals; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.city_hospitals (
@@ -188,10 +172,8 @@ CREATE TABLE public.city_hospitals (
 );
 
 
-ALTER TABLE public.city_hospitals OWNER TO neondb_owner;
-
 --
--- Name: city_hospitals_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: city_hospitals_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.city_hospitals_id_seq
@@ -203,17 +185,15 @@ CREATE SEQUENCE public.city_hospitals_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.city_hospitals_id_seq OWNER TO neondb_owner;
-
 --
--- Name: city_hospitals_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: city_hospitals_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.city_hospitals_id_seq OWNED BY public.city_hospitals.id;
 
 
 --
--- Name: city_jobs; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: city_jobs; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.city_jobs (
@@ -226,10 +206,8 @@ CREATE TABLE public.city_jobs (
 );
 
 
-ALTER TABLE public.city_jobs OWNER TO neondb_owner;
-
 --
--- Name: city_jobs_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: city_jobs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.city_jobs_id_seq
@@ -241,17 +219,15 @@ CREATE SEQUENCE public.city_jobs_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.city_jobs_id_seq OWNER TO neondb_owner;
-
 --
--- Name: city_jobs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: city_jobs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.city_jobs_id_seq OWNED BY public.city_jobs.id;
 
 
 --
--- Name: credential_categories; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: credential_categories; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.credential_categories (
@@ -266,10 +242,8 @@ CREATE TABLE public.credential_categories (
 );
 
 
-ALTER TABLE public.credential_categories OWNER TO neondb_owner;
-
 --
--- Name: credential_categories_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: credential_categories_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.credential_categories_id_seq
@@ -281,17 +255,15 @@ CREATE SEQUENCE public.credential_categories_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.credential_categories_id_seq OWNER TO neondb_owner;
-
 --
--- Name: credential_categories_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: credential_categories_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.credential_categories_id_seq OWNED BY public.credential_categories.id;
 
 
 --
--- Name: credential_documents; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: credential_documents; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.credential_documents (
@@ -319,10 +291,8 @@ CREATE TABLE public.credential_documents (
 );
 
 
-ALTER TABLE public.credential_documents OWNER TO neondb_owner;
-
 --
--- Name: credential_documents_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: credential_documents_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.credential_documents_id_seq
@@ -334,17 +304,15 @@ CREATE SEQUENCE public.credential_documents_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.credential_documents_id_seq OWNER TO neondb_owner;
-
 --
--- Name: credential_documents_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: credential_documents_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.credential_documents_id_seq OWNED BY public.credential_documents.id;
 
 
 --
--- Name: credentials; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: credentials; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.credentials (
@@ -368,10 +336,8 @@ CREATE TABLE public.credentials (
 );
 
 
-ALTER TABLE public.credentials OWNER TO neondb_owner;
-
 --
--- Name: credentials_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: credentials_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.credentials_id_seq
@@ -383,17 +349,15 @@ CREATE SEQUENCE public.credentials_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.credentials_id_seq OWNER TO neondb_owner;
-
 --
--- Name: credentials_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: credentials_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.credentials_id_seq OWNED BY public.credentials.id;
 
 
 --
--- Name: document_categories; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: document_categories; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.document_categories (
@@ -406,10 +370,8 @@ CREATE TABLE public.document_categories (
 );
 
 
-ALTER TABLE public.document_categories OWNER TO neondb_owner;
-
 --
--- Name: document_categories_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: document_categories_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.document_categories_id_seq
@@ -421,17 +383,15 @@ CREATE SEQUENCE public.document_categories_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.document_categories_id_seq OWNER TO neondb_owner;
-
 --
--- Name: document_categories_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: document_categories_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.document_categories_id_seq OWNED BY public.document_categories.id;
 
 
 --
--- Name: document_types; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: document_types; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.document_types (
@@ -455,10 +415,8 @@ CREATE TABLE public.document_types (
 );
 
 
-ALTER TABLE public.document_types OWNER TO neondb_owner;
-
 --
--- Name: document_types_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: document_types_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.document_types_id_seq
@@ -470,17 +428,15 @@ CREATE SEQUENCE public.document_types_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.document_types_id_seq OWNER TO neondb_owner;
-
 --
--- Name: document_types_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: document_types_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.document_types_id_seq OWNED BY public.document_types.id;
 
 
 --
--- Name: hospital_departments; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: hospital_departments; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.hospital_departments (
@@ -494,10 +450,8 @@ CREATE TABLE public.hospital_departments (
 );
 
 
-ALTER TABLE public.hospital_departments OWNER TO neondb_owner;
-
 --
--- Name: hospital_departments_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: hospital_departments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.hospital_departments_id_seq
@@ -509,17 +463,15 @@ CREATE SEQUENCE public.hospital_departments_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.hospital_departments_id_seq OWNER TO neondb_owner;
-
 --
--- Name: hospital_departments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: hospital_departments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.hospital_departments_id_seq OWNED BY public.hospital_departments.id;
 
 
 --
--- Name: hospital_jobs; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: hospital_jobs; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.hospital_jobs (
@@ -531,10 +483,8 @@ CREATE TABLE public.hospital_jobs (
 );
 
 
-ALTER TABLE public.hospital_jobs OWNER TO neondb_owner;
-
 --
--- Name: hospital_jobs_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: hospital_jobs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.hospital_jobs_id_seq
@@ -546,17 +496,15 @@ CREATE SEQUENCE public.hospital_jobs_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.hospital_jobs_id_seq OWNER TO neondb_owner;
-
 --
--- Name: hospital_jobs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: hospital_jobs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.hospital_jobs_id_seq OWNED BY public.hospital_jobs.id;
 
 
 --
--- Name: hospitals; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: hospitals; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.hospitals (
@@ -571,10 +519,8 @@ CREATE TABLE public.hospitals (
 );
 
 
-ALTER TABLE public.hospitals OWNER TO neondb_owner;
-
 --
--- Name: hospitals_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: hospitals_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.hospitals_id_seq
@@ -586,17 +532,15 @@ CREATE SEQUENCE public.hospitals_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.hospitals_id_seq OWNER TO neondb_owner;
-
 --
--- Name: hospitals_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: hospitals_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.hospitals_id_seq OWNED BY public.hospitals.id;
 
 
 --
--- Name: job_applications; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: job_applications; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.job_applications (
@@ -610,10 +554,8 @@ CREATE TABLE public.job_applications (
 );
 
 
-ALTER TABLE public.job_applications OWNER TO neondb_owner;
-
 --
--- Name: job_applications_backup_20250111; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: job_applications_backup_20250111; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.job_applications_backup_20250111 (
@@ -629,10 +571,8 @@ CREATE TABLE public.job_applications_backup_20250111 (
 );
 
 
-ALTER TABLE public.job_applications_backup_20250111 OWNER TO neondb_owner;
-
 --
--- Name: job_applications_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: job_applications_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.job_applications_id_seq
@@ -644,17 +584,15 @@ CREATE SEQUENCE public.job_applications_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.job_applications_id_seq OWNER TO neondb_owner;
-
 --
--- Name: job_applications_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: job_applications_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.job_applications_id_seq OWNED BY public.job_applications_backup_20250111.id;
 
 
 --
--- Name: job_applications_new_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: job_applications_new_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.job_applications_new_id_seq
@@ -666,17 +604,15 @@ CREATE SEQUENCE public.job_applications_new_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.job_applications_new_id_seq OWNER TO neondb_owner;
-
 --
--- Name: job_applications_new_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: job_applications_new_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.job_applications_new_id_seq OWNED BY public.job_applications.id;
 
 
 --
--- Name: job_listings; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: job_listings; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.job_listings (
@@ -701,10 +637,8 @@ CREATE TABLE public.job_listings (
 );
 
 
-ALTER TABLE public.job_listings OWNER TO neondb_owner;
-
 --
--- Name: job_listings_backup; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: job_listings_backup; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.job_listings_backup (
@@ -729,10 +663,8 @@ CREATE TABLE public.job_listings_backup (
 );
 
 
-ALTER TABLE public.job_listings_backup OWNER TO neondb_owner;
-
 --
--- Name: job_listings_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: job_listings_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.job_listings_id_seq
@@ -744,17 +676,15 @@ CREATE SEQUENCE public.job_listings_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.job_listings_id_seq OWNER TO neondb_owner;
-
 --
--- Name: job_listings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: job_listings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.job_listings_id_seq OWNED BY public.job_listings.id;
 
 
 --
--- Name: job_templates; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: job_templates; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.job_templates (
@@ -770,10 +700,8 @@ CREATE TABLE public.job_templates (
 );
 
 
-ALTER TABLE public.job_templates OWNER TO neondb_owner;
-
 --
--- Name: job_templates_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: job_templates_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.job_templates_id_seq
@@ -785,17 +713,15 @@ CREATE SEQUENCE public.job_templates_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.job_templates_id_seq OWNER TO neondb_owner;
-
 --
--- Name: job_templates_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: job_templates_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.job_templates_id_seq OWNED BY public.job_templates.id;
 
 
 --
--- Name: jobs; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: jobs; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.jobs (
@@ -816,10 +742,8 @@ CREATE TABLE public.jobs (
 );
 
 
-ALTER TABLE public.jobs OWNER TO neondb_owner;
-
 --
--- Name: jobs_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: jobs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.jobs_id_seq
@@ -831,17 +755,15 @@ CREATE SEQUENCE public.jobs_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.jobs_id_seq OWNER TO neondb_owner;
-
 --
--- Name: jobs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: jobs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.jobs_id_seq OWNED BY public.jobs.id;
 
 
 --
--- Name: migration_audit_log; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: migration_audit_log; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.migration_audit_log (
@@ -855,10 +777,8 @@ CREATE TABLE public.migration_audit_log (
 );
 
 
-ALTER TABLE public.migration_audit_log OWNER TO neondb_owner;
-
 --
--- Name: migration_audit_log_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: migration_audit_log_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.migration_audit_log_id_seq
@@ -870,17 +790,15 @@ CREATE SEQUENCE public.migration_audit_log_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.migration_audit_log_id_seq OWNER TO neondb_owner;
-
 --
--- Name: migration_audit_log_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: migration_audit_log_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.migration_audit_log_id_seq OWNED BY public.migration_audit_log.id;
 
 
 --
--- Name: professions; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: professions; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.professions (
@@ -891,10 +809,8 @@ CREATE TABLE public.professions (
 );
 
 
-ALTER TABLE public.professions OWNER TO neondb_owner;
-
 --
--- Name: professions_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: professions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.professions_id_seq
@@ -906,17 +822,15 @@ CREATE SEQUENCE public.professions_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.professions_id_seq OWNER TO neondb_owner;
-
 --
--- Name: professions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: professions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.professions_id_seq OWNED BY public.professions.id;
 
 
 --
--- Name: shift_types; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: shift_types; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.shift_types (
@@ -931,10 +845,8 @@ CREATE TABLE public.shift_types (
 );
 
 
-ALTER TABLE public.shift_types OWNER TO neondb_owner;
-
 --
--- Name: shift_types_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: shift_types_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.shift_types_id_seq
@@ -946,17 +858,15 @@ CREATE SEQUENCE public.shift_types_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.shift_types_id_seq OWNER TO neondb_owner;
-
 --
--- Name: shift_types_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: shift_types_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.shift_types_id_seq OWNED BY public.shift_types.id;
 
 
 --
--- Name: specialties; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: specialties; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.specialties (
@@ -968,10 +878,8 @@ CREATE TABLE public.specialties (
 );
 
 
-ALTER TABLE public.specialties OWNER TO neondb_owner;
-
 --
--- Name: specialties_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: specialties_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.specialties_id_seq
@@ -983,17 +891,15 @@ CREATE SEQUENCE public.specialties_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.specialties_id_seq OWNER TO neondb_owner;
-
 --
--- Name: specialties_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: specialties_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.specialties_id_seq OWNED BY public.specialties.id;
 
 
 --
--- Name: user_applications; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: user_applications; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.user_applications (
@@ -1008,10 +914,8 @@ CREATE TABLE public.user_applications (
 );
 
 
-ALTER TABLE public.user_applications OWNER TO neondb_owner;
-
 --
--- Name: user_applications_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: user_applications_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.user_applications_id_seq
@@ -1023,17 +927,15 @@ CREATE SEQUENCE public.user_applications_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.user_applications_id_seq OWNER TO neondb_owner;
-
 --
--- Name: user_applications_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: user_applications_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.user_applications_id_seq OWNED BY public.user_applications.id;
 
 
 --
--- Name: user_shifttypes; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: user_shifttypes; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.user_shifttypes (
@@ -1046,10 +948,8 @@ CREATE TABLE public.user_shifttypes (
 );
 
 
-ALTER TABLE public.user_shifttypes OWNER TO neondb_owner;
-
 --
--- Name: user_shifttypes_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: user_shifttypes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.user_shifttypes_id_seq
@@ -1061,17 +961,15 @@ CREATE SEQUENCE public.user_shifttypes_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.user_shifttypes_id_seq OWNER TO neondb_owner;
-
 --
--- Name: user_shifttypes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: user_shifttypes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.user_shifttypes_id_seq OWNED BY public.user_shifttypes.id;
 
 
 --
--- Name: user_specialties; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: user_specialties; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.user_specialties (
@@ -1083,10 +981,8 @@ CREATE TABLE public.user_specialties (
 );
 
 
-ALTER TABLE public.user_specialties OWNER TO neondb_owner;
-
 --
--- Name: user_specialties_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: user_specialties_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.user_specialties_id_seq
@@ -1098,17 +994,15 @@ CREATE SEQUENCE public.user_specialties_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.user_specialties_id_seq OWNER TO neondb_owner;
-
 --
--- Name: user_specialties_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: user_specialties_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.user_specialties_id_seq OWNED BY public.user_specialties.id;
 
 
 --
--- Name: users; Type: TABLE; Schema: public; Owner: neondb_owner
+-- Name: users; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.users (
@@ -1136,10 +1030,8 @@ CREATE TABLE public.users (
 );
 
 
-ALTER TABLE public.users OWNER TO neondb_owner;
-
 --
--- Name: users_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
+-- Name: users_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 CREATE SEQUENCE public.users_id_seq
@@ -1151,192 +1043,190 @@ CREATE SEQUENCE public.users_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.users_id_seq OWNER TO neondb_owner;
-
 --
--- Name: users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
+-- Name: users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
 ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
 
 
 --
--- Name: application_workflow_states id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: application_workflow_states id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.application_workflow_states ALTER COLUMN id SET DEFAULT nextval('public.application_workflow_states_id_seq'::regclass);
 
 
 --
--- Name: cities id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: cities id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.cities ALTER COLUMN id SET DEFAULT nextval('public.cities_id_seq'::regclass);
 
 
 --
--- Name: city_hospitals id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: city_hospitals id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.city_hospitals ALTER COLUMN id SET DEFAULT nextval('public.city_hospitals_id_seq'::regclass);
 
 
 --
--- Name: city_jobs id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: city_jobs id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.city_jobs ALTER COLUMN id SET DEFAULT nextval('public.city_jobs_id_seq'::regclass);
 
 
 --
--- Name: credential_categories id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: credential_categories id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.credential_categories ALTER COLUMN id SET DEFAULT nextval('public.credential_categories_id_seq'::regclass);
 
 
 --
--- Name: credential_documents id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: credential_documents id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.credential_documents ALTER COLUMN id SET DEFAULT nextval('public.credential_documents_id_seq'::regclass);
 
 
 --
--- Name: credentials id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: credentials id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.credentials ALTER COLUMN id SET DEFAULT nextval('public.credentials_id_seq'::regclass);
 
 
 --
--- Name: document_categories id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: document_categories id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.document_categories ALTER COLUMN id SET DEFAULT nextval('public.document_categories_id_seq'::regclass);
 
 
 --
--- Name: document_types id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: document_types id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.document_types ALTER COLUMN id SET DEFAULT nextval('public.document_types_id_seq'::regclass);
 
 
 --
--- Name: hospital_departments id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: hospital_departments id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.hospital_departments ALTER COLUMN id SET DEFAULT nextval('public.hospital_departments_id_seq'::regclass);
 
 
 --
--- Name: hospital_jobs id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: hospital_jobs id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.hospital_jobs ALTER COLUMN id SET DEFAULT nextval('public.hospital_jobs_id_seq'::regclass);
 
 
 --
--- Name: hospitals id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: hospitals id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.hospitals ALTER COLUMN id SET DEFAULT nextval('public.hospitals_id_seq'::regclass);
 
 
 --
--- Name: job_applications id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: job_applications id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_applications ALTER COLUMN id SET DEFAULT nextval('public.job_applications_new_id_seq'::regclass);
 
 
 --
--- Name: job_applications_backup_20250111 id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: job_applications_backup_20250111 id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_applications_backup_20250111 ALTER COLUMN id SET DEFAULT nextval('public.job_applications_id_seq'::regclass);
 
 
 --
--- Name: job_listings id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: job_listings id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_listings ALTER COLUMN id SET DEFAULT nextval('public.job_listings_id_seq'::regclass);
 
 
 --
--- Name: job_templates id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: job_templates id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_templates ALTER COLUMN id SET DEFAULT nextval('public.job_templates_id_seq'::regclass);
 
 
 --
--- Name: jobs id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: jobs id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.jobs ALTER COLUMN id SET DEFAULT nextval('public.jobs_id_seq'::regclass);
 
 
 --
--- Name: migration_audit_log id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: migration_audit_log id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.migration_audit_log ALTER COLUMN id SET DEFAULT nextval('public.migration_audit_log_id_seq'::regclass);
 
 
 --
--- Name: professions id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: professions id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.professions ALTER COLUMN id SET DEFAULT nextval('public.professions_id_seq'::regclass);
 
 
 --
--- Name: shift_types id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: shift_types id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.shift_types ALTER COLUMN id SET DEFAULT nextval('public.shift_types_id_seq'::regclass);
 
 
 --
--- Name: specialties id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: specialties id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.specialties ALTER COLUMN id SET DEFAULT nextval('public.specialties_id_seq'::regclass);
 
 
 --
--- Name: user_applications id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: user_applications id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_applications ALTER COLUMN id SET DEFAULT nextval('public.user_applications_id_seq'::regclass);
 
 
 --
--- Name: user_shifttypes id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: user_shifttypes id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_shifttypes ALTER COLUMN id SET DEFAULT nextval('public.user_shifttypes_id_seq'::regclass);
 
 
 --
--- Name: user_specialties id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: user_specialties id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_specialties ALTER COLUMN id SET DEFAULT nextval('public.user_specialties_id_seq'::regclass);
 
 
 --
--- Name: users id; Type: DEFAULT; Schema: public; Owner: neondb_owner
+-- Name: users id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
 
 
 --
--- Data for Name: application_workflow_states; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: application_workflow_states; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.application_workflow_states (id, name, next_states, required_actions, auto_transition_conditions) FROM stdin;
@@ -1344,7 +1234,7 @@ COPY public.application_workflow_states (id, name, next_states, required_actions
 
 
 --
--- Data for Name: cities; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: cities; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.cities (id, name, location, created_at, updated_at) FROM stdin;
@@ -1367,7 +1257,7 @@ COPY public.cities (id, name, location, created_at, updated_at) FROM stdin;
 
 
 --
--- Data for Name: city_hospitals; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: city_hospitals; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.city_hospitals (id, city_id, hospital_id, distance, created_at, updated_at) FROM stdin;
@@ -2065,7 +1955,7 @@ COPY public.city_hospitals (id, city_id, hospital_id, distance, created_at, upda
 
 
 --
--- Data for Name: city_jobs; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: city_jobs; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.city_jobs (id, city_id, job_id, distance, created_at, updated_at) FROM stdin;
@@ -15258,7 +15148,7 @@ COPY public.city_jobs (id, city_id, job_id, distance, created_at, updated_at) FR
 
 
 --
--- Data for Name: credential_categories; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: credential_categories; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.credential_categories (id, name, description, required, display_order, metadata, created_at, updated_at) FROM stdin;
@@ -15277,7 +15167,7 @@ COPY public.credential_categories (id, name, description, required, display_orde
 
 
 --
--- Data for Name: credential_documents; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: credential_documents; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.credential_documents (id, credential_id, document_type, file_name, file_url, mime_type, file_size, uploaded_by, verification_status, verified_by, verified_at, metadata, guid, storage_path, checksum_md5, created_at, updated_at, blob_container, blob_path, version, is_current) FROM stdin;
@@ -15310,7 +15200,7 @@ COPY public.credential_documents (id, credential_id, document_type, file_name, f
 
 
 --
--- Data for Name: credentials; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: credentials; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.credentials (id, user_id, category_id, title, description, status, issuing_authority, issue_date, expiration_date, identifier, verification_status, verification_notes, verified_by, verified_at, metadata, created_at, updated_at) FROM stdin;
@@ -15328,7 +15218,7 @@ COPY public.credentials (id, user_id, category_id, title, description, status, i
 
 
 --
--- Data for Name: document_categories; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: document_categories; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.document_categories (id, name, code, display_order, created_at, updated_at) FROM stdin;
@@ -15343,7 +15233,7 @@ COPY public.document_categories (id, name, code, display_order, created_at, upda
 
 
 --
--- Data for Name: document_types; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: document_types; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.document_types (id, name, code, description, display_order, created_at, updated_at, category_id, metadata_schema, required_formats, max_file_size, requires_expiration, requires_renewal, renewal_frequency_months, allowed_mime_types, max_file_size_mb, required_metadata_fields) FROM stdin;
@@ -15384,7 +15274,7 @@ COPY public.document_types (id, name, code, description, display_order, created_
 
 
 --
--- Data for Name: hospital_departments; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: hospital_departments; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.hospital_departments (id, hospital_id, name, specialty_focus, head_of_department, created_at, updated_at) FROM stdin;
@@ -15392,7 +15282,7 @@ COPY public.hospital_departments (id, hospital_id, name, specialty_focus, head_o
 
 
 --
--- Data for Name: hospital_jobs; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: hospital_jobs; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.hospital_jobs (id, hospital_id, job_id, created_at, updated_at) FROM stdin;
@@ -16279,7 +16169,7 @@ COPY public.hospital_jobs (id, hospital_id, job_id, created_at, updated_at) FROM
 
 
 --
--- Data for Name: hospitals; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: hospitals; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.hospitals (id, name, location, specialties, departments, created_at, updated_at, city_id) FROM stdin;
@@ -16378,7 +16268,7 @@ COPY public.hospitals (id, name, location, specialties, departments, created_at,
 
 
 --
--- Data for Name: job_applications; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: job_applications; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.job_applications (id, user_application_id, job_id, status, notes, applied_at, updated_at) FROM stdin;
@@ -16425,7 +16315,7 @@ COPY public.job_applications (id, user_application_id, job_id, status, notes, ap
 
 
 --
--- Data for Name: job_applications_backup_20250111; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: job_applications_backup_20250111; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.job_applications_backup_20250111 (id, user_id, job_id, status, cover_letter, notes, start_date, applied_at, updated_at) FROM stdin;
@@ -16449,7 +16339,7 @@ COPY public.job_applications_backup_20250111 (id, user_id, job_id, status, cover
 
 
 --
--- Data for Name: job_listings; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: job_listings; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.job_listings (id, title, description, salary, duration, specialty, requirements, status, shift_type, hospital_id, template_id, department_id, start_date, end_date, posted_by, posted_at, updated_at, specialty_id) FROM stdin;
@@ -17394,7 +17284,7 @@ COPY public.job_listings (id, title, description, salary, duration, specialty, r
 
 
 --
--- Data for Name: job_listings_backup; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: job_listings_backup; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.job_listings_backup (id, title, description, salary, duration, specialty, requirements, status, shift_type, hospital_id, template_id, department_id, start_date, end_date, posted_by, posted_at, updated_at, specialty_id) FROM stdin;
@@ -18331,7 +18221,7 @@ COPY public.job_listings_backup (id, title, description, salary, duration, speci
 
 
 --
--- Data for Name: job_templates; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: job_templates; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.job_templates (id, hospital_id, department_id, title, base_requirements, recurring, frequency, created_at, updated_at) FROM stdin;
@@ -18339,7 +18229,7 @@ COPY public.job_templates (id, hospital_id, department_id, title, base_requireme
 
 
 --
--- Data for Name: jobs; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: jobs; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.jobs (id, title, hospital_id, description, salary, duration, specialty, requirements, status, shift_type, posted_by, posted_at, updated_at, shift_type_id) FROM stdin;
@@ -23476,7 +23366,7 @@ COPY public.jobs (id, title, hospital_id, description, salary, duration, special
 
 
 --
--- Data for Name: migration_audit_log; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: migration_audit_log; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.migration_audit_log (id, original_application_id, user_id, job_id, status, reason, logged_at) FROM stdin;
@@ -23486,7 +23376,7 @@ COPY public.migration_audit_log (id, original_application_id, user_id, job_id, s
 
 
 --
--- Data for Name: professions; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: professions; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.professions (id, name, created_at, updated_at) FROM stdin;
@@ -23500,7 +23390,7 @@ COPY public.professions (id, name, created_at, updated_at) FROM stdin;
 
 
 --
--- Data for Name: shift_types; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: shift_types; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.shift_types (id, name, code, description, is_active, display_order, created_at, updated_at) FROM stdin;
@@ -23513,15 +23403,7 @@ COPY public.shift_types (id, name, code, description, is_active, display_order, 
 
 
 --
--- Data for Name: spatial_ref_sys; Type: TABLE DATA; Schema: public; Owner: cloud_admin
---
-
-COPY public.spatial_ref_sys (srid, auth_name, auth_srid, srtext, proj4text) FROM stdin;
-\.
-
-
---
--- Data for Name: specialties; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: specialties; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.specialties (id, name, profession_id, created_at, updated_at) FROM stdin;
@@ -23679,7 +23561,7 @@ COPY public.specialties (id, name, profession_id, created_at, updated_at) FROM s
 
 
 --
--- Data for Name: user_applications; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: user_applications; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.user_applications (id, user_id, status, preferred_start_date, years_of_experience, cover_letter, created_at, updated_at) FROM stdin;
@@ -23713,7 +23595,7 @@ COPY public.user_applications (id, user_id, status, preferred_start_date, years_
 
 
 --
--- Data for Name: user_shifttypes; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: user_shifttypes; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.user_shifttypes (id, user_id, shift_type_id, is_primary, created_at, updated_at) FROM stdin;
@@ -23724,7 +23606,7 @@ COPY public.user_shifttypes (id, user_id, shift_type_id, is_primary, created_at,
 
 
 --
--- Data for Name: user_specialties; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: user_specialties; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.user_specialties (id, user_id, specialty_id, created_at, updated_at) FROM stdin;
@@ -23738,7 +23620,7 @@ COPY public.user_specialties (id, user_id, specialty_id, created_at, updated_at)
 
 
 --
--- Data for Name: users; Type: TABLE DATA; Schema: public; Owner: neondb_owner
+-- Data for Name: users; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.users (id, username, password, email, full_name, role, years_of_experience, certifications, hospital_id, department, "position", updated_at, default_location, default_location_name, default_radius, preferred_shift_type, remember_token, last_password_change, preferred_city_id, profession_id, preferred_shift_type_id) FROM stdin;
@@ -23750,182 +23632,182 @@ COPY public.users (id, username, password, email, full_name, role, years_of_expe
 
 
 --
--- Name: application_workflow_states_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: application_workflow_states_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.application_workflow_states_id_seq', 1, false);
 
 
 --
--- Name: cities_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: cities_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.cities_id_seq', 15, true);
 
 
 --
--- Name: city_hospitals_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: city_hospitals_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.city_hospitals_id_seq', 690, true);
 
 
 --
--- Name: city_jobs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: city_jobs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.city_jobs_id_seq', 13185, true);
 
 
 --
--- Name: credential_categories_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: credential_categories_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.credential_categories_id_seq', 26, true);
 
 
 --
--- Name: credential_documents_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: credential_documents_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.credential_documents_id_seq', 228, true);
 
 
 --
--- Name: credentials_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: credentials_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.credentials_id_seq', 16, true);
 
 
 --
--- Name: document_categories_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: document_categories_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.document_categories_id_seq', 14, true);
 
 
 --
--- Name: document_types_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: document_types_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.document_types_id_seq', 77, true);
 
 
 --
--- Name: hospital_departments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: hospital_departments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.hospital_departments_id_seq', 1, false);
 
 
 --
--- Name: hospital_jobs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: hospital_jobs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.hospital_jobs_id_seq', 879, true);
 
 
 --
--- Name: hospitals_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: hospitals_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.hospitals_id_seq', 128, true);
 
 
 --
--- Name: job_applications_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: job_applications_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.job_applications_id_seq', 19, true);
 
 
 --
--- Name: job_applications_new_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: job_applications_new_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.job_applications_new_id_seq', 39, true);
 
 
 --
--- Name: job_listings_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: job_listings_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.job_listings_id_seq', 943, true);
 
 
 --
--- Name: job_templates_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: job_templates_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.job_templates_id_seq', 1, false);
 
 
 --
--- Name: jobs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: jobs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.jobs_id_seq', 6798, true);
 
 
 --
--- Name: migration_audit_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: migration_audit_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.migration_audit_log_id_seq', 2, true);
 
 
 --
--- Name: professions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: professions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.professions_id_seq', 23, true);
 
 
 --
--- Name: shift_types_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: shift_types_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.shift_types_id_seq', 6, true);
 
 
 --
--- Name: specialties_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: specialties_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.specialties_id_seq', 161, true);
 
 
 --
--- Name: user_applications_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: user_applications_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.user_applications_id_seq', 26, true);
 
 
 --
--- Name: user_shifttypes_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: user_shifttypes_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.user_shifttypes_id_seq', 213, true);
 
 
 --
--- Name: user_specialties_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: user_specialties_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.user_specialties_id_seq', 701, true);
 
 
 --
--- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: neondb_owner
+-- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.users_id_seq', 22, true);
 
 
 --
--- Name: application_workflow_states application_workflow_states_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: application_workflow_states application_workflow_states_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.application_workflow_states
@@ -23933,7 +23815,7 @@ ALTER TABLE ONLY public.application_workflow_states
 
 
 --
--- Name: cities cities_name_key; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: cities cities_name_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.cities
@@ -23941,7 +23823,7 @@ ALTER TABLE ONLY public.cities
 
 
 --
--- Name: cities cities_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: cities cities_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.cities
@@ -23949,7 +23831,7 @@ ALTER TABLE ONLY public.cities
 
 
 --
--- Name: city_hospitals city_hospitals_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: city_hospitals city_hospitals_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.city_hospitals
@@ -23957,7 +23839,7 @@ ALTER TABLE ONLY public.city_hospitals
 
 
 --
--- Name: city_jobs city_jobs_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: city_jobs city_jobs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.city_jobs
@@ -23965,7 +23847,7 @@ ALTER TABLE ONLY public.city_jobs
 
 
 --
--- Name: credential_categories credential_categories_name_key; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: credential_categories credential_categories_name_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.credential_categories
@@ -23973,7 +23855,7 @@ ALTER TABLE ONLY public.credential_categories
 
 
 --
--- Name: credential_categories credential_categories_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: credential_categories credential_categories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.credential_categories
@@ -23981,7 +23863,7 @@ ALTER TABLE ONLY public.credential_categories
 
 
 --
--- Name: credential_documents credential_documents_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: credential_documents credential_documents_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.credential_documents
@@ -23989,7 +23871,7 @@ ALTER TABLE ONLY public.credential_documents
 
 
 --
--- Name: credentials credentials_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: credentials credentials_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.credentials
@@ -23997,7 +23879,7 @@ ALTER TABLE ONLY public.credentials
 
 
 --
--- Name: document_categories document_categories_code_key; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: document_categories document_categories_code_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.document_categories
@@ -24005,7 +23887,7 @@ ALTER TABLE ONLY public.document_categories
 
 
 --
--- Name: document_categories document_categories_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: document_categories document_categories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.document_categories
@@ -24013,7 +23895,7 @@ ALTER TABLE ONLY public.document_categories
 
 
 --
--- Name: document_types document_types_code_key; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: document_types document_types_code_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.document_types
@@ -24021,7 +23903,7 @@ ALTER TABLE ONLY public.document_types
 
 
 --
--- Name: document_types document_types_name_key; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: document_types document_types_name_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.document_types
@@ -24029,7 +23911,7 @@ ALTER TABLE ONLY public.document_types
 
 
 --
--- Name: document_types document_types_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: document_types document_types_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.document_types
@@ -24037,7 +23919,7 @@ ALTER TABLE ONLY public.document_types
 
 
 --
--- Name: hospital_departments hospital_departments_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: hospital_departments hospital_departments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.hospital_departments
@@ -24045,7 +23927,7 @@ ALTER TABLE ONLY public.hospital_departments
 
 
 --
--- Name: hospital_jobs hospital_jobs_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: hospital_jobs hospital_jobs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.hospital_jobs
@@ -24053,7 +23935,7 @@ ALTER TABLE ONLY public.hospital_jobs
 
 
 --
--- Name: hospitals hospitals_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: hospitals hospitals_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.hospitals
@@ -24061,7 +23943,7 @@ ALTER TABLE ONLY public.hospitals
 
 
 --
--- Name: job_applications job_applications_new_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: job_applications job_applications_new_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_applications
@@ -24069,7 +23951,7 @@ ALTER TABLE ONLY public.job_applications
 
 
 --
--- Name: job_applications_backup_20250111 job_applications_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: job_applications_backup_20250111 job_applications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_applications_backup_20250111
@@ -24077,7 +23959,7 @@ ALTER TABLE ONLY public.job_applications_backup_20250111
 
 
 --
--- Name: job_listings job_listings_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: job_listings job_listings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_listings
@@ -24085,7 +23967,7 @@ ALTER TABLE ONLY public.job_listings
 
 
 --
--- Name: job_templates job_templates_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: job_templates job_templates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_templates
@@ -24093,7 +23975,7 @@ ALTER TABLE ONLY public.job_templates
 
 
 --
--- Name: jobs jobs_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: jobs jobs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.jobs
@@ -24101,7 +23983,7 @@ ALTER TABLE ONLY public.jobs
 
 
 --
--- Name: migration_audit_log migration_audit_log_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: migration_audit_log migration_audit_log_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.migration_audit_log
@@ -24109,7 +23991,7 @@ ALTER TABLE ONLY public.migration_audit_log
 
 
 --
--- Name: professions professions_name_key; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: professions professions_name_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.professions
@@ -24117,7 +23999,7 @@ ALTER TABLE ONLY public.professions
 
 
 --
--- Name: professions professions_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: professions professions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.professions
@@ -24125,7 +24007,7 @@ ALTER TABLE ONLY public.professions
 
 
 --
--- Name: shift_types shift_types_code_key; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: shift_types shift_types_code_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.shift_types
@@ -24133,7 +24015,7 @@ ALTER TABLE ONLY public.shift_types
 
 
 --
--- Name: shift_types shift_types_name_key; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: shift_types shift_types_name_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.shift_types
@@ -24141,7 +24023,7 @@ ALTER TABLE ONLY public.shift_types
 
 
 --
--- Name: shift_types shift_types_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: shift_types shift_types_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.shift_types
@@ -24149,7 +24031,7 @@ ALTER TABLE ONLY public.shift_types
 
 
 --
--- Name: specialties specialties_name_key; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: specialties specialties_name_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.specialties
@@ -24157,7 +24039,7 @@ ALTER TABLE ONLY public.specialties
 
 
 --
--- Name: specialties specialties_name_unique; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: specialties specialties_name_unique; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.specialties
@@ -24165,7 +24047,7 @@ ALTER TABLE ONLY public.specialties
 
 
 --
--- Name: specialties specialties_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: specialties specialties_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.specialties
@@ -24173,7 +24055,7 @@ ALTER TABLE ONLY public.specialties
 
 
 --
--- Name: user_applications user_applications_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: user_applications user_applications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_applications
@@ -24181,7 +24063,7 @@ ALTER TABLE ONLY public.user_applications
 
 
 --
--- Name: user_shifttypes user_shifttypes_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: user_shifttypes user_shifttypes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_shifttypes
@@ -24189,7 +24071,7 @@ ALTER TABLE ONLY public.user_shifttypes
 
 
 --
--- Name: user_shifttypes user_shifttypes_user_id_shift_type_id_key; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: user_shifttypes user_shifttypes_user_id_shift_type_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_shifttypes
@@ -24197,7 +24079,7 @@ ALTER TABLE ONLY public.user_shifttypes
 
 
 --
--- Name: user_specialties user_specialties_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: user_specialties user_specialties_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_specialties
@@ -24205,7 +24087,7 @@ ALTER TABLE ONLY public.user_specialties
 
 
 --
--- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.users
@@ -24213,7 +24095,7 @@ ALTER TABLE ONLY public.users
 
 
 --
--- Name: users users_username_unique; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: users users_username_unique; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.users
@@ -24221,70 +24103,70 @@ ALTER TABLE ONLY public.users
 
 
 --
--- Name: credential_categories_name_unique; Type: INDEX; Schema: public; Owner: neondb_owner
+-- Name: credential_categories_name_unique; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE UNIQUE INDEX credential_categories_name_unique ON public.credential_categories USING btree (name) WHERE (name IS NOT NULL);
 
 
 --
--- Name: idx_job_applications_job_id; Type: INDEX; Schema: public; Owner: neondb_owner
+-- Name: idx_job_applications_job_id; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_job_applications_job_id ON public.job_applications USING btree (job_id);
 
 
 --
--- Name: idx_job_applications_user_app_id; Type: INDEX; Schema: public; Owner: neondb_owner
+-- Name: idx_job_applications_user_app_id; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_job_applications_user_app_id ON public.job_applications USING btree (user_application_id);
 
 
 --
--- Name: idx_user_applications_user_id; Type: INDEX; Schema: public; Owner: neondb_owner
+-- Name: idx_user_applications_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_user_applications_user_id ON public.user_applications USING btree (user_id);
 
 
 --
--- Name: idx_user_shifttypes_shift_type_id; Type: INDEX; Schema: public; Owner: neondb_owner
+-- Name: idx_user_shifttypes_shift_type_id; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_user_shifttypes_shift_type_id ON public.user_shifttypes USING btree (shift_type_id);
 
 
 --
--- Name: idx_user_shifttypes_user_id; Type: INDEX; Schema: public; Owner: neondb_owner
+-- Name: idx_user_shifttypes_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_user_shifttypes_user_id ON public.user_shifttypes USING btree (user_id);
 
 
 --
--- Name: job_applications_job_id_idx; Type: INDEX; Schema: public; Owner: neondb_owner
+-- Name: job_applications_job_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX job_applications_job_id_idx ON public.job_applications_backup_20250111 USING btree (job_id);
 
 
 --
--- Name: job_applications_status_idx; Type: INDEX; Schema: public; Owner: neondb_owner
+-- Name: job_applications_status_idx; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX job_applications_status_idx ON public.job_applications_backup_20250111 USING btree (status);
 
 
 --
--- Name: job_applications_user_id_idx; Type: INDEX; Schema: public; Owner: neondb_owner
+-- Name: job_applications_user_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX job_applications_user_id_idx ON public.job_applications_backup_20250111 USING btree (user_id);
 
 
 --
--- Name: city_hospitals city_hospitals_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: city_hospitals city_hospitals_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.city_hospitals
@@ -24292,7 +24174,7 @@ ALTER TABLE ONLY public.city_hospitals
 
 
 --
--- Name: city_hospitals city_hospitals_hospital_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: city_hospitals city_hospitals_hospital_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.city_hospitals
@@ -24300,7 +24182,7 @@ ALTER TABLE ONLY public.city_hospitals
 
 
 --
--- Name: city_jobs city_jobs_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: city_jobs city_jobs_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.city_jobs
@@ -24308,7 +24190,7 @@ ALTER TABLE ONLY public.city_jobs
 
 
 --
--- Name: city_jobs city_jobs_job_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: city_jobs city_jobs_job_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.city_jobs
@@ -24316,7 +24198,7 @@ ALTER TABLE ONLY public.city_jobs
 
 
 --
--- Name: credentials credentials_category_id_credential_categories_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: credentials credentials_category_id_credential_categories_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.credentials
@@ -24324,7 +24206,7 @@ ALTER TABLE ONLY public.credentials
 
 
 --
--- Name: credentials credentials_user_id_users_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: credentials credentials_user_id_users_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.credentials
@@ -24332,7 +24214,7 @@ ALTER TABLE ONLY public.credentials
 
 
 --
--- Name: credentials credentials_verified_by_users_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: credentials credentials_verified_by_users_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.credentials
@@ -24340,7 +24222,7 @@ ALTER TABLE ONLY public.credentials
 
 
 --
--- Name: document_types document_types_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: document_types document_types_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.document_types
@@ -24348,7 +24230,7 @@ ALTER TABLE ONLY public.document_types
 
 
 --
--- Name: credential_documents fk_document_type_code; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: credential_documents fk_document_type_code; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.credential_documents
@@ -24356,7 +24238,7 @@ ALTER TABLE ONLY public.credential_documents
 
 
 --
--- Name: jobs fk_shift_type; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: jobs fk_shift_type; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.jobs
@@ -24364,7 +24246,7 @@ ALTER TABLE ONLY public.jobs
 
 
 --
--- Name: hospital_departments hospital_departments_head_of_department_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: hospital_departments hospital_departments_head_of_department_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.hospital_departments
@@ -24372,7 +24254,7 @@ ALTER TABLE ONLY public.hospital_departments
 
 
 --
--- Name: hospital_departments hospital_departments_hospital_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: hospital_departments hospital_departments_hospital_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.hospital_departments
@@ -24380,7 +24262,7 @@ ALTER TABLE ONLY public.hospital_departments
 
 
 --
--- Name: hospital_jobs hospital_jobs_hospital_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: hospital_jobs hospital_jobs_hospital_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.hospital_jobs
@@ -24388,7 +24270,7 @@ ALTER TABLE ONLY public.hospital_jobs
 
 
 --
--- Name: hospital_jobs hospital_jobs_job_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: hospital_jobs hospital_jobs_job_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.hospital_jobs
@@ -24396,7 +24278,7 @@ ALTER TABLE ONLY public.hospital_jobs
 
 
 --
--- Name: hospitals hospitals_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: hospitals hospitals_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.hospitals
@@ -24404,7 +24286,7 @@ ALTER TABLE ONLY public.hospitals
 
 
 --
--- Name: job_applications_backup_20250111 job_applications_job_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: job_applications_backup_20250111 job_applications_job_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_applications_backup_20250111
@@ -24412,7 +24294,7 @@ ALTER TABLE ONLY public.job_applications_backup_20250111
 
 
 --
--- Name: job_applications job_applications_new_job_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: job_applications job_applications_new_job_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_applications
@@ -24420,7 +24302,7 @@ ALTER TABLE ONLY public.job_applications
 
 
 --
--- Name: job_applications job_applications_new_user_application_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: job_applications job_applications_new_user_application_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_applications
@@ -24428,7 +24310,7 @@ ALTER TABLE ONLY public.job_applications
 
 
 --
--- Name: job_applications_backup_20250111 job_applications_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: job_applications_backup_20250111 job_applications_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_applications_backup_20250111
@@ -24436,7 +24318,7 @@ ALTER TABLE ONLY public.job_applications_backup_20250111
 
 
 --
--- Name: job_listings job_listings_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: job_listings job_listings_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_listings
@@ -24444,7 +24326,7 @@ ALTER TABLE ONLY public.job_listings
 
 
 --
--- Name: job_listings job_listings_hospital_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: job_listings job_listings_hospital_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_listings
@@ -24452,7 +24334,7 @@ ALTER TABLE ONLY public.job_listings
 
 
 --
--- Name: job_listings job_listings_posted_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: job_listings job_listings_posted_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_listings
@@ -24460,7 +24342,7 @@ ALTER TABLE ONLY public.job_listings
 
 
 --
--- Name: job_listings job_listings_specialty_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: job_listings job_listings_specialty_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_listings
@@ -24468,7 +24350,7 @@ ALTER TABLE ONLY public.job_listings
 
 
 --
--- Name: job_listings job_listings_template_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: job_listings job_listings_template_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_listings
@@ -24476,7 +24358,7 @@ ALTER TABLE ONLY public.job_listings
 
 
 --
--- Name: job_templates job_templates_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: job_templates job_templates_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_templates
@@ -24484,7 +24366,7 @@ ALTER TABLE ONLY public.job_templates
 
 
 --
--- Name: job_templates job_templates_hospital_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: job_templates job_templates_hospital_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_templates
@@ -24492,7 +24374,7 @@ ALTER TABLE ONLY public.job_templates
 
 
 --
--- Name: jobs jobs_hospital_id_hospitals_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: jobs jobs_hospital_id_hospitals_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.jobs
@@ -24500,7 +24382,7 @@ ALTER TABLE ONLY public.jobs
 
 
 --
--- Name: jobs jobs_posted_by_users_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: jobs jobs_posted_by_users_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.jobs
@@ -24508,7 +24390,7 @@ ALTER TABLE ONLY public.jobs
 
 
 --
--- Name: specialties specialties_profession_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: specialties specialties_profession_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.specialties
@@ -24516,7 +24398,7 @@ ALTER TABLE ONLY public.specialties
 
 
 --
--- Name: user_applications user_applications_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: user_applications user_applications_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_applications
@@ -24524,7 +24406,7 @@ ALTER TABLE ONLY public.user_applications
 
 
 --
--- Name: user_shifttypes user_shifttypes_shift_type_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: user_shifttypes user_shifttypes_shift_type_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_shifttypes
@@ -24532,7 +24414,7 @@ ALTER TABLE ONLY public.user_shifttypes
 
 
 --
--- Name: user_shifttypes user_shifttypes_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: user_shifttypes user_shifttypes_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_shifttypes
@@ -24540,7 +24422,7 @@ ALTER TABLE ONLY public.user_shifttypes
 
 
 --
--- Name: user_specialties user_specialties_specialty_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: user_specialties user_specialties_specialty_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_specialties
@@ -24548,7 +24430,7 @@ ALTER TABLE ONLY public.user_specialties
 
 
 --
--- Name: user_specialties user_specialties_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: user_specialties user_specialties_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_specialties
@@ -24556,7 +24438,7 @@ ALTER TABLE ONLY public.user_specialties
 
 
 --
--- Name: users users_hospital_id_hospitals_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: users users_hospital_id_hospitals_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.users
@@ -24564,7 +24446,7 @@ ALTER TABLE ONLY public.users
 
 
 --
--- Name: users users_preferred_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: users users_preferred_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.users
@@ -24572,7 +24454,7 @@ ALTER TABLE ONLY public.users
 
 
 --
--- Name: users users_preferred_shift_type_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: users users_preferred_shift_type_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.users
@@ -24580,25 +24462,11 @@ ALTER TABLE ONLY public.users
 
 
 --
--- Name: users users_profession_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: neondb_owner
+-- Name: users users_profession_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.users
     ADD CONSTRAINT users_profession_id_fkey FOREIGN KEY (profession_id) REFERENCES public.professions(id);
-
-
---
--- Name: DEFAULT PRIVILEGES FOR SEQUENCES; Type: DEFAULT ACL; Schema: public; Owner: cloud_admin
---
-
-ALTER DEFAULT PRIVILEGES FOR ROLE cloud_admin IN SCHEMA public GRANT ALL ON SEQUENCES TO neon_superuser WITH GRANT OPTION;
-
-
---
--- Name: DEFAULT PRIVILEGES FOR TABLES; Type: DEFAULT ACL; Schema: public; Owner: cloud_admin
---
-
-ALTER DEFAULT PRIVILEGES FOR ROLE cloud_admin IN SCHEMA public GRANT ALL ON TABLES TO neon_superuser WITH GRANT OPTION;
 
 
 --
