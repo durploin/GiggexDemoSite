@@ -63,6 +63,10 @@
    - Removed deprecated audit logging table
    - Consolidated logging into application-level tracking
 
+2. job_applications_backup_20250111
+   - Removed temporary backup table
+   - Original data preserved in job_applications table
+
 This indicates significant development work was done during this period, particularly around:
 - Credential management system
 - Enhanced location-based features
