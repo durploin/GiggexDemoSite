@@ -16,6 +16,153 @@ SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
 
+ALTER TABLE IF EXISTS ONLY public.users DROP CONSTRAINT IF EXISTS users_profession_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.users DROP CONSTRAINT IF EXISTS users_preferred_shift_type_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.users DROP CONSTRAINT IF EXISTS users_preferred_city_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.users DROP CONSTRAINT IF EXISTS users_hospital_id_hospitals_id_fk;
+ALTER TABLE IF EXISTS ONLY public.user_specialties DROP CONSTRAINT IF EXISTS user_specialties_user_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.user_specialties DROP CONSTRAINT IF EXISTS user_specialties_specialty_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.user_shifttypes DROP CONSTRAINT IF EXISTS user_shifttypes_user_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.user_shifttypes DROP CONSTRAINT IF EXISTS user_shifttypes_shift_type_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.user_applications DROP CONSTRAINT IF EXISTS user_applications_user_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.specialties DROP CONSTRAINT IF EXISTS specialties_profession_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.jobs DROP CONSTRAINT IF EXISTS jobs_posted_by_users_id_fk;
+ALTER TABLE IF EXISTS ONLY public.jobs DROP CONSTRAINT IF EXISTS jobs_hospital_id_hospitals_id_fk;
+ALTER TABLE IF EXISTS ONLY public.job_listings DROP CONSTRAINT IF EXISTS job_listings_specialty_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.job_listings DROP CONSTRAINT IF EXISTS job_listings_posted_by_fkey;
+ALTER TABLE IF EXISTS ONLY public.job_listings DROP CONSTRAINT IF EXISTS job_listings_hospital_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.job_applications_backup_20250111 DROP CONSTRAINT IF EXISTS job_applications_user_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.job_applications DROP CONSTRAINT IF EXISTS job_applications_new_user_application_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.job_applications DROP CONSTRAINT IF EXISTS job_applications_new_job_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.job_applications_backup_20250111 DROP CONSTRAINT IF EXISTS job_applications_job_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.hospitals DROP CONSTRAINT IF EXISTS hospitals_city_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.hospital_jobs DROP CONSTRAINT IF EXISTS hospital_jobs_job_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.hospital_jobs DROP CONSTRAINT IF EXISTS hospital_jobs_hospital_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.jobs DROP CONSTRAINT IF EXISTS fk_shift_type;
+ALTER TABLE IF EXISTS ONLY public.credential_documents DROP CONSTRAINT IF EXISTS fk_document_type_code;
+ALTER TABLE IF EXISTS ONLY public.document_types DROP CONSTRAINT IF EXISTS document_types_category_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.credentials DROP CONSTRAINT IF EXISTS credentials_verified_by_users_id_fk;
+ALTER TABLE IF EXISTS ONLY public.credentials DROP CONSTRAINT IF EXISTS credentials_user_id_users_id_fk;
+ALTER TABLE IF EXISTS ONLY public.credentials DROP CONSTRAINT IF EXISTS credentials_category_id_credential_categories_id_fk;
+ALTER TABLE IF EXISTS ONLY public.city_jobs DROP CONSTRAINT IF EXISTS city_jobs_job_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.city_jobs DROP CONSTRAINT IF EXISTS city_jobs_city_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.city_hospitals DROP CONSTRAINT IF EXISTS city_hospitals_hospital_id_fkey;
+ALTER TABLE IF EXISTS ONLY public.city_hospitals DROP CONSTRAINT IF EXISTS city_hospitals_city_id_fkey;
+DROP INDEX IF EXISTS public.job_applications_user_id_idx;
+DROP INDEX IF EXISTS public.job_applications_status_idx;
+DROP INDEX IF EXISTS public.job_applications_job_id_idx;
+DROP INDEX IF EXISTS public.idx_user_shifttypes_user_id;
+DROP INDEX IF EXISTS public.idx_user_shifttypes_shift_type_id;
+DROP INDEX IF EXISTS public.idx_user_applications_user_id;
+DROP INDEX IF EXISTS public.idx_job_applications_user_app_id;
+DROP INDEX IF EXISTS public.idx_job_applications_job_id;
+DROP INDEX IF EXISTS public.credential_categories_name_unique;
+ALTER TABLE IF EXISTS ONLY public.users DROP CONSTRAINT IF EXISTS users_username_unique;
+ALTER TABLE IF EXISTS ONLY public.users DROP CONSTRAINT IF EXISTS users_pkey;
+ALTER TABLE IF EXISTS ONLY public.user_specialties DROP CONSTRAINT IF EXISTS user_specialties_pkey;
+ALTER TABLE IF EXISTS ONLY public.user_shifttypes DROP CONSTRAINT IF EXISTS user_shifttypes_user_id_shift_type_id_key;
+ALTER TABLE IF EXISTS ONLY public.user_shifttypes DROP CONSTRAINT IF EXISTS user_shifttypes_pkey;
+ALTER TABLE IF EXISTS ONLY public.user_applications DROP CONSTRAINT IF EXISTS user_applications_pkey;
+ALTER TABLE IF EXISTS ONLY public.specialties DROP CONSTRAINT IF EXISTS specialties_pkey;
+ALTER TABLE IF EXISTS ONLY public.specialties DROP CONSTRAINT IF EXISTS specialties_name_unique;
+ALTER TABLE IF EXISTS ONLY public.specialties DROP CONSTRAINT IF EXISTS specialties_name_key;
+ALTER TABLE IF EXISTS ONLY public.shift_types DROP CONSTRAINT IF EXISTS shift_types_pkey;
+ALTER TABLE IF EXISTS ONLY public.shift_types DROP CONSTRAINT IF EXISTS shift_types_name_key;
+ALTER TABLE IF EXISTS ONLY public.shift_types DROP CONSTRAINT IF EXISTS shift_types_code_key;
+ALTER TABLE IF EXISTS ONLY public.professions DROP CONSTRAINT IF EXISTS professions_pkey;
+ALTER TABLE IF EXISTS ONLY public.professions DROP CONSTRAINT IF EXISTS professions_name_key;
+ALTER TABLE IF EXISTS ONLY public.migration_audit_log DROP CONSTRAINT IF EXISTS migration_audit_log_pkey;
+ALTER TABLE IF EXISTS ONLY public.jobs DROP CONSTRAINT IF EXISTS jobs_pkey;
+ALTER TABLE IF EXISTS ONLY public.job_listings DROP CONSTRAINT IF EXISTS job_listings_pkey;
+ALTER TABLE IF EXISTS ONLY public.job_applications_backup_20250111 DROP CONSTRAINT IF EXISTS job_applications_pkey;
+ALTER TABLE IF EXISTS ONLY public.job_applications DROP CONSTRAINT IF EXISTS job_applications_new_pkey;
+ALTER TABLE IF EXISTS ONLY public.hospitals DROP CONSTRAINT IF EXISTS hospitals_pkey;
+ALTER TABLE IF EXISTS ONLY public.hospital_jobs DROP CONSTRAINT IF EXISTS hospital_jobs_pkey;
+ALTER TABLE IF EXISTS ONLY public.document_types DROP CONSTRAINT IF EXISTS document_types_pkey;
+ALTER TABLE IF EXISTS ONLY public.document_types DROP CONSTRAINT IF EXISTS document_types_name_key;
+ALTER TABLE IF EXISTS ONLY public.document_types DROP CONSTRAINT IF EXISTS document_types_code_key;
+ALTER TABLE IF EXISTS ONLY public.document_categories DROP CONSTRAINT IF EXISTS document_categories_pkey;
+ALTER TABLE IF EXISTS ONLY public.document_categories DROP CONSTRAINT IF EXISTS document_categories_code_key;
+ALTER TABLE IF EXISTS ONLY public.credentials DROP CONSTRAINT IF EXISTS credentials_pkey;
+ALTER TABLE IF EXISTS ONLY public.credential_documents DROP CONSTRAINT IF EXISTS credential_documents_pkey;
+ALTER TABLE IF EXISTS ONLY public.credential_categories DROP CONSTRAINT IF EXISTS credential_categories_pkey;
+ALTER TABLE IF EXISTS ONLY public.credential_categories DROP CONSTRAINT IF EXISTS credential_categories_name_key;
+ALTER TABLE IF EXISTS ONLY public.city_jobs DROP CONSTRAINT IF EXISTS city_jobs_pkey;
+ALTER TABLE IF EXISTS ONLY public.city_hospitals DROP CONSTRAINT IF EXISTS city_hospitals_pkey;
+ALTER TABLE IF EXISTS ONLY public.cities DROP CONSTRAINT IF EXISTS cities_pkey;
+ALTER TABLE IF EXISTS ONLY public.cities DROP CONSTRAINT IF EXISTS cities_name_key;
+ALTER TABLE IF EXISTS public.users ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.user_specialties ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.user_shifttypes ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.user_applications ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.specialties ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.shift_types ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.professions ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.migration_audit_log ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.jobs ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.job_listings ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.job_applications_backup_20250111 ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.job_applications ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.hospitals ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.hospital_jobs ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.document_types ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.document_categories ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.credentials ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.credential_documents ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.credential_categories ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.city_jobs ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.city_hospitals ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.cities ALTER COLUMN id DROP DEFAULT;
+DROP SEQUENCE IF EXISTS public.users_id_seq;
+DROP TABLE IF EXISTS public.users;
+DROP SEQUENCE IF EXISTS public.user_specialties_id_seq;
+DROP TABLE IF EXISTS public.user_specialties;
+DROP SEQUENCE IF EXISTS public.user_shifttypes_id_seq;
+DROP TABLE IF EXISTS public.user_shifttypes;
+DROP SEQUENCE IF EXISTS public.user_applications_id_seq;
+DROP TABLE IF EXISTS public.user_applications;
+DROP SEQUENCE IF EXISTS public.specialties_id_seq;
+DROP TABLE IF EXISTS public.specialties;
+DROP SEQUENCE IF EXISTS public.shift_types_id_seq;
+DROP TABLE IF EXISTS public.shift_types;
+DROP SEQUENCE IF EXISTS public.professions_id_seq;
+DROP TABLE IF EXISTS public.professions;
+DROP SEQUENCE IF EXISTS public.migration_audit_log_id_seq;
+DROP TABLE IF EXISTS public.migration_audit_log;
+DROP SEQUENCE IF EXISTS public.jobs_id_seq;
+DROP TABLE IF EXISTS public.jobs;
+DROP SEQUENCE IF EXISTS public.job_listings_id_seq;
+DROP TABLE IF EXISTS public.job_listings_backup;
+DROP TABLE IF EXISTS public.job_listings;
+DROP SEQUENCE IF EXISTS public.job_applications_new_id_seq;
+DROP SEQUENCE IF EXISTS public.job_applications_id_seq;
+DROP TABLE IF EXISTS public.job_applications_backup_20250111;
+DROP TABLE IF EXISTS public.job_applications;
+DROP SEQUENCE IF EXISTS public.hospitals_id_seq;
+DROP TABLE IF EXISTS public.hospitals;
+DROP SEQUENCE IF EXISTS public.hospital_jobs_id_seq;
+DROP TABLE IF EXISTS public.hospital_jobs;
+DROP SEQUENCE IF EXISTS public.document_types_id_seq;
+DROP TABLE IF EXISTS public.document_types;
+DROP SEQUENCE IF EXISTS public.document_categories_id_seq;
+DROP TABLE IF EXISTS public.document_categories;
+DROP SEQUENCE IF EXISTS public.credentials_id_seq;
+DROP TABLE IF EXISTS public.credentials;
+DROP SEQUENCE IF EXISTS public.credential_documents_id_seq;
+DROP TABLE IF EXISTS public.credential_documents;
+DROP SEQUENCE IF EXISTS public.credential_categories_id_seq;
+DROP TABLE IF EXISTS public.credential_categories;
+DROP SEQUENCE IF EXISTS public.city_jobs_id_seq;
+DROP TABLE IF EXISTS public.city_jobs;
+DROP SEQUENCE IF EXISTS public.city_hospitals_id_seq;
+DROP TABLE IF EXISTS public.city_hospitals;
+DROP SEQUENCE IF EXISTS public.cities_id_seq;
+DROP TABLE IF EXISTS public.cities;
+DROP TYPE IF EXISTS public.verification_status;
+DROP TYPE IF EXISTS public.shift_type;
+DROP TYPE IF EXISTS public.credential_status;
+DROP TYPE IF EXISTS public.application_status;
+DROP EXTENSION IF EXISTS postgis;
 --
 -- Name: postgis; Type: EXTENSION; Schema: -; Owner: -
 --
@@ -91,39 +238,6 @@ CREATE TYPE public.verification_status AS ENUM (
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
-
---
--- Name: application_workflow_states; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.application_workflow_states (
-    id integer NOT NULL,
-    name text NOT NULL,
-    next_states text[] DEFAULT '{}'::text[] NOT NULL,
-    required_actions jsonb,
-    auto_transition_conditions jsonb
-);
-
-
---
--- Name: application_workflow_states_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.application_workflow_states_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: application_workflow_states_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.application_workflow_states_id_seq OWNED BY public.application_workflow_states.id;
-
 
 --
 -- Name: cities; Type: TABLE; Schema: public; Owner: -
@@ -436,41 +550,6 @@ ALTER SEQUENCE public.document_types_id_seq OWNED BY public.document_types.id;
 
 
 --
--- Name: hospital_departments; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.hospital_departments (
-    id integer NOT NULL,
-    hospital_id integer NOT NULL,
-    name text NOT NULL,
-    specialty_focus text[],
-    head_of_department integer,
-    created_at timestamp without time zone DEFAULT now() NOT NULL,
-    updated_at timestamp without time zone DEFAULT now() NOT NULL
-);
-
-
---
--- Name: hospital_departments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.hospital_departments_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: hospital_departments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.hospital_departments_id_seq OWNED BY public.hospital_departments.id;
-
-
---
 -- Name: hospital_jobs; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -681,43 +760,6 @@ CREATE SEQUENCE public.job_listings_id_seq
 --
 
 ALTER SEQUENCE public.job_listings_id_seq OWNED BY public.job_listings.id;
-
-
---
--- Name: job_templates; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.job_templates (
-    id integer NOT NULL,
-    hospital_id integer NOT NULL,
-    department_id integer,
-    title text NOT NULL,
-    base_requirements jsonb,
-    recurring boolean DEFAULT false,
-    frequency text,
-    created_at timestamp without time zone DEFAULT now() NOT NULL,
-    updated_at timestamp without time zone DEFAULT now() NOT NULL
-);
-
-
---
--- Name: job_templates_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.job_templates_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: job_templates_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.job_templates_id_seq OWNED BY public.job_templates.id;
 
 
 --
@@ -1051,13 +1093,6 @@ ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
 
 
 --
--- Name: application_workflow_states id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.application_workflow_states ALTER COLUMN id SET DEFAULT nextval('public.application_workflow_states_id_seq'::regclass);
-
-
---
 -- Name: cities id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1114,13 +1149,6 @@ ALTER TABLE ONLY public.document_types ALTER COLUMN id SET DEFAULT nextval('publ
 
 
 --
--- Name: hospital_departments id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.hospital_departments ALTER COLUMN id SET DEFAULT nextval('public.hospital_departments_id_seq'::regclass);
-
-
---
 -- Name: hospital_jobs id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1153,13 +1181,6 @@ ALTER TABLE ONLY public.job_applications_backup_20250111 ALTER COLUMN id SET DEF
 --
 
 ALTER TABLE ONLY public.job_listings ALTER COLUMN id SET DEFAULT nextval('public.job_listings_id_seq'::regclass);
-
-
---
--- Name: job_templates id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.job_templates ALTER COLUMN id SET DEFAULT nextval('public.job_templates_id_seq'::regclass);
 
 
 --
@@ -1223,14 +1244,6 @@ ALTER TABLE ONLY public.user_specialties ALTER COLUMN id SET DEFAULT nextval('pu
 --
 
 ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
-
-
---
--- Data for Name: application_workflow_states; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.application_workflow_states (id, name, next_states, required_actions, auto_transition_conditions) FROM stdin;
-\.
 
 
 --
@@ -15274,14 +15287,6 @@ COPY public.document_types (id, name, code, description, display_order, created_
 
 
 --
--- Data for Name: hospital_departments; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.hospital_departments (id, hospital_id, name, specialty_focus, head_of_department, created_at, updated_at) FROM stdin;
-\.
-
-
---
 -- Data for Name: hospital_jobs; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -18217,14 +18222,6 @@ COPY public.job_listings_backup (id, title, description, salary, duration, speci
 831	Emergency Department Nurse	Excellent opportunity for experienced nurse in a leading healthcare institution.	3381	26 weeks	Emergency Department	2+ years experience required, valid RN license, BLS/ACLS certification	open	call	41	\N	\N	\N	\N	\N	2025-01-01 00:24:48.97476	2025-01-01 00:24:48.97476	7
 832	Emergency Department Nurse	Excellent opportunity for experienced nurse in a leading healthcare institution.	4968	26 weeks	Emergency Department	2+ years experience required, valid RN license, BLS/ACLS certification	open	call	42	\N	\N	\N	\N	\N	2025-01-01 00:24:48.97476	2025-01-01 00:24:48.97476	7
 833	Emergency Department Nurse	Excellent opportunity for experienced nurse in a leading healthcare institution.	4194	26 weeks	Emergency Department	2+ years experience required, valid RN license, BLS/ACLS certification	open	call	43	\N	\N	\N	\N	\N	2025-01-01 00:24:48.97476	2025-01-01 00:24:48.97476	7
-\.
-
-
---
--- Data for Name: job_templates; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.job_templates (id, hospital_id, department_id, title, base_requirements, recurring, frequency, created_at, updated_at) FROM stdin;
 \.
 
 
@@ -23403,6 +23400,14 @@ COPY public.shift_types (id, name, code, description, is_active, display_order, 
 
 
 --
+-- Data for Name: spatial_ref_sys; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.spatial_ref_sys (srid, auth_name, auth_srid, srtext, proj4text) FROM stdin;
+\.
+
+
+--
 -- Data for Name: specialties; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -23632,13 +23637,6 @@ COPY public.users (id, username, password, email, full_name, role, years_of_expe
 
 
 --
--- Name: application_workflow_states_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
-
-SELECT pg_catalog.setval('public.application_workflow_states_id_seq', 1, false);
-
-
---
 -- Name: cities_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
@@ -23695,13 +23693,6 @@ SELECT pg_catalog.setval('public.document_types_id_seq', 77, true);
 
 
 --
--- Name: hospital_departments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
-
-SELECT pg_catalog.setval('public.hospital_departments_id_seq', 1, false);
-
-
---
 -- Name: hospital_jobs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
@@ -23734,13 +23725,6 @@ SELECT pg_catalog.setval('public.job_applications_new_id_seq', 39, true);
 --
 
 SELECT pg_catalog.setval('public.job_listings_id_seq', 943, true);
-
-
---
--- Name: job_templates_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
-
-SELECT pg_catalog.setval('public.job_templates_id_seq', 1, false);
 
 
 --
@@ -23804,14 +23788,6 @@ SELECT pg_catalog.setval('public.user_specialties_id_seq', 701, true);
 --
 
 SELECT pg_catalog.setval('public.users_id_seq', 22, true);
-
-
---
--- Name: application_workflow_states application_workflow_states_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.application_workflow_states
-    ADD CONSTRAINT application_workflow_states_pkey PRIMARY KEY (id);
 
 
 --
@@ -23919,14 +23895,6 @@ ALTER TABLE ONLY public.document_types
 
 
 --
--- Name: hospital_departments hospital_departments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.hospital_departments
-    ADD CONSTRAINT hospital_departments_pkey PRIMARY KEY (id);
-
-
---
 -- Name: hospital_jobs hospital_jobs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -23964,14 +23932,6 @@ ALTER TABLE ONLY public.job_applications_backup_20250111
 
 ALTER TABLE ONLY public.job_listings
     ADD CONSTRAINT job_listings_pkey PRIMARY KEY (id);
-
-
---
--- Name: job_templates job_templates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.job_templates
-    ADD CONSTRAINT job_templates_pkey PRIMARY KEY (id);
 
 
 --
@@ -24246,22 +24206,6 @@ ALTER TABLE ONLY public.jobs
 
 
 --
--- Name: hospital_departments hospital_departments_head_of_department_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.hospital_departments
-    ADD CONSTRAINT hospital_departments_head_of_department_fkey FOREIGN KEY (head_of_department) REFERENCES public.users(id);
-
-
---
--- Name: hospital_departments hospital_departments_hospital_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.hospital_departments
-    ADD CONSTRAINT hospital_departments_hospital_id_fkey FOREIGN KEY (hospital_id) REFERENCES public.hospitals(id);
-
-
---
 -- Name: hospital_jobs hospital_jobs_hospital_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -24318,14 +24262,6 @@ ALTER TABLE ONLY public.job_applications_backup_20250111
 
 
 --
--- Name: job_listings job_listings_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.job_listings
-    ADD CONSTRAINT job_listings_department_id_fkey FOREIGN KEY (department_id) REFERENCES public.hospital_departments(id);
-
-
---
 -- Name: job_listings job_listings_hospital_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -24347,30 +24283,6 @@ ALTER TABLE ONLY public.job_listings
 
 ALTER TABLE ONLY public.job_listings
     ADD CONSTRAINT job_listings_specialty_id_fkey FOREIGN KEY (specialty_id) REFERENCES public.specialties(id);
-
-
---
--- Name: job_listings job_listings_template_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.job_listings
-    ADD CONSTRAINT job_listings_template_id_fkey FOREIGN KEY (template_id) REFERENCES public.job_templates(id);
-
-
---
--- Name: job_templates job_templates_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.job_templates
-    ADD CONSTRAINT job_templates_department_id_fkey FOREIGN KEY (department_id) REFERENCES public.hospital_departments(id);
-
-
---
--- Name: job_templates job_templates_hospital_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.job_templates
-    ADD CONSTRAINT job_templates_hospital_id_fkey FOREIGN KEY (hospital_id) REFERENCES public.hospitals(id);
 
 
 --
