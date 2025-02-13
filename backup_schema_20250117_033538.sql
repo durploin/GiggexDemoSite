@@ -2,9 +2,6 @@
 -- PostgreSQL database dump
 --
 
--- Dumped from database version 16.6
--- Dumped by pg_dump version 16.5
-
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
@@ -770,45 +767,6 @@ ALTER SEQUENCE public.jobs_id_seq OWNED BY public.jobs.id;
 
 
 --
--- Name: migration_audit_log; Type: TABLE; Schema: public; Owner: neondb_owner
---
-
-CREATE TABLE public.migration_audit_log (
-    id integer NOT NULL,
-    original_application_id integer,
-    user_id integer,
-    job_id integer,
-    status text,
-    reason text,
-    logged_at timestamp without time zone DEFAULT now()
-);
-
-
-ALTER TABLE public.migration_audit_log OWNER TO neondb_owner;
-
---
--- Name: migration_audit_log_id_seq; Type: SEQUENCE; Schema: public; Owner: neondb_owner
---
-
-CREATE SEQUENCE public.migration_audit_log_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
-ALTER SEQUENCE public.migration_audit_log_id_seq OWNER TO neondb_owner;
-
---
--- Name: migration_audit_log_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: neondb_owner
---
-
-ALTER SEQUENCE public.migration_audit_log_id_seq OWNED BY public.migration_audit_log.id;
-
-
---
 -- Name: professions; Type: TABLE; Schema: public; Owner: neondb_owner
 --
 
@@ -1157,13 +1115,6 @@ ALTER TABLE ONLY public.jobs ALTER COLUMN id SET DEFAULT nextval('public.jobs_id
 
 
 --
--- Name: migration_audit_log id; Type: DEFAULT; Schema: public; Owner: neondb_owner
---
-
-ALTER TABLE ONLY public.migration_audit_log ALTER COLUMN id SET DEFAULT nextval('public.migration_audit_log_id_seq'::regclass);
-
-
---
 -- Name: professions id; Type: DEFAULT; Schema: public; Owner: neondb_owner
 --
 
@@ -1339,14 +1290,6 @@ ALTER TABLE ONLY public.job_templates
 
 ALTER TABLE ONLY public.jobs
     ADD CONSTRAINT jobs_pkey PRIMARY KEY (id);
-
-
---
--- Name: migration_audit_log migration_audit_log_pkey; Type: CONSTRAINT; Schema: public; Owner: neondb_owner
---
-
-ALTER TABLE ONLY public.migration_audit_log
-    ADD CONSTRAINT migration_audit_log_pkey PRIMARY KEY (id);
 
 
 --
@@ -1807,4 +1750,3 @@ ALTER DEFAULT PRIVILEGES FOR ROLE cloud_admin IN SCHEMA public GRANT ALL ON TABL
 --
 -- PostgreSQL database dump complete
 --
-
