@@ -975,7 +975,7 @@ export function registerRoutes(app: Express): Server {
         const shiftTypeIdNum = parseInt(shiftTypeId as string);
         if (!isNaN(shiftTypeIdNum)) {
           whereConditions.push(eq(jobListings.shift_type_id, shiftTypeIdNum));
-          consolelog(`DEBUG: Filtering by shift type ID: ${shiftTypeIdNum}`);
+          console.log(`DEBUG: Filtering by shift type ID: ${shiftTypeIdNum}`);
         }
       }
 
