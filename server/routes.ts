@@ -972,7 +972,7 @@ export function registerRoutes(app: Express): Server {
         .select({
           id: jobListings.id,
           title: jobListings.title,
-          description: jobListings.description,
+          description: jobList.description,
           salary: jobListings.salary,
           duration: jobListings.duration,
           requirements: jobListings.requirements,
@@ -1019,9 +1019,17 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Add shift type filter if provided
-      if (shiftTypeId && shiftTypeId !== 'all') {
+      if (shiftTypeId && shiftTypeId !== "all") {
         console.log(`DEBUG: Adding shift type filter: ${shiftTypeId}`);
-        conditions.push(eq(jobListings.shift_type_id, parseInt(shiftTypeId as string)));
+        const [shiftType] = await db
+          .select({ code: shiftTypes.code })
+          .from(shiftTypes)
+          .where(eq(shiftTypes.id, parseInt(shiftTypeId as string)))
+          .limit(1);
+
+        if (shiftType) {
+          conditions.push(eq(jobListings.shift_type, shiftType.code));
+        }
       }
 
       // Apply all conditions to base query
