@@ -1024,7 +1024,7 @@ export function registerRoutes(app: Express): Server {
         conditions.push(eq(jobListings.shift_type_id, parseInt(shiftTypeId as string)));
       }
 
-      // Apply all conditions if there are any
+      // Apply all conditions to base query
       if (conditions.length > 0) {
         baseQuery = baseQuery.where(and(...conditions));
       }
