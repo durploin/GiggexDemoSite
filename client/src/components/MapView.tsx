@@ -62,17 +62,29 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
 
     // Keep track of which cities have jobs
     useEffect(() => {
-      if (center) {
-        const currentCity = MAJOR_CITIES.find(
-          city => 
-            Math.abs(city.coords.lat - center.lat) < 0.01 && 
-            Math.abs(city.coords.lng - center.lng) < 0.01
+      if (center && hospitals.length > 0) {
+        // Find the nearest city to the current center
+        const currentCity = MAJOR_CITIES.find(city =>
+          Math.abs(city.coords.lat - center.lat) < 0.01 &&
+          Math.abs(city.coords.lng - center.lng) < 0.01
         );
 
-        if (currentCity && jobCount > 0) {
+        // Check if there are hospitals with jobs near this city
+        const hasJobsNearby = hospitals.some(hospital => {
+          const distance = calculateDistance(
+            center.lat,
+            center.lng,
+            hospital.location.lat,
+            hospital.location.lng
+          );
+          return distance <= radius;
+        });
+
+        if (currentCity && hasJobsNearby) {
+          console.log('Found city with jobs:', currentCity.name);
           setCitiesWithJobs(prev => {
-            const cityExists = prev.some(c => 
-              c.coords.lat === currentCity.coords.lat && 
+            const cityExists = prev.some(c =>
+              c.coords.lat === currentCity.coords.lat &&
               c.coords.lng === currentCity.coords.lng
             );
             if (!cityExists) {
@@ -82,7 +94,19 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           });
         }
       }
-    }, [center, jobCount]);
+    }, [center, hospitals, radius]);
+
+    const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+      const R = 3959; // Earth's radius in miles
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    };
 
     const calculateZoomLevel = useCallback((radiusMiles: number): number => {
       const radiusInDegrees = radiusMiles / 69;
@@ -100,14 +124,14 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           longitude: center.lng
         };
         const ret = [];
-        const distanceX = km/(111.320*Math.cos(coords.latitude*Math.PI/180));
-        const distanceY = km/110.574;
+        const distanceX = km / (111.320 * Math.cos(coords.latitude * Math.PI / 180));
+        const distanceY = km / 110.574;
 
         let theta, x, y;
-        for(let i=0; i<points; i++) {
-          theta = (i/points)*(2*Math.PI);
-          x = coords.longitude + distanceX*Math.cos(theta);
-          y = coords.latitude + distanceY*Math.sin(theta);
+        for (let i = 0; i < points; i++) {
+          theta = (i / points) * (2 * Math.PI);
+          x = coords.longitude + distanceX * Math.cos(theta);
+          y = coords.latitude + distanceY * Math.sin(theta);
           ret.push([x, y]);
         }
         ret.push(ret[0]); // Close the circle
@@ -218,18 +242,28 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     }, [onZoomChange]);
 
     const handleNextRegion = useCallback(() => {
-      if (!citiesWithJobs.length) return;
+      if (citiesWithJobs.length === 0) {
+        console.log('No cities with jobs available');
+        return;
+      }
 
       // Find current city index
       const currentCityIndex = citiesWithJobs.findIndex(
-        city => 
-          Math.abs(city.coords.lat - center?.lat!) < 0.01 && 
+        city =>
+          Math.abs(city.coords.lat - center?.lat!) < 0.01 &&
           Math.abs(city.coords.lng - center?.lng!) < 0.01
       );
 
+      console.log('Current city index:', currentCityIndex, 'Total cities with jobs:', citiesWithJobs.length);
+
       // Get next city with jobs
-      const nextCityIndex = (currentCityIndex + 1) % citiesWithJobs.length;
+      const nextCityIndex = currentCityIndex === -1 || currentCityIndex === citiesWithJobs.length - 1
+        ? 0
+        : currentCityIndex + 1;
+
       const nextCity = citiesWithJobs[nextCityIndex];
+
+      console.log('Moving to next city:', nextCity?.name);
 
       // Update center with next city's coordinates
       if (nextCity) {
