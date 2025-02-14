@@ -591,23 +591,19 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/shift-types", async (req, res) => {
     try {
       const shiftTypesList = await db
-        .select()
+        .select({
+          id: shiftTypes.id,
+          name: shiftTypes.name,
+          code: shiftTypes.code,
+          description: shiftTypes.description,
+          isActive: shiftTypes.isActive,
+          displayOrder: shiftTypes.displayOrder
+        })
         .from(shiftTypes)
-        .where(eq(shiftTypes.is_active, true))
-        .orderBy(shiftTypes.display_order);
+        .orderBy(shiftTypes.displayOrder);
 
-      // Transform the response to match the TypeScript interface
-      const response = shiftTypesList.map(type => ({
-        id: type.id,
-        name: type.name,
-        code: type.code,
-        description: type.description,
-        isActive: type.is_active,
-        displayOrder: type.display_order
-      }));
-
-      console.log('Fetched shift types:', response);
-      res.json(response);
+      console.log('Fetched shift types:', shiftTypesList);
+      res.json(shiftTypesList);
     } catch (error) {
       console.error('Error fetching shift types:', error);
       res.status(500).json({
@@ -977,7 +973,7 @@ export function registerRoutes(app: Express): Server {
           },
           shiftType: {
             id: shiftTypes.id,
-            name: shiftTypes.name,
+            name:shiftTypes.name,
             code: shiftTypes.code,            description: shiftTypes.description,
           }
         })
