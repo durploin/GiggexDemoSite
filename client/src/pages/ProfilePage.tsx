@@ -119,7 +119,14 @@ export default function ProfilePage() {
       certifications: [],
       preferred_city_id: undefined,
       defaultRadius: 50,
-    }
+    },
+    mode: "onChange"
+  });
+
+  console.log('Form state:', {
+    isDirty: form.formState.isDirty,
+    isValid: form.formState.isValid,
+    errors: form.formState.errors
   });
 
   const currentProfessionId = form.watch("professionId");
@@ -138,12 +145,9 @@ export default function ProfilePage() {
     enabled: !!currentProfessionId
   });
 
-  // Track whether this is the initial profile load
   const initialProfileLoadRef = useRef(true);
 
-  // Add effect to clear specialties when profession changes
   useEffect(() => {
-    // Skip clearing on initial load
     if (!initialProfileLoadRef.current && profile && currentProfessionId !== profile.professionId) {
       setSelectedSpecialties(new Set());
     }
@@ -151,7 +155,6 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (profile) {
-      // Get the last selected city from JobSearch if available
       const lastSelectedCity = queryClient.getQueryData(['selectedCity']);
 
       form.reset({
@@ -161,7 +164,6 @@ export default function ProfilePage() {
         professionId: profile.professionId || 5,
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
-        // Use the last selected city if available, otherwise use profile's preferred city
         preferred_city_id: lastSelectedCity?.id || profile.preferred_city_id,
         defaultRadius: profile.defaultRadius || 50,
       });
@@ -172,7 +174,6 @@ export default function ProfilePage() {
       const shiftTypeIds = new Set(profile.shiftTypes.map(s => s.id));
       setSelectedShiftTypes(shiftTypeIds);
 
-      // Mark initial load as complete
       initialProfileLoadRef.current = false;
     }
   }, [profile, form, queryClient]);
@@ -493,7 +494,7 @@ export default function ProfilePage() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit">
+                <Button type="submit" disabled={updateProfile.isPending || !form.formState.isDirty}>
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   )}
