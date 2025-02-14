@@ -900,8 +900,21 @@ export function registerRoutes(app: Express): Server {
       const { lat, lng, radius = 50 } = req.query;
       console.log(`Fetching hospitals with filters:`, { lat, lng, radius });
 
-      let query = db.select().from(hospitals);
+      // Start with a base query that joins hospitals with job listings
+      let query = db
+        .select({
+          id: hospitals.id,
+          name: hospitals.name,
+          location: hospitals.location,
+          jobCount: sql<number>`count(${jobListings.id})`
+        })
+        .from(hospitals)
+        .innerJoin(jobListings, eq(hospitals.id, jobListings.hospital_id))
+        .where(eq(jobListings.status, 'open'))
+        .groupBy(hospitals.id)
+        .having(sql`count(${jobListings.id}) > 0`); // Only include hospitals with at least one active job
 
+      // Add location filter if coordinates provided
       if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
         query = query.where(
@@ -914,9 +927,25 @@ export function registerRoutes(app: Express): Server {
       }
 
       const hospitalsList = await query;
-      console.log(`Found ${hospitalsList.length} hospitals${lat ? ` within ${radius} miles` : ''}`);
+      console.log(`Found ${hospitalsList.length} hospitals with active jobs${lat ? ` within ${radius} miles` : ''}`);
 
-      return res.json(hospitalsList);
+      if (hospitalsList.length > 0) {
+        console.log("Sample hospital data:", {
+          id: hospitalsList[0].id,
+          name: hospitalsList[0].name,
+          jobCount: hospitalsList[0].jobCount
+        });
+      }
+
+      // Transform the response to match the expected format
+      const response = hospitalsList.map(hospital => ({
+        id: hospital.id,
+        name: hospital.name,
+        location: hospital.location,
+        jobCount: Number(hospital.jobCount)
+      }));
+
+      return res.json(response);
     } catch (error) {
       console.error('Error fetching hospitals:', error);
       res.status(500).json({
@@ -949,7 +978,7 @@ export function registerRoutes(app: Express): Server {
           requirements: jobListings.requirements,
           status: jobListings.status,
           shiftTypeId: jobListings.shift_type_id,
-          specialty: jobListings.specialty,
+          specialty:jobListings.specialty,
           hospital_id: jobListings.hospital_id,
           posted_at: jobListings.posted_at,
           hospital: {
