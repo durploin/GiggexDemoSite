@@ -15,6 +15,7 @@ interface MapViewProps {
   onCenterChange: (center: { lat: number; lng: number }) => void;
   onZoomChange?: (zoom: number) => void;
   hospitals?: Hospital[];
+  jobCount?: number; // Add jobCount prop
 }
 
 export interface MapViewHandle {
@@ -28,8 +29,27 @@ const US_BOUNDS = [
   [-55, 50]   // Northeast coordinates - Extended even further east to fully show east coast
 ] as mapboxgl.LngLatBoundsLike;
 
+// Major US cities with their coordinates - will be filtered based on job availability
+const MAJOR_CITIES = [
+  { name: 'Austin', coords: { lat: 30.2672, lng: -97.7431 } },
+  { name: 'Houston', coords: { lat: 29.7604, lng: -95.3698 } },
+  { name: 'Rochester', coords: { lat: 44.0121, lng: -92.4802 } },
+  { name: 'Chicago', coords: { lat: 41.8781, lng: -87.6298 } },
+  { name: 'Nashville', coords: { lat: 36.1627, lng: -86.7816 } },
+  { name: 'Cleveland', coords: { lat: 41.4993, lng: -81.6944 } },
+  { name: 'Miami', coords: { lat: 25.7617, lng: -80.1918 } },
+  { name: 'New York', coords: { lat: 40.7128, lng: -74.0060 } },
+  { name: 'Boston', coords: { lat: 42.3601, lng: -71.0589 } },
+  { name: 'Portland', coords: { lat: 45.5155, lng: -122.6789 } },
+  { name: 'San Francisco', coords: { lat: 37.7749, lng: -122.4194 } },
+  { name: 'Seattle', coords: { lat: 47.6062, lng: -122.3321 } },
+  { name: 'Los Angeles', coords: { lat: 34.0522, lng: -118.2437 } },
+  { name: 'Phoenix', coords: { lat: 33.4484, lng: -112.0740 } },
+  { name: 'Denver', coords: { lat: 39.7392, lng: -104.9903 } }
+];
+
 const MapView = forwardRef<MapViewHandle, MapViewProps>(
-  ({ center, radius, onCenterChange, onZoomChange, hospitals = [] }, ref) => {
+  ({ center, radius, onCenterChange, onZoomChange, hospitals = [], jobCount = 0 }, ref) => {
     const mapContainer = useRef<HTMLDivElement>(null);
     const map = useRef<mapboxgl.Map | null>(null);
     const circle = useRef<mapboxgl.GeoJSONSource | null>(null);
@@ -37,6 +57,31 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     const [error, setError] = useState<string | null>(null);
     const [isInitialized, setIsInitialized] = useState(false);
     const [selectedHospital, setSelectedHospital] = useState<string | null>(null);
+    const [citiesWithJobs, setCitiesWithJobs] = useState<typeof MAJOR_CITIES>([]);
+
+    // Keep track of which cities have jobs
+    useEffect(() => {
+      if (center) {
+        const currentCity = MAJOR_CITIES.find(
+          city => 
+            Math.abs(city.coords.lat - center.lat) < 0.01 && 
+            Math.abs(city.coords.lng - center.lng) < 0.01
+        );
+
+        if (currentCity && jobCount > 0) {
+          setCitiesWithJobs(prev => {
+            const cityExists = prev.some(c => 
+              c.coords.lat === currentCity.coords.lat && 
+              c.coords.lng === currentCity.coords.lng
+            );
+            if (!cityExists) {
+              return [...prev, currentCity];
+            }
+            return prev;
+          });
+        }
+      }
+    }, [center, jobCount]);
 
     const calculateZoomLevel = useCallback((radiusMiles: number): number => {
       const radiusInDegrees = radiusMiles / 69;
@@ -162,14 +207,25 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     }, [onZoomChange]);
 
     const handleZoomOut = useCallback(() => {
-      if (!map.current) return;
-      const currentZoom = map.current.getZoom();
-      map.current.easeTo({
-        zoom: Math.max(currentZoom - 1, 2.8),
-        duration: 300
-      });
-      onZoomChange?.(map.current.getZoom());
-    }, [onZoomChange]);
+      if (!map.current || citiesWithJobs.length === 0) return;
+
+      // Find current city index
+      const currentCityIndex = citiesWithJobs.findIndex(
+        city => 
+          Math.abs(city.coords.lat - center?.lat!) < 0.01 && 
+          Math.abs(city.coords.lng - center?.lng!) < 0.01
+      );
+
+      // Get next city with jobs
+      const nextCityIndex = (currentCityIndex + 1) % citiesWithJobs.length;
+      const nextCity = citiesWithJobs[nextCityIndex];
+
+      // Update center with next city's coordinates
+      if (nextCity) {
+        onCenterChange(nextCity.coords);
+      }
+
+    }, [center, citiesWithJobs, onCenterChange]);
 
     useEffect(() => {
       if (!mapContainer.current || map.current) return;

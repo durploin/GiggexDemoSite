@@ -359,6 +359,7 @@ export default function Home() {
                           console.log('Zoom changed:', zoom);
                         }}
                         hospitals={hospitals}
+                        jobCount={jobCount}
                       />
                     </MapErrorBoundary>
                   </div>
