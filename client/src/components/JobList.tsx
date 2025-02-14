@@ -50,10 +50,10 @@ const JobList = ({
 
     // Location parameters are required unless we're filtering by hospital
     if (!hospitalId && (!lat || !lng)) {
+      console.log("DEBUG: Missing location parameters or hospital ID");
       return null;
     }
 
-    // Always add location parameters if they exist
     if (lat && lng) {
       params.append('lat', lat.toString());
       params.append('lng', lng.toString());
@@ -61,19 +61,16 @@ const JobList = ({
       console.log("DEBUG: Adding location parameters:", { lat, lng, radius });
     }
 
-    // Add hospital filter if it exists
     if (hospitalId) {
       params.append('hospitalId', hospitalId.toString());
       console.log("DEBUG: Adding hospital filter:", hospitalId);
     }
 
-    // Add specialty filter if it exists and is not "all"
     if (specialties?.length && specialties[0] !== "all") {
       params.append('specialty', specialties[0]);
       console.log("DEBUG: Adding specialty filter:", specialties[0]);
     }
 
-    // Add shift type filter if provided
     if (shiftTypeId && shiftTypeId !== "all") {
       params.append('shiftTypeId', shiftTypeId);
       console.log("DEBUG: Adding shift type filter:", shiftTypeId);
@@ -92,7 +89,15 @@ const JobList = ({
     queryKey: [`/api/jobs${queryString ? `?${queryString}` : ''}`],
     enabled: !applicationsLoading && !!queryParams,
     retry: 3,
-    staleTime: 30000
+    staleTime: 30000,
+    onError: (error) => {
+      console.error("Failed to fetch jobs:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to load jobs. Please try again later.",
+      });
+    }
   });
 
   console.log("DEBUG: Fetched jobs count:", jobs.length);
@@ -182,9 +187,13 @@ const JobList = ({
   }
 
   if (jobsError) {
+    console.error("Job fetch error:", jobsError);
     return (
       <div className="p-4 rounded-lg border border-destructive/50 bg-destructive/10 text-destructive">
         Error loading jobs. Please try again later.
+        {process.env.NODE_ENV === 'development' && (
+          <pre className="mt-2 text-xs">{JSON.stringify(jobsError, null, 2)}</pre>
+        )}
       </div>
     );
   }
