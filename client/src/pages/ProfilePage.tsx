@@ -494,7 +494,7 @@ export default function ProfilePage() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={updateProfile.isPending || !form.formState.isDirty}>
+                <Button type="submit">
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   )}
