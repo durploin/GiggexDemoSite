@@ -71,9 +71,13 @@ const JobList = ({
       console.log("DEBUG: Adding specialty filter:", specialties[0]);
     }
 
+    // Ensure shiftTypeId is properly handled
     if (shiftTypeId && shiftTypeId !== "all") {
-      params.append('shiftTypeId', shiftTypeId);
-      console.log("DEBUG: Adding shift type filter:", shiftTypeId);
+      const shiftId = parseInt(shiftTypeId);
+      if (!isNaN(shiftId)) {
+        params.append('shiftTypeId', shiftId.toString());
+        console.log("DEBUG: Adding shift type filter:", shiftId);
+      }
     }
 
     return params;
