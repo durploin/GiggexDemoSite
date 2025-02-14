@@ -51,6 +51,16 @@ interface City {
   location: { lat: number; lng: number };
 }
 
+// Update ShiftType interface to match database schema
+interface ShiftType {
+  id: number;
+  name: string;
+  code: string;
+  description: string;
+  isActive: boolean;
+  displayOrder: number;
+}
+
 export default function Home() {
   const { user } = useUser();
   const { center, setCenter, radius, setRadius } = useLocation();
@@ -149,7 +159,7 @@ export default function Home() {
       .sort((a, b) => a.location.lng - b.location.lng)
       .filter(city => {
         // Find the corresponding hospital with jobs
-        const hasJobs = hospitals.some(hospital => 
+        const hasJobs = hospitals.some(hospital =>
           calculateDistance(
             city.location.lat,
             city.location.lng,
@@ -207,7 +217,14 @@ export default function Home() {
     }
   }, [center, radius, hospitals]);
 
-  if (hospitalsLoading || citiesLoading || profileLoading) {
+  // Update the shift types query and dropdown
+  const { data: shiftTypes = [], isLoading: isLoadingShiftTypes } = useQuery<ShiftType[]>({
+    queryKey: ['/api/shift-types'],
+    staleTime: 30000,
+  });
+
+
+  if (hospitalsLoading || citiesLoading || profileLoading || isLoadingShiftTypes) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-border" />
@@ -302,11 +319,14 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Shifts</SelectItem>
-                    {profile?.shiftTypes?.map((type) => (
-                      <SelectItem key={type.id} value={type.id.toString()}>
-                        {type.name}
-                      </SelectItem>
-                    ))}
+                    {shiftTypes
+                      .filter(type => type.isActive)
+                      .sort((a, b) => a.displayOrder - b.displayOrder)
+                      .map((type) => (
+                        <SelectItem key={type.id} value={type.id.toString()}>
+                          {type.name}
+                        </SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
               </div>
