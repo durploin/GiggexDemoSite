@@ -978,7 +978,7 @@ export function registerRoutes(app: Express): Server {
           requirements: jobListings.requirements,
           status: jobListings.status,
           shiftTypeId: jobListings.shift_type_id,
-          specialty:jobListings.specialty,
+          specialty: jobListings.specialty,
           hospital_id: jobListings.hospital_id,
           posted_at: jobListings.posted_at,
           hospital: {
@@ -988,7 +988,8 @@ export function registerRoutes(app: Express): Server {
           }
         })
         .from(jobListings)
-        .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id));
+        .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
+        .where(eq(jobListings.status, 'open')); // Only show open jobs
 
       // Build where conditions array
       const conditions = [];
@@ -1001,6 +1002,7 @@ export function registerRoutes(app: Express): Server {
       // Otherwise, if lat/lng provided, filter by location
       else if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
+        console.log(`DEBUG: Filtering by location: lat=${lat}, lng=${lng}, radius=${radius} miles`);
         conditions.push(
           sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
@@ -1008,15 +1010,12 @@ export function registerRoutes(app: Express): Server {
             ${radiusInMeters}
           )`
         );
-        console.log(`DEBUG: Filtering by location: lat=${lat}, lng=${lng}, radius=${radius} miles`);
-      } else {
-        return res.status(400).json({ error: "Either hospitalId or location coordinates (lat/lng) must be provided" });
       }
 
       // Add specialty filter if provided
       if (specialty && specialty !== 'all') {
         console.log(`DEBUG: Adding specialty filter: ${specialty}`);
-        conditions.push(eq(jobListings.specialty, specialty as string));
+        conditions.push(eq(jobListings.specialty, specialty));
       }
 
       // Add shift type filter if provided
@@ -1032,6 +1031,10 @@ export function registerRoutes(app: Express): Server {
 
       const jobs = await baseQuery.orderBy(desc(jobListings.posted_at));
       console.log(`DEBUG: Found ${jobs.length} jobs in nearby hospitals`);
+
+      if (jobs.length > 0) {
+        console.log("DEBUG: Sample job:", jobs[0]);
+      }
 
       return res.json(jobs);
     } catch (error) {
