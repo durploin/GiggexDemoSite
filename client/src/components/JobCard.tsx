@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { MapPin, DollarSign, Calendar } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { Job, ApplicationStatus, ShiftTypeDetail } from "@/lib/types";
+import type { Job, ApplicationStatus } from "@/lib/types";
 import { useState, useEffect } from "react";
 
 interface JobCardProps {
@@ -25,9 +25,15 @@ const STATUS_COLORS = {
 } as const;
 
 // Helper function to format shift type
-const formatShiftType = (shiftType: ShiftTypeDetail | undefined): string => {
-  if (!shiftType) return 'Day Shift';
-  return shiftType.name;
+const formatShiftType = (shiftTypeId: number | undefined): string => {
+  const shiftTypes: Record<number, string> = {
+    1: 'Day Shift',
+    2: 'Night Shift',
+    3: 'Swing Shift',
+    4: 'Rotating Shift',
+    5: 'On-Call Shift'
+  };
+  return shiftTypeId ? shiftTypes[shiftTypeId] || 'Day Shift' : 'Day Shift';
 };
 
 export default function JobCard({
@@ -48,7 +54,7 @@ export default function JobCard({
 
   const weeklyRate = Number(job.salary);
   const formattedWeeklyRate = `$${weeklyRate.toLocaleString()}/week`;
-  const formattedShiftType = formatShiftType(job.shiftType);
+  const formattedShiftType = formatShiftType(job.shiftTypeId);
 
   const toggleCard = (e: React.MouseEvent) => {
     if (!(e.target instanceof HTMLButtonElement)) {
@@ -77,9 +83,6 @@ export default function JobCard({
 
   const statusColor = applicationStatus && STATUS_COLORS[applicationStatus];
   const formattedStatus = applicationStatus?.charAt(0).toUpperCase() + applicationStatus?.slice(1);
-
-  // Get the specialty name safely
-  const specialtyName = typeof job.specialty === 'string' ? job.specialty : 'Unknown Specialty';
 
   return (
     <div
@@ -118,12 +121,8 @@ export default function JobCard({
             </div>
           </div>
           <div className="flex flex-col items-end gap-1">
-            <span className={`px-2.5 py-0.5 text-xs rounded-full ${
-              specialtyName === 'Critical Care'
-                ? 'bg-blue-50 text-blue-600'
-                : 'bg-green-50 text-green-600'
-            }`}>
-              {specialtyName}
+            <span className="px-2.5 py-0.5 text-xs rounded-full bg-blue-50 text-blue-600">
+              {job.specialty}
             </span>
             <span className="px-2.5 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
               {formattedShiftType}

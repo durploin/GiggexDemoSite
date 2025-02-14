@@ -77,7 +77,6 @@ export interface Job {
   specialty: string;
   requirements: string;
   shiftTypeId: number;
-  shiftType?: ShiftTypeDetail;
   status: JobStatus;
   postedAt: string;
   applications?: Application[];
