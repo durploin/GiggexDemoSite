@@ -953,6 +953,32 @@ export function registerRoutes(app: Express): Server {
         hospitalId
       });
 
+      let whereConditions = [eq(jobListings.status, 'open')];
+
+      // Add hospital filter if provided
+      if (hospitalId) {
+        const hospitalIdNum = parseInt(hospitalId as string);
+        if (!isNaN(hospitalIdNum)) {
+          whereConditions.push(eq(jobListings.hospital_id, hospitalIdNum));
+          console.log(`DEBUG: Filtering by hospital ID: ${hospitalId}`);
+        }
+      }
+
+      // Add specialty filter if provided
+      if (specialty) {
+        whereConditions.push(eq(jobListings.specialty, specialty));
+        console.log(`DEBUG: Filtering by specialty: ${specialty}`);
+      }
+
+      // Add shift type filter if provided
+      if (shiftTypeId) {
+        const shiftTypeIdNum = parseInt(shiftTypeId as string);
+        if (!isNaN(shiftTypeIdNum)) {
+          whereConditions.push(eq(jobListings.shift_type_id, shiftTypeIdNum));
+          consolelog(`DEBUG: Filtering by shift type ID: ${shiftTypeIdNum}`);
+        }
+      }
+
       let baseQuery = db
         .select({
           id: jobListings.id,
@@ -973,53 +999,34 @@ export function registerRoutes(app: Express): Server {
           },
           shiftType: {
             id: shiftTypes.id,
-            name:shiftTypes.name,
-            code: shiftTypes.code,            description: shiftTypes.description,
+            name: shiftTypes.name,
+            code: shiftTypes.code,
+            description: shiftTypes.description,
           }
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
         .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
-        .where(eq(jobListings.status, 'open'));
-
-      // If hospitalId is provided, filter by that specific hospital
-      if (hospitalId) {
-        const hospitalIdNum = parseInt(hospitalId as string);
-        if (!isNaN(hospitalIdNum)) {
-          baseQuery = baseQuery.where(eq(jobListings.hospital_id, hospitalIdNum));
-          console.log(`DEBUG: Filtering by hospital ID: ${hospitalId}`);
-        }
-      }
-
-      // If specialty is provided, filter by specialty
-      if (specialty) {
-        baseQuery = baseQuery.where(eq(jobListings.specialty, specialty));
-        console.log(`DEBUG: Filtering by specialty: ${specialty}`);
-      }
-
-      // If shiftTypeId is provided, filter by shift type
-      if (shiftTypeId) {
-        const shiftTypeIdNum = parseInt(shiftTypeId as string);
-        if (!isNaN(shiftTypeIdNum)) {
-          baseQuery = baseQuery.where(eq(jobListings.shift_type_id, shiftTypeIdNum));
-          console.log(`DEBUG: Filtering by shift type ID: ${shiftTypeIdNum}`);
-        }
-      }
+        .where(and(...whereConditions));
 
       // Add location filter if coordinates provided
       if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
-        baseQuery = baseQuery.where(
+        whereConditions.push(
           sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
             ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
             ${radiusInMeters}
           )`
         );
+        baseQuery = baseQuery.where(and(...whereConditions));
       }
 
       const jobs = await baseQuery;
       console.log(`DEBUG: Found ${jobs.length} jobs matching criteria`);
+      if (jobs.length > 0) {
+        console.log('Sample job:', jobs[0]);
+      }
 
       res.json(jobs);
     } catch (error) {
