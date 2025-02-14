@@ -219,7 +219,14 @@ export default function Home() {
 
   // Update the shift types query and dropdown
   const { data: shiftTypes = [], isLoading: isLoadingShiftTypes } = useQuery<ShiftType[]>({
-    queryKey: ['/api/shift-types'],
+    queryKey: ['/api/shift-types', { userPreferred: true }],
+    queryFn: async () => {
+      const response = await fetch('/api/shift-types?userPreferred=true');
+      if (!response.ok) {
+        throw new Error('Failed to fetch shift types');
+      }
+      return response.json();
+    },
     staleTime: 30000,
   });
 

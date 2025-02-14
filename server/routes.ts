@@ -587,9 +587,33 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Shift Types Routes - Should mirror specialties exactly
-  app.get("/api/shift-types", async (req, res) => {
+  // Shift Types Routes
+  app.get("/api/shift-types", requireAuth, async (req, res) => {
     try {
+      const { userPreferred } = req.query;
+
+      // If userPreferred=true, only return user's preferred shift types
+      if (userPreferred === 'true' && req.user?.id) {
+        const userShiftTypesList = await db
+          .select({
+            id: shiftTypes.id,
+            name: shiftTypes.name,
+            code: shiftTypes.code,
+            description: shiftTypes.description,
+            isActive: shiftTypes.isActive,
+            displayOrder: shiftTypes.displayOrder,
+            isPrimary: userShiftTypes.isPrimary
+          })
+          .from(userShiftTypes)
+          .innerJoin(shiftTypes, eq(userShiftTypes.shiftTypeId, shiftTypes.id))
+          .where(eq(userShiftTypes.userId, req.user.id))
+          .orderBy(shiftTypes.displayOrder);
+
+        console.log('Fetched user shift types:', userShiftTypesList);
+        return res.json(userShiftTypesList);
+      }
+
+      // Otherwise return all shift types
       const shiftTypesList = await db
         .select({
           id: shiftTypes.id,
@@ -602,7 +626,7 @@ export function registerRoutes(app: Express): Server {
         .from(shiftTypes)
         .orderBy(shiftTypes.displayOrder);
 
-      console.log('Fetched shift types:', shiftTypesList);
+      console.log('Fetched all shift types:', shiftTypesList);
       res.json(shiftTypesList);
     } catch (error) {
       console.error('Error fetching shift types:', error);
