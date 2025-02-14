@@ -24,18 +24,6 @@ const STATUS_COLORS = {
   withdrawn: "bg-gray-100 text-gray-800",
 } as const;
 
-// Helper function to format shift type
-const formatShiftType = (shiftTypeId: number | undefined): string => {
-  const shiftTypes: Record<number, string> = {
-    1: 'Day Shift',
-    2: 'Night Shift',
-    3: 'Swing Shift',
-    4: 'Rotating Shift',
-    5: 'On-Call Shift'
-  };
-  return shiftTypeId ? shiftTypes[shiftTypeId] || 'Day Shift' : 'Day Shift';
-};
-
 export default function JobCard({
   job,
   expandAll,
@@ -54,7 +42,6 @@ export default function JobCard({
 
   const weeklyRate = Number(job.salary);
   const formattedWeeklyRate = `$${weeklyRate.toLocaleString()}/week`;
-  const formattedShiftType = formatShiftType(job.shiftTypeId);
 
   const toggleCard = (e: React.MouseEvent) => {
     if (!(e.target instanceof HTMLButtonElement)) {
@@ -125,7 +112,7 @@ export default function JobCard({
               {job.specialty}
             </span>
             <span className="px-2.5 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
-              {formattedShiftType}
+              {job.shiftType?.name || 'Unknown Shift'}
             </span>
           </div>
         </div>

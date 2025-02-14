@@ -149,7 +149,7 @@ function JobForm({ form, onSubmit, isSubmitting, submitText }: JobFormProps) {
             <FormItem>
               <FormLabel>Shift Type</FormLabel>
               <FormControl>
-                <Input {...field} placeholder="e.g., Day, Night, Rotating" />
+                <Input {...field} placeholder="e.g., Day Shift, Night Shift" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -170,9 +170,9 @@ const formatJobStatus = (status: string) => {
   return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
 };
 
-// Helper function to format shift type
+// Update the format shift type function to use ShiftTypeDetail
 const formatShiftType = (shiftType: ShiftTypeDetail | undefined): string => {
-  if (!shiftType) return 'Day Shift';
+  if (!shiftType) return 'Unknown Shift';
   return shiftType.name;
 };
 

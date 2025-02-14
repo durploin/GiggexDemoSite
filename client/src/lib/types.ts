@@ -27,8 +27,8 @@ export type ShiftType = 'day' | 'night' | 'swing' | 'rotating' | 'on_call';
 export interface ShiftTypeDetail {
   id: number;
   name: string;
-  code: ShiftType;
-  description: string;
+  code: string;
+  description?: string;
   isActive: boolean;
   displayOrder: number;
 }
@@ -65,7 +65,7 @@ export interface Application {
 
 export type JobStatus = 'open' | 'closed' | 'filled' | 'expired' | 'draft';
 
-// Update Job interface
+// Update Job interface to include proper shift type relationship
 export interface Job {
   id: number;
   title: string;
@@ -77,6 +77,7 @@ export interface Job {
   specialty: string;
   requirements: string;
   shiftTypeId: number;
+  shiftType?: ShiftTypeDetail;
   status: JobStatus;
   postedAt: string;
   applications?: Application[];
@@ -104,7 +105,7 @@ export interface UserProfile {
 export interface UserShiftType {
   id: number;
   userId: number;
-  shiftTypeId: number; 
+  shiftTypeId: number;
   isPrimary: boolean;
   shiftType?: ShiftTypeDetail;
 }
