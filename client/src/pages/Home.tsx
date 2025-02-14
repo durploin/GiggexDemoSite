@@ -145,7 +145,20 @@ export default function Home() {
       return;
     }
 
-    const sortedCities = [...cities].sort((a, b) => a.location.lng - b.location.lng);
+    const sortedCities = [...cities]
+      .sort((a, b) => a.location.lng - b.location.lng)
+      .filter(city => {
+        // Find the corresponding hospital with jobs
+        const hasJobs = hospitals.some(hospital => 
+          calculateDistance(
+            city.location.lat,
+            city.location.lng,
+            hospital.location.lat,
+            hospital.location.lng
+          ) < 10
+        );
+        return hasJobs;
+      });
 
     const currentCityIndex = sortedCities.findIndex(city =>
       calculateDistance(
