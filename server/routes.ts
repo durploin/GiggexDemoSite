@@ -307,7 +307,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-    // Add this endpoint after the existing document-related endpoints
+  // Add this endpoint after the existing document-related endpoints
   app.get("/api/documents/thumbnail/:thumbnailPath(*)", requireAuth, async (req, res) => {
     try {
       const { thumbnailPath } = req.params;
@@ -926,6 +926,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Update the jobs endpoint to use job_listings table
   app.get("/api/jobs", async (req, res) => {
     try {
       const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
@@ -948,11 +949,6 @@ export function registerRoutes(app: Express): Server {
           requirements: jobListings.requirements,
           status: jobListings.status,
           shiftTypeId: jobListings.shift_type_id,
-          shiftType: {
-            id: shiftTypes.id,
-            name: shiftTypes.name,
-            code: shiftTypes.code,
-          },
           specialty: jobListings.specialty,
           hospital_id: jobListings.hospital_id,
           posted_at: jobListings.posted_at,
@@ -963,8 +959,7 @@ export function registerRoutes(app: Express): Server {
           }
         })
         .from(jobListings)
-        .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .innerJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id));
+        .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id));
 
       // Build where conditions array
       const conditions = [];
@@ -972,7 +967,8 @@ export function registerRoutes(app: Express): Server {
       // If hospitalId is provided, filter by that specific hospital
       if (hospitalId) {
         conditions.push(eq(jobListings.hospital_id, parseInt(hospitalId as string)));
-        console.log(`DEBUG: Filtering by hospital ID: ${hospitalId}`);      }
+        console.log(`DEBUG: Filtering by hospital ID: ${hospitalId}`);
+      }
       // Otherwise, if lat/lng provided, filter by location
       else if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
@@ -997,31 +993,20 @@ export function registerRoutes(app: Express): Server {
       // Add shift type filter if provided
       if (shiftTypeId && shiftTypeId !== 'all') {
         console.log(`DEBUG: Adding shift type filter: ${shiftTypeId}`);
-        conditions.push(eq(jobListings.shift_type_id,parseInt(shiftTypeId as string)));
+        conditions.push(eq(jobListings.shift_type_id, parseInt(shiftTypeId as string)));
       }
 
-      // Apply all conditions using AND
-      const query = conditions.length > 0
-        ? baseQuery.where(and(...conditions))
-                : baseQuery;
-
-      // Execute query with ordering
-      const jobs = await query.orderBy(desc(jobListings.posted_at));
-
-      console.log(`DEBUG: Found ${jobs.length} jobs${hospitalId ? ` for hospital ${hospitalId}` : ' in nearby hospitals'}`);
-      if (jobs.length > 0) {
-        console.log("DEBUG: Sample job:", {
-          id: jobs[0].id,
-          hospital_id: jobs[0].hospital_id,
-          title: jobs[0].title,
-          specialty: jobs[0].specialty
-        });
+      // Apply all conditions if there are any
+      if (conditions.length > 0) {
+        baseQuery = baseQuery.where(and(...conditions));
       }
+
+      const jobs = await baseQuery.orderBy(desc(jobListings.posted_at));
+      console.log(`DEBUG: Found ${jobs.length} jobs in nearby hospitals`);
 
       return res.json(jobs);
-
     } catch (error) {
-      console.error('Error in GET /api/jobs:', error);
+      console.error('Error fetching jobs:', error);
       res.status(500).json({
         error: "Failed to fetch jobs",
         details: error instanceof Error ? error.message : String(error)
@@ -1061,6 +1046,59 @@ export function registerRoutes(app: Express): Server {
       console.error('Error creating job:', error);
       res.status(500).json({
         error: "Failed to create job",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add test jobs endpoint
+  app.post("/api/test/add-jobs", requireAuth, async (req, res) => {
+    try {
+      // Check if user is a recruiter
+      if (req.user?.role !== 'recruiter') {
+        return res.status(403).json({ error: "Only recruiters can create test jobs" });
+      }
+
+      const jobs = [
+        {
+          title: "ICU Nurse",
+          description: "Looking for an experienced ICU nurse",
+          salary: 2500,
+          duration: "13 weeks",
+          requirements: "3+ years ICU experience",
+          specialty: "Critical Care",
+          shift_type_id: 1,
+          hospital_id: 1,
+          status: "open",
+          posted_at: new Date()
+        },
+        {
+          title: "ER Nurse",
+          description: "Emergency Room nurse needed",
+          salary: 2800,
+          duration: "8 weeks",
+          requirements: "2+ years ER experience",
+          specialty: "Emergency",
+          shift_type_id: 2,
+          hospital_id: 2,
+          status: "open",
+          posted_at: new Date()
+        }
+      ];
+
+      // Insert test jobs
+      const result = await db.insert(jobListings).values(jobs).returning();
+
+      res.json({ 
+        message: "Test jobs created successfully",
+        jobsCreated: result.length,
+        jobs: result
+      });
+
+    } catch (error) {
+      console.error('Error creating test jobs:', error);
+      res.status(500).json({
+        error: "Failed to create test jobs",
         details: error instanceof Error ? error.message : String(error)
       });
     }
