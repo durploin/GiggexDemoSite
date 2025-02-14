@@ -588,37 +588,23 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Shift Types Routes - Should mirror specialties exactly
-  app.get("/api/shift-types", requireAuth, async (req, res) => {
+  app.get("/api/shift-types", async (req, res) => {
     try {
-      // If user is authenticated, include their selected shift types
-      const userId = req.isAuthenticated() ? req.user.id : null;
-
-      const query = db
+      const shiftTypesList = await db
         .select({
           id: shiftTypes.id,
           name: shiftTypes.name,
           code: shiftTypes.code,
           description: shiftTypes.description,
-          // Only include isPrimary if user is authenticated
-          ...(userId ? { isPrimary: userShiftTypes.isPrimary } : {})
+          isActive: shiftTypes.is_active,
+          displayOrder: shiftTypes.display_order
         })
         .from(shiftTypes)
-        .where(eq(shiftTypes.isActive, true));
+        .where(eq(shiftTypes.is_active, true))
+        .orderBy(shiftTypes.display_order);
 
-      // If authenticated, join with user's shift types
-      if (userId) {
-        query.leftJoin(
-          userShiftTypes,
-          and(
-            eq(userShiftTypes.shiftTypeId, shiftTypes.id),
-            eq(userShiftTypes.userId, userId)
-          )
-        );
-      }
-
-      const shiftTypesList = await query.orderBy(shiftTypes.displayOrder);
+      console.log('Fetched shift types:', shiftTypesList);
       res.json(shiftTypesList);
-
     } catch (error) {
       console.error('Error fetching shift types:', error);
       res.status(500).json({
@@ -989,8 +975,7 @@ export function registerRoutes(app: Express): Server {
           shiftType: {
             id: shiftTypes.id,
             name: shiftTypes.name,
-            code: shiftTypes.code,
-            description: shiftTypes.description,
+            code: shiftTypes.code,            description: shiftTypes.description,
           }
         })
         .from(jobListings)
@@ -1018,30 +1003,26 @@ export function registerRoutes(app: Express): Server {
         const shiftTypeIdNum = parseInt(shiftTypeId as string);
         if (!isNaN(shiftTypeIdNum)) {
           baseQuery = baseQuery.where(eq(jobListings.shift_type_id, shiftTypeIdNum));
-          console.log(`DEBUG: Filtering by shift type ID: ${shiftTypeId}`);
+          console.log(`DEBUG: Filtering by shift type ID: ${shiftTypeIdNum}`);
         }
       }
 
       // Add location filter if coordinates provided
       if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
-        const point = sql`ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography`;
-
-        baseQuery = baseQuery.where(sql`
-          ST_DWithin(
+        baseQuery = baseQuery.where(
+          sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ${point},
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
             ${radiusInMeters}
-          )
-        `);
-
-        console.log(`DEBUG: Filtering by location: lat=${lat}, lng=${lng}, radius=${radius} miles`);
+          )`
+        );
       }
 
       const jobs = await baseQuery;
       console.log(`DEBUG: Found ${jobs.length} jobs matching criteria`);
 
-      return res.json(jobs);
+      res.json(jobs);
     } catch (error) {
       console.error('Error fetching jobs:', error);
       res.status(500).json({
