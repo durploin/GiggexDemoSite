@@ -55,7 +55,7 @@ export default function Home() {
   const { user } = useUser();
   const { center, setCenter, radius, setRadius } = useLocation();
   const [showStats, setShowStats] = useState(false);
-  const [jobCount, setJobCount] = useState(0);  // Add state for job count
+  const [jobCount, setJobCount] = useState(0);
   const [expandAll, setExpandAll] = useState(false);
   const [selectedHospital, setSelectedHospital] = useState<string>("all");
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>("all");
@@ -119,19 +119,54 @@ export default function Home() {
     if (profile?.preferred_city_id && cities.length > 0) {
       const defaultCity = cities.find(city => city.id === profile.preferred_city_id);
       if (defaultCity) {
-        console.log('Resetting to preferred city:', defaultCity.name);
         setCenter(defaultCity.location);
       }
     } else if (cities.length > 0) {
-      console.log('No preferred city, resetting to first city');
       setCenter(cities[0].location);
     }
     setRadius(profile?.defaultRadius || 50);
     setSelectedHospital("all");
     setSelectedSpecialty("all");
-    setSelectedShiftTypeId("all");
   };
 
+  const handleNextRegion = () => {
+    if (!cities.length) return;
+
+    if (!center) {
+      if (profile?.preferred_city_id) {
+        const defaultCity = cities.find(city => city.id === profile.preferred_city_id);
+        if (defaultCity) {
+          setCenter(defaultCity.location);
+          return;
+        }
+      }
+      const sortedCities = [...cities].sort((a, b) => a.location.lng - b.location.lng);
+      setCenter(sortedCities[0].location);
+      return;
+    }
+
+    const sortedCities = [...cities].sort((a, b) => a.location.lng - b.location.lng);
+
+    const currentCityIndex = sortedCities.findIndex(city =>
+      calculateDistance(
+        center.lat,
+        center.lng,
+        city.location.lat,
+        city.location.lng
+      ) < 10
+    );
+
+    const nextCityIndex = currentCityIndex === -1 || currentCityIndex === sortedCities.length - 1
+      ? 0
+      : currentCityIndex + 1;
+
+    const nextCity = sortedCities[nextCityIndex];
+    console.log(`Moving from longitude ${center.lng} to ${nextCity.location.lng}`);
+
+    setSelectedHospital("all");
+    setSelectedSpecialty("all");
+    setCenter(nextCity.location);
+  };
 
   const handleShiftTypeChange = (value: string) => {
     console.log('Setting shift type:', value);
@@ -272,7 +307,7 @@ export default function Home() {
                   shiftTypeId={selectedShiftTypeId === "all" ? undefined : selectedShiftTypeId}
                   expandAll={expandAll}
                   hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
-                  onJobsUpdate={setJobCount}  // Pass the setJobCount function
+                  onJobsUpdate={setJobCount}
                 />
               </div>
             </CardContent>
@@ -300,13 +335,7 @@ export default function Home() {
                   <div className="flex justify-between gap-2 w-full px-2">
                     <NavigationControls
                       onResetLocation={handleResetToDefault}
-                      onNextRegion={() => {
-                        const map = mapRef.current as any;
-                        if (map?.nextRegion) {
-                          console.log('Triggering next region from Home component');
-                          map.nextRegion();
-                        }
-                      }}
+                      onNextRegion={handleNextRegion}
                       onZoomIn={() => {
                         const map = mapRef.current as any;
                         if (map?.zoomIn) map.zoomIn();
@@ -330,7 +359,6 @@ export default function Home() {
                           console.log('Zoom changed:', zoom);
                         }}
                         hospitals={hospitals}
-                        jobCount={jobCount}  // Pass jobCount to MapView
                       />
                     </MapErrorBoundary>
                   </div>
