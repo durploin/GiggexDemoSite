@@ -55,7 +55,7 @@ export default function Home() {
   const { user } = useUser();
   const { center, setCenter, radius, setRadius } = useLocation();
   const [showStats, setShowStats] = useState(false);
-  const [jobCount, setJobCount] = useState(0);
+  const [jobCount, setJobCount] = useState(0);  // Add state for job count
   const [expandAll, setExpandAll] = useState(false);
   const [selectedHospital, setSelectedHospital] = useState<string>("all");
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>("all");
@@ -307,7 +307,7 @@ export default function Home() {
                   shiftTypeId={selectedShiftTypeId === "all" ? undefined : selectedShiftTypeId}
                   expandAll={expandAll}
                   hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
-                  onJobsUpdate={setJobCount}
+                  onJobsUpdate={setJobCount}  // Pass the setJobCount function
                 />
               </div>
             </CardContent>
@@ -335,7 +335,10 @@ export default function Home() {
                   <div className="flex justify-between gap-2 w-full px-2">
                     <NavigationControls
                       onResetLocation={handleResetToDefault}
-                      onNextRegion={handleNextRegion}
+                      onNextRegion={() => {
+                        const map = mapRef.current as any;
+                        if (map?.nextRegion) map.nextRegion();
+                      }}
                       onZoomIn={() => {
                         const map = mapRef.current as any;
                         if (map?.zoomIn) map.zoomIn();
@@ -359,7 +362,7 @@ export default function Home() {
                           console.log('Zoom changed:', zoom);
                         }}
                         hospitals={hospitals}
-                        jobCount={jobCount}
+                        jobCount={jobCount}  // Pass jobCount to MapView
                       />
                     </MapErrorBoundary>
                   </div>

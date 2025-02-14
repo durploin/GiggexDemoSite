@@ -21,6 +21,7 @@ interface MapViewProps {
 export interface MapViewHandle {
   zoomIn: () => void;
   zoomOut: () => void;
+  nextRegion: () => void; // Added nextRegion
 }
 
 // US bounds - adjusted to show just continental US
@@ -207,7 +208,17 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     }, [onZoomChange]);
 
     const handleZoomOut = useCallback(() => {
-      if (!map.current || citiesWithJobs.length === 0) return;
+      if (!map.current) return;
+      const currentZoom = map.current.getZoom();
+      map.current.easeTo({
+        zoom: Math.max(currentZoom - 1, 2.8),
+        duration: 300
+      });
+      onZoomChange?.(map.current.getZoom());
+    }, [onZoomChange]);
+
+    const handleNextRegion = useCallback(() => {
+      if (!citiesWithJobs.length) return;
 
       // Find current city index
       const currentCityIndex = citiesWithJobs.findIndex(
@@ -224,7 +235,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
       if (nextCity) {
         onCenterChange(nextCity.coords);
       }
-
     }, [center, citiesWithJobs, onCenterChange]);
 
     useEffect(() => {
@@ -363,7 +373,8 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
 
     useImperativeHandle(ref, () => ({
       zoomIn: handleZoomIn,
-      zoomOut: handleZoomOut
+      zoomOut: handleZoomOut,
+      nextRegion: handleNextRegion
     }));
 
     if (error) {
