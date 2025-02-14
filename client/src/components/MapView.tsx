@@ -81,16 +81,14 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         });
 
         if (currentCity && hasJobsNearby) {
-          console.log('Found city with jobs:', currentCity.name);
+          console.log(`Found city with jobs: ${currentCity.name}`);
           setCitiesWithJobs(prev => {
-            const cityExists = prev.some(c =>
-              c.coords.lat === currentCity.coords.lat &&
-              c.coords.lng === currentCity.coords.lng
+            // Remove duplicates and add the new city
+            const existing = prev.filter(c => 
+              !(Math.abs(c.coords.lat - currentCity.coords.lat) < 0.01 && 
+                Math.abs(c.coords.lng - currentCity.coords.lng) < 0.01)
             );
-            if (!cityExists) {
-              return [...prev, currentCity];
-            }
-            return prev;
+            return [...existing, currentCity];
           });
         }
       }
@@ -247,28 +245,28 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         return;
       }
 
-      // Find current city index
-      const currentCityIndex = citiesWithJobs.findIndex(
-        city =>
-          Math.abs(city.coords.lat - center?.lat!) < 0.01 &&
-          Math.abs(city.coords.lng - center?.lng!) < 0.01
+      // Sort cities from west to east for consistent navigation
+      const sortedCities = [...citiesWithJobs].sort((a, b) => a.coords.lng - b.coords.lng);
+
+      const currentCityIndex = sortedCities.findIndex(city =>
+        calculateDistance(
+          center?.lat!,
+          center?.lng!,
+          city.coords.lat,
+          city.coords.lng
+        ) < 10
       );
 
-      console.log('Current city index:', currentCityIndex, 'Total cities with jobs:', citiesWithJobs.length);
+      console.log(`Current city index: ${currentCityIndex}, Total cities with jobs: ${sortedCities.length}`);
 
-      // Get next city with jobs
-      const nextCityIndex = currentCityIndex === -1 || currentCityIndex === citiesWithJobs.length - 1
+      const nextCityIndex = currentCityIndex === -1 || currentCityIndex === sortedCities.length - 1
         ? 0
         : currentCityIndex + 1;
 
-      const nextCity = citiesWithJobs[nextCityIndex];
+      const nextCity = sortedCities[nextCityIndex];
+      console.log(`Moving from longitude ${center?.lng} to ${nextCity.coords.lng}`);
 
-      console.log('Moving to next city:', nextCity?.name);
-
-      // Update center with next city's coordinates
-      if (nextCity) {
-        onCenterChange(nextCity.coords);
-      }
+      onCenterChange(nextCity.coords);
     }, [center, citiesWithJobs, onCenterChange]);
 
     useEffect(() => {

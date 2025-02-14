@@ -119,54 +119,19 @@ export default function Home() {
     if (profile?.preferred_city_id && cities.length > 0) {
       const defaultCity = cities.find(city => city.id === profile.preferred_city_id);
       if (defaultCity) {
+        console.log('Resetting to preferred city:', defaultCity.name);
         setCenter(defaultCity.location);
       }
     } else if (cities.length > 0) {
+      console.log('No preferred city, resetting to first city');
       setCenter(cities[0].location);
     }
     setRadius(profile?.defaultRadius || 50);
     setSelectedHospital("all");
     setSelectedSpecialty("all");
+    setSelectedShiftTypeId("all");
   };
 
-  const handleNextRegion = () => {
-    if (!cities.length) return;
-
-    if (!center) {
-      if (profile?.preferred_city_id) {
-        const defaultCity = cities.find(city => city.id === profile.preferred_city_id);
-        if (defaultCity) {
-          setCenter(defaultCity.location);
-          return;
-        }
-      }
-      const sortedCities = [...cities].sort((a, b) => a.location.lng - b.location.lng);
-      setCenter(sortedCities[0].location);
-      return;
-    }
-
-    const sortedCities = [...cities].sort((a, b) => a.location.lng - b.location.lng);
-
-    const currentCityIndex = sortedCities.findIndex(city =>
-      calculateDistance(
-        center.lat,
-        center.lng,
-        city.location.lat,
-        city.location.lng
-      ) < 10
-    );
-
-    const nextCityIndex = currentCityIndex === -1 || currentCityIndex === sortedCities.length - 1
-      ? 0
-      : currentCityIndex + 1;
-
-    const nextCity = sortedCities[nextCityIndex];
-    console.log(`Moving from longitude ${center.lng} to ${nextCity.location.lng}`);
-
-    setSelectedHospital("all");
-    setSelectedSpecialty("all");
-    setCenter(nextCity.location);
-  };
 
   const handleShiftTypeChange = (value: string) => {
     console.log('Setting shift type:', value);
@@ -337,7 +302,10 @@ export default function Home() {
                       onResetLocation={handleResetToDefault}
                       onNextRegion={() => {
                         const map = mapRef.current as any;
-                        if (map?.nextRegion) map.nextRegion();
+                        if (map?.nextRegion) {
+                          console.log('Triggering next region from Home component');
+                          map.nextRegion();
+                        }
                       }}
                       onZoomIn={() => {
                         const map = mapRef.current as any;
