@@ -13,7 +13,8 @@ import {
   Settings,
   Award,
   FileText,
-  TestTube // Added icon for Test page
+  TestTube,
+  Calendar
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -32,10 +33,11 @@ import React, { useEffect } from "react";
 const menuItems = [
   { label: "Job Search", icon: Briefcase, href: "/" },
   { label: "My Applications", icon: ClipboardList, href: "/applications" },
+  { label: "My Schedule", icon: Calendar, href: "/schedule" },
   { label: "My Documents", icon: FileText, href: "/documents" },
   { label: "My Credentials", icon: Award, href: "/credentials" },
   { label: "My Profile", icon: Settings, href: "/profile" },
-  { label: "Test Page", icon: TestTube, href: "/test" } // Added Test page menu item
+  { label: "Test Page", icon: TestTube, href: "/test" }
 ];
 
 export function NursePortalLayout({ children }: { children: React.ReactNode }) {

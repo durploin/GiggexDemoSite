@@ -10,7 +10,8 @@ import ApplicationsPage from "@/pages/ApplicationsPage";
 import JobApplicantsPage from "@/pages/JobApplicantsPage";
 import MyCredentialsPage from "@/pages/MyCredentialsPage";
 import Documents from "@/pages/Documents";
-import TestPage from "@/pages/TestPage";  // Add import
+import TestPage from "@/pages/TestPage";
+import SchedulePage from "@/pages/SchedulePage";
 import { HospitalPortalLayout } from "@/components/layout/HospitalPortalLayout";
 import { NursePortalLayout } from "@/components/layout/NursePortalLayout";
 import ScrollToTop from "@/components/ScrollToTop";
@@ -71,10 +72,11 @@ function App() {
             <ScrollToTop />
             <Switch>
               <Route path="/applications" component={ApplicationsPage} />
+              <Route path="/schedule" component={SchedulePage} />
               <Route path="/profile" component={ProfilePage} />
               <Route path="/credentials" component={MyCredentialsPage} />
               <Route path="/documents" component={Documents} />
-              <Route path="/test" component={TestPage} /> {/* Add TestPage route */}
+              <Route path="/test" component={TestPage} />
               <Route path="/" component={Home} />
               <Route>
                 <Redirect to="/" />
