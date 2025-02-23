@@ -1212,9 +1212,8 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/jobs/:jobId/apply", requireAuth, async (req, res) => {
     try {
       const jobListingId = parseInt(req.params.jobId);
-      const userId = req.user?.id;
 
-      if (!userId) {
+      if (!req.user?.id) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
@@ -1226,13 +1225,13 @@ export function registerRoutes(app: Express): Server {
 
       // Begin transaction
       await db.transaction(async (tx) => {
-        // First create the user application
+        // Create user application first
         const [userApplication] = await tx
           .insert(userApplications)
           .values({
-            user_id: userId,
+            user_id: req.user.id,
             status: 'pending',
-            cover_letter: coverLetter || '',
+            cover_letter: coverLetter || null,
             created_at: new Date(),
             updated_at: new Date()
           })
@@ -1242,12 +1241,12 @@ export function registerRoutes(app: Express): Server {
           throw new Error("Failed to create user application");
         }
 
-        // Then create the job application
+        // Then create job application
         await tx
           .insert(jobApplications)
           .values({
             job_listing_id: jobListingId,
-            applicant_id: userId,
+            applicant_id: req.user.id,
             user_application_id: userApplication.id,
             status: 'pending',
             applied_at: new Date(),
@@ -1255,7 +1254,10 @@ export function registerRoutes(app: Express): Server {
           });
       });
 
-      res.json({ success: true, message: "Application submitted successfully" });
+      res.json({ 
+        success: true, 
+        message: "Application submitted successfully" 
+      });
 
     } catch (error) {
       console.error('Error submitting application:', error);
