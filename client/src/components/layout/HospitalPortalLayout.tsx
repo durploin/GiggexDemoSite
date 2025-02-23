@@ -1,13 +1,14 @@
 import { useUser } from "@/hooks/use-user";
 import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
+import { useQuery } from "@tanstack/react-query";
 import {
   Briefcase,
   ClipboardList,
   LogOut,
   MenuIcon,
   UserCircle,
-  Settings,
+  User,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -133,9 +134,9 @@ export function HospitalPortalLayout({ children }: { children: React.ReactNode }
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => handleNavigation("/preferences")}>
-                  <Settings className="h-4 w-4 mr-1" />
-                  Preferences
+                <DropdownMenuItem onClick={() => handleNavigation("/account")}>
+                  <User className="h-4 w-4 mr-1" />
+                  My Account
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleLogout}>
                   <LogOut className="h-4 w-4 mr-1" />
