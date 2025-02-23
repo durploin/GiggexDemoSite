@@ -17,6 +17,8 @@ import { NursePortalLayout } from "@/components/layout/NursePortalLayout";
 import ScrollToTop from "@/components/ScrollToTop";
 import { LocationProvider } from "@/contexts/LocationContext";
 import { useQuery } from "@tanstack/react-query";
+import ContractsPage from "@/pages/ContractsPage";
+import InvoicesPage from "@/pages/InvoicesPage";
 
 interface UserProfile {
   id: number;
@@ -73,6 +75,8 @@ function App() {
             <Switch>
               <Route path="/applications" component={ApplicationsPage} />
               <Route path="/schedule" component={SchedulePage} />
+              <Route path="/contracts" component={ContractsPage} />
+              <Route path="/invoices" component={InvoicesPage} />
               <Route path="/profile" component={ProfilePage} />
               <Route path="/credentials" component={MyCredentialsPage} />
               <Route path="/documents" component={Documents} />

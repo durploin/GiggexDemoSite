@@ -14,7 +14,9 @@ import {
   Award,
   FileText,
   TestTube,
-  Calendar
+  Calendar,
+  ScrollText,
+  Receipt // Added icons for Contracts and Invoices
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -34,6 +36,8 @@ const menuItems = [
   { label: "Job Search", icon: Briefcase, href: "/" },
   { label: "My Applications", icon: ClipboardList, href: "/applications" },
   { label: "My Schedule", icon: Calendar, href: "/schedule" },
+  { label: "My Contracts", icon: ScrollText, href: "/contracts" },
+  { label: "My Invoices", icon: Receipt, href: "/invoices" },
   { label: "My Documents", icon: FileText, href: "/documents" },
   { label: "My Credentials", icon: Award, href: "/credentials" },
   { label: "My Profile", icon: Settings, href: "/profile" },
