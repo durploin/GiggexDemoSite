@@ -40,7 +40,7 @@ const menuItems = [
   { label: "My Invoices", icon: Receipt, href: "/invoices" },
   { label: "My Documents", icon: FileText, href: "/documents" },
   { label: "My Credentials", icon: Award, href: "/credentials" },
-  { label: "My Profile", icon: Settings, href: "/profile" },
+  { label: "Preferences", icon: Settings, href: "/profile" },
   { label: "Test Page", icon: TestTube, href: "/test" }
 ];
 
@@ -148,7 +148,7 @@ export function NursePortalLayout({ children }: { children: React.ReactNode }) {
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={() => handleNavigation("/profile")}>
                   <User className="h-4 w-4 mr-1" />
-                  My Profile
+                  Preferences
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleLogout}>
                   <LogOut className="h-4 w-4 mr-1" />

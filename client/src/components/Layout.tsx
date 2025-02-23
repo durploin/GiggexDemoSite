@@ -19,7 +19,7 @@ import { useState } from "react";
 
 const menuItems = [
   { name: "Job Listings", href: "/" },
-  { name: "My Profile", href: "/profile" },
+  { name: "Preferences", href: "/profile" },
 ];
 
 export default function Layout({ children }: { children: React.ReactNode }) {
@@ -33,7 +33,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     ? "My Schedule"
     : location === "/account"
     ? "My Account"
-    : "My Profile";
+    : "Preferences";
 
   const handleNavigation = (href: string) => {
     setIsOpen(false);
