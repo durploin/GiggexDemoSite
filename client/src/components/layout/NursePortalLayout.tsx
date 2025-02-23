@@ -16,7 +16,7 @@ import {
   TestTube,
   Calendar,
   ScrollText,
-  Receipt // Added icons for Contracts and Invoices
+  Receipt
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -40,7 +40,7 @@ const menuItems = [
   { label: "My Invoices", icon: Receipt, href: "/invoices" },
   { label: "My Documents", icon: FileText, href: "/documents" },
   { label: "My Credentials", icon: Award, href: "/credentials" },
-  { label: "My Profile", icon: Settings, href: "/profile" },
+  { label: "Preferences", icon: Settings, href: "/preferences" },
   { label: "Test Page", icon: TestTube, href: "/test" }
 ];
 
@@ -64,10 +64,8 @@ export function NursePortalLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Header */}
       <header className="border-b sticky top-0 bg-background z-50">
         <div className="flex h-14 items-center px-2 md:px-4">
-          {/* Left section: Hamburger menu and current page title */}
           <div className="flex flex-1 items-center">
             <Sheet open={isOpen} onOpenChange={setIsOpen}>
               <SheetTrigger asChild>
@@ -115,7 +113,6 @@ export function NursePortalLayout({ children }: { children: React.ReactNode }) {
             <span className="ml-4 text-sm font-medium">{currentPage}</span>
           </div>
 
-          {/* Center: Logo */}
           <div className="flex-1 flex justify-center items-center">
             <Link href="/">
               <span className="flex items-center cursor-pointer">
@@ -128,7 +125,6 @@ export function NursePortalLayout({ children }: { children: React.ReactNode }) {
             </Link>
           </div>
 
-          {/* Right section: User menu */}
           <div className="flex flex-1 items-center justify-end gap-3">
             {user?.fullName && (
               <span className="text-sm text-muted-foreground hidden md:inline-block">
@@ -146,9 +142,9 @@ export function NursePortalLayout({ children }: { children: React.ReactNode }) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => handleNavigation("/profile")}>
+                <DropdownMenuItem onClick={() => handleNavigation("/preferences")}>
                   <User className="h-4 w-4 mr-1" />
-                  My Profile
+                  Preferences
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleLogout}>
                   <LogOut className="h-4 w-4 mr-1" />
@@ -160,7 +156,6 @@ export function NursePortalLayout({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      {/* Main content */}
       <main className="flex-1 overflow-y-auto">
         <div className="p-4 min-h-full">
           {children}
