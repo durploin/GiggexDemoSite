@@ -114,24 +114,33 @@ export default function ProfilePage() {
     if (profile && initialLoadRef.current) {
       console.log('Initializing form with profile:', profile);
 
-      // Set the form values including preferred_city_id
-      form.reset({
-        username: profile.username,
-        email: profile.email,
-        fullName: profile.fullName,
-        professionId: profile.professionId || 5,
-        yearsOfExperience: profile.yearsOfExperience,
-        certifications: profile.certifications,
-        preferred_city_id: profile.preferred_city_id,
-        defaultRadius: profile.defaultRadius || 50,
-      });
+      // Wait for cities to be loaded before initializing the form
+      if (cities.length > 0) {
+        // Set the form values including preferred_city_id
+        form.reset({
+          username: profile.username,
+          email: profile.email,
+          fullName: profile.fullName,
+          professionId: profile.professionId || 5,
+          yearsOfExperience: profile.yearsOfExperience,
+          certifications: profile.certifications,
+          preferred_city_id: profile.preferred_city_id,
+          defaultRadius: profile.defaultRadius || 50,
+        });
 
-      setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
-      setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
+        setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
+        setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
 
-      initialLoadRef.current = false;
+        // Log the selected city for debugging
+        console.log('Setting preferred city:', {
+          preferredCityId: profile.preferred_city_id,
+          availableCities: cities.map(c => ({ id: c.id, name: c.name }))
+        });
+
+        initialLoadRef.current = false;
+      }
     }
-  }, [profile, form]);
+  }, [profile, cities, form]);
 
   // Reset specialties when profession changes
   useEffect(() => {

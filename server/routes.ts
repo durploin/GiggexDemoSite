@@ -1211,8 +1211,9 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/jobs/:jobId/apply", requireAuth, async (req, res) => {
     try {
       const jobListingId = parseInt(req.params.jobId);
+      const userId = req.user?.id;
 
-      if (!req.user?.id) {
+      if (!userId) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
@@ -1222,7 +1223,7 @@ export function registerRoutes(app: Express): Server {
 
       console.log('Processing job application:', {
         jobListingId,
-        userId: req.user.id,
+        userId,
         coverLetter: req.body.coverLetter ? 'provided' : 'not provided'
       });
 
@@ -1232,11 +1233,11 @@ export function registerRoutes(app: Express): Server {
         const [userApp] = await tx
           .insert(userApplications)
           .values({
-            user_id: req.user.id,
+            userId: userId, // Use camelCase to match schema
             status: 'pending',
-            cover_letter: req.body.coverLetter || null,
-            created_at: new Date(),
-            updated_at: new Date()
+            coverLetter: req.body.coverLetter || '',
+            createdAt: new Date(),
+            updatedAt: new Date()
           })
           .returning();
 
@@ -1250,17 +1251,16 @@ export function registerRoutes(app: Express): Server {
         const [jobApp] = await tx
           .insert(jobApplications)
           .values({
-            job_listing_id: jobListingId,
-            applicant_id: req.user.id,
-            user_application_id: userApp.id,
+            jobListingId: jobListingId, // Use camelCase
+            applicantId: userId,
+            userApplicationId: userApp.id, // Use camelCase
             status: 'pending',
-            applied_at: new Date(),
-            updated_at: new Date()
+            appliedAt: new Date(),
+            updatedAt: new Date()
           })
           .returning();
 
         console.log('Created job application:', jobApp);
-
         return { userApp, jobApp };
       });
 
