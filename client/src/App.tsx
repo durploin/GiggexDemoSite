@@ -3,7 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
 import AuthPage from "@/pages/AuthPage";
-import PreferencesPage from "@/pages/PreferencesPage";
+import ProfilePage from "@/pages/ProfilePage";
 import Home from "@/pages/Home";
 import JobManagementPage from "@/pages/JobManagementPage";
 import ApplicationsPage from "@/pages/ApplicationsPage";
@@ -77,7 +77,7 @@ function App() {
               <Route path="/schedule" component={SchedulePage} />
               <Route path="/contracts" component={ContractsPage} />
               <Route path="/invoices" component={InvoicesPage} />
-              <Route path="/preferences" component={PreferencesPage} />
+              <Route path="/profile" component={ProfilePage} />
               <Route path="/credentials" component={MyCredentialsPage} />
               <Route path="/documents" component={Documents} />
               <Route path="/test" component={TestPage} />
@@ -94,7 +94,7 @@ function App() {
           <Switch>
             <Route path="/hospital/jobs/manage" component={JobManagementPage} />
             <Route path="/hospital/jobs/:jobId/applicants" component={JobApplicantsPage} />
-            <Route path="/preferences" component={PreferencesPage} />
+            <Route path="/profile" component={ProfilePage} />
             <Route path="/">
               <Redirect to="/hospital/jobs/manage" />
             </Route>
