@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -89,10 +89,15 @@ export default function PreferencesPage() {
           <Form {...form}>
             <form onSubmit={form.handleSubmit((data) => updateProfile.mutateAsync(data))} className="space-y-6">
               <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-3">
+                <TabsList className="grid w-full grid-cols-6">
                   <TabsTrigger value="basic-info">Basic Info</TabsTrigger>
                   <TabsTrigger value="preferences">Preferences</TabsTrigger>
                   <TabsTrigger value="location">Location</TabsTrigger>
+                  <TabsTrigger value="specialties">Specialties</TabsTrigger>
+                  <TabsTrigger value="shift-types">Shift Types</TabsTrigger>
+                  <TabsTrigger value="credentials">Credentials</TabsTrigger>
+                  <TabsTrigger value="security">Security</TabsTrigger>
+
                 </TabsList>
 
                 <TabsContent value="basic-info" className="space-y-4">
@@ -145,9 +150,9 @@ export default function PreferencesPage() {
                       <FormItem>
                         <FormLabel>Years of Experience</FormLabel>
                         <FormControl>
-                          <Input 
-                            {...field} 
-                            type="number" 
+                          <Input
+                            {...field}
+                            type="number"
                             onChange={e => field.onChange(Number(e.target.value))}
                           />
                         </FormControl>
@@ -178,9 +183,9 @@ export default function PreferencesPage() {
                       <FormItem>
                         <FormLabel>Search Radius (miles)</FormLabel>
                         <FormControl>
-                          <Input 
-                            {...field} 
-                            type="number" 
+                          <Input
+                            {...field}
+                            type="number"
                             onChange={e => field.onChange(Number(e.target.value))}
                           />
                         </FormControl>
