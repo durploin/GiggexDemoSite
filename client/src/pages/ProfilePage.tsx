@@ -9,8 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, MapPin } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 // Keep interfaces simple and match database schema
 interface Specialty {
@@ -68,35 +67,6 @@ const PROFESSIONS = {
   6: "Medical Technologist"
 };
 
-function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
-  range: string;
-  items: Specialty[];
-}> {
-  const ranges = [
-    { range: 'A-E', items: [] as Specialty[] },
-    { range: 'F-J', items: [] as Specialty[] },
-    { range: 'K-O', items: [] as Specialty[] },
-    { range: 'P-T', items: [] as Specialty[] },
-    { range: 'U-Z', items: [] as Specialty[] }
-  ];
-
-  specialties.forEach(specialty => {
-    const firstLetter = specialty.name[0].toUpperCase();
-    let targetRange = ranges[0];
-    if (firstLetter >= 'F' && firstLetter <= 'J') targetRange = ranges[1];
-    else if (firstLetter >= 'K' && firstLetter <= 'O') targetRange = ranges[2];
-    else if (firstLetter >= 'P' && firstLetter <= 'T') targetRange = ranges[3];
-    else if (firstLetter >= 'U' && firstLetter <= 'Z') targetRange = ranges[4];
-    targetRange.items.push(specialty);
-  });
-
-  ranges.forEach(range => {
-    range.items.sort((a, b) => a.name.localeCompare(b.name));
-  });
-
-  return ranges;
-}
-
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState("basic-info");
   const [selectedSpecialties, setSelectedSpecialties] = useState<Set<number>>(new Set());
@@ -127,12 +97,7 @@ export default function ProfilePage() {
   });
 
   const { data: cities = [], isLoading: isLoadingCities } = useQuery<City[]>({
-    queryKey: ['/api/cities'],
-  });
-
-  const { data: shiftTypes = [], isLoading: isLoadingShiftTypes } = useQuery<ShiftType[]>({
-    queryKey: ['/api/shift-types'],
-    staleTime: 30000,
+    queryKey: ['/api/cities']
   });
 
   const { data: specialties = [], isLoading: isLoadingSpecialties } = useQuery<Specialty[]>({
@@ -140,11 +105,16 @@ export default function ProfilePage() {
     enabled: !!currentProfessionId
   });
 
+  const { data: shiftTypes = [], isLoading: isLoadingShiftTypes } = useQuery<ShiftType[]>({
+    queryKey: ['/api/shift-types']
+  });
+
   // Initialize form with profile data
   useEffect(() => {
     if (profile && initialLoadRef.current) {
       console.log('Initializing form with profile:', profile);
 
+      // Set the form values including preferred_city_id
       form.reset({
         username: profile.username,
         email: profile.email,
@@ -206,7 +176,6 @@ export default function ProfilePage() {
           ...values,
           specialtyIds,
           shiftTypeIds,
-          preferred_city_id: values.preferred_city_id || null,
         }),
         credentials: "include",
       });
@@ -477,8 +446,17 @@ export default function ProfilePage() {
                   type="button"
                   variant="outline"
                   onClick={() => {
-                    form.reset();
                     if (profile) {
+                      form.reset({
+                        username: profile.username,
+                        email: profile.email,
+                        fullName: profile.fullName,
+                        professionId: profile.professionId,
+                        yearsOfExperience: profile.yearsOfExperience,
+                        certifications: profile.certifications,
+                        preferred_city_id: profile.preferred_city_id,
+                        defaultRadius: profile.defaultRadius,
+                      });
                       setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
                       setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
                     }
@@ -499,4 +477,33 @@ export default function ProfilePage() {
       </Card>
     </div>
   );
+}
+
+function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
+  range: string;
+  items: Specialty[];
+}> {
+  const ranges = [
+    { range: 'A-E', items: [] as Specialty[] },
+    { range: 'F-J', items: [] as Specialty[] },
+    { range: 'K-O', items: [] as Specialty[] },
+    { range: 'P-T', items: [] as Specialty[] },
+    { range: 'U-Z', items: [] as Specialty[] }
+  ];
+
+  specialties.forEach(specialty => {
+    const firstLetter = specialty.name[0].toUpperCase();
+    let targetRange = ranges[0];
+    if (firstLetter >= 'F' && firstLetter <= 'J') targetRange = ranges[1];
+    else if (firstLetter >= 'K' && firstLetter <= 'O') targetRange = ranges[2];
+    else if (firstLetter >= 'P' && firstLetter <= 'T') targetRange = ranges[3];
+    else if (firstLetter >= 'U' && firstLetter <= 'Z') targetRange = ranges[4];
+    targetRange.items.push(specialty);
+  });
+
+  ranges.forEach(range => {
+    range.items.sort((a, b) => a.name.localeCompare(b.name));
+  });
+
+  return ranges;
 }
