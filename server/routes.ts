@@ -1155,35 +1155,47 @@ export function registerRoutes(app: Express): Server {
   // Get current applications
   app.get("/api/applications/current", requireAuth, async (req, res) => {
     try {
-      const isAdmin = req.user?.role === 'admin' || req.user?.role === 'hospital_recruiter';
+      if (!req.user?.id) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
 
       const applications = await db
         .select({
           application: {
             id: jobApplications.id,
-            appliedAt: jobApplications.appliedAt,
-            updatedAt: jobApplications.updatedAt,
+            appliedAt: jobApplications.applied_at,
+            updatedAt: jobApplications.updated_at
           },
           userApplication: {
             id: userApplications.id,
             status: userApplications.status,
-            coverLetter: userApplications.coverLetter,
+            coverLetter: userApplications.cover_letter
           },
-          job: jobListings, // Select all job fields
-          hospital: hospitals, // Select all hospital fields
-          specialty: specialties // Select allspecialty fields
+          job: {
+            id: jobListings.id,
+            title: jobListings.title,
+            description: jobListings.description,
+            salary: jobListings.salary,
+            duration: jobListings.duration,
+            requirements: jobListings.requirements,
+            status: jobListings.status,
+            specialty: jobListings.specialty,
+            hospitalId: jobListings.hospital_id,
+            postedAt: jobListings.posted_at
+          },
+          hospital: {
+            id: hospitals.id,
+            name: hospitals.name,
+            location: hospitals.location,
+            specialties: hospitals.specialties
+          }
         })
         .from(jobApplications)
-        .innerJoin(userApplications, eq(jobApplications.id, userApplications.id))
-        .innerJoin(jobListings, eq(jobApplications.jobId, jobListings.id))
-        .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .leftJoin(specialties, eq(jobListings.specialty, specialties.name))
-        .where(
-          isAdmin
-            ? eq(jobListings.hospital_id, req.user?.hospitalId!)
-            : eq(userApplications.userId, req.user?.id!)
-        )
-        .orderBy(desc(jobApplications.updatedAt));
+        .innerJoin(userApplications, eq(userApplications.application_id, jobApplications.id))
+        .innerJoin(jobListings, eq(jobListings.id, jobApplications.job_listing_id))
+        .innerJoin(hospitals, eq(hospitals.id, jobListings.hospital_id))
+        .where(eq(userApplications.user_id, req.user.id))
+        .orderBy(desc(jobApplications.applied_at));
 
       res.json(applications);
 
@@ -1200,69 +1212,46 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/jobs/:jobId/apply", requireAuth, async (req, res) => {
     try {
       const jobId = parseInt(req.params.jobId);
-      if (isNaN(jobId)) {
-        return res.status(400).json({ error: "Invalid job ID" });
+      const userId = req.user?.id;
+
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
       }
 
-      console.log(`Attempting to apply for job ID: ${jobId}`);
+      // Begin transaction
+      const result = await db.transaction(async (tx) => {
+        // First create the job application
+        const [jobApplication] = await tx
+          .insert(jobApplications)
+          .values({
+            job_listing_id: jobId,  // Changed from job_id to job_listing_id
+            applicant_id: userId,
+            status: 'pending',
+            applied_at: new Date(),
+            updated_at: new Date()
+          })
+          .returning();
 
-      // Check if job exists and is open
-      const job = await db.select()
-        .from(jobListings)
-        .where(and(
-          eq(jobListings.id, jobId),
-          eq(jobListings.status, 'open')
-        ))
-        .limit(1);
+        // Then create the user application
+        const [userApplication] = await tx
+          .insert(userApplications)
+          .values({
+            application_id: jobApplication.id,
+            user_id: userId,
+            status: 'pending',
+            cover_letter: req.body.coverLetter || null,
+            created_at: new Date(),
+            updated_at: new Date()
+          })
+          .returning();
 
-      if (!job || job.length === 0) {
-        console.log(`Job not found or not available: ${jobId}`);
-        return res.status(404).json({
-          error: "Job not found or no longer available",
-          details: `Job ID ${jobId} does not exist or is not open for applications`
-        });
-      }
-
-      // Check if user has already applied
-      const existingApplication = await db.select()
-        .from(jobApplications)
-        .innerJoin(userApplications, eq(jobApplications.userApplicationId, userApplications.id))
-        .where(and(
-          eq(jobApplications.jobId, jobId),
-          eq(userApplications.userId, req.user.id)
-        ))
-        .limit(1);
-
-      if (existingApplication && existingApplication.length > 0) {
-        return res.status(400).json({ error: "You have already applied for this job" });
-      }
-
-      // Create user application first
-      const { coverLetter } = req.body;
-      const [userApplication] = await db
-        .insert(userApplications)
-        .values({
-          userId: req.user.id,
-          status: 'pending',
-          coverLetter: coverLetter || null,
-        })
-        .returning();
-
-      // Create job application linked to user application
-      const [application] = await db
-        .insert(jobApplications)
-        .values({
-          jobId,
-          userApplicationId: userApplication.id,
-        })
-        .returning();
-
-      console.log(`Successfully created application for job ${jobId}`);
+        return { jobApplication, userApplication };
+      });
 
       res.json({
         success: true,
-        message: "Application submitted successfully",
-        application
+        application: result.jobApplication,
+        userApplication: result.userApplication
       });
 
     } catch (error) {
