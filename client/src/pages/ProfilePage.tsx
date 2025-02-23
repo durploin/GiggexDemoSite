@@ -103,6 +103,7 @@ export default function ProfilePage() {
   const [selectedShiftTypes, setSelectedShiftTypes] = useState<Set<number>>(new Set());
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const initialLoadRef = useRef(true);
 
   const { data: cities = [], isLoading: isLoadingCities } = useQuery<City[]>({
     queryKey: ['/api/cities'],
@@ -119,15 +120,10 @@ export default function ProfilePage() {
       certifications: [],
       preferred_city_id: undefined,
       defaultRadius: 50,
-    },
-    mode: "onChange"
+    }
   });
 
-  console.log('Form state:', {
-    isDirty: form.formState.isDirty,
-    isValid: form.formState.isValid,
-    errors: form.formState.errors
-  });
+  console.log('Form values:', form.getValues(), 'Profile:', profile);
 
   const currentProfessionId = form.watch("professionId");
 
@@ -145,16 +141,11 @@ export default function ProfilePage() {
     enabled: !!currentProfessionId
   });
 
-  const initialProfileLoadRef = useRef(true);
 
   useEffect(() => {
-    if (!initialProfileLoadRef.current && profile && currentProfessionId !== profile.professionId) {
-      setSelectedSpecialties(new Set());
-    }
-  }, [currentProfessionId, profile]);
+    if (profile && initialLoadRef.current) {
+      console.log('Initializing form with profile:', profile);
 
-  useEffect(() => {
-    if (profile) {
       form.reset({
         username: profile.username,
         email: profile.email,
@@ -166,15 +157,18 @@ export default function ProfilePage() {
         defaultRadius: profile.defaultRadius || 50,
       });
 
-      const specialtyIds = new Set(profile.specialties.map(s => s.id));
-      setSelectedSpecialties(specialtyIds);
+      setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
+      setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
 
-      const shiftTypeIds = new Set(profile.shiftTypes.map(s => s.id));
-      setSelectedShiftTypes(shiftTypeIds);
-
-      initialProfileLoadRef.current = false;
+      initialLoadRef.current = false;
     }
   }, [profile, form]);
+
+  useEffect(() => {
+    if (!initialLoadRef.current && profile && currentProfessionId !== profile.professionId) {
+      setSelectedSpecialties(new Set());
+    }
+  }, [currentProfessionId, profile]);
 
   const handleSpecialtyClick = (specialtyId: number) => {
     setSelectedSpecialties(prev => {
