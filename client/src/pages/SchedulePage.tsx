@@ -7,23 +7,17 @@ import googleCalendarPlugin from '@fullcalendar/google-calendar';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from '@/components/ui/dialog';
+} from "@/components/ui/dialog";
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 
 interface CalendarEvent {
   id: string;
@@ -35,7 +29,6 @@ interface CalendarEvent {
 }
 
 export default function SchedulePage() {
-  const [view, setView] = useState<'dayGridMonth' | 'timeGridWeek' | 'timeGridDay'>('dayGridMonth');
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [isEventDialogOpen, setIsEventDialogOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
@@ -120,23 +113,9 @@ export default function SchedulePage() {
           <div className="flex justify-between items-center mb-6">
             <h1 className="text-2xl font-semibold">My Schedule</h1>
             <div className="flex items-center gap-4">
-              <Select
-                value={view}
-                onValueChange={(value: any) => setView(value)}
-              >
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="Select view" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="dayGridMonth">Month</SelectItem>
-                  <SelectItem value="timeGridWeek">Week</SelectItem>
-                  <SelectItem value="timeGridDay">Day</SelectItem>
-                </SelectContent>
-              </Select>
               <Button
                 variant="outline"
                 onClick={() => {
-                  // TODO: Implement Google Calendar sync
                   console.log('Sync with Google Calendar');
                 }}
               >
@@ -153,12 +132,12 @@ export default function SchedulePage() {
                 interactionPlugin,
                 googleCalendarPlugin
               ]}
-              initialView={view}
               headerToolbar={{
                 left: 'prev,next today',
                 center: 'title',
-                right: ''
+                right: 'dayGridMonth,timeGridWeek,timeGridDay'
               }}
+              initialView="dayGridMonth"
               editable={true}
               selectable={true}
               selectMirror={true}
@@ -168,6 +147,16 @@ export default function SchedulePage() {
               select={handleDateSelect}
               eventClick={handleEventClick}
               eventContent={renderEventContent}
+              height="100%"
+              slotMinTime="06:00:00"
+              slotMaxTime="20:00:00"
+              allDaySlot={true}
+              nowIndicator={true}
+              eventTimeFormat={{
+                hour: '2-digit',
+                minute: '2-digit',
+                meridiem: 'short'
+              }}
             />
           </div>
         </CardContent>
