@@ -1211,18 +1211,18 @@ export function registerRoutes(app: Express): Server {
   // Update job application endpoint to handle both tables
   app.post("/api/jobs/:jobId/apply", requireAuth, async (req, res) => {
     try {
-      const jobId = parseInt(req.params.jobId);
+      const jobListingId = parseInt(req.params.jobId);
       const userId = req.user?.id;
 
       if (!userId) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (isNaN(jobId)) {
-        return res.status(400).json({ error: "Invalid job ID" });
+      if (isNaN(jobListingId)) {
+        return res.status(400).json({ error: "Invalid job listing ID" });
       }
 
-      const { coverLetter, yearsOfExperience, preferredStartDate } = req.body;
+      const { coverLetter } = req.body;
 
       // Begin transaction
       await db.transaction(async (tx) => {
@@ -1230,13 +1230,11 @@ export function registerRoutes(app: Express): Server {
         const [userApplication] = await tx
           .insert(userApplications)
           .values({
-            userId: userId,
+            user_id: userId,
             status: 'pending',
-            preferredStartDate: preferredStartDate ? new Date(preferredStartDate) : null,
-            yearsOfExperience: yearsOfExperience || 0,
-            coverLetter: coverLetter || '',
-            createdAt: new Date(),
-            updatedAt: new Date()
+            cover_letter: coverLetter || '',
+            created_at: new Date(),
+            updated_at: new Date()
           })
           .returning();
 
@@ -1245,19 +1243,16 @@ export function registerRoutes(app: Express): Server {
         }
 
         // Then create the job application
-        const [jobApplication] = await tx
+        await tx
           .insert(jobApplications)
           .values({
-            jobListingId: jobId,
-            applicantId: userId,
-            userApplicationId: userApplication.id,
+            job_listing_id: jobListingId,
+            applicant_id: userId,
+            user_application_id: userApplication.id,
             status: 'pending',
-            appliedAt: new Date(),
-            updatedAt: new Date()
-          })
-          .returning();
-
-        return jobApplication;
+            applied_at: new Date(),
+            updated_at: new Date()
+          });
       });
 
       res.json({ success: true, message: "Application submitted successfully" });

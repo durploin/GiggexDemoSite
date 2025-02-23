@@ -155,8 +155,6 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (profile) {
-      const lastSelectedCity = queryClient.getQueryData(['selectedCity']);
-
       form.reset({
         username: profile.username,
         email: profile.email,
@@ -164,7 +162,7 @@ export default function ProfilePage() {
         professionId: profile.professionId || 5,
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
-        preferred_city_id: lastSelectedCity?.id || profile.preferred_city_id,
+        preferred_city_id: profile.preferred_city_id,
         defaultRadius: profile.defaultRadius || 50,
       });
 
@@ -176,7 +174,7 @@ export default function ProfilePage() {
 
       initialProfileLoadRef.current = false;
     }
-  }, [profile, form, queryClient]);
+  }, [profile, form]);
 
   const handleSpecialtyClick = (specialtyId: number) => {
     setSelectedSpecialties(prev => {
