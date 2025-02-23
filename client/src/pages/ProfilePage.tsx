@@ -105,10 +105,6 @@ export default function ProfilePage() {
   const queryClient = useQueryClient();
   const initialLoadRef = useRef(true);
 
-  const { data: cities = [], isLoading: isLoadingCities } = useQuery<City[]>({
-    queryKey: ['/api/cities'],
-  });
-
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -123,12 +119,15 @@ export default function ProfilePage() {
     }
   });
 
-  console.log('Form values:', form.getValues(), 'Profile:', profile);
-
   const currentProfessionId = form.watch("professionId");
 
+  // Data fetching queries
   const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile']
+  });
+
+  const { data: cities = [], isLoading: isLoadingCities } = useQuery<City[]>({
+    queryKey: ['/api/cities'],
   });
 
   const { data: shiftTypes = [], isLoading: isLoadingShiftTypes } = useQuery<ShiftType[]>({
@@ -141,7 +140,7 @@ export default function ProfilePage() {
     enabled: !!currentProfessionId
   });
 
-
+  // Initialize form with profile data
   useEffect(() => {
     if (profile && initialLoadRef.current) {
       console.log('Initializing form with profile:', profile);
@@ -164,6 +163,7 @@ export default function ProfilePage() {
     }
   }, [profile, form]);
 
+  // Reset specialties when profession changes
   useEffect(() => {
     if (!initialLoadRef.current && profile && currentProfessionId !== profile.professionId) {
       setSelectedSpecialties(new Set());

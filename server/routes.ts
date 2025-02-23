@@ -1221,22 +1221,22 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid job listing ID" });
       }
 
+      // Generate a UUID for the user application
+      const userApplicationId = uuidv4();
+
       console.log('Processing job application:', {
         jobListingId,
         userId: req.user.id,
+        userApplicationId,
         coverLetter: req.body.coverLetter ? 'provided' : 'not provided'
       });
 
-      // Generate a UUID for the user application
-      const userAppId = uuidv4();
-
       // Begin transaction
       const result = await db.transaction(async (tx) => {
-        // Create user application with UUID
+        // Create user application
         const [userApp] = await tx
           .insert(userApplications)
           .values({
-            id: userAppId, // Use the generated UUID
             user_id: req.user.id,
             status: 'pending',
             cover_letter: req.body.coverLetter || null,
@@ -1251,13 +1251,13 @@ export function registerRoutes(app: Express): Server {
 
         console.log('Created user application:', userApp);
 
-        // Create job application with the UUID
+        // Create job application with the UUID as user_application_id
         const [jobApp] = await tx
           .insert(jobApplications)
           .values({
             job_listing_id: jobListingId,
             applicant_id: req.user.id,
-            user_application_id: userAppId, // Use the same UUID
+            user_application_id: userApplicationId,
             status: 'pending',
             applied_at: new Date(),
             updated_at: new Date()
