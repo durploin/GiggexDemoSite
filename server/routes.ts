@@ -25,7 +25,6 @@ import { uploadDocument, generateSasUrl } from "./services/azure-storage";
 import { processDocument } from "./services/documentProcessing";
 import path from "path";
 import { BlobServiceClient, StorageSharedKeyCredential } from "@azure/storage-blob";
-import { v4 as uuidv4 } from 'uuid';
 
 // Configure multer for file uploads
 const upload = multer({
@@ -1221,19 +1220,15 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid job listing ID" });
       }
 
-      // Generate a UUID for the user application
-      const userApplicationId = uuidv4();
-
       console.log('Processing job application:', {
         jobListingId,
         userId: req.user.id,
-        userApplicationId,
         coverLetter: req.body.coverLetter ? 'provided' : 'not provided'
       });
 
       // Begin transaction
       const result = await db.transaction(async (tx) => {
-        // Create user application
+        // Create user application first to get its ID
         const [userApp] = await tx
           .insert(userApplications)
           .values({
@@ -1251,13 +1246,13 @@ export function registerRoutes(app: Express): Server {
 
         console.log('Created user application:', userApp);
 
-        // Create job application with the UUID as user_application_id
+        // Create job application using the user application ID
         const [jobApp] = await tx
           .insert(jobApplications)
           .values({
             job_listing_id: jobListingId,
             applicant_id: req.user.id,
-            user_application_id: userApplicationId,
+            user_application_id: userApp.id,
             status: 'pending',
             applied_at: new Date(),
             updated_at: new Date()
