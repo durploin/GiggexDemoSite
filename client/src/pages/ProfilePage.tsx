@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -112,15 +112,20 @@ export default function ProfilePage() {
   useEffect(() => {
     if (profile) {
       form.reset({
-        ...profile,
+        username: profile.username,
+        email: profile.email,
+        fullName: profile.fullName,
         professionId: profile.professionId || 5,
+        yearsOfExperience: profile.yearsOfExperience,
+        certifications: profile.certifications,
+        preferred_city_id: profile.preferred_city_id,
         defaultRadius: profile.defaultRadius || 50,
       });
 
       setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
       setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
     }
-  }, [profile, form]);
+  }, [profile]);
 
   // Reset specialties when profession changes
   useEffect(() => {
