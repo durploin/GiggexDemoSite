@@ -108,8 +108,18 @@ const JobList = ({
 
   const applyMutation = useMutation({
     mutationFn: async (jobId: number) => {
-      console.log('Starting job application process for job:', jobId);
+      // First verify we're logged in
+      const authResponse = await fetch('/api/user', {
+        credentials: 'include'
+      });
 
+      if (!authResponse.ok) {
+        throw new Error('Please log in to apply for jobs');
+      }
+
+      console.log('Starting job application for job:', jobId);
+
+      // Create the application
       const response = await fetch('/api/job-applications', {
         method: 'POST',
         headers: {
@@ -121,13 +131,20 @@ const JobList = ({
         })
       });
 
+      const responseText = await response.text();
+      console.log('Response from server:', responseText);
+
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error('Job application failed:', errorText);
-        throw new Error(errorText);
+        console.error('Application failed:', response.status, responseText);
+        throw new Error(responseText || 'Failed to submit application');
       }
 
-      return response.json();
+      try {
+        return JSON.parse(responseText);
+      } catch (e) {
+        console.error('Failed to parse response:', e);
+        throw new Error('Invalid response from server');
+      }
     },
     onSuccess: (_, jobId) => {
       setHiddenJobs(prev => new Set([...Array.from(prev), jobId]));
@@ -139,11 +156,10 @@ const JobList = ({
     },
     onError: (error) => {
       console.error('Application error:', error);
-      let errorMessage = error instanceof Error ? error.message : "Failed to submit application";
       toast({
         variant: "destructive",
         title: "Application Failed",
-        description: errorMessage,
+        description: error instanceof Error ? error.message : "Failed to submit application",
       });
     },
   });
