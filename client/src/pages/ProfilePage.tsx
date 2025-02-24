@@ -73,7 +73,6 @@ export default function ProfilePage() {
   const [selectedShiftTypes, setSelectedShiftTypes] = useState<Set<number>>(new Set());
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const initialLoadRef = useRef(true);
 
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -111,40 +110,28 @@ export default function ProfilePage() {
 
   // Initialize form with profile data
   useEffect(() => {
-    if (profile && initialLoadRef.current) {
-      console.log('Initializing form with profile:', profile);
+    if (profile && cities.length > 0) {
+      console.log('Setting form values with profile:', profile);
 
-      // Wait for cities to be loaded before initializing the form
-      if (cities.length > 0) {
-        // Set the form values including preferred_city_id
-        form.reset({
-          username: profile.username,
-          email: profile.email,
-          fullName: profile.fullName,
-          professionId: profile.professionId || 5,
-          yearsOfExperience: profile.yearsOfExperience,
-          certifications: profile.certifications,
-          preferred_city_id: profile.preferred_city_id,
-          defaultRadius: profile.defaultRadius || 50,
-        });
+      form.reset({
+        username: profile.username,
+        email: profile.email,
+        fullName: profile.fullName,
+        professionId: profile.professionId || 5,
+        yearsOfExperience: profile.yearsOfExperience,
+        certifications: profile.certifications,
+        preferred_city_id: profile.preferred_city_id,
+        defaultRadius: profile.defaultRadius || 50,
+      });
 
-        setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
-        setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
-
-        // Log the selected city for debugging
-        console.log('Setting preferred city:', {
-          preferredCityId: profile.preferred_city_id,
-          availableCities: cities.map(c => ({ id: c.id, name: c.name }))
-        });
-
-        initialLoadRef.current = false;
-      }
+      setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
+      setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
     }
   }, [profile, cities, form]);
 
   // Reset specialties when profession changes
   useEffect(() => {
-    if (!initialLoadRef.current && profile && currentProfessionId !== profile.professionId) {
+    if (profile && currentProfessionId !== profile.professionId) {
       setSelectedSpecialties(new Set());
     }
   }, [currentProfessionId, profile]);

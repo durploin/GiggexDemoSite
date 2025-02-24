@@ -1210,34 +1210,28 @@ export function registerRoutes(app: Express): Server {
   // Update job application endpoint to handle both tables
   app.post("/api/jobs/:jobId/apply", requireAuth, async (req, res) => {
     try {
-      const jobListingId = parseInt(req.params.jobId);
-      const userId = req.user?.id;
+      const job_listing_id = parseInt(req.params.jobId);
+      const user_id = req.user?.id;
 
-      if (!userId) {
+      if (!user_id) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      if (isNaN(jobListingId)) {
+      if (isNaN(job_listing_id)) {
         return res.status(400).json({ error: "Invalid job listing ID" });
       }
 
-      console.log('Processing job application:', {
-        jobListingId,
-        userId,
-        coverLetter: req.body.coverLetter ? 'provided' : 'not provided'
-      });
-
       // Begin transaction
       const result = await db.transaction(async (tx) => {
-        // Create user application first to get its ID
+        // Create user application first
         const [userApp] = await tx
           .insert(userApplications)
           .values({
-            userId: userId, // Use camelCase to match schema
+            user_id: user_id,
             status: 'pending',
-            coverLetter: req.body.coverLetter || '',
-            createdAt: new Date(),
-            updatedAt: new Date()
+            cover_letter: req.body.coverLetter || '',
+            created_at: new Date(),
+            updated_at: new Date()
           })
           .returning();
 
@@ -1245,22 +1239,19 @@ export function registerRoutes(app: Express): Server {
           throw new Error("Failed to create user application");
         }
 
-        console.log('Created user application:', userApp);
-
         // Create job application using the user application ID
         const [jobApp] = await tx
           .insert(jobApplications)
           .values({
-            jobListingId: jobListingId, // Use camelCase
-            applicantId: userId,
-            userApplicationId: userApp.id, // Use camelCase
+            job_listing_id: job_listing_id,
+            applicant_id: user_id,
+            user_application_id: userApp.id,
             status: 'pending',
-            appliedAt: new Date(),
-            updatedAt: new Date()
+            applied_at: new Date(),
+            updated_at: new Date()
           })
           .returning();
 
-        console.log('Created job application:', jobApp);
         return { userApp, jobApp };
       });
 
