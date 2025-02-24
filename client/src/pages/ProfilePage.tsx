@@ -110,9 +110,7 @@ export default function ProfilePage() {
 
   // Initialize form with profile data
   useEffect(() => {
-    if (profile && cities.length > 0) {
-      console.log('Setting form values with profile:', profile);
-
+    if (profile) {
       form.reset({
         username: profile.username,
         email: profile.email,
@@ -127,7 +125,7 @@ export default function ProfilePage() {
       setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
       setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
     }
-  }, [profile, cities, form]);
+  }, [profile]);
 
   // Reset specialties when profession changes
   useEffect(() => {

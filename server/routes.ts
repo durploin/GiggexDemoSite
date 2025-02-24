@@ -966,8 +966,7 @@ export function registerRoutes(app: Express): Server {
 
   // Update the jobs endpoint to properly include shift type information
   app.get("/api/jobs", async (req, res) =>{
-    try {
-      const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
+    try {      const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
       console.log("DEBUG: Received job search parameters:", {        lat,
         lng,
         radius,
@@ -1207,63 +1206,40 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update job application endpoint to handle both tables
-  app.post("/api/jobs/:jobId/apply", requireAuth, async (req, res) => {
+  // Submit job application
+  app.post("/api/jobs/:job_listing_id/apply", requireAuth, async (req, res) => {
     try {
-      const job_listing_id = parseInt(req.params.jobId);
-      const user_id = req.user?.id;
+      const job_listing_id = parseInt(req.params.job_listing_id);
 
-      if (!user_id) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
+      // First create the user application
+      const [userApp] = await db
+        .insert(userApplications)
+        .values({
+          user_id: req.user.id,
+          status: 'pending',
+          cover_letter: req.body.coverLetter || '',
+          created_at: new Date(),
+          updated_at: new Date()
+        })
+        .returning();
 
-      if (isNaN(job_listing_id)) {
-        return res.status(400).json({ error: "Invalid job listing ID" });
-      }
+      // Then create the job application 
+      await db
+        .insert(jobApplications)
+        .values({
+          job_listing_id,
+          applicant_id: req.user.id,
+          user_application_id: userApp.id,
+          status: 'pending',
+          applied_at: new Date(),
+          updated_at: new Date()
+        });
 
-      // Begin transaction
-      const result = await db.transaction(async (tx) => {
-        // Create user application first
-        const [userApp] = await tx
-          .insert(userApplications)
-          .values({
-            user_id: user_id,
-            status: 'pending',
-            cover_letter: req.body.coverLetter || '',
-            created_at: new Date(),
-            updated_at: new Date()
-          })
-          .returning();
-
-        if (!userApp?.id) {
-          throw new Error("Failed to create user application");
-        }
-
-        // Create job application using the user application ID
-        const [jobApp] = await tx
-          .insert(jobApplications)
-          .values({
-            job_listing_id: job_listing_id,
-            applicant_id: user_id,
-            user_application_id: userApp.id,
-            status: 'pending',
-            applied_at: new Date(),
-            updated_at: new Date()
-          })
-          .returning();
-
-        return { userApp, jobApp };
-      });
-
-      res.json({
-        success: true,
-        message: "Application submitted successfully",
-        data: result
-      });
+      res.json({ success: true });
 
     } catch (error) {
       console.error('Error submitting application:', error);
-      res.status(500).json({
+      res.status(500).json({ 
         error: "Failed to submit application",
         details: error instanceof Error ? error.message : String(error)
       });
