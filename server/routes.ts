@@ -1295,6 +1295,60 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add this endpoint after the existing job-related endpoints
+  app.post("/api/job-applications", requireAuth, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+
+      const { job_listing_id } = req.body;
+      if (!job_listing_id) {
+        return res.status(400).json({ error: "Job listing ID is required" });
+      }
+
+      // Begin transaction
+      const result = await db.transaction(async (tx) => {
+        // Create user application first
+        const [userApplication] = await tx
+          .insert(userApplications)
+          .values({
+            userId: userId,
+            status: 'pending',
+            createdAt: new Date(),
+            updatedAt: new Date()
+          })
+          .returning();
+
+        // Create job application
+        const [jobApplication] = await tx
+          .insert(jobApplications)
+          .values({
+            userApplicationId: userApplication.id,
+            jobId: job_listing_id,
+            status: 'pending',
+            appliedAt: new Date(),
+            updatedAt: new Date()
+          })
+          .returning();
+
+        return {
+          userApplication,
+          jobApplication
+        };
+      });
+
+      res.json(result);
+    } catch (error) {
+      console.error('Error creating job application:', error);
+      res.status(500).json({
+        error: "Failed to create job application",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Create the HTTP server
   const httpServer = createServer(app);
   return httpServer;
