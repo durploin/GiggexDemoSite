@@ -122,6 +122,10 @@ const JobList = ({
           'Content-Type': 'application/json'
         },
         credentials: 'include',
+        body: JSON.stringify({
+          job_id: jobId,
+          status: 'pending'
+        })
       });
 
       if (!res.ok) {
