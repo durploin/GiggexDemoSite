@@ -966,7 +966,7 @@ export function registerRoutes(app: Express): Server {
 
   // Update the jobs endpoint to properly include shift type information
   app.get("/api/jobs", async (req, res) =>{
-    try {      const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
+        try {      const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
       console.log("DEBUG: Received job search parameters:", {        lat,
         lng,
         radius,
@@ -1207,29 +1207,35 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Submit job application
-  app.post("/api/jobs/:jobId/apply", requireAuth, async (req, res) => {
+  app.post("/api/jobs/:jobListingId/apply", requireAuth, async (req, res) => {
     try {
-      const { jobId } = req.params;
+      const jobListingId = parseInt(req.params.jobListingId);
       const { coverLetter } = req.body;
+
+      if (!req.user?.id) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
 
       // Create user application first
       const [userApplication] = await db.insert(userApplications)
         .values({
-          userId: req.user?.id,
+          user_id: req.user.id,
           status: 'pending',
-          coverLetter,
-          createdAt: new Date(),
-          updatedAt: new Date()
+          cover_letter: coverLetter || '',
+          created_at: new Date(),
+          updated_at: new Date()
         })
         .returning();
 
       // Create job application linking to user application
       const [jobApplication] = await db.insert(jobApplications)
         .values({
-          jobId: parseInt(jobId),
-          userApplicationId: userApplication.id,
-          appliedAt: new Date(),
-          updatedAt: new Date()
+          job_listing_id: jobListingId,
+          applicant_id: req.user.id,
+          user_application_id: userApplication.id,
+          status: 'pending',
+          applied_at: new Date(),
+          updated_at: new Date()
         })
         .returning();
 
