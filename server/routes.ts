@@ -1216,25 +1216,25 @@ export function registerRoutes(app: Express): Server {
 
       // Begin transaction to ensure both inserts succeed or fail together
       await db.transaction(async (tx) => {
-        // Create user application
+        // Create user application first with proper schema alignment
         const [userApplication] = await tx
           .insert(userApplications)
           .values({
             user_id: req.user.id,
-            status: 'pending',
+            status: 'pending', // Assuming this matches the USER-DEFINED type
             cover_letter: req.body.coverLetter || '',
             created_at: new Date(),
             updated_at: new Date()
           })
           .returning();
 
-        // Create job application
+        // Create job application with proper UUID handling
         await tx
           .insert(jobApplications)
           .values({
-            job_listing_id: job_listing_id,
-            user_application_id: userApplication.id,
+            job_listing_id,
             applicant_id: req.user.id,
+            user_application_id: userApplication.id, // This is already a UUID from the returning clause
             status: 'pending',
             applied_at: new Date(),
             updated_at: new Date()
