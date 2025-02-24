@@ -139,7 +139,7 @@ const JobList = ({
       const userApplication = await userApplicationResponse.json();
 
       // Step 2: Create job application
-      const jobApplicationResponse = await fetch(`/api/jobs/${jobId}/apply`, {
+      const jobApplicationResponse = await fetch('/api/job-applications', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
