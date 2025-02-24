@@ -31,24 +31,20 @@ const JobList = ({
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
-  // First fetch applications to know which jobs to filter out
   const { data: applications = [], isLoading: applicationsLoading } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
     staleTime: 30000,
   });
 
-  // Create a set of job IDs that have active applications
   const activeApplicationJobIds = new Set(
     applications
       .filter(app => app.status !== 'withdrawn')
       .map(app => app.jobId)
   );
 
-  // Construct query parameters
   const buildQueryParams = () => {
     const params = new URLSearchParams();
 
-    // Location parameters are required unless we're filtering by hospital
     if (!hospitalId && (!lat || !lng)) {
       console.log("DEBUG: Missing location parameters or hospital ID");
       return null;
@@ -71,7 +67,6 @@ const JobList = ({
       console.log("DEBUG: Adding specialty filter:", specialties[0]);
     }
 
-    // Ensure shiftTypeId is properly handled
     if (shiftTypeId && shiftTypeId !== "all") {
       const shiftId = parseInt(shiftTypeId);
       if (!isNaN(shiftId)) {
@@ -83,12 +78,10 @@ const JobList = ({
     return params;
   };
 
-  // Build the query parameters
   const queryParams = buildQueryParams();
   const queryString = queryParams?.toString() || '';
   console.log("DEBUG: Final query string:", queryString);
 
-  // Fetch jobs with filters
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
     queryKey: [`/api/jobs${queryString ? `?${queryString}` : ''}`],
     enabled: !applicationsLoading && !!queryParams,
@@ -109,7 +102,6 @@ const JobList = ({
     console.log("DEBUG: Sample job:", jobs[0]);
   }
 
-  // Update jobs count whenever filtered jobs change
   useEffect(() => {
     onJobsUpdate?.(jobs.length);
   }, [jobs.length, onJobsUpdate]);
@@ -124,7 +116,8 @@ const JobList = ({
         credentials: 'include',
         body: JSON.stringify({
           job_id: jobId,
-          status: 'pending'
+          status: 'pending',
+          applied_at: new Date().toISOString()
         })
       });
 
@@ -206,7 +199,6 @@ const JobList = ({
     );
   }
 
-  // Filter out jobs that have been applied to or hidden
   const filteredJobs = jobs.filter(job => {
     if (activeApplicationJobIds.has(job.id) || hiddenJobs.has(job.id)) {
       return false;
