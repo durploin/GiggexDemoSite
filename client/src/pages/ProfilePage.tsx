@@ -125,7 +125,7 @@ export default function ProfilePage() {
       setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
       setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
     }
-  }, [profile]);
+  }, [profile, form]);
 
   // Reset specialties when profession changes
   useEffect(() => {

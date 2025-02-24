@@ -1207,39 +1207,40 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Submit job application
-  app.post("/api/jobs/:job_listing_id/apply", requireAuth, async (req, res) => {
+  app.post("/api/jobs/:jobId/apply", requireAuth, async (req, res) => {
     try {
-      const job_listing_id = parseInt(req.params.job_listing_id);
+      const { jobId } = req.params;
+      const { coverLetter } = req.body;
 
-      // First create the user application
-      const [userApp] = await db
-        .insert(userApplications)
+      // Create user application first
+      const [userApplication] = await db.insert(userApplications)
         .values({
-          user_id: req.user.id,
+          userId: req.user?.id,
           status: 'pending',
-          cover_letter: req.body.coverLetter || '',
-          created_at: new Date(),
-          updated_at: new Date()
+          coverLetter,
+          createdAt: new Date(),
+          updatedAt: new Date()
         })
         .returning();
 
-      // Then create the job application 
-      await db
-        .insert(jobApplications)
+      // Create job application linking to user application
+      const [jobApplication] = await db.insert(jobApplications)
         .values({
-          job_listing_id,
-          applicant_id: req.user.id,
-          user_application_id: userApp.id,
-          status: 'pending',
-          applied_at: new Date(),
-          updated_at: new Date()
-        });
+          jobId: parseInt(jobId),
+          userApplicationId: userApplication.id,
+          appliedAt: new Date(),
+          updatedAt: new Date()
+        })
+        .returning();
 
-      res.json({ success: true });
+      res.json({
+        success: true,
+        applicationId: jobApplication.id
+      });
 
     } catch (error) {
       console.error('Error submitting application:', error);
-      res.status(500).json({ 
+      res.status(500).json({
         error: "Failed to submit application",
         details: error instanceof Error ? error.message : String(error)
       });
