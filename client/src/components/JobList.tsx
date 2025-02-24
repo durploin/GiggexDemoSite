@@ -108,46 +108,26 @@ const JobList = ({
 
   const applyMutation = useMutation({
     mutationFn: async (jobId: number) => {
-      // Step 1: Create user application
-      const userApplicationResponse = await fetch('/api/user-applications', {
+      console.log('Starting job application process for job:', jobId);
+
+      const response = await fetch('/api/job-applications', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
         credentials: 'include',
         body: JSON.stringify({
-          status: 'pending'
+          job_listing_id: jobId
         })
       });
 
-      if (!userApplicationResponse.ok) {
-        throw new Error(await userApplicationResponse.text());
-      }
-
-      const userApplication = await userApplicationResponse.json();
-      console.log('Created user application:', userApplication);
-
-      // Step 2: Create job application
-      const jobApplicationResponse = await fetch('/api/job-applications', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          job_listing_id: jobId,
-          user_application_id: userApplication.id,
-          status: 'pending'
-        })
-      });
-
-      if (!jobApplicationResponse.ok) {
-        const errorText = await jobApplicationResponse.text();
-        console.error('Job application creation failed:', errorText);
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Job application failed:', errorText);
         throw new Error(errorText);
       }
 
-      return jobApplicationResponse.json();
+      return response.json();
     },
     onSuccess: (_, jobId) => {
       setHiddenJobs(prev => new Set([...Array.from(prev), jobId]));
