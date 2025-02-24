@@ -307,7 +307,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add this endpoint after the existing document-related endpoints
+  // Get document content endpoint
   app.get("/api/documents/thumbnail/:thumbnailPath(*)", requireAuth, async (req, res) => {
     try {
       const { thumbnailPath } = req.params;
@@ -1303,9 +1303,9 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "User not authenticated" });
       }
 
-      const { job_listing_id } = req.body;
-      if (!job_listing_id) {
-        return res.status(400).json({ error: "Job listing ID is required" });
+      const { jobId } = req.body;
+      if (!jobId) {
+        return res.status(400).json({ error: "Job ID is required" });
       }
 
       // Begin transaction
@@ -1314,7 +1314,7 @@ export function registerRoutes(app: Express): Server {
         const [userApplication] = await tx
           .insert(userApplications)
           .values({
-            userId: userId,
+            userId,
             status: 'pending',
             createdAt: new Date(),
             updatedAt: new Date()
@@ -1326,7 +1326,7 @@ export function registerRoutes(app: Express): Server {
           .insert(jobApplications)
           .values({
             userApplicationId: userApplication.id,
-            jobId: job_listing_id,
+            jobId,
             status: 'pending',
             appliedAt: new Date(),
             updatedAt: new Date()
