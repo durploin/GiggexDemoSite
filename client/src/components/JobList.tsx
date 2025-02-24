@@ -108,6 +108,16 @@ const JobList = ({
 
   const applyMutation = useMutation({
     mutationFn: async (jobId: number) => {
+      const userResponse = await fetch('/api/user', {
+        credentials: 'include'
+      });
+
+      if (!userResponse.ok) {
+        throw new Error('Failed to get current user');
+      }
+
+      const user = await userResponse.json();
+
       const res = await fetch(`/api/jobs/${jobId}/apply`, {
         method: 'POST',
         headers: {
@@ -115,8 +125,8 @@ const JobList = ({
         },
         credentials: 'include',
         body: JSON.stringify({
-          applicant_id: 3, 
           job_listing_id: jobId,
+          applicant_id: user.id,
           status: 'pending',
           applied_at: new Date().toISOString()
         })
