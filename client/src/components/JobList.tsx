@@ -108,6 +108,7 @@ const JobList = ({
 
   const applyMutation = useMutation({
     mutationFn: async (jobId: number) => {
+      // Get current user
       const userResponse = await fetch('/api/user', {
         credentials: 'include'
       });
@@ -118,7 +119,27 @@ const JobList = ({
 
       const user = await userResponse.json();
 
-      const res = await fetch(`/api/jobs/${jobId}/apply`, {
+      // Step 1: Create user application
+      const userApplicationResponse = await fetch('/api/user-applications', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          user_id: user.id,
+          status: 'pending'
+        })
+      });
+
+      if (!userApplicationResponse.ok) {
+        throw new Error(await userApplicationResponse.text());
+      }
+
+      const userApplication = await userApplicationResponse.json();
+
+      // Step 2: Create job application
+      const jobApplicationResponse = await fetch(`/api/jobs/${jobId}/apply`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -127,17 +148,17 @@ const JobList = ({
         body: JSON.stringify({
           job_listing_id: jobId,
           applicant_id: user.id,
+          user_application_id: userApplication.id,
           status: 'pending',
           applied_at: new Date().toISOString()
         })
       });
 
-      if (!res.ok) {
-        const errorText = await res.text();
-        throw new Error(errorText);
+      if (!jobApplicationResponse.ok) {
+        throw new Error(await jobApplicationResponse.text());
       }
 
-      return res.json();
+      return jobApplicationResponse.json();
     },
     onSuccess: (_, jobId) => {
       setHiddenJobs(prev => new Set([...Array.from(prev), jobId]));
