@@ -137,8 +137,9 @@ const JobList = ({
       }
 
       const userApplication = await userApplicationResponse.json();
+      console.log('Created user application:', userApplication);
 
-      // Step 2: Create job application
+      // Step 2: Create job application with the correct field names
       const jobApplicationResponse = await fetch('/api/job-applications', {
         method: 'POST',
         headers: {
@@ -149,13 +150,14 @@ const JobList = ({
           job_listing_id: jobId,
           applicant_id: user.id,
           user_application_id: userApplication.id,
-          status: 'pending',
-          applied_at: new Date().toISOString()
+          status: 'pending'
         })
       });
 
       if (!jobApplicationResponse.ok) {
-        throw new Error(await jobApplicationResponse.text());
+        const errorText = await jobApplicationResponse.text();
+        console.error('Job application creation failed:', errorText);
+        throw new Error(errorText);
       }
 
       return jobApplicationResponse.json();
@@ -169,6 +171,7 @@ const JobList = ({
       });
     },
     onError: (error) => {
+      console.error('Application error:', error);
       let errorMessage = error instanceof Error ? error.message : "Failed to submit application";
       toast({
         variant: "destructive",
