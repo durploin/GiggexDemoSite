@@ -115,7 +115,8 @@ const JobList = ({
         },
         credentials: 'include',
         body: JSON.stringify({
-          job_id: jobId,
+          applicant_id: 3, 
+          job_listing_id: jobId,
           status: 'pending',
           applied_at: new Date().toISOString()
         })
