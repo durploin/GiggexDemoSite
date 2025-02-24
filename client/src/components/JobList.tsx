@@ -108,17 +108,6 @@ const JobList = ({
 
   const applyMutation = useMutation({
     mutationFn: async (jobId: number) => {
-      // Get current user
-      const userResponse = await fetch('/api/user', {
-        credentials: 'include'
-      });
-
-      if (!userResponse.ok) {
-        throw new Error('Failed to get current user');
-      }
-
-      const user = await userResponse.json();
-
       // Step 1: Create user application
       const userApplicationResponse = await fetch('/api/user-applications', {
         method: 'POST',
@@ -127,7 +116,6 @@ const JobList = ({
         },
         credentials: 'include',
         body: JSON.stringify({
-          user_id: user.id,
           status: 'pending'
         })
       });
@@ -139,7 +127,7 @@ const JobList = ({
       const userApplication = await userApplicationResponse.json();
       console.log('Created user application:', userApplication);
 
-      // Step 2: Create job application with the correct field names
+      // Step 2: Create job application
       const jobApplicationResponse = await fetch('/api/job-applications', {
         method: 'POST',
         headers: {
@@ -148,7 +136,6 @@ const JobList = ({
         credentials: 'include',
         body: JSON.stringify({
           job_listing_id: jobId,
-          applicant_id: user.id,
           user_application_id: userApplication.id,
           status: 'pending'
         })
