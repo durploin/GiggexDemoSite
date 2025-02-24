@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -111,17 +111,9 @@ export default function ProfilePage() {
   // Initialize form with profile data
   useEffect(() => {
     if (profile) {
-      // Convert preferred_city_id to number explicitly
-      const preferred_city_id = profile.preferred_city_id ? Number(profile.preferred_city_id) : undefined;
-
       form.reset({
-        username: profile.username,
-        email: profile.email,
-        fullName: profile.fullName,
+        ...profile,
         professionId: profile.professionId || 5,
-        yearsOfExperience: profile.yearsOfExperience,
-        certifications: profile.certifications,
-        preferred_city_id,
         defaultRadius: profile.defaultRadius || 50,
       });
 
@@ -350,26 +342,20 @@ export default function ProfilePage() {
                         <FormLabel>Default City</FormLabel>
                         <FormControl>
                           <div className="grid grid-cols-3 gap-2">
-                            {cities.map((city) => {
-                              // Ensure city.id is a number
-                              const cityId = Number(city.id);
-                              const isSelected = field.value === cityId;
-
-                              return (
-                                <button
-                                  key={cityId}
-                                  type="button"
-                                  onClick={() => field.onChange(cityId)}
-                                  className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                    isSelected
-                                      ? "bg-primary/25 text-primary font-medium"
-                                      : "hover:bg-accent"
-                                  }`}
-                                >
-                                  {city.name}
-                                </button>
-                              );
-                            })}
+                            {cities.map((city) => (
+                              <button
+                                key={city.id}
+                                type="button"
+                                onClick={() => field.onChange(city.id)}
+                                className={`w-full text-left px-2 py-1 text-xs transition-colors ${
+                                  field.value === city.id
+                                    ? "bg-primary/25 text-primary font-medium"
+                                    : "hover:bg-accent"
+                                }`}
+                              >
+                                {city.name}
+                              </button>
+                            ))}
                           </div>
                         </FormControl>
                         <FormMessage />

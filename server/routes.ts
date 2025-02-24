@@ -763,6 +763,11 @@ export function registerRoutes(app: Express): Server {
         preferred_city_id,
       } = req.body;
 
+      console.log('Profile update payload:', {
+        preferred_city_id,
+        type: typeof preferred_city_id
+      });
+
       // Begin transaction
       await db.transaction(async (tx) => {
         // Update user profile
@@ -779,19 +784,19 @@ export function registerRoutes(app: Express): Server {
             preferred_city_id: preferred_city_id || null,
             updatedAt: new Date()
           })
-          .where(eq(users.id, req.user.id));
+          .where(eq(users.id, req.user?.id));
 
         // Update specialties
         if (specialtyIds) {
           await tx
             .delete(userSpecialties)
-            .where(eq(userSpecialties.userId, req.user.id));
+            .where(eq(userSpecialties.userId, req.user?.id));
 
           if (specialtyIds.length > 0) {
             await tx.insert(userSpecialties)
               .values(
                 specialtyIds.map((specialtyId: number) => ({
-                  userId: req.user.id,
+                  userId: req.user?.id,
                   specialtyId
                 }))
               );
@@ -802,13 +807,13 @@ export function registerRoutes(app: Express): Server {
         if (shiftTypeIds) {
           await tx
             .delete(userShiftTypes)
-            .where(eq(userShiftTypes.userId, req.user.id));
+            .where(eq(userShiftTypes.userId, req.user?.id));
 
           if (shiftTypeIds.length > 0) {
             await tx.insert(userShiftTypes)
               .values(
                 shiftTypeIds.map((shiftTypeId: number, index: number) => ({
-                  userId: req.user.id,
+                  userId: req.user?.id,
                   shiftTypeId,
                   isPrimary: index === 0
                 }))
@@ -833,7 +838,7 @@ export function registerRoutes(app: Express): Server {
           role: users.role,
         })
         .from(users)
-        .where(eq(users.id, req.user.id))
+        .where(eq(users.id, req.user?.id))
         .limit(1);
 
       if (!updatedUser) {
@@ -848,7 +853,7 @@ export function registerRoutes(app: Express): Server {
         })
         .from(userSpecialties)
         .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
-        .where(eq(userSpecialties.userId, req.user.id));
+        .where(eq(userSpecialties.userId, req.user?.id));
 
       // Get updated shift types
       const userShiftTypesList = await db
@@ -860,7 +865,7 @@ export function registerRoutes(app: Express): Server {
         })
         .from(userShiftTypes)
         .innerJoin(shiftTypes, eq(userShiftTypes.shiftTypeId, shiftTypes.id))
-        .where(eq(userShiftTypes.userId, req.user.id));
+        .where(eq(userShiftTypes.userId, req.user?.id));
 
       // Return the complete user object with relations
       res.json({
@@ -965,11 +970,9 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Update the jobs endpoint to properly include shift type information
-  app.get("/api/jobs", async (req, res) =>{
-        try {      const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
-      console.log("DEBUG: Received job search parameters:", {        lat,
-        lng,
-        radius,
+  app.get("/api/jobs", async (req, res) =>{    try {      const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
+      console.log("DEBUG: Received job searchparameters:", {        lat,
+        lng                radius,
         specialty,
         shiftTypeId,
         hospitalId
@@ -1206,64 +1209,37 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Submit job application
   app.post("/api/jobs/:job_listing_id/apply", requireAuth, async (req, res) => {
     try {
-      const job_listing_id = parseInt(req.params.job_listing_id);
-      console.log('Submit application request:', {
-        job_listing_id,
-        userId: req.user?.id,
-        body: req.body
-      });
-
       if (!req.user?.id) {
-        return res.status(401).json({ error: "User not authenticated" });
+        return res.status(401).json({ error: "Not authenticated" });
       }
 
-      // Begin transaction to ensure both inserts succeed or fail together
-      const result = await db.transaction(async (tx) => {
-        // Create user application first
-        console.log('Creating user application with:', {
-          user_id: req.user.id,
-          cover_letter: req.body.coverLetter
+      const job_listing_id = parseInt(req.params.job_listing_id);
+
+      // Create user application with camelCase column names
+      const [userApp] = await db
+        .insert(userApplications)
+        .values({
+          userId: req.user.id,
+          status: 'pending',
+          createdAt: new Date(),
+          updatedAt: new Date()
+        })
+        .returning();
+
+      // Create job application with camelCase column names
+      await db
+        .insert(jobApplications)
+        .values({
+          jobListingId: job_listing_id,
+          applicantId: req.user.id,
+          userApplicationId: userApp.id,
+          appliedAt: new Date(),
+          updatedAt: new Date()
         });
 
-        // Cast status to the correct enum type
-        const [userApplication] = await tx
-          .insert(userApplications)
-          .values({
-            user_id: req.user.id,
-            status: sql`'pending'::application_status`,
-            cover_letter: req.body.coverLetter || '',
-            created_at: new Date(),
-            updated_at: new Date()
-          })
-          .returning();
-
-        console.log('Created user application:', userApplication);
-
-        // Create job application
-        const [jobApplication] = await tx
-          .insert(jobApplications)
-          .values({
-            job_listing_id,
-            applicant_id: req.user.id,
-            user_application_id: userApplication.id,
-            status: 'pending',
-            applied_at: new Date(),
-            updated_at: new Date()
-          })
-          .returning();
-
-        console.log('Created job application:', jobApplication);
-
-        return { userApplication, jobApplication };
-      });
-
-      res.json({
-        success: true,
-        applicationId: result.jobApplication.id
-      });
+      res.json({ success: true });
 
     } catch (error) {
       console.error('Error submitting application:', error);
