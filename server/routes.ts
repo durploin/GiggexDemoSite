@@ -1210,8 +1210,6 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/jobs/:job_listing_id/apply", requireAuth, async (req, res) => {
     try {
       const job_listing_id = parseInt(req.params.job_listing_id);
-
-      // Debug logging
       console.log('Submit application request:', {
         job_listing_id,
         userId: req.user?.id,
@@ -1223,18 +1221,19 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Begin transaction to ensure both inserts succeed or fail together
-      await db.transaction(async (tx) => {
+      const result = await db.transaction(async (tx) => {
         // Create user application first
         console.log('Creating user application with:', {
           user_id: req.user.id,
           cover_letter: req.body.coverLetter
         });
 
+        // Cast status to the correct enum type
         const [userApplication] = await tx
           .insert(userApplications)
           .values({
             user_id: req.user.id,
-            status: 'pending',
+            status: sql`'pending'::application_status`,
             cover_letter: req.body.coverLetter || '',
             created_at: new Date(),
             updated_at: new Date()
@@ -1258,10 +1257,12 @@ export function registerRoutes(app: Express): Server {
 
         console.log('Created job application:', jobApplication);
 
-        res.json({
-          success: true,
-          applicationId: jobApplication.id
-        });
+        return { userApplication, jobApplication };
+      });
+
+      res.json({
+        success: true,
+        applicationId: result.jobApplication.id
       });
 
     } catch (error) {
