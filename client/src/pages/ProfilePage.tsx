@@ -111,12 +111,9 @@ export default function ProfilePage() {
   // Initialize form with profile data
   useEffect(() => {
     if (profile) {
-      // Ensure preferred_city_id is properly typed as number
-      const preferred_city_id = typeof profile.preferred_city_id === 'number'
-        ? profile.preferred_city_id
-        : undefined;
+      // Convert preferred_city_id to number explicitly
+      const preferred_city_id = profile.preferred_city_id ? Number(profile.preferred_city_id) : undefined;
 
-      // Reset form with all fields
       form.reset({
         username: profile.username,
         email: profile.email,
@@ -128,7 +125,6 @@ export default function ProfilePage() {
         defaultRadius: profile.defaultRadius || 50,
       });
 
-      // Set selected specialties and shift types
       setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
       setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
     }
@@ -354,23 +350,26 @@ export default function ProfilePage() {
                         <FormLabel>Default City</FormLabel>
                         <FormControl>
                           <div className="grid grid-cols-3 gap-2">
-                            {cities.map((city) => (
-                              <button
-                                key={city.id}
-                                type="button"
-                                onClick={() => {
-                                  const cityId = typeof city.id === 'number' ? city.id : parseInt(String(city.id));
-                                  field.onChange(cityId);
-                                }}
-                                className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  field.value === city.id
-                                    ? "bg-primary/25 text-primary font-medium"
-                                    : "hover:bg-accent"
-                                }`}
-                              >
-                                {city.name}
-                              </button>
-                            ))}
+                            {cities.map((city) => {
+                              // Ensure city.id is a number
+                              const cityId = Number(city.id);
+                              const isSelected = field.value === cityId;
+
+                              return (
+                                <button
+                                  key={cityId}
+                                  type="button"
+                                  onClick={() => field.onChange(cityId)}
+                                  className={`w-full text-left px-2 py-1 text-xs transition-colors ${
+                                    isSelected
+                                      ? "bg-primary/25 text-primary font-medium"
+                                      : "hover:bg-accent"
+                                  }`}
+                                >
+                                  {city.name}
+                                </button>
+                              );
+                            })}
                           </div>
                         </FormControl>
                         <FormMessage />

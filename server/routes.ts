@@ -1210,38 +1210,59 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/jobs/:job_listing_id/apply", requireAuth, async (req, res) => {
     try {
       const job_listing_id = parseInt(req.params.job_listing_id);
+
+      // Debug logging
+      console.log('Submit application request:', {
+        job_listing_id,
+        userId: req.user?.id,
+        body: req.body
+      });
+
       if (!req.user?.id) {
         return res.status(401).json({ error: "User not authenticated" });
       }
 
       // Begin transaction to ensure both inserts succeed or fail together
       await db.transaction(async (tx) => {
-        // Create user application first with proper schema alignment
+        // Create user application first
+        console.log('Creating user application with:', {
+          user_id: req.user.id,
+          cover_letter: req.body.coverLetter
+        });
+
         const [userApplication] = await tx
           .insert(userApplications)
           .values({
             user_id: req.user.id,
-            status: 'pending', // Assuming this matches the USER-DEFINED type
+            status: 'pending',
             cover_letter: req.body.coverLetter || '',
             created_at: new Date(),
             updated_at: new Date()
           })
           .returning();
 
-        // Create job application with proper UUID handling
-        await tx
+        console.log('Created user application:', userApplication);
+
+        // Create job application
+        const [jobApplication] = await tx
           .insert(jobApplications)
           .values({
             job_listing_id,
             applicant_id: req.user.id,
-            user_application_id: userApplication.id, // This is already a UUID from the returning clause
+            user_application_id: userApplication.id,
             status: 'pending',
             applied_at: new Date(),
             updated_at: new Date()
-          });
-      });
+          })
+          .returning();
 
-      res.json({ success: true });
+        console.log('Created job application:', jobApplication);
+
+        res.json({
+          success: true,
+          applicationId: jobApplication.id
+        });
+      });
 
     } catch (error) {
       console.error('Error submitting application:', error);
