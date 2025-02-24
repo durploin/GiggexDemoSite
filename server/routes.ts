@@ -1207,42 +1207,41 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Submit job application
-  app.post("/api/jobs/:jobListingId/apply", requireAuth, async (req, res) => {
+  app.post("/api/jobs/:job_listing_id/apply", requireAuth, async (req, res) => {
     try {
-      const jobListingId = parseInt(req.params.jobListingId);
-      const { coverLetter } = req.body;
-
+      const job_listing_id = parseInt(req.params.job_listing_id);
       if (!req.user?.id) {
         return res.status(401).json({ error: "User not authenticated" });
       }
 
-      // Create user application first
-      const [userApplication] = await db.insert(userApplications)
-        .values({
-          user_id: req.user.id,
-          status: 'pending',
-          cover_letter: coverLetter || '',
-          created_at: new Date(),
-          updated_at: new Date()
-        })
-        .returning();
+      // Begin transaction to ensure both inserts succeed or fail together
+      await db.transaction(async (tx) => {
+        // Create user application
+        const [userApplication] = await tx
+          .insert(userApplications)
+          .values({
+            user_id: req.user.id,
+            status: 'pending',
+            cover_letter: req.body.coverLetter || '',
+            created_at: new Date(),
+            updated_at: new Date()
+          })
+          .returning();
 
-      // Create job application linking to user application
-      const [jobApplication] = await db.insert(jobApplications)
-        .values({
-          job_listing_id: jobListingId,
-          applicant_id: req.user.id,
-          user_application_id: userApplication.id,
-          status: 'pending',
-          applied_at: new Date(),
-          updated_at: new Date()
-        })
-        .returning();
-
-      res.json({
-        success: true,
-        applicationId: jobApplication.id
+        // Create job application
+        await tx
+          .insert(jobApplications)
+          .values({
+            job_listing_id: job_listing_id,
+            user_application_id: userApplication.id,
+            applicant_id: req.user.id,
+            status: 'pending',
+            applied_at: new Date(),
+            updated_at: new Date()
+          });
       });
+
+      res.json({ success: true });
 
     } catch (error) {
       console.error('Error submitting application:', error);
