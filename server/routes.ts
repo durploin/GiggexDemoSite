@@ -1295,7 +1295,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add this endpoint after the existing job-related endpoints
+  // Job applications endpoint
   app.post("/api/job-applications", requireAuth, async (req, res) => {
     try {
       const userId = req.user?.id;
@@ -1321,15 +1321,15 @@ export function registerRoutes(app: Express): Server {
           })
           .returning();
 
-        // Create job application
+        // Create job application using the correct column name
         const [jobApplication] = await tx
           .insert(jobApplications)
           .values({
-            userApplicationId: userApplication.id,
-            jobId,
+            user_application_id: userApplication.id,
+            job_listing_id: jobId, // Using the correct column name
             status: 'pending',
-            appliedAt: new Date(),
-            updatedAt: new Date()
+            applied_at: new Date(),
+            updated_at: new Date()
           })
           .returning();
 
