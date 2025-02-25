@@ -124,7 +124,6 @@ export const credentialDocuments = pgTable("credential_documents", {
   verified_by: integer("verified_by").references(() => users.id),
   verified_at: timestamp("verified_at"),
   metadata: jsonb("metadata"),
-  guid: uuid("guid").defaultRandom(),
   storage_path: text("storage_path"),
   checksum_md5: text("checksum_md5"),
   blob_container: text("blob_container"),
@@ -172,11 +171,9 @@ export const userApplications = pgTable("user_applications", {
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Job Applications table definition
+// Job Applications table definition - simplified
 export const jobApplications = pgTable("job_applications", {
   id: serial("id").primaryKey(),
-  // Let PostgreSQL handle UUID generation with gen_random_uuid()
-  user_application_id: uuid("user_application_id").notNull().defaultRandom(),
   job_listing_id: integer("job_listing_id").notNull().references(() => jobListings.id),
   applicant_id: integer("applicant_id").notNull().references(() => users.id),
   status: text("status").notNull().default('pending'),
@@ -241,7 +238,7 @@ export const hospitalsRelations = relations(hospitals, ({ many }) => ({
   cities: many(cityHospitals),
 }));
 
-// Relations for job applications
+// Relations for job applications - simplified
 export const jobApplicationsRelations = relations(jobApplications, ({ one }) => ({
   jobListing: one(jobListings, {
     fields: [jobApplications.job_listing_id],

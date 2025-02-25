@@ -969,12 +969,12 @@ export function registerRoutes(app: Express): Server {
     try {      const { lat, lng, radius= 50, specialty, shiftTypeId, hospitalId } = req.query;
       console.log("DEBUG: Received job search parameters:", {        lat,
         lng,
-                radius,
+        radius,
         specialty,
         shiftTypeId,
         hospitalId      });
 
-      let whereConditions= [eq(jobListings.status, 'open')];
+      let whereConditions= [eq(jobListings.status,'open')];
 
       // Add hospital filter if provided
       if (hospitalId) {
@@ -1294,12 +1294,12 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Job applications endpoint - simplified version
+  // Job applications endpoint - simplified
   app.post("/api/job-applications", requireAuth, async (req, res) => {
     try {
       const userId = req.user?.id;
       if (!userId) {
-        return res.status(401).json({ error: "User not authenticated" });
+        return res.status(401).json({ error: "Not authenticated" });
       }
 
       const { job_listing_id } = req.body;
@@ -1307,7 +1307,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Job listing ID is required" });
       }
 
-      // Insert job application and let PostgreSQL handle UUID generation
+      // Simple insert with just the required fields
       const [jobApplication] = await db
         .insert(jobApplications)
         .values({

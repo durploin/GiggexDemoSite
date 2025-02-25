@@ -1,7 +1,6 @@
--- Add user_application_id column to job_applications table
+-- Drop the UUID column since we're simplifying the schema
 ALTER TABLE job_applications 
-ADD COLUMN IF NOT EXISTS user_application_id UUID DEFAULT gen_random_uuid();
+DROP COLUMN IF EXISTS user_application_id;
 
--- Add index for faster lookups
-CREATE INDEX IF NOT EXISTS idx_job_applications_user_application_id 
-ON job_applications(user_application_id);
+-- Drop the index if it exists
+DROP INDEX IF EXISTS idx_job_applications_user_application_id;
