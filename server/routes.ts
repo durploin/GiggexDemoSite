@@ -1310,7 +1310,7 @@ export function registerRoutes(app: Express): Server {
 
       // Begin transaction
       const result = await db.transaction(async (tx) => {
-        // Create user application first
+        // Create user application first with UUID
         const [userApplication] = await tx
           .insert(userApplications)
           .values({
@@ -1321,11 +1321,11 @@ export function registerRoutes(app: Express): Server {
           })
           .returning();
 
-        // Create job application with correct column names
+        // Create job application with the UUID from user application
         const [jobApplication] = await tx
           .insert(jobApplications)
           .values({
-            user_application_id: userApplication.id,
+            user_application_id: userApplication.id, // This is now a UUID
             job_listing_id,
             applicant_id: userId,
             status: 'pending',
