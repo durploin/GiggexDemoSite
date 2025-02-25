@@ -1303,9 +1303,9 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "User not authenticated" });
       }
 
-      const { jobId } = req.body;
-      if (!jobId) {
-        return res.status(400).json({ error: "Job ID is required" });
+      const { job_listing_id } = req.body;
+      if (!job_listing_id) {
+        return res.status(400).json({ error: "Job listing ID is required" });
       }
 
       // Begin transaction
@@ -1321,12 +1321,13 @@ export function registerRoutes(app: Express): Server {
           })
           .returning();
 
-        // Create job application using the correct column name
+        // Create job application with correct column names
         const [jobApplication] = await tx
           .insert(jobApplications)
           .values({
             user_application_id: userApplication.id,
-            job_listing_id: jobId, // Using the correct column name
+            job_listing_id,
+            applicant_id: userId,
             status: 'pending',
             applied_at: new Date(),
             updated_at: new Date()

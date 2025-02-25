@@ -33,7 +33,7 @@ const JobList = ({
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
-  const { data: applications = [], isLoading: applicationsLoading } = useQuery<{ jobId: number; status: string; id: number }[]>({
+  const { data: applications = [], isLoading: applicationsLoading } = useQuery<{ job_listing_id: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
     staleTime: 30000,
   });
@@ -41,14 +41,13 @@ const JobList = ({
   const activeApplicationJobIds = new Set(
     applications
       .filter(app => app.status !== 'withdrawn')
-      .map(app => app.jobId)
+      .map(app => app.job_listing_id)
   );
 
   const buildQueryParams = () => {
     const params = new URLSearchParams();
 
     if (!hospitalId && (!lat || !lng)) {
-      console.log("DEBUG: Missing location parameters or hospital ID");
       return null;
     }
 
@@ -91,7 +90,7 @@ const JobList = ({
   }, [jobs.length, onJobsUpdate]);
 
   const applyMutation = useMutation({
-    mutationFn: async (jobId: number) => {
+    mutationFn: async (job_listing_id: number) => {
       if (!user?.id) {
         throw new Error("Please log in to apply for jobs");
       }
@@ -103,7 +102,7 @@ const JobList = ({
         },
         credentials: 'include',
         body: JSON.stringify({
-          jobId
+          job_listing_id
         })
       });
 
@@ -114,8 +113,8 @@ const JobList = ({
 
       return response.json();
     },
-    onSuccess: (_, jobId) => {
-      setHiddenJobs(prev => new Set([...Array.from(prev), jobId]));
+    onSuccess: (_, job_listing_id) => {
+      setHiddenJobs(prev => new Set([...Array.from(prev), job_listing_id]));
       queryClient.invalidateQueries({ queryKey: ['/api/applications/current'] });
       toast({
         title: "Application Submitted",
@@ -132,16 +131,16 @@ const JobList = ({
     },
   });
 
-  const handleApply = async (jobId: number) => {
+  const handleApply = async (job_listing_id: number) => {
     try {
-      await applyMutation.mutateAsync(jobId);
+      await applyMutation.mutateAsync(job_listing_id);
     } catch (error) {
       console.error('Failed to apply:', error);
     }
   };
 
-  const handleNotInterested = (jobId: number) => {
-    setHiddenJobs(prev => new Set([...Array.from(prev), jobId]));
+  const handleNotInterested = (job_listing_id: number) => {
+    setHiddenJobs(prev => new Set([...Array.from(prev), job_listing_id]));
     toast({
       title: "Job Hidden",
       description: "This job has been removed from your search results.",
@@ -196,7 +195,7 @@ const JobList = ({
         </div>
       ) : (
         <div className="space-y-4">
-          {filteredJobs.map((job: Job) => (
+          {filteredJobs.map((job) => (
             <JobCard
               key={job.id}
               job={job}
