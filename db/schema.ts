@@ -236,7 +236,7 @@ export type InsertUser = typeof users.$inferInsert;
 export type SelectUser = typeof users.$inferSelect;
 
 export const userApplications = pgTable("user_applications", {
-  id: serial("id").primaryKey(),
+  id: uuid("id").defaultRandom().primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
   status: applicationStatusEnum("status").notNull().default('pending'),
   coverLetter: text("cover_letter"),
@@ -246,10 +246,15 @@ export const userApplications = pgTable("user_applications", {
 
 export const jobApplications = pgTable("job_applications", {
   id: serial("id").primaryKey(),
-  userApplicationId: integer("user_application_id").notNull().references(() => userApplications.id),
-  jobId: integer("job_id").notNull().references(() => jobListings.id),
-  appliedAt: timestamp("applied_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  user_application_id: uuid("user_application_id").notNull().references(() => userApplications.id),
+  job_listing_id: integer("job_listing_id").notNull().references(() => jobListings.id),
+  applicant_id: integer("applicant_id").notNull().references(() => users.id),
+  status: text("status").notNull().default('pending'),
+  notes: text("notes"),
+  resume_url: text("resume_url"),
+  cover_letter_url: text("cover_letter_url"),
+  applied_at: timestamp("applied_at").defaultNow().notNull(),
+  updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
 
 export const userSpecialties = pgTable("user_specialties", {

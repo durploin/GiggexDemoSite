@@ -975,7 +975,7 @@ export function registerRoutes(app: Express): Server {
         hospitalId
       });
 
-      let whereConditions = [eq(jobListings.status, 'open')];
+      let whereConditions= [eq(jobListings.status, 'open')];
 
       // Add hospital filter if provided
       if (hospitalId) {
