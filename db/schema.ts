@@ -246,10 +246,14 @@ export const userApplications = pgTable("user_applications", {
 
 export const jobApplications = pgTable("job_applications", {
   id: serial("id").primaryKey(),
-  userApplicationId: integer("user_application_id").notNull().references(() => userApplications.id),
-  jobId: integer("job_id").notNull().references(() => jobListings.id),
-  appliedAt: timestamp("applied_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  job_listing_id: integer("job_listing_id").notNull().references(() => jobListings.id),
+  applicant_id: integer("applicant_id").notNull().references(() => users.id),
+  status: text("status").notNull().default('pending'),
+  applied_at: timestamp("applied_at").defaultNow().notNull(),
+  updated_at: timestamp("updated_at").defaultNow().notNull(),
+  notes: text("notes"),
+  resume_url: text("resume_url"),
+  cover_letter_url: text("cover_letter_url")
 });
 
 export const userSpecialties = pgTable("user_specialties", {
