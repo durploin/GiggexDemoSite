@@ -966,7 +966,7 @@ export function registerRoutes(app: Express): Server {
 
   // Update the jobs endpoint to properly include shift type information
   app.get("/api/jobs", async (req, res) =>{
-    try {      const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
+    try {      const { lat, lng, radius= 50, specialty, shiftTypeId, hospitalId } = req.query;
       console.log("DEBUG: Received job search parameters:", {        lat,
         lng,
         radius,
@@ -1207,40 +1207,54 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Submit job application
-  app.post("/api/jobs/:job_listing_id/apply", requireAuth, async (req, res) => {
+  app.post("/api/jobs/:jobId/apply", requireAuth, async (req, res) => {
     try {
-      const job_listing_id = parseInt(req.params.job_listing_id);
+      const jobListingId = parseInt(req.params.jobId);
+      if (isNaN(jobListingId)) {
+        return res.status(400).json({ error: "Invalid job listing ID" });
+      }
 
-      // First create the user application
-      const [userApp] = await db
-        .insert(userApplications)
+      const applicantId = req.user?.id;
+      if (!applicantId) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+
+      // Check if job listing exists
+      const jobListing = await db.query.jobListings.findFirst({
+        where: eq(jobListings.id, jobListingId),
+      });
+
+      if (!jobListing) {
+        return res.status(404).json({ error: "Job listing not found" });
+      }
+
+      // Check if already applied
+      const existingApplication = await db.query.jobApplications.findFirst({
+        where: and(
+          eq(jobApplications.jobListingId, jobListingId),
+          eq(jobApplications.applicantId, applicantId)
+        ),
+      });
+
+      if (existingApplication) {
+        return res.status(400).json({ error: "Already applied to this job" });
+      }
+
+      // Insert application
+      const [application] = await db
+        .insert(jobApplications)
         .values({
-          user_id: req.user.id,
+          jobListingId: jobListingId,
+          applicantId: applicantId,
           status: 'pending',
-          cover_letter: req.body.coverLetter || '',
-          created_at: new Date(),
-          updated_at: new Date()
         })
         .returning();
 
-      // Then create the job application 
-      await db
-        .insert(jobApplications)
-        .values({
-          job_listing_id,
-          applicant_id: req.user.id,
-          user_application_id: userApp.id,
-          status: 'pending',
-          applied_at: new Date(),
-          updated_at: new Date()
-        });
-
-      res.json({ success: true });
-
+      return res.status(201).json(application);
     } catch (error) {
-      console.error('Error submitting application:', error);
-      res.status(500).json({ 
-        error: "Failed to submit application",
+      console.error("Error applying for job:", error);
+      return res.status(500).json({ 
+        error: "Failed to apply for job",
         details: error instanceof Error ? error.message : String(error)
       });
     }
