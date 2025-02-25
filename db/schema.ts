@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, decimal, jsonb, integer, boolean, pgEnum, uuid } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, decimal, jsonb, integer, boolean, pgEnum, uuid, date } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from 'drizzle-orm';
 
@@ -160,6 +160,33 @@ export const jobListings = pgTable("job_listings", {
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// User Applications table definition
+export const userApplications = pgTable("user_applications", {
+  id: serial("id").primaryKey(),
+  user_id: integer("user_id").notNull().references(() => users.id),
+  status: applicationStatusEnum("status").notNull().default('pending'),
+  preferred_start_date: date("preferred_start_date"),
+  years_of_experience: integer("years_of_experience"),
+  cover_letter: text("cover_letter"),
+  created_at: timestamp("created_at").defaultNow().notNull(),
+  updated_at: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Job Applications table definition
+export const jobApplications = pgTable("job_applications", {
+  id: serial("id").primaryKey(),
+  // Let PostgreSQL handle UUID generation with gen_random_uuid()
+  user_application_id: uuid("user_application_id").notNull().defaultRandom(),
+  job_listing_id: integer("job_listing_id").notNull().references(() => jobListings.id),
+  applicant_id: integer("applicant_id").notNull().references(() => users.id),
+  status: text("status").notNull().default('pending'),
+  notes: text("notes"),
+  resume_url: text("resume_url"),
+  cover_letter_url: text("cover_letter_url"),
+  applied_at: timestamp("applied_at").defaultNow().notNull(),
+  updated_at: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Relations definitions
 export const jobListingsRelations = relations(jobListings, ({ one }) => ({
   hospital: one(hospitals, {
@@ -214,6 +241,19 @@ export const hospitalsRelations = relations(hospitals, ({ many }) => ({
   cities: many(cityHospitals),
 }));
 
+// Relations for job applications
+export const jobApplicationsRelations = relations(jobApplications, ({ one }) => ({
+  jobListing: one(jobListings, {
+    fields: [jobApplications.job_listing_id],
+    references: [jobListings.id],
+  }),
+  applicant: one(users, {
+    fields: [jobApplications.applicant_id],
+    references: [users.id],
+  }),
+}));
+
+
 // Schema validation
 export const insertCredentialCategorySchema = createInsertSchema(credentialCategories);
 export const selectCredentialCategorySchema = createSelectSchema(credentialCategories);
@@ -234,42 +274,3 @@ export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
 export type InsertUser = typeof users.$inferInsert;
 export type SelectUser = typeof users.$inferSelect;
-
-export const userApplications = pgTable("user_applications", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  status: applicationStatusEnum("status").notNull().default('pending'),
-  coverLetter: text("cover_letter"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
-export const jobApplications = pgTable("job_applications", {
-  id: serial("id").primaryKey(),
-  user_application_id: uuid("user_application_id").notNull().references(() => userApplications.id),
-  job_listing_id: integer("job_listing_id").notNull().references(() => jobListings.id),
-  applicant_id: integer("applicant_id").notNull().references(() => users.id),
-  status: text("status").notNull().default('pending'),
-  notes: text("notes"),
-  resume_url: text("resume_url"),
-  cover_letter_url: text("cover_letter_url"),
-  applied_at: timestamp("applied_at").defaultNow().notNull(),
-  updated_at: timestamp("updated_at").defaultNow().notNull(),
-});
-
-export const userSpecialties = pgTable("user_specialties", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  specialtyId: integer("specialty_id").notNull().references(() => specialties.id),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
-export const userShiftTypes = pgTable("user_shifttypes", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  shiftTypeId: integer("shift_type_id").notNull().references(() => shiftTypes.id),
-  isPrimary: boolean("is_primary").notNull().default(false),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});

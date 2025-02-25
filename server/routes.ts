@@ -966,10 +966,10 @@ export function registerRoutes(app: Express): Server {
 
   // Update the jobs endpoint to properly include shift type information
   app.get("/api/jobs", async (req, res) =>{
-    try {      const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
+    try {      const { lat, lng, radius= 50, specialty, shiftTypeId, hospitalId } = req.query;
       console.log("DEBUG: Received job search parameters:", {        lat,
         lng,
-        radius,
+                radius,
         specialty,
         shiftTypeId,
         hospitalId      });
@@ -1294,7 +1294,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Job applications endpoint
+  // Job applications endpoint - simplified version
   app.post("/api/job-applications", requireAuth, async (req, res) => {
     try {
       const userId = req.user?.id;
@@ -1307,40 +1307,20 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Job listing ID is required" });
       }
 
-      // Begin transaction
-      const result = await db.transaction(async (tx) => {
-        // First create the user application
-        const [userApplication] = await tx
-          .insert(userApplications)
-          .values({
-            userId,
-            status: 'pending',
-            coverLetter: null,
-            createdAt: new Date(),
-            updatedAt: new Date()
-          })
-          .returning();
+      // Insert job application and let PostgreSQL handle UUID generation
+      const [jobApplication] = await db
+        .insert(jobApplications)
+        .values({
+          job_listing_id: parseInt(job_listing_id),
+          applicant_id: userId,
+          status: 'pending',
+          applied_at: new Date(),
+          updated_at: new Date()
+        })
+        .returning();
 
-        // Then create the job application using the UUID from user application
-        const [jobApplication] = await tx
-          .insert(jobApplications)
-          .values({
-            user_application_id: userApplication.id,
-            job_listing_id: parseInt(job_listing_id),
-            applicant_id: userId,
-            status: 'pending',
-            applied_at: new Date(),
-            updated_at: new Date()
-          })
-          .returning();
+      res.json(jobApplication);
 
-        return {
-          userApplication,
-          jobApplication
-        };
-      });
-
-      res.json(result);
     } catch (error) {
       console.error('Error creating job application:', error);
       res.status(500).json({
