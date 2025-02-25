@@ -972,8 +972,7 @@ export function registerRoutes(app: Express): Server {
         radius,
         specialty,
         shiftTypeId,
-        hospitalId
-      });
+        hospitalId      });
 
       let whereConditions= [eq(jobListings.status, 'open')];
 
@@ -1310,23 +1309,24 @@ export function registerRoutes(app: Express): Server {
 
       // Begin transaction
       const result = await db.transaction(async (tx) => {
-        // Create user application first with UUID
+        // First create the user application
         const [userApplication] = await tx
           .insert(userApplications)
           .values({
             userId,
             status: 'pending',
+            coverLetter: null,
             createdAt: new Date(),
             updatedAt: new Date()
           })
           .returning();
 
-        // Create job application with the UUID from user application
+        // Then create the job application using the UUID from user application
         const [jobApplication] = await tx
           .insert(jobApplications)
           .values({
-            user_application_id: userApplication.id, // This is now a UUID
-            job_listing_id,
+            user_application_id: userApplication.id,
+            job_listing_id: parseInt(job_listing_id),
             applicant_id: userId,
             status: 'pending',
             applied_at: new Date(),
