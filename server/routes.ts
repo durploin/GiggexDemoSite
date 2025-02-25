@@ -307,7 +307,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get document content endpoint
+  // Add this endpoint after the existing document-related endpoints
   app.get("/api/documents/thumbnail/:thumbnailPath(*)", requireAuth, async (req, res) => {
     try {
       const { thumbnailPath } = req.params;
@@ -966,15 +966,16 @@ export function registerRoutes(app: Express): Server {
 
   // Update the jobs endpoint to properly include shift type information
   app.get("/api/jobs", async (req, res) =>{
-    try {      const { lat, lng, radius= 50, specialty, shiftTypeId, hospitalId } = req.query;
+    try {      const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
       console.log("DEBUG: Received job search parameters:", {        lat,
         lng,
         radius,
         specialty,
         shiftTypeId,
-        hospitalId      });
+        hospitalId
+      });
 
-      let whereConditions= [eq(jobListings.status,'open')];
+      let whereConditions = [eq(jobListings.status, 'open')];
 
       // Add hospital filter if provided
       if (hospitalId) {
@@ -1289,42 +1290,6 @@ export function registerRoutes(app: Express): Server {
       console.error('Error withdrawing application:', error);
       res.status(500).json({
         error: "Failed to withdraw application",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Job applications endpoint - simplified
-  app.post("/api/job-applications", requireAuth, async (req, res) => {
-    try {
-      const userId = req.user?.id;
-      if (!userId) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
-
-      const { job_listing_id } = req.body;
-      if (!job_listing_id) {
-        return res.status(400).json({ error: "Job listing ID is required" });
-      }
-
-      // Simple insert with just the required fields
-      const [jobApplication] = await db
-        .insert(jobApplications)
-        .values({
-          job_listing_id: parseInt(job_listing_id),
-          applicant_id: userId,
-          status: 'pending',
-          applied_at: new Date(),
-          updated_at: new Date()
-        })
-        .returning();
-
-      res.json(jobApplication);
-
-    } catch (error) {
-      console.error('Error creating job application:', error);
-      res.status(500).json({
-        error: "Failed to create job application",
         details: error instanceof Error ? error.message : String(error)
       });
     }
