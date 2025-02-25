@@ -1217,7 +1217,10 @@ export function registerRoutes(app: Express): Server {
       await db.insert(jobApplications)
         .values({
           job_listing_id: job_listing_id,
-          applicant_id: req.user.id
+          user_id: req.user.id,
+          status: 'pending',
+          applied_at: new Date(),
+          updated_at: new Date()
         });
 
       res.json({ success: true });
