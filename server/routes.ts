@@ -973,7 +973,7 @@ export function registerRoutes(app: Express): Server {
         specialty,
         shiftTypeId,
         hospitalId
-      });
+            });
 
       let whereConditions = [eq(jobListings.status, 'open')];
 
@@ -1217,7 +1217,7 @@ export function registerRoutes(app: Express): Server {
       await db.insert(jobApplications)
         .values({
           job_listing_id: job_listing_id,
-          user_id: req.user.id,
+          applicant_id: req.user.id,
           status: 'pending',
           applied_at: new Date(),
           updated_at: new Date()
