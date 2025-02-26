@@ -964,13 +964,13 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update the jobs endpoint to properly include shift type information
+  // Update the jobs endpoint to properly include shifttype information
   app.get("/api/jobs", async (req, res) =>{
     try {      const { lat, lng, radius= 50, specialty, shiftTypeId, hospitalId } = req.query;      console.log("DEBUG: Received jobsearchparameters:", {        lat,
       lng,
       radius,
         specialty,
-                shiftTypeId,
+        shiftTypeId,
         hospitalId
             });
     
@@ -1160,9 +1160,12 @@ export function registerRoutes(app: Express): Server {
         .select({
           application: {
             id: jobApplications.id,
-            status: jobApplications.status,
             appliedAt: jobApplications.applied_at,
             updatedAt: jobApplications.updated_at
+          },
+          userApplication: {
+            id: jobApplications.id, // Same as application id since we don't have separate user applications
+            status: jobApplications.status // Use status directly from job_applications
           },
           job: {
             id: jobListings.id,
