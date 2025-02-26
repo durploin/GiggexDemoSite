@@ -970,7 +970,7 @@ export function registerRoutes(app: Express): Server {
       lng,
       radius,
         specialty,
-        shiftTypeId,
+                shiftTypeId,
         hospitalId
             });
     
@@ -1155,19 +1155,13 @@ export function registerRoutes(app: Express): Server {
       if (!req.user?.id) {
         return res.status(401).json({ error: "Not authenticated" });
       }
-    
+
       const applications = await db
         .select({
-          application: {
-            id: jobApplications.id,
-            appliedAt: jobApplications.applied_at,
-            updatedAt: jobApplications.updated_at
-          },
-          userApplication: {
-            id: userApplications.id,
-            status: userApplications.status,
-            coverLetter: userApplications.cover_letter
-          },
+          id: jobApplications.id,
+          status: jobApplications.status,
+          appliedAt: jobApplications.applied_at,
+          updatedAt: jobApplications.updated_at,
           job: {
             id: jobListings.id,
             title: jobListings.title,
@@ -1176,8 +1170,6 @@ export function registerRoutes(app: Express): Server {
             duration: jobListings.duration,
             requirements: jobListings.requirements,
             status: jobListings.status,
-            specialty: jobListings.specialty,
-            hospitalId: jobListings.hospital_id,
             postedAt: jobListings.posted_at
           },
           hospital: {
@@ -1188,14 +1180,13 @@ export function registerRoutes(app: Express): Server {
           }
         })
         .from(jobApplications)
-        .innerJoin(userApplications, eq(userApplications.application_id, jobApplications.id))
         .innerJoin(jobListings, eq(jobListings.id, jobApplications.job_listing_id))
         .innerJoin(hospitals, eq(hospitals.id, jobListings.hospital_id))
-        .where(eq(userApplications.user_id, req.user.id))
+        .where(eq(jobApplications.applicant_id, req.user.id))
         .orderBy(desc(jobApplications.applied_at));
-    
+
       res.json(applications);
-    
+
     } catch (error) {
       console.error('Error fetching applications:', error);
       res.status(500).json({
@@ -1204,7 +1195,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-  
+
   // Submit job application
   app.post("/api/jobs/:jobId/apply", requireAuth, async (req, res) => {
     try {
