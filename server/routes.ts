@@ -9,7 +9,7 @@ import {
   jobListings,
   users,
   hospitals,
-  job_applications,
+  jobApplications,
   professions,
   specialties,
   userSpecialties,
@@ -966,9 +966,9 @@ export function registerRoutes(app: Express): Server {
 
   // Update the jobs endpoint to properly include shift type information
   app.get("/api/jobs", async (req, res) =>{
-    try {      const { lat, lng, radius= 50, specialty, shiftTypeId, hospitalId } = req.query;      console.log("DEBUG: Received job searchparameters:", {        lat,
-        lng,
-        radius,
+    try {      const { lat, lng, radius= 50, specialty, shiftTypeId, hospitalId } = req.query;      console.log("DEBUG: Received jobsearchparameters:", {        lat,
+      lng,
+      radius,
         specialty,
         shiftTypeId,
         hospitalId
@@ -1159,9 +1159,9 @@ export function registerRoutes(app: Express): Server {
       const applications = await db
         .select({
           application: {
-            id: job_applications.id,
-            appliedAt: job_applications.applied_at,
-            updatedAt: job_applications.updated_at
+            id: jobApplications.id,
+            appliedAt: jobApplications.applied_at,
+            updatedAt: jobApplications.updated_at
           },
           userApplication: {
             id: userApplications.id,
@@ -1187,12 +1187,12 @@ export function registerRoutes(app: Express): Server {
             specialties: hospitals.specialties
           }
         })
-        .from(job_applications)
-        .innerJoin(userApplications, eq(userApplications.application_id, job_applications.id))
-        .innerJoin(jobListings, eq(jobListings.id, job_applications.job_listing_id))
+        .from(jobApplications)
+        .innerJoin(userApplications, eq(userApplications.application_id, jobApplications.id))
+        .innerJoin(jobListings, eq(jobListings.id, jobApplications.job_listing_id))
         .innerJoin(hospitals, eq(hospitals.id, jobListings.hospital_id))
         .where(eq(userApplications.user_id, req.user.id))
-        .orderBy(desc(job_applications.applied_at));
+        .orderBy(desc(jobApplications.applied_at));
     
       res.json(applications);
     
@@ -1213,7 +1213,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      await db.insert(job_applications)
+      await db.insert(jobApplications)
         .values({
           job_listing_id: job_listing_id,
           applicant_id: req.user.id,
@@ -1240,13 +1240,13 @@ export function registerRoutes(app: Express): Server {
       // Find the application and ensure it belongs to the user
       const [application] = await db
         .select({
-          id: job_applications.id,
-          userApplicationId: job_applications.userApplicationId,
+          id: jobApplications.id,
+          userApplicationId: jobApplications.userApplicationId,
         })
-        .from(job_applications)
-        .innerJoin(userApplications, eq(job_applications.userApplicationId, userApplications.id))
+        .from(jobApplications)
+        .innerJoin(userApplications, eq(jobApplications.userApplicationId, userApplications.id))
         .where(and(
-          eq(job_applications.id, applicationId),
+          eq(jobApplications.id, applicationId),
           eq(userApplications.userId, req.user?.id!)
         ))
         .limit(1);
