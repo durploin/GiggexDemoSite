@@ -1158,10 +1158,12 @@ export function registerRoutes(app: Express): Server {
 
       const applications = await db
         .select({
-          id: jobApplications.id,
-          status: jobApplications.status,
-          appliedAt: jobApplications.applied_at,
-          updatedAt: jobApplications.updated_at,
+          application: {
+            id: jobApplications.id,
+            status: jobApplications.status,
+            appliedAt: jobApplications.applied_at,
+            updatedAt: jobApplications.updated_at
+          },
           job: {
             id: jobListings.id,
             title: jobListings.title,
@@ -1170,6 +1172,7 @@ export function registerRoutes(app: Express): Server {
             duration: jobListings.duration,
             requirements: jobListings.requirements,
             status: jobListings.status,
+            specialty: jobListings.specialty,
             postedAt: jobListings.posted_at
           },
           hospital: {
