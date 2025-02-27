@@ -183,6 +183,7 @@ export default function ProfilePage() {
     onSuccess: (data) => {
       queryClient.setQueryData(['/api/user/profile'], data);
       queryClient.invalidateQueries({ queryKey: ['/api/user'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/cities'] });
       toast({
         title: "Success",
         description: "Profile updated successfully",
