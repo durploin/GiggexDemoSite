@@ -108,7 +108,7 @@ export default function ProfilePage() {
     queryKey: ['/api/shift-types']
   });
 
-  // Initialize form with profile data
+  // Update form when profile loads
   useEffect(() => {
     if (profile) {
       form.reset({
@@ -118,7 +118,7 @@ export default function ProfilePage() {
         professionId: profile.professionId || 5,
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
-        preferred_city_id: profile.preferred_city_id || undefined,
+        preferred_city_id: profile.preferred_city_id,
         defaultRadius: profile.defaultRadius || 50,
       });
 
@@ -354,7 +354,7 @@ export default function ProfilePage() {
                                 type="button"
                                 onClick={() => field.onChange(city.id)}
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  Number(field.value) === city.id
+                                  field.value === city.id
                                     ? "bg-primary/25 text-primary font-medium"
                                     : "hover:bg-accent"
                                 }`}
