@@ -2,9 +2,6 @@ import { Switch, Route, Redirect } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { LocationProvider } from "@/contexts/LocationContext";
 import AuthPage from "@/pages/AuthPage";
 import ProfilePage from "@/pages/ProfilePage";
 import Home from "@/pages/Home";
@@ -18,40 +15,40 @@ import SchedulePage from "@/pages/SchedulePage";
 import { HospitalPortalLayout } from "@/components/layout/HospitalPortalLayout";
 import { NursePortalLayout } from "@/components/layout/NursePortalLayout";
 import ScrollToTop from "@/components/ScrollToTop";
+import { LocationProvider } from "@/contexts/LocationContext";
+import { useQuery } from "@tanstack/react-query";
 import ContractsPage from "@/pages/ContractsPage";
 import InvoicesPage from "@/pages/InvoicesPage";
 
+interface UserProfile {
+  id: number;
+  defaultLocationName?: string;
+  defaultRadius?: number;
+  role: string;
+}
+
+interface CityLocation {
+  location?: {
+    lat: number;
+    lng: number;
+  };
+}
+
 function App() {
   const { user, isLoading } = useUser();
-  const [dataReady, setDataReady] = useState(false);
-
-  // Load profile and cities in parallel
-  const { data: profile, isLoading: profileLoading } = useQuery({
+  const { data: profile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
-    enabled: !!user?.id
+    enabled: !!user
   });
 
-  const { data: cities = [], isLoading: citiesLoading } = useQuery({
-    queryKey: ['/api/cities'],
-    enabled: true
+  // Get city coordinates based on default_location_name
+  const { data: cityLocation } = useQuery<CityLocation>({
+    queryKey: ['/api/cities', profile?.defaultLocationName],
+    enabled: !!profile?.defaultLocationName
   });
 
-  // Simple integer-based city lookup
-  const preferredCity = useMemo(() => {
-    if (!profile?.preferred_city_id || !cities.length) return null;
-    return cities.find(city => city.id === profile.preferred_city_id) || null;
-  }, [profile?.preferred_city_id, cities]);
-
-  // Set data ready when we have everything
-  const shouldSetDataReady = useMemo(() => {
-    return !!profile && cities.length > 0;
-  }, [profile, cities]);
-
-  if (!dataReady && shouldSetDataReady) {
-    setDataReady(true);
-  }
-
-  if (isLoading || profileLoading || citiesLoading) {
+  // Show loading spinner while checking auth state
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-border" />
@@ -59,25 +56,20 @@ function App() {
     );
   }
 
-  if (!user) return <AuthPage />;
-  if (!dataReady) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin text-border" />
-      </div>
-    );
+  // If there's no authenticated user, show auth page
+  if (!user) {
+    return <AuthPage />;
   }
 
-  const initialCenter = preferredCity?.location;
+  // Use city coordinates if available, otherwise fallback to NYC
+  const initialCenter = cityLocation?.location || { lat: 40.7128, lng: -73.9060 };
   const initialRadius = profile?.defaultRadius || 50;
 
+  // Show appropriate layout based on user role
   return (
     <>
       {user.role === 'nurse' ? (
-        <LocationProvider 
-          initialCenter={initialCenter || { lat: 40.7128, lng: -74.0060 }}
-          initialRadius={initialRadius}
-        >
+        <LocationProvider initialCenter={initialCenter} initialRadius={initialRadius}>
           <NursePortalLayout>
             <ScrollToTop />
             <Switch>
@@ -114,6 +106,7 @@ function App() {
   );
 }
 
+// fallback 404 not found page
 function NotFound() {
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-gray-50">

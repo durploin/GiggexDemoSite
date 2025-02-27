@@ -108,23 +108,22 @@ export default function ProfilePage() {
     queryKey: ['/api/shift-types']
   });
 
-  // Update the form initialization to ensure number types
+  // Initialize form with profile data
   useEffect(() => {
     if (profile) {
-      console.log('Setting profile data:', profile); // Debug log
       form.reset({
         username: profile.username,
         email: profile.email,
         fullName: profile.fullName,
-        professionId: Number(profile.professionId),
+        professionId: profile.professionId || 5,
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
-        preferred_city_id: profile.preferred_city_id ? Number(profile.preferred_city_id) : undefined,
-        defaultRadius: Number(profile.defaultRadius) || 50,
+        preferred_city_id: profile.preferred_city_id,
+        defaultRadius: profile.defaultRadius || 50,
       });
 
-      setSelectedSpecialties(new Set(profile.specialties?.map(s => s.id) || []));
-      setSelectedShiftTypes(new Set(profile.shiftTypes?.map(s => s.id) || []));
+      setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
+      setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
     }
   }, [profile]);
 
@@ -161,11 +160,6 @@ export default function ProfilePage() {
 
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof profileSchema>) => {
-      console.log('Submitting profile update with values:', {
-        ...values,
-        preferred_city_id: values.preferred_city_id ? Number(values.preferred_city_id) : undefined
-      });
-
       const specialtyIds = Array.from(selectedSpecialties);
       const shiftTypeIds = Array.from(selectedShiftTypes);
 
@@ -174,7 +168,6 @@ export default function ProfilePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...values,
-          preferred_city_id: values.preferred_city_id ? Number(values.preferred_city_id) : undefined,
           specialtyIds,
           shiftTypeIds,
         }),
@@ -188,26 +181,14 @@ export default function ProfilePage() {
       return response.json();
     },
     onSuccess: (data) => {
-      console.log('Profile update successful:', {
-        id: data.id,
-        preferred_city_id: data.preferred_city_id,
-        defaultRadius: data.defaultRadius
-      });
-
-      // Update the cache with the new data
       queryClient.setQueryData(['/api/user/profile'], data);
-
-      // Invalidate related queries to ensure fresh data
-      queryClient.invalidateQueries({ queryKey: ['user'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/jobs'] });
-
+      queryClient.invalidateQueries({ queryKey: ['/api/user'] });
       toast({
         title: "Success",
         description: "Profile updated successfully",
       });
     },
     onError: (error: Error) => {
-      console.error('Profile update error:', error);
       toast({
         title: "Error",
         description: error.message,
@@ -357,7 +338,6 @@ export default function ProfilePage() {
                   </div>
                 </TabsContent>
 
-                {/* Update the locations tab content to match profession selection pattern */}
                 <TabsContent value="locations" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -371,9 +351,9 @@ export default function ProfilePage() {
                               <button
                                 key={city.id}
                                 type="button"
-                                onClick={() => field.onChange(Number(city.id))}
+                                onClick={() => field.onChange(city.id)}
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  Number(field.value) === Number(city.id)
+                                  field.value === city.id
                                     ? "bg-primary/25 text-primary font-medium"
                                     : "hover:bg-accent"
                                 }`}

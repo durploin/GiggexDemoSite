@@ -37,11 +37,12 @@ export default function AuthPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
 
-  const form = useForm<InsertUser>({
+  const form = useForm<InsertUser & { rememberMe?: boolean }>({
     resolver: zodResolver(insertUserSchema),
     defaultValues: {
       username: "",
       password: "",
+      rememberMe: false,
     },
   });
 
@@ -54,10 +55,16 @@ export default function AuthPage() {
     },
   });
 
-  async function onSubmit(values: InsertUser) {
+  async function onSubmit(values: InsertUser & { rememberMe?: boolean }) {
     setIsLoading(true);
     try {
-      const result = await login(values);
+      console.log('Attempting login with username:', values.username);
+      const result = await login({
+        username: values.username,
+        password: values.password,
+        rememberMe: values.rememberMe,
+      });
+
       if (!result.ok) {
         toast({
           variant: "destructive",
@@ -152,6 +159,31 @@ export default function AuthPage() {
                   </FormItem>
                 )}
               />
+              <div className="flex items-center justify-between">
+                <FormField
+                  control={form.control}
+                  name="rememberMe"
+                  render={({ field }) => (
+                    <FormItem className="flex items-center space-x-2">
+                      <FormControl>
+                        <Checkbox
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                      <FormLabel className="text-sm font-normal">Remember me</FormLabel>
+                    </FormItem>
+                  )}
+                />
+                <Button
+                  type="button"
+                  variant="link"
+                  className="text-sm"
+                  onClick={() => setShowChangePassword(true)}
+                >
+                  Change Password
+                </Button>
+              </div>
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

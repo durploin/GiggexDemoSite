@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, useState, ReactNode } from "react";
 
 type Center = { lat: number; lng: number } | null;
 
@@ -16,19 +16,8 @@ export function LocationProvider({ children, initialCenter, initialRadius }: {
   initialCenter: Center;
   initialRadius: number;
 }) {
-  const [center, setCenter] = useState<Center>(null);
+  const [center, setCenter] = useState<Center>(initialCenter);
   const [radius, setRadius] = useState(initialRadius);
-
-  // Set center when initialCenter has valid coordinates
-  useEffect(() => {
-    if (initialCenter?.lat !== undefined && initialCenter?.lng !== undefined) {
-      console.log('LocationProvider: Setting initial center to:', initialCenter);
-      setCenter(initialCenter);
-    } else {
-      console.log('LocationProvider: No valid initial center provided');
-      setCenter(null);
-    }
-  }, [initialCenter?.lat, initialCenter?.lng]);
 
   return (
     <LocationContext.Provider value={{ center, setCenter, radius, setRadius }}>
