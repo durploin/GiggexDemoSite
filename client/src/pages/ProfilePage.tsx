@@ -28,32 +28,40 @@ interface UserProfile {
 
 const formSchema = z.object({
   preferred_city_id: z.number().nullable(),
-  defaultRadius: z.number().min(1).max(500).default(50),
+  defaultRadius: z.number().min(1).max(500),
 });
 
 export default function ProfilePage() {
-  const [activeTab, setActiveTab] = useState("locations");
+  const [activeTab] = useState("locations");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      preferred_city_id: null,
-      defaultRadius: 50,
-    },
-  });
-
+  // Query profile first
   const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile']
   });
 
+  // Initialize form with default values
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      preferred_city_id: profile?.preferred_city_id || null,
+      defaultRadius: profile?.defaultRadius || 50,
+    }
+  });
+
+  // Then load cities
   const { data: cities = [], isLoading: isLoadingCities } = useQuery<City[]>({
     queryKey: ['/api/cities']
   });
 
+  // Update form when profile changes
   useEffect(() => {
     if (profile) {
+      console.log('Setting form values from profile:', {
+        preferred_city_id: profile.preferred_city_id,
+        defaultRadius: profile.defaultRadius
+      });
       form.reset({
         preferred_city_id: profile.preferred_city_id,
         defaultRadius: profile.defaultRadius,
@@ -63,6 +71,7 @@ export default function ProfilePage() {
 
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
+      console.log('Submitting values:', values);
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -95,13 +104,16 @@ export default function ProfilePage() {
     );
   }
 
+  const currentCityId = form.watch("preferred_city_id");
+  console.log('Current city ID:', currentCityId);
+
   return (
     <div className="container max-w-4xl mx-auto py-8 px-4">
       <Card>
         <CardContent className="p-6">
           <Form {...form}>
             <form onSubmit={form.handleSubmit((data) => updateProfile.mutateAsync(data))} className="space-y-6">
-              <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <Tabs value={activeTab}>
                 <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="basic-info">Basic Info</TabsTrigger>
                   <TabsTrigger value="locations">Locations</TabsTrigger>
@@ -122,7 +134,7 @@ export default function ProfilePage() {
                                 type="button"
                                 onClick={() => field.onChange(city.id)}
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  field.value === city.id
+                                  currentCityId === city.id
                                     ? "bg-primary/25 text-primary font-medium"
                                     : "hover:bg-accent"
                                 }`}
@@ -151,7 +163,6 @@ export default function ProfilePage() {
                     )}
                   />
                 </TabsContent>
-
                 <TabsContent value="basic-info" className="space-y-4 mt-4">
                   {/* Basic info fields removed for clarity */}
                 </TabsContent>
