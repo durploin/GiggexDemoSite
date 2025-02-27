@@ -111,6 +111,7 @@ export default function ProfilePage() {
   // Initialize form with profile data
   useEffect(() => {
     if (profile) {
+      console.log('Setting profile data:', profile); // Debug log
       form.reset({
         username: profile.username,
         email: profile.email,
@@ -118,12 +119,12 @@ export default function ProfilePage() {
         professionId: profile.professionId || 5,
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
-        preferred_city_id: profile.preferred_city_id,
+        preferred_city_id: profile.preferred_city_id, // Ensure this is set
         defaultRadius: profile.defaultRadius || 50,
       });
 
-      setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
-      setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
+      setSelectedSpecialties(new Set(profile.specialties?.map(s => s.id) || []));
+      setSelectedShiftTypes(new Set(profile.shiftTypes?.map(s => s.id) || []));
     }
   }, [profile]);
 
@@ -160,6 +161,7 @@ export default function ProfilePage() {
 
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof profileSchema>) => {
+      console.log('Submitting profile update with values:', values); // Debug log
       const specialtyIds = Array.from(selectedSpecialties);
       const shiftTypeIds = Array.from(selectedShiftTypes);
 
@@ -181,6 +183,7 @@ export default function ProfilePage() {
       return response.json();
     },
     onSuccess: (data) => {
+      console.log('Profile update successful:', data); // Debug log
       queryClient.setQueryData(['/api/user/profile'], data);
       queryClient.invalidateQueries({ queryKey: ['/api/user'] });
       toast({
@@ -189,6 +192,7 @@ export default function ProfilePage() {
       });
     },
     onError: (error: Error) => {
+      console.error('Profile update error:', error); // Debug log
       toast({
         title: "Error",
         description: error.message,
