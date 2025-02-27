@@ -355,20 +355,25 @@ export default function ProfilePage() {
                                 <Loader2 className="h-6 w-6 animate-spin" />
                               </div>
                             ) : (
-                              cities.map((city) => (
-                                <button
-                                  key={city.id}
-                                  type="button"
-                                  onClick={() => field.onChange(Number(city.id))}
-                                  className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                    field.value === city.id
-                                      ? "bg-primary/25 text-primary font-medium"
-                                      : "hover:bg-accent"
-                                  }`}
-                                >
-                                  {city.name}
-                                </button>
-                              ))
+                              cities.map((city) => {
+                                // Ensure we're comparing numbers
+                                const cityId = Number(city.id);
+                                const fieldValue = Number(field.value);
+                                return (
+                                  <button
+                                    key={cityId}
+                                    type="button"
+                                    onClick={() => field.onChange(cityId)}
+                                    className={`w-full text-left px-2 py-1 text-xs transition-colors ${
+                                      fieldValue === cityId
+                                        ? "bg-primary/25 text-primary font-medium"
+                                        : "hover:bg-accent"
+                                    }`}
+                                  >
+                                    {city.name}
+                                  </button>
+                                );
+                              })
                             )}
                           </div>
                         </FormControl>
