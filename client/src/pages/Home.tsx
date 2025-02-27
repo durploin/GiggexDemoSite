@@ -100,9 +100,9 @@ export default function Home() {
         setCenter(preferredCity.location);
         setRadius(Number(profile.defaultRadius) || 50);
       } else {
-        // Only use NYC coordinates as absolute fallback if no city is found
-        console.log('No preferred city found, using default coordinates');
-        setCenter({ lat: 40.7128, lng: -73.9060 });
+        // If no preferred city is set in profile, default to first city
+        console.log('No preferred city found in profile, defaulting to first available city');
+        setCenter(cities[0].location);
         setRadius(50);
       }
       setInitialLocationSet(true);
