@@ -11,26 +11,23 @@ import ScrollToTop from "@/components/ScrollToTop";
 import { LocationProvider } from "@/contexts/LocationContext";
 import { useQuery } from "@tanstack/react-query";
 
-interface UserProfile {
-  id: number;
-  preferred_city_id?: number;
-  defaultRadius?: number;
-}
-
 function App() {
   const { user, isLoading } = useUser();
 
-  const { data: profile } = useQuery<UserProfile>({
+  // Load profile data
+  const { data: profile, isLoading: isLoadingProfile } = useQuery({
     queryKey: ['/api/user/profile'],
     enabled: !!user
   });
 
-  const { data: cityLocation } = useQuery({
+  // Only load city location if we have a preferred city
+  const { data: cityLocation, isLoading: isLoadingCity } = useQuery({
     queryKey: ['/api/cities/location', profile?.preferred_city_id],
-    enabled: !!profile?.preferred_city_id
+    enabled: !!profile?.preferred_city_id,
   });
 
-  if (isLoading) {
+  // Wait for all data to load
+  if (isLoading || isLoadingProfile || (profile?.preferred_city_id && isLoadingCity)) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-border" />
@@ -42,11 +39,14 @@ function App() {
     return <AuthPage />;
   }
 
+  // Only initialize location context if we have valid city data
+  const initialCenter = cityLocation?.location || null;
+
   return (
     <>
       {user.role === 'nurse' ? (
         <LocationProvider 
-          initialCenter={cityLocation?.location || null} 
+          initialCenter={initialCenter}
           initialRadius={profile?.defaultRadius || 50}
         >
           <NursePortalLayout>

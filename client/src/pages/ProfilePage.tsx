@@ -40,15 +40,17 @@ const profileSchema = z.object({
 });
 
 export default function ProfilePage() {
-  const [activeTab, setActiveTab] = useState("basic-info");
+  const [activeTab, setActiveTab] = useState("locations");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Initialize form
   const form = useForm<z.infer<typeof profileSchema>>({
-    resolver: zodResolver(profileSchema)
+    resolver: zodResolver(profileSchema),
   });
 
-  const { data: profile } = useQuery<UserProfile>({
+  // Load profile and cities data
+  const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile']
   });
 
@@ -56,6 +58,7 @@ export default function ProfilePage() {
     queryKey: ['/api/cities']
   });
 
+  // Update form when profile loads
   useEffect(() => {
     if (profile) {
       form.reset({
@@ -87,6 +90,7 @@ export default function ProfilePage() {
     onSuccess: (data) => {
       queryClient.setQueryData(['/api/user/profile'], data);
       queryClient.invalidateQueries({ queryKey: ['/api/user'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/cities/location'] });
       toast({
         title: "Success",
         description: "Profile updated successfully",
@@ -94,7 +98,7 @@ export default function ProfilePage() {
     },
   });
 
-  if (isLoadingCities) {
+  if (isLoadingProfile || isLoadingCities) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-border" />
@@ -109,7 +113,7 @@ export default function ProfilePage() {
           <Form {...form}>
             <form onSubmit={form.handleSubmit((data) => updateProfile.mutateAsync(data))} className="space-y-6">
               <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-6">
+                <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="basic-info">Basic Info</TabsTrigger>
                   <TabsTrigger value="locations">Locations</TabsTrigger>
                 </TabsList>
@@ -157,6 +161,10 @@ export default function ProfilePage() {
                       </FormItem>
                     )}
                   />
+                </TabsContent>
+
+                <TabsContent value="basic-info" className="space-y-4 mt-4">
+                  {/* Basic Info Tab Content would go here */}
                 </TabsContent>
               </Tabs>
 
