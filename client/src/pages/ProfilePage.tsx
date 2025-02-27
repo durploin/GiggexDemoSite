@@ -41,37 +41,22 @@ export default function ProfilePage() {
     queryKey: ['/api/user/profile']
   });
 
-  // Initialize form with default values
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      preferred_city_id: profile?.preferred_city_id || null,
-      defaultRadius: profile?.defaultRadius || 50,
-    }
-  });
-
   // Then load cities
   const { data: cities = [], isLoading: isLoadingCities } = useQuery<City[]>({
     queryKey: ['/api/cities']
   });
 
-  // Update form when profile changes
-  useEffect(() => {
-    if (profile) {
-      console.log('Setting form values from profile:', {
-        preferred_city_id: profile.preferred_city_id,
-        defaultRadius: profile.defaultRadius
-      });
-      form.reset({
-        preferred_city_id: profile.preferred_city_id,
-        defaultRadius: profile.defaultRadius,
-      });
+  // Initialize form with profile data
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    values: {
+      preferred_city_id: profile?.preferred_city_id || null,
+      defaultRadius: profile?.defaultRadius || 50,
     }
-  }, [profile, form]);
+  });
 
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
-      console.log('Submitting values:', values);
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -105,7 +90,6 @@ export default function ProfilePage() {
   }
 
   const currentCityId = form.watch("preferred_city_id");
-  console.log('Current city ID:', currentCityId);
 
   return (
     <div className="container max-w-4xl mx-auto py-8 px-4">
@@ -156,13 +140,14 @@ export default function ProfilePage() {
                       <FormItem>
                         <FormLabel>Default Search Radius (miles)</FormLabel>
                         <FormControl>
-                          <Input {...field} type="number" min="1" max="500" />
+                          <Input {...field} type="number" min="1" max="500" onChange={e => field.onChange(Number(e.target.value))} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
                 </TabsContent>
+
                 <TabsContent value="basic-info" className="space-y-4 mt-4">
                   {/* Basic info fields removed for clarity */}
                 </TabsContent>
