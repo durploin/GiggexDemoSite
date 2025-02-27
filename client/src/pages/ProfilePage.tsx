@@ -74,6 +74,7 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Simplified form initialization
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -89,7 +90,6 @@ export default function ProfilePage() {
   });
 
   const currentProfessionId = form.watch("professionId");
-  const currentCityId = form.watch("preferred_city_id"); // Watch preferred_city_id
 
   // Data fetching queries
   const { data: profile } = useQuery<UserProfile>({
@@ -355,7 +355,7 @@ export default function ProfilePage() {
                                 type="button"
                                 onClick={() => field.onChange(city.id)}
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  currentCityId === city.id
+                                  field.value === city.id
                                     ? "bg-primary/25 text-primary font-medium"
                                     : "hover:bg-accent"
                                 }`}
