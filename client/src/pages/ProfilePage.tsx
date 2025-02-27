@@ -154,8 +154,13 @@ export default function ProfilePage() {
       return response.json();
     },
     onSuccess: (data) => {
-      queryClient.setQueryData(['/api/user/profile'], data);
+      // Force invalidate both user and profile queries
       queryClient.invalidateQueries({ queryKey: ['/api/user'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/user/profile'] });
+
+      // Remove any stale data from the cache
+      queryClient.removeQueries({ queryKey: ['/api/user/profile'] });
+
       toast({
         title: "Success",
         description: "Profile updated successfully",
@@ -479,4 +484,26 @@ function groupSpecialtiesByRange(specialties: Specialty[]): Array<{
   });
 
   return ranges;
+}
+
+function handleSpecialtyClick(specialtyId: number) {
+    //This function is missing in the original code, but is referenced in the edited version.  A dummy function is added here.  In a real scenario, this function would handle adding or removing specialties from the selectedSpecialties state.
+    const newSelectedSpecialties = new Set(selectedSpecialties);
+    if (selectedSpecialties.has(specialtyId)) {
+        newSelectedSpecialties.delete(specialtyId);
+    } else {
+        newSelectedSpecialties.add(specialtyId);
+    }
+    setSelectedSpecialties(newSelectedSpecialties);
+}
+
+function handleShiftTypeClick(shiftTypeId: number) {
+    //This function is missing in the original code, but is referenced in the edited version. A dummy function is added here. In a real scenario, this function would handle adding or removing shift types from the selectedShiftTypes state.
+    const newSelectedShiftTypes = new Set(selectedShiftTypes);
+    if (selectedShiftTypes.has(shiftTypeId)) {
+        newSelectedShiftTypes.delete(shiftTypeId);
+    } else {
+        newSelectedShiftTypes.add(shiftTypeId);
+    }
+    setSelectedShiftTypes(newSelectedShiftTypes);
 }
