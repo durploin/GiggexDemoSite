@@ -54,7 +54,7 @@ const profileSchema = z.object({
   professionId: z.number(),
   yearsOfExperience: z.number().default(0),
   certifications: z.array(z.string()).default([]),
-  preferred_city_id: z.number().optional(),
+  preferred_city_id: z.number(),
   defaultRadius: z.number().default(50),
 });
 
@@ -83,12 +83,14 @@ export default function ProfilePage() {
       professionId: 5,
       yearsOfExperience: 0,
       certifications: [],
-      preferred_city_id: undefined,
+      preferred_city_id: 11,
       defaultRadius: 50,
     }
   });
 
   const currentProfessionId = form.watch("professionId");
+  const currentCityId = form.watch("preferred_city_id");
+  console.log('Current city ID from form:', currentCityId);
 
   // Data fetching queries
   const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
@@ -112,6 +114,7 @@ export default function ProfilePage() {
   useEffect(() => {
     if (profile) {
       console.log('Setting form defaults with profile:', profile);
+      // Set all form values at once
       form.reset({
         username: profile.username,
         email: profile.email,
@@ -119,7 +122,7 @@ export default function ProfilePage() {
         professionId: profile.professionId || 5,
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
-        preferred_city_id: profile.preferred_city_id,
+        preferred_city_id: profile.preferred_city_id || 11, // Provide default if undefined
         defaultRadius: profile.defaultRadius || 50,
       });
 
@@ -353,25 +356,20 @@ export default function ProfilePage() {
                                 <Loader2 className="h-6 w-6 animate-spin" />
                               </div>
                             ) : (
-                              cities.map((city) => {
-                                // Ensure we're comparing numbers
-                                const cityId = Number(city.id);
-                                const fieldValue = Number(field.value);
-                                return (
-                                  <button
-                                    key={cityId}
-                                    type="button"
-                                    onClick={() => field.onChange(cityId)}
-                                    className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                      fieldValue === cityId
-                                        ? "bg-primary/25 text-primary font-medium"
-                                        : "hover:bg-accent"
-                                    }`}
-                                  >
-                                    {city.name}
-                                  </button>
-                                );
-                              })
+                              cities.map((city) => (
+                                <button
+                                  key={city.id}
+                                  type="button"
+                                  onClick={() => field.onChange(city.id)}
+                                  className={`w-full text-left px-2 py-1 text-xs transition-colors ${
+                                    field.value === Number(city.id)
+                                      ? "bg-primary/25 text-primary font-medium"
+                                      : "hover:bg-accent"
+                                  }`}
+                                >
+                                  {city.name}
+                                </button>
+                              ))
                             )}
                           </div>
                         </FormControl>
