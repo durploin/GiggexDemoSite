@@ -1,12 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "@/contexts/LocationContext";
 import { useUser } from "@/hooks/use-user";
@@ -19,7 +13,7 @@ import JobStats from "@/components/JobStats";
 import { NavigationControls, RadiusControl } from "@/components/SearchControls";
 import { Skeleton } from "@/components/ui/skeleton";
 
-// Keep interfaces consistent
+// Keep interfaces consistent with database schema
 interface Hospital {
   id: number;
   name: string;
@@ -33,11 +27,9 @@ interface City {
   location: { lat: number; lng: number };
 }
 
-interface UserShiftType {
+interface UserSpecialty {
   id: number;
   name: string;
-  code: string;
-  isPrimary: boolean;
 }
 
 interface UserProfile {
@@ -45,14 +37,13 @@ interface UserProfile {
   username: string;
   email: string;
   fullName: string;
-  defaultRadius?: number;
+  professionId: number;
+  specialties: UserSpecialty[];
+  shiftTypes: Array<{ id: number; name: string }>;
   preferred_city_id?: number;
-  specialties?: { id: number; name: string }[];
-  shiftTypes?: UserShiftType[];
+  defaultRadius: number;
 }
 
-
-// Update ShiftType interface to match database schema
 interface ShiftType {
   id: number;
   name: string;
@@ -77,6 +68,12 @@ export default function Home() {
   const { data: cities = [], isLoading: citiesLoading } = useQuery<City[]>({
     queryKey: ['/api/cities'],
     staleTime: 30000,
+  });
+
+  // Fetch user profile
+  const { data: profile, isLoading: profileLoading } = useQuery<UserProfile>({
+    queryKey: ['/api/user/profile'],
+    enabled: !!user?.id
   });
 
   const { data: hospitals = [], isLoading: hospitalsLoading } = useQuery<Hospital[]>({
@@ -183,7 +180,7 @@ export default function Home() {
     staleTime: 30000,
   });
 
-  if (hospitalsLoading || citiesLoading || isLoadingShiftTypes) {
+  if (hospitalsLoading || citiesLoading || profileLoading || isLoadingShiftTypes) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-border" />
