@@ -71,6 +71,16 @@ export default function AuthPage() {
           title: "Login failed",
           description: "Please try password: '1234' for test accounts",
         });
+      } else {
+        // After successful login, fetch user profile to verify data
+        const profileResponse = await fetch('/api/user/profile', {
+          credentials: 'include'
+        });
+        const profileData = await profileResponse.json();
+        console.log('Profile data after login:', {
+          preferred_city_id: profileData.preferred_city_id,
+          defaultRadius: profileData.defaultRadius
+        });
       }
     } catch (error) {
       toast({
