@@ -54,7 +54,7 @@ const profileSchema = z.object({
   professionId: z.number(),
   yearsOfExperience: z.number().default(0),
   certifications: z.array(z.string()).default([]),
-  preferred_city_id: z.coerce.number(),
+  preferred_city_id: z.number(),
   defaultRadius: z.number().default(50),
 });
 
@@ -114,18 +114,16 @@ export default function ProfilePage() {
   useEffect(() => {
     if (profile) {
       console.log('Setting form defaults with profile:', profile);
-      const formValues = {
+      form.reset({
         username: profile.username,
         email: profile.email,
         fullName: profile.fullName,
         professionId: profile.professionId || 5,
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
-        preferred_city_id: profile.preferred_city_id,
+        preferred_city_id: profile.preferred_city_id || 11,
         defaultRadius: profile.defaultRadius || 50,
-      };
-      console.log('Form values being set:', formValues);
-      form.reset(formValues);
+      });
 
       setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
       setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
