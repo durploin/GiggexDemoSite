@@ -11,11 +11,17 @@ import ScrollToTop from "@/components/ScrollToTop";
 import { LocationProvider } from "@/contexts/LocationContext";
 import { useQuery } from "@tanstack/react-query";
 
+interface UserProfile {
+  id: number;
+  preferred_city_id: number | null;
+  defaultRadius: number;
+}
+
 function App() {
   const { user, isLoading: isLoadingUser } = useUser();
 
   // Load profile data
-  const { data: profile, isLoading: isLoadingProfile } = useQuery({
+  const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
     enabled: !!user?.id
   });

@@ -36,24 +36,34 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Query profile first
-  const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
-    queryKey: ['/api/user/profile']
-  });
-
-  // Then load cities
+  // Query cities first to ensure they're available
   const { data: cities = [], isLoading: isLoadingCities } = useQuery<City[]>({
     queryKey: ['/api/cities']
   });
 
-  // Initialize form with profile data
+  // Then load profile
+  const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
+    queryKey: ['/api/user/profile']
+  });
+
+  // Initialize form with null values
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    values: {
-      preferred_city_id: profile?.preferred_city_id || null,
-      defaultRadius: profile?.defaultRadius || 50,
+    defaultValues: {
+      preferred_city_id: null,
+      defaultRadius: 50,
     }
   });
+
+  // Update form when profile changes
+  useEffect(() => {
+    if (profile) {
+      form.reset({
+        preferred_city_id: profile.preferred_city_id,
+        defaultRadius: profile.defaultRadius || 50,
+      });
+    }
+  }, [profile, form]);
 
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
@@ -118,7 +128,7 @@ export default function ProfilePage() {
                                 type="button"
                                 onClick={() => field.onChange(city.id)}
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  currentCityId === city.id
+                                  field.value === city.id
                                     ? "bg-primary/25 text-primary font-medium"
                                     : "hover:bg-accent"
                                 }`}
@@ -140,7 +150,7 @@ export default function ProfilePage() {
                       <FormItem>
                         <FormLabel>Default Search Radius (miles)</FormLabel>
                         <FormControl>
-                          <Input {...field} type="number" min="1" max="500" onChange={e => field.onChange(Number(e.target.value))} />
+                          <Input {...field} type="number" min="1" max="500" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
