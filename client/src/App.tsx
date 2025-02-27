@@ -21,41 +21,18 @@ import ScrollToTop from "@/components/ScrollToTop";
 import ContractsPage from "@/pages/ContractsPage";
 import InvoicesPage from "@/pages/InvoicesPage";
 
-interface UserProfile {
-  id: number;
-  preferred_city_id?: number;
-  defaultRadius?: number;
-  role: string;
-}
-
-interface City {
-  id: number;
-  name: string;
-  location: {
-    lat: number;
-    lng: number;
-  };
-}
-
 function App() {
   const { user, isLoading } = useUser();
   const [dataReady, setDataReady] = useState(false);
 
   // Get user profile only when we have a user
-  const { data: profile, isLoading: profileLoading } = useQuery<UserProfile>({
+  const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ['/api/user/profile'],
-    enabled: !!user?.id,
-    onSuccess: (data) => {
-      console.log('Profile loaded:', {
-        id: data.id,
-        preferred_city_id: data.preferred_city_id,
-        defaultRadius: data.defaultRadius
-      });
-    }
+    enabled: !!user?.id
   });
 
   // Get all cities
-  const { data: cities = [], isLoading: citiesLoading } = useQuery<City[]>({
+  const { data: cities = [], isLoading: citiesLoading } = useQuery({
     queryKey: ['/api/cities'],
     enabled: true
   });
@@ -71,7 +48,7 @@ function App() {
     }
 
     const profileCityId = Number(profile.preferred_city_id);
-    const city = cities.find(city => Number(city.id) === profileCityId);
+    const city = cities.find(city => city.id === profileCityId);
 
     console.log('City lookup result:', {
       profileCityId,

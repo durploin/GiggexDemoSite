@@ -161,7 +161,11 @@ export default function ProfilePage() {
 
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof profileSchema>) => {
-      console.log('Submitting profile update with values:', values); // Debug log
+      console.log('Submitting profile update with values:', {
+        ...values,
+        preferred_city_id: values.preferred_city_id ? Number(values.preferred_city_id) : undefined
+      });
+
       const specialtyIds = Array.from(selectedSpecialties);
       const shiftTypeIds = Array.from(selectedShiftTypes);
 
@@ -170,6 +174,7 @@ export default function ProfilePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...values,
+          preferred_city_id: values.preferred_city_id ? Number(values.preferred_city_id) : undefined,
           specialtyIds,
           shiftTypeIds,
         }),
@@ -183,17 +188,26 @@ export default function ProfilePage() {
       return response.json();
     },
     onSuccess: (data) => {
-      console.log('Profile update successful:', data); // Debug log
+      console.log('Profile update successful:', {
+        id: data.id,
+        preferred_city_id: data.preferred_city_id,
+        defaultRadius: data.defaultRadius
+      });
+
+      // Update the cache with the new data
       queryClient.setQueryData(['/api/user/profile'], data);
-      queryClient.invalidateQueries({ queryKey: ['/api/user'] });
+
+      // Invalidate related queries to ensure fresh data
+      queryClient.invalidateQueries({ queryKey: ['user'] });
       queryClient.invalidateQueries({ queryKey: ['/api/jobs'] });
+
       toast({
         title: "Success",
         description: "Profile updated successfully",
       });
     },
     onError: (error: Error) => {
-      console.error('Profile update error:', error); // Debug log
+      console.error('Profile update error:', error);
       toast({
         title: "Error",
         description: error.message,
