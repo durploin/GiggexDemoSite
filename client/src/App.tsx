@@ -61,7 +61,7 @@ function App() {
     return <AuthPage />;
   }
 
-  // Use city coordinates if available, otherwise fallback to NYC
+  // Use city coordinates if available, otherwise fallback to the profile's default
   const initialCenter = cityLocation?.location || { lat: 40.7128, lng: -73.9060 };
   const initialRadius = profile?.defaultRadius || 50;
 
