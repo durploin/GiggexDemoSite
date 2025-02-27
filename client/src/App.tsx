@@ -41,14 +41,14 @@ function App() {
   const { user, isLoading } = useUser();
   const [dataReady, setDataReady] = useState(false);
 
-  // Get user profile
-  const { data: profile } = useQuery<UserProfile>({
+  // Get user profile only when we have a user
+  const { data: profile, isLoading: profileLoading } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
     enabled: !!user?.id
   });
 
   // Get all cities
-  const { data: cities = [] } = useQuery<City[]>({
+  const { data: cities = [], isLoading: citiesLoading } = useQuery<City[]>({
     queryKey: ['/api/cities'],
     enabled: true
   });
@@ -82,15 +82,16 @@ function App() {
       preferredCity: preferredCity?.name || 'none'
     });
 
+    // Changed: Don't require preferredCity to be present
     return !!profile && cities.length > 0;
-  }, [profile, cities, preferredCity]);
+  }, [profile, cities]);
 
   // Update data ready state only when we have everything needed
   if (!dataReady && shouldSetDataReady) {
     setDataReady(true);
   }
 
-  if (isLoading) {
+  if (isLoading || profileLoading || citiesLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-border" />

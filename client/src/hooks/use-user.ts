@@ -82,14 +82,19 @@ export function useUser() {
   const loginMutation = useMutation<RequestResult, Error, InsertUser>({
     mutationFn: (userData) => handleRequest('/api/login', 'POST', userData),
     onSuccess: () => {
+      // Invalidate both user and profile queries after login
       queryClient.invalidateQueries({ queryKey: ['user'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/user/profile'] });
+      // Also invalidate cities to ensure fresh data
+      queryClient.invalidateQueries({ queryKey: ['/api/cities'] });
     },
   });
 
   const logoutMutation = useMutation<RequestResult, Error>({
     mutationFn: () => handleRequest('/api/logout', 'POST'),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['user'] });
+      // Clear all queries on logout
+      queryClient.clear();
     },
   });
 
@@ -97,6 +102,7 @@ export function useUser() {
     mutationFn: (profileData) => handleRequest('/api/user/profile', 'PUT', profileData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/user/profile'] });
       queryClient.invalidateQueries({ queryKey: ['/api/jobs'] });
     },
   });
