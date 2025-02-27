@@ -5,11 +5,11 @@ import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 interface City {
   id: number;
@@ -22,21 +22,13 @@ interface City {
 
 interface UserProfile {
   id: number;
-  username: string;
-  email: string;
-  fullName: string;
-  professionId: number;
-  preferred_city_id?: number;
+  preferred_city_id: number | null;
   defaultRadius: number;
 }
 
-const profileSchema = z.object({
-  username: z.string(),
-  email: z.string().email(),
-  fullName: z.string(),
-  professionId: z.number(),
-  preferred_city_id: z.number().optional(),
-  defaultRadius: z.number().default(50),
+const formSchema = z.object({
+  preferred_city_id: z.number().nullable(),
+  defaultRadius: z.number().min(1).max(500).default(50),
 });
 
 export default function ProfilePage() {
@@ -44,12 +36,14 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Initialize form
-  const form = useForm<z.infer<typeof profileSchema>>({
-    resolver: zodResolver(profileSchema),
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      preferred_city_id: null,
+      defaultRadius: 50,
+    },
   });
 
-  // Load profile and cities data
   const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile']
   });
@@ -58,14 +52,9 @@ export default function ProfilePage() {
     queryKey: ['/api/cities']
   });
 
-  // Update form when profile loads
   useEffect(() => {
     if (profile) {
       form.reset({
-        username: profile.username,
-        email: profile.email,
-        fullName: profile.fullName,
-        professionId: profile.professionId,
         preferred_city_id: profile.preferred_city_id,
         defaultRadius: profile.defaultRadius,
       });
@@ -73,7 +62,7 @@ export default function ProfilePage() {
   }, [profile, form]);
 
   const updateProfile = useMutation({
-    mutationFn: async (values: z.infer<typeof profileSchema>) => {
+    mutationFn: async (values: z.infer<typeof formSchema>) => {
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -133,7 +122,7 @@ export default function ProfilePage() {
                                 type="button"
                                 onClick={() => field.onChange(city.id)}
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  Number(field.value) === city.id
+                                  field.value === city.id
                                     ? "bg-primary/25 text-primary font-medium"
                                     : "hover:bg-accent"
                                 }`}
@@ -164,7 +153,7 @@ export default function ProfilePage() {
                 </TabsContent>
 
                 <TabsContent value="basic-info" className="space-y-4 mt-4">
-                  {/* Basic Info Tab Content would go here */}
+                  {/* Basic info fields removed for clarity */}
                 </TabsContent>
               </Tabs>
 
@@ -175,10 +164,6 @@ export default function ProfilePage() {
                   onClick={() => {
                     if (profile) {
                       form.reset({
-                        username: profile.username,
-                        email: profile.email,
-                        fullName: profile.fullName,
-                        professionId: profile.professionId,
                         preferred_city_id: profile.preferred_city_id,
                         defaultRadius: profile.defaultRadius,
                       });

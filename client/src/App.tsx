@@ -12,22 +12,22 @@ import { LocationProvider } from "@/contexts/LocationContext";
 import { useQuery } from "@tanstack/react-query";
 
 function App() {
-  const { user, isLoading } = useUser();
+  const { user, isLoading: isLoadingUser } = useUser();
 
   // Load profile data
   const { data: profile, isLoading: isLoadingProfile } = useQuery({
     queryKey: ['/api/user/profile'],
-    enabled: !!user
+    enabled: !!user?.id
   });
 
-  // Only load city location if we have a preferred city
+  // Load city location only if we have a preferred city
   const { data: cityLocation, isLoading: isLoadingCity } = useQuery({
     queryKey: ['/api/cities/location', profile?.preferred_city_id],
     enabled: !!profile?.preferred_city_id,
   });
 
-  // Wait for all data to load
-  if (isLoading || isLoadingProfile || (profile?.preferred_city_id && isLoadingCity)) {
+  // Wait for all required data to load
+  if (isLoadingUser || isLoadingProfile || (profile?.preferred_city_id && isLoadingCity)) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-border" />
@@ -39,14 +39,11 @@ function App() {
     return <AuthPage />;
   }
 
-  // Only initialize location context if we have valid city data
-  const initialCenter = cityLocation?.location || null;
-
   return (
     <>
       {user.role === 'nurse' ? (
         <LocationProvider 
-          initialCenter={initialCenter}
+          initialCenter={cityLocation?.location || null}
           initialRadius={profile?.defaultRadius || 50}
         >
           <NursePortalLayout>
