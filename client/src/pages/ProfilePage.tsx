@@ -69,8 +69,6 @@ const PROFESSIONS = {
 
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState("basic-info");
-  const [selectedSpecialties, setSelectedSpecialties] = useState<Set<number>>(new Set());
-  const [selectedShiftTypes, setSelectedShiftTypes] = useState<Set<number>>(new Set());
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -109,7 +107,6 @@ export default function ProfilePage() {
     queryKey: ['/api/shift-types']
   });
 
-  // Update form when profile loads
   useEffect(() => {
     if (profile) {
       form.reset({
@@ -122,38 +119,31 @@ export default function ProfilePage() {
         preferred_city_id: profile.preferred_city_id,
         defaultRadius: profile.defaultRadius,
       });
-
-      setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
-      setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
     }
   }, [profile, form]);
 
-  // Reset specialties when profession changes
-  useEffect(() => {
-    if (profile && currentProfessionId !== profile.professionId) {
-      setSelectedSpecialties(new Set());
-    }
-  }, [currentProfessionId, profile]);
 
   const handleSpecialtyClick = (specialtyId: number) => {
-    setSelectedSpecialties(prev => {
-      const next = new Set(prev);
-      if (next.has(specialtyId)) {
-        next.delete(specialtyId);
+    form.setValue("specialties", (prev: number[] | undefined) => {
+      const next = [...(prev || [])];
+      const index = next.indexOf(specialtyId);
+      if (index === -1) {
+        next.push(specialtyId);
       } else {
-        next.add(specialtyId);
+        next.splice(index, 1);
       }
       return next;
     });
   };
 
   const handleShiftTypeClick = (shiftTypeId: number) => {
-    setSelectedShiftTypes(prev => {
-      const next = new Set(prev);
-      if (next.has(shiftTypeId)) {
-        next.delete(shiftTypeId);
+    form.setValue("shiftTypes", (prev: number[] | undefined) => {
+      const next = [...(prev || [])];
+      const index = next.indexOf(shiftTypeId);
+      if (index === -1) {
+        next.push(shiftTypeId);
       } else {
-        next.add(shiftTypeId);
+        next.splice(index, 1);
       }
       return next;
     });
@@ -161,16 +151,13 @@ export default function ProfilePage() {
 
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof profileSchema>) => {
-      const specialtyIds = Array.from(selectedSpecialties);
-      const shiftTypeIds = Array.from(selectedShiftTypes);
-
       const response = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...values,
-          specialtyIds,
-          shiftTypeIds,
+          specialtyIds: values.specialties,
+          shiftTypeIds: values.shiftTypes,
         }),
         credentials: "include",
       });
@@ -238,7 +225,7 @@ export default function ProfilePage() {
                                 type="button"
                                 onClick={() => field.onChange(Number(id))}
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  field.value === Number(id)
+                                  Number(field.value) === Number(id)
                                     ? "bg-primary/25 text-primary font-medium"
                                     : "hover:bg-accent"
                                 }`}
@@ -300,7 +287,7 @@ export default function ProfilePage() {
                                 type="button"
                                 onClick={() => handleSpecialtyClick(specialty.id)}
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
-                                  selectedSpecialties.has(specialty.id)
+                                  form.watch("specialties")?.includes(specialty.id)
                                     ? "bg-primary/25 text-primary font-medium"
                                     : ""
                                 }`}
@@ -325,7 +312,7 @@ export default function ProfilePage() {
                           type="button"
                           onClick={() => handleShiftTypeClick(shiftType.id)}
                           className={`w-full text-left px-2 py-1 text-xs transition-colors hover:bg-accent ${
-                            selectedShiftTypes.has(shiftType.id)
+                            form.watch("shiftTypes")?.includes(shiftType.id)
                               ? "bg-primary/25 text-primary font-medium"
                               : ""
                           }`}
@@ -355,7 +342,7 @@ export default function ProfilePage() {
                                 type="button"
                                 onClick={() => field.onChange(city.id)}
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  field.value === city.id
+                                  Number(field.value) === city.id
                                     ? "bg-primary/25 text-primary font-medium"
                                     : "hover:bg-accent"
                                 }`}
@@ -453,8 +440,6 @@ export default function ProfilePage() {
                         preferred_city_id: profile.preferred_city_id,
                         defaultRadius: profile.defaultRadius,
                       });
-                      setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
-                      setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
                     }
                   }}
                 >

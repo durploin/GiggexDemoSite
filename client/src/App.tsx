@@ -61,8 +61,8 @@ function App() {
     return <AuthPage />;
   }
 
-  // Use city coordinates if available, otherwise fallback to the profile's default
-  const initialCenter = cityLocation?.location || { lat: 40.7128, lng: -73.9060 };
+  // Only initialize location context if we have valid location data
+  const initialCenter = cityLocation?.location || null;
   const initialRadius = profile?.defaultRadius || 50;
 
   // Show appropriate layout based on user role
