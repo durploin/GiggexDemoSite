@@ -116,7 +116,7 @@ export default function ProfilePage() {
         username: profile.username,
         email: profile.email,
         fullName: profile.fullName,
-        professionId: Number(profile.professionId) || 5,
+        professionId: Number(profile.professionId),
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
         preferred_city_id: profile.preferred_city_id ? Number(profile.preferred_city_id) : undefined,

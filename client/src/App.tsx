@@ -114,7 +114,7 @@ function App() {
     defaultRadius: profile?.defaultRadius
   });
 
-  // Get center coordinates from preferred city or use NYC as fallback
+  // Get center coordinates from preferred city
   const initialCenter = preferredCity?.location;
   const initialRadius = Number(profile?.defaultRadius) || 50;
 
@@ -126,7 +126,10 @@ function App() {
   return (
     <>
       {user.role === 'nurse' ? (
-        <LocationProvider initialCenter={initialCenter || { lat: 40.7128, lng: -73.9060 }} initialRadius={initialRadius}>
+        <LocationProvider 
+          initialCenter={initialCenter || { lat: 40.7128, lng: -73.9060 }} 
+          initialRadius={initialRadius}
+        >
           <NursePortalLayout>
             <ScrollToTop />
             <Switch>
