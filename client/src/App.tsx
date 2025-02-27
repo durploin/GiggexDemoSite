@@ -81,7 +81,7 @@ function App() {
     return city;
   }, [profile?.preferred_city_id, cities]);
 
-  // Only set data ready when we have all required data
+  // Keep interfaces consistent with database schema
   const shouldSetDataReady = useMemo(() => {
     console.log('Checking data readiness:', {
       hasProfile: !!profile,
@@ -129,7 +129,7 @@ function App() {
     <>
       {user.role === 'nurse' ? (
         <LocationProvider 
-          initialCenter={initialCenter} 
+          initialCenter={initialCenter || { lat: 40.7128, lng: -74.0060 }} // NYC as fallback
           initialRadius={initialRadius}
         >
           <NursePortalLayout>
