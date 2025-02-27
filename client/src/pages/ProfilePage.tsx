@@ -47,6 +47,7 @@ interface UserProfile {
   role: string;
 }
 
+// Return to simple schema definition
 const profileSchema = z.object({
   username: z.string(),
   email: z.string().email(),
@@ -74,6 +75,7 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Form initialization goes back to defaults that worked
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -110,7 +112,7 @@ export default function ProfilePage() {
     queryKey: ['/api/shift-types']
   });
 
-  // Initialize form with profile data
+  // Keep initialization simple like other working fields
   useEffect(() => {
     if (profile) {
       console.log('Setting form defaults with profile:', profile);
