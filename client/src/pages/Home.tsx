@@ -92,7 +92,7 @@ export default function Home() {
 
       // Find the preferred city from the cities list, ensuring number comparison
       const preferredCity = profile.preferred_city_id 
-        ? cities.find(city => city.id === Number(profile.preferred_city_id))
+        ? cities.find(city => Number(city.id) === Number(profile.preferred_city_id))
         : null;
 
       if (preferredCity) {
@@ -100,9 +100,10 @@ export default function Home() {
         setCenter(preferredCity.location);
         setRadius(Number(profile.defaultRadius) || 50);
       } else {
-        // Only fallback to first city if no preferred city is set
-        console.log('No preferred city found, defaulting to first city'); // Debug log
-        setCenter(cities[0].location);
+        // Default to NYC if no preferred city is found
+        const nycCity = cities.find(city => city.name === "New York");
+        console.log('No preferred city found, defaulting to NYC'); // Debug log
+        setCenter(nycCity?.location || { lat: 40.7128, lng: -73.9060 });
         setRadius(50);
       }
       setInitialLocationSet(true);
