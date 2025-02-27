@@ -2,7 +2,7 @@ import { Switch, Route, Redirect } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { LocationProvider } from "@/contexts/LocationContext";
 import AuthPage from "@/pages/AuthPage";
@@ -44,7 +44,7 @@ function App() {
   // Get user profile
   const { data: profile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
-    enabled: !!user
+    enabled: !!user?.id
   });
 
   // Get all cities
@@ -75,17 +75,20 @@ function App() {
   }, [profile?.preferred_city_id, cities]);
 
   // Only set data ready when we have all required data
-  useEffect(() => {
+  const shouldSetDataReady = useMemo(() => {
     console.log('Checking data readiness:', {
       hasProfile: !!profile,
       citiesLoaded: cities.length > 0,
       preferredCity: preferredCity?.name || 'none'
     });
 
-    if (profile && cities.length > 0) {
-      setDataReady(true);
-    }
+    return !!profile && cities.length > 0;
   }, [profile, cities, preferredCity]);
+
+  // Update data ready state only when we have everything needed
+  if (!dataReady && shouldSetDataReady) {
+    setDataReady(true);
+  }
 
   if (isLoading) {
     return (

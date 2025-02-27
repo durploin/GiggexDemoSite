@@ -16,18 +16,19 @@ export function LocationProvider({ children, initialCenter, initialRadius }: {
   initialCenter: Center;
   initialRadius: number;
 }) {
-  console.log('LocationProvider initializing with:', { initialCenter, initialRadius });
-
   const [center, setCenter] = useState<Center>(null);
   const [radius, setRadius] = useState(initialRadius);
 
-  // Only set center when we have valid coordinates
+  // Set center when initialCenter has valid coordinates
   useEffect(() => {
-    if (initialCenter?.lat && initialCenter?.lng) {
-      console.log('Setting initial center:', initialCenter);
+    if (initialCenter?.lat !== undefined && initialCenter?.lng !== undefined) {
+      console.log('LocationProvider: Setting initial center to:', initialCenter);
       setCenter(initialCenter);
+    } else {
+      console.log('LocationProvider: No valid initial center provided');
+      setCenter(null);
     }
-  }, [initialCenter]);
+  }, [initialCenter?.lat, initialCenter?.lng]);
 
   return (
     <LocationContext.Provider value={{ center, setCenter, radius, setRadius }}>
