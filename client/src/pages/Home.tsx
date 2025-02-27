@@ -71,6 +71,7 @@ export default function Home() {
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>("all");
   const [selectedShiftTypeId, setSelectedShiftTypeId] = useState<string>("all");
   const mapRef = useRef(null);
+  const [initialLocationSet, setInitialLocationSet] = useState(false);
 
   // First fetch cities data
   const { data: cities = [], isLoading: citiesLoading } = useQuery<City[]>({
@@ -86,9 +87,11 @@ export default function Home() {
 
   // Set initial location when profile and cities are loaded
   useEffect(() => {
-    if (!citiesLoading && !profileLoading && profile && cities.length > 0) {
+    if (!citiesLoading && !profileLoading && profile && cities.length > 0 && !initialLocationSet) {
       // Find the preferred city from the cities list
-      const preferredCity = cities.find(city => city.id === profile.preferred_city_id);
+      const preferredCity = profile.preferred_city_id 
+        ? cities.find(city => city.id === profile.preferred_city_id)
+        : null;
 
       if (preferredCity) {
         console.log('Setting center to preferred city:', preferredCity.name);
@@ -100,8 +103,9 @@ export default function Home() {
         setCenter(cities[0].location);
         setRadius(50);
       }
+      setInitialLocationSet(true);
     }
-  }, [profile, cities, setCenter, setRadius, citiesLoading, profileLoading]);
+  }, [profile, cities, setCenter, setRadius, citiesLoading, profileLoading, initialLocationSet]);
 
   const { data: hospitals = [], isLoading: hospitalsLoading } = useQuery<Hospital[]>({
     queryKey: ['/api/hospitals'],
