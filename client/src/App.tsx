@@ -44,7 +44,14 @@ function App() {
   // Get user profile only when we have a user
   const { data: profile, isLoading: profileLoading } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
-    enabled: !!user?.id
+    enabled: !!user?.id,
+    onSuccess: (data) => {
+      console.log('Profile loaded:', {
+        id: data.id,
+        preferred_city_id: data.preferred_city_id,
+        defaultRadius: data.defaultRadius
+      });
+    }
   });
 
   // Get all cities
@@ -84,7 +91,7 @@ function App() {
 
     // Changed: Don't require preferredCity to be present
     return !!profile && cities.length > 0;
-  }, [profile, cities]);
+  }, [profile, cities, preferredCity]);
 
   // Update data ready state only when we have everything needed
   if (!dataReady && shouldSetDataReady) {

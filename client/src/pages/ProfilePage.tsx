@@ -186,6 +186,7 @@ export default function ProfilePage() {
       console.log('Profile update successful:', data); // Debug log
       queryClient.setQueryData(['/api/user/profile'], data);
       queryClient.invalidateQueries({ queryKey: ['/api/user'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/jobs'] });
       toast({
         title: "Success",
         description: "Profile updated successfully",
