@@ -90,15 +90,15 @@ export default function Home() {
     if (!citiesLoading && !profileLoading && profile && cities.length > 0 && !initialLocationSet) {
       console.log('Setting initial location with profile:', profile); // Debug log
 
-      // Find the preferred city from the cities list
+      // Find the preferred city from the cities list, ensuring number comparison
       const preferredCity = profile.preferred_city_id 
-        ? cities.find(city => city.id === profile.preferred_city_id)
+        ? cities.find(city => city.id === Number(profile.preferred_city_id))
         : null;
 
       if (preferredCity) {
         console.log('Found preferred city:', preferredCity.name); // Debug log
         setCenter(preferredCity.location);
-        setRadius(profile.defaultRadius || 50);
+        setRadius(Number(profile.defaultRadius) || 50);
       } else {
         // Only fallback to first city if no preferred city is set
         console.log('No preferred city found, defaulting to first city'); // Debug log
