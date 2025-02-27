@@ -70,8 +70,8 @@ export default function SchedulePage() {
 
     if (selectedEvent) {
       // Update existing event
-      setEvents(events.map(event => 
-        event.id === selectedEvent.id 
+      setEvents(events.map(event =>
+        event.id === selectedEvent.id
           ? { ...newEvent as CalendarEvent, id: selectedEvent.id }
           : event
       ));
@@ -110,18 +110,15 @@ export default function SchedulePage() {
     <div className="container mx-auto py-6 space-y-6">
       <Card>
         <CardContent className="p-6">
-          <div className="flex justify-between items-center mb-6">
-            <h1 className="text-2xl font-semibold">My Schedule</h1>
-            <div className="flex items-center gap-4">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  console.log('Sync with Google Calendar');
-                }}
-              >
-                Sync with Google Calendar
-              </Button>
-            </div>
+          <div className="flex justify-end items-center gap-4">
+            <Button
+              variant="outline"
+              onClick={() => {
+                console.log('Sync with Google Calendar');
+              }}
+            >
+              Sync with Google Calendar
+            </Button>
           </div>
 
           <div className="h-[800px]">
@@ -193,8 +190,8 @@ export default function SchedulePage() {
                   id="start"
                   type="datetime-local"
                   value={formatDateTimeLocal(newEvent.start)}
-                  onChange={(e) => setNewEvent({ 
-                    ...newEvent, 
+                  onChange={(e) => setNewEvent({
+                    ...newEvent,
                     start: new Date(e.target.value),
                     allDay: false
                   })}
@@ -206,8 +203,8 @@ export default function SchedulePage() {
                   id="end"
                   type="datetime-local"
                   value={formatDateTimeLocal(newEvent.end)}
-                  onChange={(e) => setNewEvent({ 
-                    ...newEvent, 
+                  onChange={(e) => setNewEvent({
+                    ...newEvent,
                     end: new Date(e.target.value),
                     allDay: false
                   })}
