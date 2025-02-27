@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -47,7 +47,6 @@ interface UserProfile {
   role: string;
 }
 
-// Return to simple schema definition
 const profileSchema = z.object({
   username: z.string(),
   email: z.string().email(),
@@ -55,7 +54,7 @@ const profileSchema = z.object({
   professionId: z.number(),
   yearsOfExperience: z.number().default(0),
   certifications: z.array(z.string()).default([]),
-  preferred_city_id: z.number(),
+  preferred_city_id: z.number().optional(),
   defaultRadius: z.number().default(50),
 });
 
@@ -75,7 +74,6 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Form initialization goes back to defaults that worked
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -85,14 +83,12 @@ export default function ProfilePage() {
       professionId: 5,
       yearsOfExperience: 0,
       certifications: [],
-      preferred_city_id: 11,
+      preferred_city_id: undefined,
       defaultRadius: 50,
     }
   });
 
   const currentProfessionId = form.watch("professionId");
-  const currentCityId = form.watch("preferred_city_id");
-  console.log('Current city ID from form:', currentCityId);
 
   // Data fetching queries
   const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
@@ -112,10 +108,9 @@ export default function ProfilePage() {
     queryKey: ['/api/shift-types']
   });
 
-  // Keep initialization simple like other working fields
+  // Initialize form with profile data
   useEffect(() => {
     if (profile) {
-      console.log('Setting form defaults with profile:', profile);
       form.reset({
         username: profile.username,
         email: profile.email,
@@ -123,14 +118,14 @@ export default function ProfilePage() {
         professionId: profile.professionId || 5,
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
-        preferred_city_id: profile.preferred_city_id || 11,
+        preferred_city_id: profile.preferred_city_id,
         defaultRadius: profile.defaultRadius || 50,
       });
 
       setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
       setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
     }
-  }, [profile, form]);
+  }, [profile]);
 
   // Reset specialties when profession changes
   useEffect(() => {
@@ -138,46 +133,6 @@ export default function ProfilePage() {
       setSelectedSpecialties(new Set());
     }
   }, [currentProfessionId, profile]);
-
-  const updateProfile = useMutation({
-    mutationFn: async (values: z.infer<typeof profileSchema>) => {
-      const specialtyIds = Array.from(selectedSpecialties);
-      const shiftTypeIds = Array.from(selectedShiftTypes);
-
-      const response = await fetch("/api/user/profile", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...values,
-          specialtyIds,
-          shiftTypeIds,
-        }),
-        credentials: "include",
-      });
-
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
-
-      return response.json();
-    },
-    onSuccess: (data) => {
-      // Force a refetch instead of just invalidating
-      queryClient.refetchQueries({ queryKey: ['/api/user/profile'] });
-
-      toast({
-        title: "Success",
-        description: "Profile updated successfully",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Error",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
 
   const handleSpecialtyClick = (specialtyId: number) => {
     setSelectedSpecialties(prev => {
@@ -202,6 +157,45 @@ export default function ProfilePage() {
       return next;
     });
   };
+
+  const updateProfile = useMutation({
+    mutationFn: async (values: z.infer<typeof profileSchema>) => {
+      const specialtyIds = Array.from(selectedSpecialties);
+      const shiftTypeIds = Array.from(selectedShiftTypes);
+
+      const response = await fetch("/api/user/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...values,
+          specialtyIds,
+          shiftTypeIds,
+        }),
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(['/api/user/profile'], data);
+      queryClient.invalidateQueries({ queryKey: ['/api/user'] });
+      toast({
+        title: "Success",
+        description: "Profile updated successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
 
   if (isLoadingProfile || isLoadingShiftTypes || isLoadingSpecialties || isLoadingCities) {
     return (
@@ -353,26 +347,20 @@ export default function ProfilePage() {
                         <FormLabel>Default City</FormLabel>
                         <FormControl>
                           <div className="grid grid-cols-3 gap-2">
-                            {isLoadingCities ? (
-                              <div className="col-span-3 flex justify-center py-4">
-                                <Loader2 className="h-6 w-6 animate-spin" />
-                              </div>
-                            ) : (
-                              cities.map((city) => (
-                                <button
-                                  key={city.id}
-                                  type="button"
-                                  onClick={() => field.onChange(Number(city.id))}
-                                  className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                    Number(field.value) === Number(city.id)
-                                      ? "bg-primary/25 text-primary font-medium"
-                                      : "hover:bg-accent"
-                                  }`}
-                                >
-                                  {city.name}
-                                </button>
-                              ))
-                            )}
+                            {cities.map((city) => (
+                              <button
+                                key={city.id}
+                                type="button"
+                                onClick={() => field.onChange(city.id)}
+                                className={`w-full text-left px-2 py-1 text-xs transition-colors ${
+                                  field.value === city.id
+                                    ? "bg-primary/25 text-primary font-medium"
+                                    : "hover:bg-accent"
+                                }`}
+                              >
+                                {city.name}
+                              </button>
+                            ))}
                           </div>
                         </FormControl>
                         <FormMessage />

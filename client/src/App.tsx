@@ -25,7 +25,6 @@ interface UserProfile {
   defaultLocationName?: string;
   defaultRadius?: number;
   role: string;
-  preferred_city_id?: number; // Added preferred_city_id
 }
 
 interface CityLocation {
@@ -63,9 +62,7 @@ function App() {
   }
 
   // Use city coordinates if available, otherwise fallback to NYC
-  const initialCenter = profile?.preferred_city_id && cityLocation?.location 
-    ? cityLocation.location 
-    : { lat: 40.7128, lng: -73.9060 };
+  const initialCenter = cityLocation?.location || { lat: 40.7128, lng: -73.9060 };
   const initialRadius = profile?.defaultRadius || 50;
 
   // Show appropriate layout based on user role

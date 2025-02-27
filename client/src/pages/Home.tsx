@@ -88,20 +88,20 @@ export default function Home() {
   // Set initial location when profile and cities are loaded
   useEffect(() => {
     if (!citiesLoading && !profileLoading && profile && cities.length > 0 && !initialLocationSet) {
-      console.log('Setting initial location with profile:', profile);
-      console.log('Available cities:', cities.map(c => `${c.id}:${c.name}`).join(', '));
-
       // Find the preferred city from the cities list
-      const preferredCity = cities.find(city => city.id === profile.preferred_city_id);
+      const preferredCity = profile.preferred_city_id 
+        ? cities.find(city => city.id === profile.preferred_city_id)
+        : null;
 
       if (preferredCity) {
         console.log('Setting center to preferred city:', preferredCity.name);
         setCenter(preferredCity.location);
         setRadius(profile.defaultRadius || 50);
       } else {
-        // If no preferred city is found, don't set any default
-        console.log('No preferred city found in profile:', profile.preferred_city_id);
-        console.log('Not setting a default city');
+        // If no preferred city is set, default to the first city
+        console.log('No preferred city found, defaulting to first city');
+        setCenter(cities[0].location);
+        setRadius(50);
       }
       setInitialLocationSet(true);
     }
