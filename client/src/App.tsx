@@ -79,14 +79,14 @@ function App() {
     console.log('Checking data readiness:', {
       hasProfile: !!profile,
       citiesLoaded: cities.length > 0,
+      preferredCity: preferredCity?.name || 'none'
     });
 
     if (profile && cities.length > 0) {
       setDataReady(true);
     }
-  }, [profile, cities]);
+  }, [profile, cities, preferredCity]);
 
-  // Show loading spinner while checking auth state
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -95,12 +95,10 @@ function App() {
     );
   }
 
-  // If there's no authenticated user, show auth page
   if (!user) {
     return <AuthPage />;
   }
 
-  // Show loading spinner while waiting for data
   if (!dataReady) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -109,25 +107,18 @@ function App() {
     );
   }
 
-  console.log('Initializing location with:', {
-    preferredCity: preferredCity ? { id: preferredCity.id, name: preferredCity.name } : null,
-    defaultRadius: profile?.defaultRadius
-  });
-
-  // Get center coordinates from preferred city
   const initialCenter = preferredCity?.location;
   const initialRadius = Number(profile?.defaultRadius) || 50;
 
-  if (!initialCenter) {
-    console.warn('No initial center found - check city lookup!');
+  if (!initialCenter && preferredCity) {
+    console.warn('Preferred city found but no location data:', preferredCity);
   }
 
-  // Show appropriate layout based on user role
   return (
     <>
       {user.role === 'nurse' ? (
         <LocationProvider 
-          initialCenter={initialCenter || { lat: 40.7128, lng: -73.9060 }} 
+          initialCenter={initialCenter} 
           initialRadius={initialRadius}
         >
           <NursePortalLayout>
@@ -166,7 +157,6 @@ function App() {
   );
 }
 
-// fallback 404 not found page
 function NotFound() {
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-gray-50">
