@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -114,7 +114,6 @@ export default function ProfilePage() {
   useEffect(() => {
     if (profile) {
       console.log('Setting form defaults with profile:', profile);
-      // Set all form values at once
       form.reset({
         username: profile.username,
         email: profile.email,
@@ -122,7 +121,7 @@ export default function ProfilePage() {
         professionId: profile.professionId || 5,
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
-        preferred_city_id: profile.preferred_city_id || 11, // Provide default if undefined
+        preferred_city_id: profile.preferred_city_id || 11,
         defaultRadius: profile.defaultRadius || 50,
       });
 
@@ -130,37 +129,6 @@ export default function ProfilePage() {
       setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
     }
   }, [profile, form]);
-
-  // Reset specialties when profession changes
-  useEffect(() => {
-    if (profile && currentProfessionId !== profile.professionId) {
-      setSelectedSpecialties(new Set());
-    }
-  }, [currentProfessionId, profile]);
-
-  const handleSpecialtyClick = (specialtyId: number) => {
-    setSelectedSpecialties(prev => {
-      const next = new Set(prev);
-      if (next.has(specialtyId)) {
-        next.delete(specialtyId);
-      } else {
-        next.add(specialtyId);
-      }
-      return next;
-    });
-  };
-
-  const handleShiftTypeClick = (shiftTypeId: number) => {
-    setSelectedShiftTypes(prev => {
-      const next = new Set(prev);
-      if (next.has(shiftTypeId)) {
-        next.delete(shiftTypeId);
-      } else {
-        next.add(shiftTypeId);
-      }
-      return next;
-    });
-  };
 
   const updateProfile = useMutation({
     mutationFn: async (values: z.infer<typeof profileSchema>) => {
@@ -174,6 +142,7 @@ export default function ProfilePage() {
           ...values,
           specialtyIds,
           shiftTypeIds,
+          preferred_city_id: values.preferred_city_id || null,
         }),
         credentials: "include",
       });
@@ -360,9 +329,9 @@ export default function ProfilePage() {
                                 <button
                                   key={city.id}
                                   type="button"
-                                  onClick={() => field.onChange(city.id)}
+                                  onClick={() => field.onChange(Number(city.id))}
                                   className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                    field.value === Number(city.id)
+                                    Number(field.value) === Number(city.id)
                                       ? "bg-primary/25 text-primary font-medium"
                                       : "hover:bg-accent"
                                   }`}
