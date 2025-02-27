@@ -111,6 +111,9 @@ export default function ProfilePage() {
   // Initialize form with profile data
   useEffect(() => {
     if (profile) {
+      // Convert preferred_city_id to number explicitly
+      const preferred_city_id = profile.preferred_city_id ? Number(profile.preferred_city_id) : undefined;
+
       form.reset({
         username: profile.username,
         email: profile.email,
@@ -118,14 +121,14 @@ export default function ProfilePage() {
         professionId: profile.professionId || 5,
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
-        preferred_city_id: profile.preferred_city_id,
+        preferred_city_id: preferred_city_id,
         defaultRadius: profile.defaultRadius || 50,
       });
 
       setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
       setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
     }
-  }, [profile]);
+  }, [profile, form]);
 
   // Reset specialties when profession changes
   useEffect(() => {
@@ -356,7 +359,7 @@ export default function ProfilePage() {
                                 <button
                                   key={city.id}
                                   type="button"
-                                  onClick={() => field.onChange(city.id)}
+                                  onClick={() => field.onChange(Number(city.id))}
                                   className={`w-full text-left px-2 py-1 text-xs transition-colors ${
                                     field.value === city.id
                                       ? "bg-primary/25 text-primary font-medium"
