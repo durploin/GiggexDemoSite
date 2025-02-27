@@ -118,7 +118,7 @@ export default function ProfilePage() {
         professionId: profile.professionId || 5,
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
-        preferred_city_id: profile.preferred_city_id,
+        preferred_city_id: profile.preferred_city_id || undefined,
         defaultRadius: profile.defaultRadius || 50,
       });
 
