@@ -22,6 +22,7 @@ import InvoicesPage from "@/pages/InvoicesPage";
 
 interface UserProfile {
   id: number;
+  preferred_city_id?: number;
   defaultLocationName?: string;
   defaultRadius?: number;
   role: string;
@@ -41,10 +42,10 @@ function App() {
     enabled: !!user
   });
 
-  // Get city coordinates based on default_location_name
+  // Get city coordinates based on preferred_city_id
   const { data: cityLocation } = useQuery<CityLocation>({
-    queryKey: ['/api/cities', profile?.defaultLocationName],
-    enabled: !!profile?.defaultLocationName
+    queryKey: ['/api/cities', profile?.preferred_city_id && Number(profile.preferred_city_id)],
+    enabled: !!profile?.preferred_city_id
   });
 
   // Show loading spinner while checking auth state
@@ -63,7 +64,7 @@ function App() {
 
   // Use city coordinates if available, otherwise fallback to NYC
   const initialCenter = cityLocation?.location || { lat: 40.7128, lng: -73.9060 };
-  const initialRadius = profile?.defaultRadius || 50;
+  const initialRadius = profile?.defaultRadius ? Number(profile.defaultRadius) : 50;
 
   // Show appropriate layout based on user role
   return (
