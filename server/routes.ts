@@ -700,6 +700,7 @@ export function registerRoutes(app: Express): Server {
           defaultLocationName: users.defaultLocationName,
           defaultRadius: users.defaultRadius,
           preferredShiftTypeId: users.preferredShiftTypeId,
+          preferred_city_id: users.preferredCityId,
           role: users.role,
         })
         .from(users)
@@ -720,7 +721,7 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
         .where(eq(userSpecialties.userId, req.user.id));
 
-      //Get User Shift Types
+      // Get User Shift Types
       const userShiftTypesList = await db
         .select({
           id: shiftTypes.id,
@@ -731,7 +732,6 @@ export function registerRoutes(app: Express): Server {
         .from(userShiftTypes)
         .innerJoin(shiftTypes, eq(userShiftTypes.shiftTypeId, shiftTypes.id))
         .where(eq(userShiftTypes.userId, req.user.id));
-
 
       res.json({
         ...user,
