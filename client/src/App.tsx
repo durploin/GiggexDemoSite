@@ -25,52 +25,28 @@ function App() {
   const { user, isLoading } = useUser();
   const [dataReady, setDataReady] = useState(false);
 
-  // Get user profile only when we have a user
+  // Load profile and cities in parallel
   const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ['/api/user/profile'],
     enabled: !!user?.id
   });
 
-  // Get all cities
   const { data: cities = [], isLoading: citiesLoading } = useQuery({
     queryKey: ['/api/cities'],
     enabled: true
   });
 
-  // Find preferred city using proper number type handling
+  // Simple integer-based city lookup
   const preferredCity = useMemo(() => {
-    if (!profile?.preferred_city_id || !cities.length) {
-      console.log('Missing data for city lookup:', { 
-        preferred_city_id: profile?.preferred_city_id, 
-        cities_length: cities.length 
-      });
-      return null;
-    }
-
-    const profileCityId = Number(profile.preferred_city_id);
-    const city = cities.find(city => city.id === profileCityId);
-
-    console.log('City lookup result:', {
-      profileCityId,
-      foundCity: city ? { id: city.id, name: city.name } : null
-    });
-
-    return city;
+    if (!profile?.preferred_city_id || !cities.length) return null;
+    return cities.find(city => city.id === profile.preferred_city_id) || null;
   }, [profile?.preferred_city_id, cities]);
 
-  // Keep interfaces consistent with database schema
+  // Set data ready when we have everything
   const shouldSetDataReady = useMemo(() => {
-    console.log('Checking data readiness:', {
-      hasProfile: !!profile,
-      citiesLoaded: cities.length > 0,
-      preferredCity: preferredCity?.name || 'none'
-    });
-
-    // Changed: Don't require preferredCity to be present
     return !!profile && cities.length > 0;
-  }, [profile, cities, preferredCity]);
+  }, [profile, cities]);
 
-  // Update data ready state only when we have everything needed
   if (!dataReady && shouldSetDataReady) {
     setDataReady(true);
   }
@@ -83,10 +59,7 @@ function App() {
     );
   }
 
-  if (!user) {
-    return <AuthPage />;
-  }
-
+  if (!user) return <AuthPage />;
   if (!dataReady) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -96,17 +69,13 @@ function App() {
   }
 
   const initialCenter = preferredCity?.location;
-  const initialRadius = Number(profile?.defaultRadius) || 50;
-
-  if (!initialCenter && preferredCity) {
-    console.warn('Preferred city found but no location data:', preferredCity);
-  }
+  const initialRadius = profile?.defaultRadius || 50;
 
   return (
     <>
       {user.role === 'nurse' ? (
         <LocationProvider 
-          initialCenter={initialCenter || { lat: 40.7128, lng: -74.0060 }} // NYC as fallback
+          initialCenter={initialCenter || { lat: 40.7128, lng: -74.0060 }}
           initialRadius={initialRadius}
         >
           <NursePortalLayout>
