@@ -347,20 +347,26 @@ export default function ProfilePage() {
                         <FormLabel>Default City</FormLabel>
                         <FormControl>
                           <div className="grid grid-cols-3 gap-2">
-                            {cities.map((city) => (
-                              <button
-                                key={city.id}
-                                type="button"
-                                onClick={() => field.onChange(city.id)}
-                                className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  field.value === city.id
-                                    ? "bg-primary/25 text-primary font-medium"
-                                    : "hover:bg-accent"
-                                }`}
-                              >
-                                {city.name}
-                              </button>
-                            ))}
+                            {isLoadingCities ? (
+                              <div className="col-span-3 flex justify-center py-4">
+                                <Loader2 className="h-6 w-6 animate-spin" />
+                              </div>
+                            ) : (
+                              cities.map((city) => (
+                                <button
+                                  key={city.id}
+                                  type="button"
+                                  onClick={() => field.onChange(city.id)}
+                                  className={`w-full text-left px-2 py-1 text-xs transition-colors ${
+                                    field.value === city.id
+                                      ? "bg-primary/25 text-primary font-medium"
+                                      : "hover:bg-accent"
+                                  }`}
+                                >
+                                  {city.name}
+                                </button>
+                              ))
+                            )}
                           </div>
                         </FormControl>
                         <FormMessage />
