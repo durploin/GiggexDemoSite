@@ -55,19 +55,32 @@ function App() {
 
   // Find preferred city using proper number type handling
   const preferredCity = useMemo(() => {
-    if (!profile?.preferred_city_id || !cities.length) return null;
-    console.log('Looking for preferred city:', { 
-      preferred_city_id: Number(profile.preferred_city_id),
-      cities_length: cities.length 
-    }); // Debug log
+    if (!profile?.preferred_city_id || !cities.length) {
+      console.log('Missing data for city lookup:', { 
+        preferred_city_id: profile?.preferred_city_id, 
+        cities_length: cities.length 
+      });
+      return null;
+    }
 
-    const city = cities.find(city => Number(city.id) === Number(profile.preferred_city_id));
-    console.log('Found city:', city); // Debug log
+    const profileCityId = Number(profile.preferred_city_id);
+    const city = cities.find(city => Number(city.id) === profileCityId);
+
+    console.log('City lookup result:', {
+      profileCityId,
+      foundCity: city ? { id: city.id, name: city.name } : null
+    });
+
     return city;
   }, [profile?.preferred_city_id, cities]);
 
-  // Set data ready state when both profile and cities are loaded
+  // Only set data ready when we have all required data
   useEffect(() => {
+    console.log('Checking data readiness:', {
+      hasProfile: !!profile,
+      citiesLoaded: cities.length > 0,
+    });
+
     if (profile && cities.length > 0) {
       setDataReady(true);
     }
@@ -87,10 +100,6 @@ function App() {
     return <AuthPage />;
   }
 
-  // Default to NYC coordinates if no preferred city is found
-  const initialCenter = preferredCity?.location || { lat: 40.7128, lng: -73.9060 };
-  const initialRadius = profile?.defaultRadius ? Number(profile.defaultRadius) : 50;
-
   // Show loading spinner while waiting for data
   if (!dataReady) {
     return (
@@ -100,11 +109,24 @@ function App() {
     );
   }
 
+  console.log('Initializing location with:', {
+    preferredCity: preferredCity ? { id: preferredCity.id, name: preferredCity.name } : null,
+    defaultRadius: profile?.defaultRadius
+  });
+
+  // Get center coordinates from preferred city or use NYC as fallback
+  const initialCenter = preferredCity?.location;
+  const initialRadius = Number(profile?.defaultRadius) || 50;
+
+  if (!initialCenter) {
+    console.warn('No initial center found - check city lookup!');
+  }
+
   // Show appropriate layout based on user role
   return (
     <>
       {user.role === 'nurse' ? (
-        <LocationProvider initialCenter={initialCenter} initialRadius={initialRadius}>
+        <LocationProvider initialCenter={initialCenter || { lat: 40.7128, lng: -73.9060 }} initialRadius={initialRadius}>
           <NursePortalLayout>
             <ScrollToTop />
             <Switch>
