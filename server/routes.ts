@@ -699,45 +699,44 @@ export function registerRoutes(app: Express): Server {
           certifications: users.certifications,
           defaultLocationName: users.defaultLocationName,
           defaultRadius: users.defaultRadius,
-          preferredShiftTypeId: users.preferredShiftTypeId,
-          preferred_city_id: users.preferredCityId,
+          preferred_city_id: users.preferredCityId, // Make sure we select this
           role: users.role,
         })
         .from(users)
-        .where(eq(users.id, req.user.id))
+        .where(eq(users.id, req.user?.id))
         .limit(1);
 
       if (!user) {
         return res.status(404).json({ error: "User not found" });
       }
 
+      console.log('Profile fetch - User data:', {
+        id: user.id,
+        preferred_city_id: user.preferred_city_id
+      });
+
       // Get user's specialties with full specialty information
-      const userSpecialtiesList = await db
-        .select({
-          id: specialties.id,
-          name: specialties.name,
-        })
-        .from(userSpecialties)
-        .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
-        .where(eq(userSpecialties.userId, req.user.id));
+      const userSpecialtiesList = await db.query.userSpecialties.findMany({
+        where: eq(userSpecialties.userId, user.id),
+        with: {
+          specialty: true
+        }
+      });
 
       // Get User Shift Types
-      const userShiftTypesList = await db
-        .select({
-          id: shiftTypes.id,
-          name: shiftTypes.name,
-          code: shiftTypes.code,
-          isPrimary: userShiftTypes.isPrimary,
-        })
-        .from(userShiftTypes)
-        .innerJoin(shiftTypes, eq(userShiftTypes.shiftTypeId, shiftTypes.id))
-        .where(eq(userShiftTypes.userId, req.user.id));
+      const userShiftTypesList = await db.query.userShiftTypes.findMany({
+        where: eq(userShiftTypes.userId, user.id),
+        with: {
+          shiftType: true
+        }
+      });
 
       res.json({
         ...user,
-        specialties: userSpecialtiesList,
-        shiftTypes: userShiftTypesList
+        specialties: userSpecialtiesList.map(us => us.specialty),
+        shiftTypes: userShiftTypesList.map(us => us.shiftType)
       });
+
     } catch (error) {
       console.error('Error fetching user profile:', error);
       res.status(500).json({
@@ -965,17 +964,20 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Update the jobs endpoint to properly include shifttype information
-  app.get("/api/jobs", async (req, res) =>{
-    try {      const { lat, lng, radius= 50, specialty, shiftTypeId, hospitalId } = req.query;      console.log("DEBUG: Received jobsearchparameters:", {        lat,
-      lng,
-      radius,
+  app.get("/api/jobs", async (req, res) => {
+    try {
+      const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
+      console.log("DEBUG: Received jobsearchparameters:", {
+        lat,
+        lng,
+        radius,
         specialty,
         shiftTypeId,
         hospitalId
-            });
-    
+      });
+
       let whereConditions = [eq(jobListings.status, 'open')];
-    
+
       // Add hospital filter if provided
       if (hospitalId) {
         const hospitalIdNum = parseInt(hospitalId as string);
@@ -984,13 +986,13 @@ export function registerRoutes(app: Express): Server {
           console.log(`DEBUG: Filtering by hospital ID: ${hospitalId}`);
         }
       }
-    
+
       // Add specialty filter if provided
       if (specialty) {
         whereConditions.push(eq(jobListings.specialty, specialty));
         console.log(`DEBUG: Filtering by specialty: ${specialty}`);
       }
-    
+
       // Add shift type filter if provided
       if (shiftTypeId) {
         const shiftTypeIdNum = parseInt(shiftTypeId as string);
@@ -999,7 +1001,7 @@ export function registerRoutes(app: Express): Server {
           console.log(`DEBUG: Filtering by shift type ID: ${shiftTypeIdNum}`);
         }
       }
-    
+
       let baseQuery = db
         .select({
           id: jobListings.id,
@@ -1029,7 +1031,7 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
         .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
         .where(and(...whereConditions));
-    
+
       // Add location filter if coordinates provided
       if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
@@ -1042,13 +1044,13 @@ export function registerRoutes(app: Express): Server {
         );
         baseQuery = baseQuery.where(and(...whereConditions));
       }
-    
+
       const jobs = await baseQuery;
       console.log(`DEBUG: Found ${jobs.length} jobs matching criteria`);
       if (jobs.length > 0) {
         console.log('Sample job:', jobs[0]);
       }
-    
+
       res.json(jobs);
     } catch (error) {
       console.error('Error fetching jobs:', error);
@@ -1058,16 +1060,16 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-  
+
   // Create new job
   app.post("/api/jobs", requireAuth, async (req, res) => {
-    try{
+    try {
       if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
-    
+
       const { title, description, salary, duration, requirements, specialty_id, shiftTypeId } = req.body;
-    
+
       // Create the job listing with proper type checking
       const [newJob] = await db.insert(jobListings)
         .values({
@@ -1085,7 +1087,7 @@ export function registerRoutes(app: Express): Server {
           updatedAt: new Date(),
         })
         .returning();
-    
+
       res.json(newJob);
     } catch (error) {
       console.error('Error creating job:', error);
@@ -1095,7 +1097,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-  
+
   // Add test jobs endpoint
   app.post("/api/test/add-jobs", requireAuth, async (req, res) => {
     try {
@@ -1103,7 +1105,7 @@ export function registerRoutes(app: Express): Server {
       if (req.user?.role !== 'recruiter') {
         return res.status(403).json({ error: "Only recruiters can create test jobs" });
       }
-    
+
       const jobs = [
         {
           title: "ICU Nurse",
@@ -1130,16 +1132,16 @@ export function registerRoutes(app: Express): Server {
           posted_at: new Date()
         }
       ];
-    
+
       // Insert test jobs
       const result = await db.insert(jobListings).values(jobs).returning();
-    
-      res.json({ 
+
+      res.json({
         message: "Test jobs created successfully",
         jobsCreated: result.length,
         jobs: result
       });
-    
+
     } catch (error) {
       console.error('Error creating test jobs:', error);
       res.status(500).json({
@@ -1148,7 +1150,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-  
+
   // Get current applications
   app.get("/api/applications/current", requireAuth, async (req, res) => {
     try {
@@ -1233,7 +1235,7 @@ export function registerRoutes(app: Express): Server {
       if (isNaN(applicationId)) {
         return res.status(400).json({ error: "Invalid application ID" });
       }
-    
+
       // Find the application and ensure it belongs to the user
       const [application] = await db
         .select({
@@ -1247,11 +1249,11 @@ export function registerRoutes(app: Express): Server {
           eq(userApplications.userId, req.user?.id!)
         ))
         .limit(1);
-    
+
       if (!application) {
         return res.status(404).json({ error: "Application not found" });
       }
-    
+
       // Update the application status to withdrawn
       await db
         .update(userApplications)
@@ -1260,12 +1262,12 @@ export function registerRoutes(app: Express): Server {
           updatedAt: new Date()
         })
         .where(eq(userApplications.id, application.userApplicationId));
-    
+
       res.json({
         success: true,
         message: "Application withdrawn successfully"
       });
-    
+
     } catch (error) {
       console.error('Error withdrawing application:', error);
       res.status(500).json({
@@ -1274,7 +1276,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-  
+
   // Create the HTTP server
   const httpServer = createServer(app);
   return httpServer;

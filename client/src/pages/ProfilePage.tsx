@@ -54,7 +54,7 @@ const profileSchema = z.object({
   professionId: z.number(),
   yearsOfExperience: z.number().default(0),
   certifications: z.array(z.string()).default([]),
-  preferred_city_id: z.number(),
+  preferred_city_id: z.coerce.number().default(11),
   defaultRadius: z.number().default(50),
 });
 
