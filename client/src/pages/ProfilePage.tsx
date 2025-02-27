@@ -91,7 +91,7 @@ export default function ProfilePage() {
   const currentProfessionId = form.watch("professionId");
 
   // Data fetching queries
-  const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
+  const { data: profile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile']
   });
 
@@ -111,23 +111,21 @@ export default function ProfilePage() {
   // Update form when profile loads
   useEffect(() => {
     if (profile) {
-      const values = {
+      form.reset({
         username: profile.username,
         email: profile.email,
         fullName: profile.fullName,
-        professionId: profile.professionId || 5,
+        professionId: profile.professionId,
         yearsOfExperience: profile.yearsOfExperience,
         certifications: profile.certifications,
         preferred_city_id: profile.preferred_city_id,
-        defaultRadius: profile.defaultRadius || 50,
-      };
-      console.log('Setting form values:', values);
-      form.reset(values);
+        defaultRadius: profile.defaultRadius,
+      });
 
       setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
       setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
     }
-  }, [profile]);
+  }, [profile, form]);
 
   // Reset specialties when profession changes
   useEffect(() => {
