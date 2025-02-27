@@ -111,7 +111,7 @@ export default function ProfilePage() {
   // Update form when profile loads
   useEffect(() => {
     if (profile) {
-      form.reset({
+      const values = {
         username: profile.username,
         email: profile.email,
         fullName: profile.fullName,
@@ -120,7 +120,9 @@ export default function ProfilePage() {
         certifications: profile.certifications,
         preferred_city_id: profile.preferred_city_id,
         defaultRadius: profile.defaultRadius || 50,
-      });
+      };
+      console.log('Setting form values:', values);
+      form.reset(values);
 
       setSelectedSpecialties(new Set(profile.specialties.map(s => s.id)));
       setSelectedShiftTypes(new Set(profile.shiftTypes.map(s => s.id)));
