@@ -2,6 +2,9 @@ import { Switch, Route, Redirect } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
+import { useMemo, useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { LocationProvider } from "@/contexts/LocationContext";
 import AuthPage from "@/pages/AuthPage";
 import ProfilePage from "@/pages/ProfilePage";
 import Home from "@/pages/Home";
@@ -15,21 +18,20 @@ import SchedulePage from "@/pages/SchedulePage";
 import { HospitalPortalLayout } from "@/components/layout/HospitalPortalLayout";
 import { NursePortalLayout } from "@/components/layout/NursePortalLayout";
 import ScrollToTop from "@/components/ScrollToTop";
-import { LocationProvider } from "@/contexts/LocationContext";
-import { useQuery } from "@tanstack/react-query";
 import ContractsPage from "@/pages/ContractsPage";
 import InvoicesPage from "@/pages/InvoicesPage";
 
 interface UserProfile {
   id: number;
   preferred_city_id?: number;
-  defaultLocationName?: string;
   defaultRadius?: number;
   role: string;
 }
 
-interface CityLocation {
-  location?: {
+interface City {
+  id: number;
+  name: string;
+  location: {
     lat: number;
     lng: number;
   };
@@ -37,16 +39,32 @@ interface CityLocation {
 
 function App() {
   const { user, isLoading } = useUser();
+  const [dataReady, setDataReady] = useState(false);
+
+  // Get user profile
   const { data: profile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
     enabled: !!user
   });
 
-  // Get city coordinates based on preferred_city_id
-  const { data: cityLocation } = useQuery<CityLocation>({
-    queryKey: ['/api/cities', profile?.preferred_city_id && Number(profile.preferred_city_id)],
-    enabled: !!profile?.preferred_city_id
+  // Get all cities
+  const { data: cities = [] } = useQuery<City[]>({
+    queryKey: ['/api/cities'],
+    enabled: true
   });
+
+  // Find preferred city using proper number type handling
+  const preferredCity = useMemo(() => {
+    if (!profile?.preferred_city_id || !cities.length) return null;
+    return cities.find(city => Number(city.id) === Number(profile.preferred_city_id));
+  }, [profile?.preferred_city_id, cities]);
+
+  // Set data ready state when both profile and cities are loaded
+  useEffect(() => {
+    if (profile && cities.length > 0) {
+      setDataReady(true);
+    }
+  }, [profile, cities]);
 
   // Show loading spinner while checking auth state
   if (isLoading) {
@@ -62,9 +80,18 @@ function App() {
     return <AuthPage />;
   }
 
-  // Use city coordinates if available, otherwise fallback to NYC
-  const initialCenter = cityLocation?.location || { lat: 40.7128, lng: -73.9060 };
+  // Default to NYC coordinates if no preferred city is found
+  const initialCenter = preferredCity?.location || { lat: 40.7128, lng: -73.9060 };
   const initialRadius = profile?.defaultRadius ? Number(profile.defaultRadius) : 50;
+
+  // Show loading spinner while waiting for data
+  if (!dataReady) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-border" />
+      </div>
+    );
+  }
 
   // Show appropriate layout based on user role
   return (

@@ -108,7 +108,7 @@ export default function ProfilePage() {
     queryKey: ['/api/shift-types']
   });
 
-  // Initialize form with profile data
+  // Update the form initialization to ensure number types
   useEffect(() => {
     if (profile) {
       console.log('Setting profile data:', profile); // Debug log
@@ -342,6 +342,7 @@ export default function ProfilePage() {
                   </div>
                 </TabsContent>
 
+                {/* Update the locations tab content to match profession selection pattern */}
                 <TabsContent value="locations" className="space-y-4 mt-4">
                   <FormField
                     control={form.control}
@@ -357,7 +358,7 @@ export default function ProfilePage() {
                                 type="button"
                                 onClick={() => field.onChange(Number(city.id))}
                                 className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                                  field.value === Number(city.id)
+                                  Number(field.value) === Number(city.id)
                                     ? "bg-primary/25 text-primary font-medium"
                                     : "hover:bg-accent"
                                 }`}
