@@ -37,12 +37,11 @@ export default function AuthPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
 
-  const form = useForm<InsertUser & { rememberMe?: boolean }>({
+  const form = useForm<InsertUser>({
     resolver: zodResolver(insertUserSchema),
     defaultValues: {
       username: "",
       password: "",
-      rememberMe: false,
     },
   });
 
@@ -55,31 +54,15 @@ export default function AuthPage() {
     },
   });
 
-  async function onSubmit(values: InsertUser & { rememberMe?: boolean }) {
+  async function onSubmit(values: InsertUser) {
     setIsLoading(true);
     try {
-      console.log('Attempting login with username:', values.username);
-      const result = await login({
-        username: values.username,
-        password: values.password,
-        rememberMe: values.rememberMe,
-      });
-
+      const result = await login(values);
       if (!result.ok) {
         toast({
           variant: "destructive",
           title: "Login failed",
           description: "Please try password: '1234' for test accounts",
-        });
-      } else {
-        // After successful login, fetch user profile to verify data
-        const profileResponse = await fetch('/api/user/profile', {
-          credentials: 'include'
-        });
-        const profileData = await profileResponse.json();
-        console.log('Profile data after login:', {
-          preferred_city_id: profileData.preferred_city_id,
-          defaultRadius: profileData.defaultRadius
         });
       }
     } catch (error) {
@@ -169,31 +152,6 @@ export default function AuthPage() {
                   </FormItem>
                 )}
               />
-              <div className="flex items-center justify-between">
-                <FormField
-                  control={form.control}
-                  name="rememberMe"
-                  render={({ field }) => (
-                    <FormItem className="flex items-center space-x-2">
-                      <FormControl>
-                        <Checkbox
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                      <FormLabel className="text-sm font-normal">Remember me</FormLabel>
-                    </FormItem>
-                  )}
-                />
-                <Button
-                  type="button"
-                  variant="link"
-                  className="text-sm"
-                  onClick={() => setShowChangePassword(true)}
-                >
-                  Change Password
-                </Button>
-              </div>
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
