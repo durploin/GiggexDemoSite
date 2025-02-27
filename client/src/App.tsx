@@ -56,7 +56,14 @@ function App() {
   // Find preferred city using proper number type handling
   const preferredCity = useMemo(() => {
     if (!profile?.preferred_city_id || !cities.length) return null;
-    return cities.find(city => Number(city.id) === Number(profile.preferred_city_id));
+    console.log('Looking for preferred city:', { 
+      preferred_city_id: Number(profile.preferred_city_id),
+      cities_length: cities.length 
+    }); // Debug log
+
+    const city = cities.find(city => Number(city.id) === Number(profile.preferred_city_id));
+    console.log('Found city:', city); // Debug log
+    return city;
   }, [profile?.preferred_city_id, cities]);
 
   // Set data ready state when both profile and cities are loaded

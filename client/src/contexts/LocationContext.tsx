@@ -16,6 +16,8 @@ export function LocationProvider({ children, initialCenter, initialRadius }: {
   initialCenter: Center;
   initialRadius: number;
 }) {
+  console.log('LocationProvider initializing with:', { initialCenter, initialRadius }); // Debug log
+
   const [center, setCenter] = useState<Center>(initialCenter);
   const [radius, setRadius] = useState(initialRadius);
 
