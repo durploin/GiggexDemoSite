@@ -32,11 +32,10 @@ const formSchema = z.object({
 });
 
 export default function ProfilePage() {
-  const [activeTab] = useState("locations");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Load profile and cities first
+  // Load profile and cities data
   const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
     staleTime: 30000,
@@ -47,12 +46,12 @@ export default function ProfilePage() {
     staleTime: 30000,
   });
 
-  // Initialize form with profile data
+  // Initialize form
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      preferred_city_id: profile?.preferred_city_id || null,
-      defaultRadius: profile?.defaultRadius || 50,
+      preferred_city_id: null,
+      defaultRadius: 50,
     }
   });
 
@@ -149,7 +148,13 @@ export default function ProfilePage() {
                       <FormItem>
                         <FormLabel>Default Search Radius (miles)</FormLabel>
                         <FormControl>
-                          <Input {...field} type="number" min="1" max="500" onChange={e => field.onChange(Number(e.target.value))} />
+                          <Input 
+                            type="number" 
+                            min="1" 
+                            max="500" 
+                            {...field}
+                            onChange={(e) => field.onChange(Number(e.target.value))}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
