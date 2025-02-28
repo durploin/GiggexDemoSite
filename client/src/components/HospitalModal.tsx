@@ -1,6 +1,8 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Star, StarHalf } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ChevronDown, ChevronUp, Star, StarHalf } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 
 interface HospitalModalProps {
   hospitalId: number;
@@ -36,6 +38,8 @@ const StarRating = ({ rating }: { rating: number }) => {
 };
 
 export default function HospitalModal({ hospitalId, isOpen, onClose }: HospitalModalProps) {
+  const [showAllReviews, setShowAllReviews] = useState(false);
+
   // Fetch hospital details
   const { data: hospital, isLoading: hospitalLoading } = useQuery({
     queryKey: [`/api/hospitals/${hospitalId}`],
@@ -47,6 +51,12 @@ export default function HospitalModal({ hospitalId, isOpen, onClose }: HospitalM
     queryKey: [`/api/hospitals/${hospitalId}/reviews`],
     enabled: isOpen && !!hospitalId,
   });
+
+  const sortedReviews = [...reviews].sort((a, b) => 
+    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+
+  const displayedReviews = showAllReviews ? sortedReviews : sortedReviews.slice(0, 3);
 
   const isLoading = hospitalLoading || reviewsLoading;
 
@@ -62,15 +72,17 @@ export default function HospitalModal({ hospitalId, isOpen, onClose }: HospitalM
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle className="text-xl">{hospital?.name}</DialogTitle>
-              {hospital?.rating && (
-                <div className="flex items-center gap-2 mt-2">
-                  <StarRating rating={hospital.rating.average} />
-                  <span className="text-sm text-muted-foreground">
-                    ({hospital.rating.total} reviews)
-                  </span>
-                </div>
-              )}
+              <div className="flex items-center justify-between">
+                <DialogTitle className="text-xl">{hospital?.name}</DialogTitle>
+                {hospital?.rating && (
+                  <div className="flex items-center gap-4">
+                    <StarRating rating={hospital.rating.average} />
+                    <span className="text-lg font-semibold">
+                      {hospital.rating.average.toFixed(1)}
+                    </span>
+                  </div>
+                )}
+              </div>
             </DialogHeader>
 
             <div className="mt-4 space-y-6">
@@ -82,12 +94,17 @@ export default function HospitalModal({ hospitalId, isOpen, onClose }: HospitalM
               </div>
 
               <div>
-                <h3 className="text-lg font-semibold mb-4">Reviews</h3>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold">
+                    Reviews {reviews.length > 0 && `(${reviews.length})`}
+                  </h3>
+                </div>
+
                 {reviews.length === 0 ? (
                   <p className="text-sm text-muted-foreground">No reviews yet</p>
                 ) : (
                   <div className="space-y-4">
-                    {reviews.map((review) => (
+                    {displayedReviews.map((review) => (
                       <div key={review.id} className="border rounded-lg p-4">
                         <div className="flex items-center justify-between mb-2">
                           <StarRating rating={review.rating} />
@@ -108,6 +125,24 @@ export default function HospitalModal({ hospitalId, isOpen, onClose }: HospitalM
                         </div>
                       </div>
                     ))}
+
+                    {reviews.length > 3 && (
+                      <Button
+                        variant="ghost"
+                        className="w-full mt-2"
+                        onClick={() => setShowAllReviews(!showAllReviews)}
+                      >
+                        {showAllReviews ? (
+                          <div className="flex items-center gap-1">
+                            Show Less <ChevronUp className="h-4 w-4" />
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1">
+                            Show All Reviews <ChevronDown className="h-4 w-4" />
+                          </div>
+                        )}
+                      </Button>
+                    )}
                   </div>
                 )}
               </div>
