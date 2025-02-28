@@ -18,7 +18,8 @@ import {
   shiftTypes,
   userShiftTypes,
   credentialCategories,
-  credentialDocuments
+  credentialDocuments,
+  hospitalRatings
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
 import { uploadDocument, generateSasUrl } from "./services/azure-storage";
@@ -964,43 +965,43 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update the jobs endpoint to properly include shifttype information
-  app.get("/api/jobs", async (req, res) =>{
-    try {      const { lat, lng, radius= 50, specialty, shiftTypeId, hospitalId } = req.query;      console.log("DEBUG: Received jobsearchparameters:", {        lat,
-      lng,
-      radius,
+  // Update the jobs endpoint to properly include rating information
+  app.get("/api/jobs", async (req, res) => {
+    try {
+      const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
+      consolelog("DEBUG: Received job search parameters:", {
+        lat,
+        lng,
+        radius,
         specialty,
         shiftTypeId,
         hospitalId
-            });
-    
+      });
+
       let whereConditions = [eq(jobListings.status, 'open')];
-    
+
       // Add hospital filter if provided
       if (hospitalId) {
         const hospitalIdNum = parseInt(hospitalId as string);
         if (!isNaN(hospitalIdNum)) {
           whereConditions.push(eq(jobListings.hospital_id, hospitalIdNum));
-          console.log(`DEBUG: Filtering by hospital ID: ${hospitalId}`);
         }
       }
-    
+
       // Add specialty filter if provided
       if (specialty) {
-        whereConditions.push(eq(jobListings.specialty, specialty));
-        console.log(`DEBUG: Filtering by specialty: ${specialty}`);
+        whereConditions.push(eq(jobListings.specialty, specialty as string));
       }
-    
+
       // Add shift type filter if provided
       if (shiftTypeId) {
         const shiftTypeIdNum = parseInt(shiftTypeId as string);
         if (!isNaN(shiftTypeIdNum)) {
           whereConditions.push(eq(jobListings.shift_type_id, shiftTypeIdNum));
-          console.log(`DEBUG: Filtering by shift type ID: ${shiftTypeIdNum}`);
         }
       }
-    
-      let baseQuery = db
+
+      const baseQuery = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -1008,48 +1009,72 @@ export function registerRoutes(app: Express): Server {
           salary: jobListings.salary,
           duration: jobListings.duration,
           requirements: jobListings.requirements,
-          status: jobListings.status,
-          shiftTypeId: jobListings.shift_type_id,
           specialty: jobListings.specialty,
+          status: jobListings.status,
           hospitalId: jobListings.hospital_id,
+          shiftTypeId: jobListings.shift_type_id,
           postedAt: jobListings.posted_at,
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
             location: hospitals.location,
+            rating: {
+              average: sql<number>`COALESCE(${hospitalRatings.averageRating}, 0)`,
+              total: sql<number>`COALESCE(${hospitalRatings.totalReviews}, 0)`
+            }
           },
           shiftType: {
             id: shiftTypes.id,
             name: shiftTypes.name,
             code: shiftTypes.code,
-            description: shiftTypes.description,
+            description: shiftTypes.description
           }
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
         .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
+        .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospitalId))
         .where(and(...whereConditions));
-    
+
       // Add location filter if coordinates provided
       if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
-        whereConditions.push(
-          sql`ST_DWithin(
-            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
-            ${radiusInMeters}
-          )`
-        );
-        baseQuery = baseQuery.where(and(...whereConditions));
+        const locationFilter = sql`ST_DWithin(
+          ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
+          ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+          ${radiusInMeters}
+        )`;
+
+        const jobs = await baseQuery.where(locationFilter);
+        console.log(`DEBUG: Found ${jobs.length} jobs matching criteria with location filter`);
+
+        if (jobs.length > 0) {
+          console.log('Sample job with rating:', {
+            id: jobs[0].id,
+            hospitalId: jobs[0].hospitalId,
+            hospitalName: jobs[0].hospital.name,
+            rating: jobs[0].hospital.rating
+          });
+        }
+
+        return res.json(jobs);
       }
-    
+
+      // If no location filter, just execute the base query
       const jobs = await baseQuery;
-      console.log(`DEBUG: Found ${jobs.length} jobs matching criteria`);
+      console.log(`DEBUG: Found ${jobs.length} jobs`);
+
       if (jobs.length > 0) {
-        console.log('Sample job:', jobs[0]);
+        console.log('Sample job with rating:', {
+          id: jobs[0].id,
+          hospitalId: jobs[0].hospitalId,
+          hospitalName: jobs[0].hospital.name,
+          rating: jobs[0].hospital.rating
+        });
       }
-    
-      res.json(jobs);
+
+      return res.json(jobs);
+
     } catch (error) {
       console.error('Error fetching jobs:', error);
       res.status(500).json({
@@ -1058,16 +1083,16 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-  
+
   // Create new job
   app.post("/api/jobs", requireAuth, async (req, res) => {
     try{
       if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
-    
+
       const { title, description, salary, duration, requirements, specialty_id, shiftTypeId } = req.body;
-    
+
       // Create the job listing with proper type checking
       const [newJob] = await db.insert(jobListings)
         .values({
@@ -1085,7 +1110,7 @@ export function registerRoutes(app: Express): Server {
           updatedAt: new Date(),
         })
         .returning();
-    
+
       res.json(newJob);
     } catch (error) {
       console.error('Error creating job:', error);
@@ -1095,7 +1120,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-  
+
   // Add test jobs endpoint
   app.post("/api/test/add-jobs", requireAuth, async (req, res) => {
     try {
@@ -1103,7 +1128,7 @@ export function registerRoutes(app: Express): Server {
       if (req.user?.role !== 'recruiter') {
         return res.status(403).json({ error: "Only recruiters can create test jobs" });
       }
-    
+
       const jobs = [
         {
           title: "ICU Nurse",
@@ -1130,16 +1155,16 @@ export function registerRoutes(app: Express): Server {
           posted_at: new Date()
         }
       ];
-    
+
       // Insert test jobs
       const result = await db.insert(jobListings).values(jobs).returning();
-    
+
       res.json({ 
         message: "Test jobs created successfully",
         jobsCreated: result.length,
         jobs: result
       });
-    
+
     } catch (error) {
       console.error('Error creating test jobs:', error);
       res.status(500).json({
@@ -1148,7 +1173,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-  
+
   // Get current applications
   app.get("/api/applications/current", requireAuth, async (req, res) => {
     try {
@@ -1233,7 +1258,7 @@ export function registerRoutes(app: Express): Server {
       if (isNaN(applicationId)) {
         return res.status(400).json({ error: "Invalid application ID" });
       }
-    
+
       // Find the application and ensure it belongs to the user
       const [application] = await db
         .select({
@@ -1247,11 +1272,11 @@ export function registerRoutes(app: Express): Server {
           eq(userApplications.userId, req.user?.id!)
         ))
         .limit(1);
-    
+
       if (!application) {
         return res.status(404).json({ error: "Application not found" });
       }
-    
+
       // Update the application status to withdrawn
       await db
         .update(userApplications)
@@ -1260,12 +1285,12 @@ export function registerRoutes(app: Express): Server {
           updatedAt: new Date()
         })
         .where(eq(userApplications.id, application.userApplicationId));
-    
+
       res.json({
         success: true,
         message: "Application withdrawn successfully"
       });
-    
+
     } catch (error) {
       console.error('Error withdrawing application:', error);
       res.status(500).json({
@@ -1274,7 +1299,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-  
+
   // Create the HTTP server
   const httpServer = createServer(app);
   return httpServer;

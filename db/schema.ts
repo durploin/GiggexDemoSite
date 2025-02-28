@@ -1,4 +1,5 @@
 import { pgTable, text, serial, timestamp, decimal, jsonb, integer, boolean, pgEnum, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from 'drizzle-orm';
 
@@ -160,6 +161,27 @@ export const jobListings = pgTable("job_listings", {
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Add hospital ratings tables
+export const hospitalRatings = pgTable("hospital_ratings", {
+  id: serial("id").primaryKey(),
+  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
+  averageRating: decimal("average_rating").notNull(),
+  totalReviews: integer("total_reviews").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const hospitalReviews = pgTable("hospital_reviews", {
+  id: serial("id").primaryKey(),
+  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
+  rating: decimal("rating").notNull(),
+  reviewText: text("review_text").notNull(),
+  providerRole: text("provider_role"),
+  isVerified: boolean("is_verified").default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Relations definitions
 export const jobListingsRelations = relations(jobListings, ({ one }) => ({
   hospital: one(hospitals, {
@@ -210,30 +232,27 @@ export const citiesRelations = relations(cities, ({ many }) => ({
   hospitals: many(cityHospitals),
 }));
 
-export const hospitalsRelations = relations(hospitals, ({ many }) => ({
-  cities: many(cityHospitals),
+// Add relations
+export const hospitalRatingsRelations = relations(hospitalRatings, ({ one }) => ({
+  hospital: one(hospitals, {
+    fields: [hospitalRatings.hospitalId],
+    references: [hospitals.id],
+  }),
 }));
 
-// Schema validation
-export const insertCredentialCategorySchema = createInsertSchema(credentialCategories);
-export const selectCredentialCategorySchema = createSelectSchema(credentialCategories);
-export type InsertCredentialCategory = typeof credentialCategories.$inferInsert;
-export type SelectCredentialCategory = typeof credentialCategories.$inferSelect;
+export const hospitalReviewsRelations = relations(hospitalReviews, ({ one }) => ({
+  hospital: one(hospitals, {
+    fields: [hospitalReviews.hospitalId],
+    references: [hospitals.id],
+  }),
+}));
 
-export const insertCredentialSchema = createInsertSchema(credentials);
-export const selectCredentialSchema = createSelectSchema(credentials);
-export type InsertCredential = typeof credentials.$inferInsert;
-export type SelectCredential = typeof credentials.$inferSelect;
-
-export const insertCredentialDocumentSchema = createInsertSchema(credentialDocuments);
-export const selectCredentialDocumentSchema = createSelectSchema(credentialDocuments);
-export type InsertCredentialDocument = typeof credentialDocuments.$inferInsert;
-export type SelectCredentialDocument = typeof credentialDocuments.$inferSelect;
-
-export const insertUserSchema = createInsertSchema(users);
-export const selectUserSchema = createSelectSchema(users);
-export type InsertUser = typeof users.$inferInsert;
-export type SelectUser = typeof users.$inferSelect;
+// Update hospital relations to include ratings
+export const hospitalsRelations = relations(hospitals, ({ many }) => ({
+  cities: many(cityHospitals),
+  ratings: many(hospitalRatings),
+  reviews: many(hospitalReviews),
+}));
 
 export const userApplications = pgTable("user_applications", {
   id: serial("id").primaryKey(),
@@ -272,3 +291,24 @@ export const userShiftTypes = pgTable("user_shifttypes", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+// Schema validation
+export const insertCredentialCategorySchema = createInsertSchema(credentialCategories);
+export const selectCredentialCategorySchema = createSelectSchema(credentialCategories);
+export type InsertCredentialCategory = typeof credentialCategories.$inferInsert;
+export type SelectCredentialCategory = typeof credentialCategories.$inferSelect;
+
+export const insertCredentialSchema = createInsertSchema(credentials);
+export const selectCredentialSchema = createSelectSchema(credentials);
+export type InsertCredential = typeof credentials.$inferInsert;
+export type SelectCredential = typeof credentials.$inferSelect;
+
+export const insertCredentialDocumentSchema = createInsertSchema(credentialDocuments);
+export const selectCredentialDocumentSchema = createSelectSchema(credentialDocuments);
+export type InsertCredentialDocument = typeof credentialDocuments.$inferInsert;
+export type SelectCredentialDocument = typeof credentialDocuments.$inferSelect;
+
+export const insertUserSchema = createInsertSchema(users);
+export const selectUserSchema = createSelectSchema(users);
+export type InsertUser = typeof users.$inferInsert;
+export type SelectUser = typeof users.$inferSelect;
