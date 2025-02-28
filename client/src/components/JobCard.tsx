@@ -57,6 +57,12 @@ export default function JobCard({
 
   useEffect(() => {
     setIsExpanded(expandAll);
+    console.log("Job card data:", {
+      jobId: job.id,
+      hospitalId: job.hospitalId,
+      hospitalName: job.hospital?.name,
+      rating: job.hospital?.rating
+    });
   }, [expandAll]);
 
   const toggleCard = (e: React.MouseEvent) => {
@@ -65,7 +71,7 @@ export default function JobCard({
     }
   };
 
-  const handleApply = async (e: React.MouseEvent) => {
+  const handleApply = (e: React.MouseEvent) => {
     e.stopPropagation();
     onApply();
   };
@@ -83,9 +89,6 @@ export default function JobCard({
       onNotInterested();
     }
   };
-
-  const statusColor = applicationStatus && STATUS_COLORS[applicationStatus];
-  const formattedStatus = applicationStatus?.charAt(0).toUpperCase() + applicationStatus?.slice(1);
 
   return (
     <div
@@ -123,7 +126,11 @@ export default function JobCard({
               )}
             </div>
             {job.hospital?.rating && (
-              <Link href={`/hospitals/${job.hospitalId}`} className="mt-1 flex items-center gap-2 text-xs text-muted-foreground hover:text-primary">
+              <Link 
+                href={`/hospitals/${job.hospitalId}`} 
+                className="mt-1 flex items-center gap-2 text-xs text-muted-foreground hover:text-primary"
+                onClick={e => e.stopPropagation()}
+              >
                 <StarRating rating={job.hospital.rating.average} />
                 <span>({job.hospital.rating.total} reviews)</span>
               </Link>
