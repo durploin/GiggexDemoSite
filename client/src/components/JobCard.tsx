@@ -3,7 +3,7 @@ import { MapPin, DollarSign, Calendar, Star, StarHalf } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Job, ApplicationStatus } from "@/lib/types";
 import { useState, useEffect } from "react";
-import { Link } from "wouter";
+import HospitalModal from "./HospitalModal";
 
 interface JobCardProps {
   job: Job;
@@ -54,15 +54,10 @@ export default function JobCard({
   applicationStatus,
 }: JobCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [showHospitalModal, setShowHospitalModal] = useState(false);
 
   useEffect(() => {
     setIsExpanded(expandAll);
-    console.log("Job card data:", {
-      jobId: job.id,
-      hospitalId: job.hospitalId,
-      hospitalName: job.hospital?.name,
-      rating: job.hospital?.rating
-    });
   }, [expandAll]);
 
   const toggleCard = (e: React.MouseEvent) => {
@@ -90,115 +85,129 @@ export default function JobCard({
     }
   };
 
+  const openHospitalModal = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setShowHospitalModal(true);
+  };
+
   return (
-    <div
-      className="border rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
-      onClick={toggleCard}
-    >
-      <div className="px-4 py-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-medium">{job.title}</h3>
-              <span className="text-sm font-medium text-primary">
-                ${job.salary.toLocaleString()}/week
-              </span>
-              {hasApplied && applicationStatus !== 'withdrawn' && onWithdraw && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleWithdraw}
-                  className="h-6 text-xs text-red-600 hover:text-red-700"
-                >
-                  Withdraw
-                </Button>
-              )}
-            </div>
-            <div className="flex items-center gap-2 mt-1">
-              <p className="text-xs text-muted-foreground">{job.hospital?.name}</p>
-              {applicationStatus && STATUS_COLORS[applicationStatus] && (
-                <Badge
-                  variant="secondary"
-                  className={STATUS_COLORS[applicationStatus]}
-                >
-                  {applicationStatus.charAt(0).toUpperCase() + applicationStatus.slice(1)}
-                </Badge>
-              )}
-            </div>
-            {job.hospital?.rating && (
-              <Link 
-                href={`/hospitals/${job.hospitalId}`} 
-                className="mt-1 flex items-center gap-2 text-xs text-muted-foreground hover:text-primary"
-                onClick={e => e.stopPropagation()}
-              >
-                <StarRating rating={job.hospital.rating.average} />
-                <span>({job.hospital.rating.total} reviews)</span>
-              </Link>
-            )}
-          </div>
-          <div className="flex flex-col items-end gap-1">
-            <span className="px-2.5 py-0.5 text-xs rounded-full bg-blue-50 text-blue-600">
-              {job.specialty}
-            </span>
-            <span className="px-2.5 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
-              {job.shiftType?.name || 'Unknown Shift'}
-            </span>
-          </div>
-        </div>
-
-        {isExpanded && (
-          <div className="pt-4">
-            <div className="space-y-3">
-              <div className="grid gap-2">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <MapPin className="h-3.5 w-3.5" />
-                  <span>{job.hospital?.name}</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <DollarSign className="h-3.5 w-3.5" />
-                  <span>${job.salary.toLocaleString()}/week</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Calendar className="h-3.5 w-3.5" />
-                  <span>{job.duration}</span>
-                </div>
+    <>
+      <div
+        className="border rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
+        onClick={toggleCard}
+      >
+        <div className="px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-medium">{job.title}</h3>
+                <span className="text-sm font-medium text-primary">
+                  ${job.salary.toLocaleString()}/week
+                </span>
+                {hasApplied && applicationStatus !== 'withdrawn' && onWithdraw && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleWithdraw}
+                    className="h-6 text-xs text-red-600 hover:text-red-700"
+                  >
+                    Withdraw
+                  </Button>
+                )}
               </div>
+              <div className="flex items-center gap-2 mt-1">
+                <button
+                  onClick={openHospitalModal}
+                  className="text-xs text-muted-foreground hover:text-primary flex items-center gap-2"
+                >
+                  <span>{job.hospital?.name}</span>
+                  {job.hospital?.rating && (
+                    <>
+                      <StarRating rating={job.hospital.rating.average} />
+                      <span>({job.hospital.rating.total})</span>
+                    </>
+                  )}
+                </button>
+                {applicationStatus && STATUS_COLORS[applicationStatus] && (
+                  <Badge
+                    variant="secondary"
+                    className={STATUS_COLORS[applicationStatus]}
+                  >
+                    {applicationStatus.charAt(0).toUpperCase() + applicationStatus.slice(1)}
+                  </Badge>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-col items-end gap-1">
+              <span className="px-2.5 py-0.5 text-xs rounded-full bg-blue-50 text-blue-600">
+                {job.specialty}
+              </span>
+              <span className="px-2.5 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
+                {job.shiftType?.name || 'Unknown Shift'}
+              </span>
+            </div>
+          </div>
 
-              <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">{job.description}</p>
-                {job.requirements && (
-                  <div>
-                    <h4 className="text-sm font-medium mb-1">Requirements:</h4>
-                    <p className="text-xs text-muted-foreground">{job.requirements}</p>
+          {isExpanded && (
+            <div className="pt-4">
+              <div className="space-y-3">
+                <div className="grid gap-2">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <MapPin className="h-3.5 w-3.5" />
+                    <span>{job.hospital?.name}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <DollarSign className="h-3.5 w-3.5" />
+                    <span>${job.salary.toLocaleString()}/week</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Calendar className="h-3.5 w-3.5" />
+                    <span>{job.duration}</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">{job.description}</p>
+                  {job.requirements && (
+                    <div>
+                      <h4 className="text-sm font-medium mb-1">Requirements:</h4>
+                      <p className="text-xs text-muted-foreground">{job.requirements}</p>
+                    </div>
+                  )}
+                </div>
+
+                {!hasApplied && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="submit"
+                      className="w-full h-8 text-xs bg-primary hover:bg-primary/90 text-primary-foreground"
+                      onClick={handleApply}
+                      disabled={isApplying}
+                    >
+                      {isApplying ? "Applying..." : "Apply Now"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full h-8 text-xs"
+                      onClick={handleNotInterested}
+                      disabled={isApplying}
+                    >
+                      Not Interested
+                    </Button>
                   </div>
                 )}
               </div>
-
-              {!hasApplied && (
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="submit"
-                    className="w-full h-8 text-xs bg-primary hover:bg-primary/90 text-primary-foreground"
-                    onClick={handleApply}
-                    disabled={isApplying}
-                  >
-                    {isApplying ? "Applying..." : "Apply Now"}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full h-8 text-xs"
-                    onClick={handleNotInterested}
-                    disabled={isApplying}
-                  >
-                    Not Interested
-                  </Button>
-                </div>
-              )}
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
-    </div>
+
+      <HospitalModal 
+        hospitalId={job.hospitalId}
+        isOpen={showHospitalModal}
+        onClose={() => setShowHospitalModal(false)}
+      />
+    </>
   );
 }
