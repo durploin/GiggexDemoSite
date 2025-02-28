@@ -116,18 +116,7 @@ export default function JobCard({
                 )}
               </div>
               <div className="flex items-center gap-2 mt-1">
-                <button
-                  onClick={openHospitalModal}
-                  className="text-xs text-muted-foreground hover:text-primary flex items-center gap-2"
-                >
-                  <span>{job.hospital?.name}</span>
-                  {job.hospital?.rating && (
-                    <>
-                      <StarRating rating={job.hospital.rating.average} />
-                      <span>({job.hospital.rating.total})</span>
-                    </>
-                  )}
-                </button>
+                <p className="text-xs text-muted-foreground">{job.hospital?.name}</p>
                 {applicationStatus && STATUS_COLORS[applicationStatus] && (
                   <Badge
                     variant="secondary"
@@ -152,9 +141,19 @@ export default function JobCard({
             <div className="pt-4">
               <div className="space-y-3">
                 <div className="grid gap-2">
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <MapPin className="h-3.5 w-3.5" />
-                    <span>{job.hospital?.name}</span>
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <div className="flex items-center gap-2">
+                      <MapPin className="h-3.5 w-3.5" />
+                      <button
+                        onClick={openHospitalModal}
+                        className="hover:text-primary underline decoration-muted-foreground/50 hover:decoration-primary"
+                      >
+                        {job.hospital?.name}
+                      </button>
+                    </div>
+                    {job.hospital?.rating && (
+                      <StarRating rating={job.hospital.rating.average} />
+                    )}
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <DollarSign className="h-3.5 w-3.5" />
