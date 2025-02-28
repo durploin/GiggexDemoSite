@@ -87,6 +87,7 @@ export default function JobCard({
 
   const openHospitalModal = (e: React.MouseEvent) => {
     e.stopPropagation();
+    console.log('Opening modal for hospital:', job.hospital); 
     setShowHospitalModal(true);
   };
 

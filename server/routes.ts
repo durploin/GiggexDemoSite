@@ -1001,7 +1001,8 @@ export function registerRoutes(app: Express): Server {
         }
       }
 
-      const baseQuery = db
+      // Build the query with location filtering if coordinates provided
+      let jobsQuery = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -1010,71 +1011,69 @@ export function registerRoutes(app: Express): Server {
           duration: jobListings.duration,
           requirements: jobListings.requirements,
           specialty: jobListings.specialty,
+          shift_type_id: jobListings.shift_type_id,
+          hospital_id: jobListings.hospital_id,
           status: jobListings.status,
-          hospitalId: jobListings.hospital_id,
-          shiftTypeId: jobListings.shift_type_id,
-          postedAt: jobListings.posted_at,
+          posted_at: jobListings.posted_at,
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
             location: hospitals.location,
+            reviews: sql<any>`(
+              SELECT json_agg(r.*)
+              FROM ${hospitalRatings} r
+              WHERE r.hospital_id = ${hospitals.id}
+            )`,
             rating: {
-              average: sql<number>`CAST(COALESCE(${hospitalRatings.averageRating}, 0) AS DECIMAL(10,2))`,
-              total: sql<number>`CAST(COALESCE(${hospitalRatings.totalReviews}, 0) AS INTEGER)`
+              average: sql<any>`(
+                SELECT ROUND(AVG(rating)::numeric, 2)
+                FROM ${hospitalRatings}
+                WHERE hospital_id = ${hospitals.id}
+              )`,
+              total: sql<any>`(
+                SELECT COUNT(*)
+                FROM ${hospitalRatings}
+                WHERE hospital_id = ${hospitals.id}
+              )`
             }
           },
           shiftType: {
             id: shiftTypes.id,
             name: shiftTypes.name,
-            code: shiftTypes.code,
-            description: shiftTypes.description
+            code: shiftTypes.code
           }
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
         .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
-        .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospitalId))
         .where(and(...whereConditions));
 
       // Add location filter if coordinates provided
       if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
-        const locationFilter = sql`ST_DWithin(
-          ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-          ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
-          ${radiusInMeters}
-        )`;
-
-        const jobs = await baseQuery.where(locationFilter);
-        console.log(`DEBUG: Found ${jobs.length} jobs matching criteria with location filter`);
-
-        if (jobs.length > 0) {
-          console.log('Sample job with rating:', {
-            id: jobs[0].id,
-            hospitalId: jobs[0].hospitalId,
-            hospitalName: jobs[0].hospital.name,
-            rating: jobs[0].hospital.rating
-          });
-        }
-
-        return res.json(jobs);
+        jobsQuery = jobsQuery.where(
+          sql`ST_DWithin(
+            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+            ${radiusInMeters}
+          )`
+        );
       }
 
-      // If no location filter, just execute the base query
-      const jobs = await baseQuery;
-      console.log(`DEBUG: Found ${jobs.length} jobs`);
+      const jobs = await jobsQuery.orderBy(desc(jobListings.posted_at));
+
+      console.log("DEBUG: Found", jobs.length, "jobs matching criteria", lat && lng ? "with location filter" : "without location filter");
 
       if (jobs.length > 0) {
-        console.log('Sample job with rating:', {
+        console.log("Sample job with rating:", {
           id: jobs[0].id,
-          hospitalId: jobs[0].hospitalId,
+          hospitalId: jobs[0].hospital.id,
           hospitalName: jobs[0].hospital.name,
           rating: jobs[0].hospital.rating
         });
       }
 
       return res.json(jobs);
-
     } catch (error) {
       console.error('Error fetching jobs:', error);
       res.status(500).json({
