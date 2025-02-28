@@ -20,58 +20,67 @@ const StarRating = ({ rating }: { rating: number | string }) => {
   return (
     <div className="flex items-center gap-0.5">
       {Array.from({ length: fullStars }).map((_, i) => (
-        <Star key={`full-${i}`} className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+        <Star key={`full-${i}`} className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400" />
       ))}
-      {hasHalfStar && <StarHalf className="h-4 w-4 fill-yellow-400 text-yellow-400" />}
+      {hasHalfStar && <StarHalf className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400" />}
       {Array.from({ length: emptyStars }).map((_, i) => (
-        <Star key={`empty-${i}`} className="h-4 w-4 text-gray-300" />
+        <Star key={`empty-${i}`} className="h-3.5 w-3.5 text-gray-300" />
       ))}
     </div>
   );
 };
 
 export default function HospitalModal({ hospital, isOpen, onClose }: HospitalModalProps) {
-  const rating = hospital?.rating?.average;
-  const ratingDisplay = rating ? (typeof rating === 'string' ? rating : rating.toFixed(1)) : null;
+  // Debug log to verify the data
+  console.log('Hospital Modal Data:', { hospital });
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <div className="flex items-center justify-between">
-            <DialogTitle className="text-xl font-semibold">{hospital?.name}</DialogTitle>
-            {rating && (
-              <div className="flex items-center gap-2">
-                <StarRating rating={rating} />
-                <span className="text-lg font-medium">{ratingDisplay}</span>
-              </div>
-            )}
+      <DialogContent className="max-w-2xl bg-white/95 backdrop-blur-sm shadow-lg">
+        <DialogHeader className="border-b pb-4">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <DialogTitle className="text-lg font-medium">{hospital?.name}</DialogTitle>
+              {hospital?.rating && (
+                <div className="flex items-center gap-1.5">
+                  <StarRating rating={hospital.rating.average} />
+                  <span className="text-sm font-medium text-gray-600">
+                    {typeof hospital.rating.average === 'string' 
+                      ? parseFloat(hospital.rating.average).toFixed(1)
+                      : hospital.rating.average.toFixed(1)}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
         </DialogHeader>
 
-        <div className="space-y-6">
+        <div className="space-y-5 py-2">
           <div>
-            <h3 className="text-lg font-medium mb-2">About</h3>
-            <p className="text-muted-foreground">
+            <h3 className="text-sm font-medium mb-2 text-gray-700">About</h3>
+            <p className="text-sm text-gray-600">
               {hospital?.description || "No description available."}
             </p>
           </div>
 
           <div>
-            <h3 className="text-lg font-medium mb-2">
+            <h3 className="text-sm font-medium mb-3 text-gray-700">
               Reviews {hospital?.rating?.total ? `(${hospital.rating.total})` : ''}
             </h3>
 
             {hospital?.reviews?.length ? (
               <Collapsible>
                 <CollapsibleTrigger asChild>
-                  <Button variant="ghost" className="w-full justify-between">
+                  <Button 
+                    variant="ghost" 
+                    className="w-full justify-between h-8 text-xs hover:bg-gray-100"
+                  >
                     Show Reviews
-                    <ChevronDown className="h-4 w-4" />
+                    <ChevronDown className="h-3.5 w-3.5" />
                   </Button>
                 </CollapsibleTrigger>
                 <CollapsibleContent>
-                  <ScrollArea className="h-[300px] w-full mt-4">
+                  <ScrollArea className="h-[300px] w-full mt-3">
                     <div className="space-y-4 pr-4">
                       {[...hospital.reviews]
                         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
@@ -80,15 +89,15 @@ export default function HospitalModal({ hospital, isOpen, onClose }: HospitalMod
                             <div className="flex justify-between mb-2">
                               <div className="flex items-center gap-2">
                                 <StarRating rating={review.rating} />
-                                <span className="font-medium">{review.rating}/5</span>
+                                <span className="text-xs font-medium text-gray-600">{review.rating}/5</span>
                               </div>
-                              <span className="text-sm text-muted-foreground">
+                              <span className="text-xs text-gray-500">
                                 {new Date(review.createdAt).toLocaleDateString()}
                               </span>
                             </div>
-                            <p>{review.comment}</p>
+                            <p className="text-sm text-gray-600">{review.comment}</p>
                             {review.providerRole && (
-                              <p className="text-sm text-muted-foreground mt-1">
+                              <p className="text-xs text-gray-500 mt-1">
                                 - {review.providerRole}
                               </p>
                             )}
@@ -99,7 +108,7 @@ export default function HospitalModal({ hospital, isOpen, onClose }: HospitalMod
                 </CollapsibleContent>
               </Collapsible>
             ) : (
-              <p className="text-muted-foreground">No reviews yet</p>
+              <p className="text-sm text-gray-500">No reviews yet</p>
             )}
           </div>
         </div>

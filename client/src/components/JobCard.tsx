@@ -104,7 +104,7 @@ export default function JobCard({
                 <span className="text-sm font-medium text-primary">
                   ${job.salary.toLocaleString()}/week
                 </span>
-                {hasApplied && applicationStatus !== 'withdrawn' && onWithdraw && (
+                {hasApplied && applicationStatus !== "withdrawn" && onWithdraw && (
                   <Button
                     variant="outline"
                     size="sm"
@@ -118,10 +118,7 @@ export default function JobCard({
               <div className="flex items-center gap-2 mt-1">
                 <p className="text-xs text-muted-foreground">{job.hospital?.name}</p>
                 {applicationStatus && STATUS_COLORS[applicationStatus] && (
-                  <Badge
-                    variant="secondary"
-                    className={STATUS_COLORS[applicationStatus]}
-                  >
+                  <Badge variant="secondary" className={STATUS_COLORS[applicationStatus]}>
                     {applicationStatus.charAt(0).toUpperCase() + applicationStatus.slice(1)}
                   </Badge>
                 )}
@@ -132,7 +129,7 @@ export default function JobCard({
                 {job.specialty}
               </span>
               <span className="px-2.5 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
-                {job.shiftType?.name || 'Unknown Shift'}
+                {job.shiftType?.name || "Unknown Shift"}
               </span>
             </div>
           </div>
@@ -202,11 +199,13 @@ export default function JobCard({
         </div>
       </div>
 
-      <HospitalModal
-        hospital={job.hospital}
-        isOpen={showHospitalModal}
-        onClose={() => setShowHospitalModal(false)}
-      />
+      {job.hospital && (
+        <HospitalModal
+          hospital={job.hospital}
+          isOpen={showHospitalModal}
+          onClose={() => setShowHospitalModal(false)}
+        />
+      )}
     </>
   );
 }
