@@ -46,7 +46,7 @@ const StarRating = ({ rating }: { rating: number }) => {
 
 export default function HospitalModal({ hospitalId, isOpen, onClose }: HospitalModalProps) {
   const { data: hospital, isLoading } = useQuery<Hospital>({
-    queryKey: ['/api/hospitals', hospitalId],
+    queryKey: [`/api/hospitals/${hospitalId}/details`],
     enabled: isOpen && !!hospitalId,
   });
 
