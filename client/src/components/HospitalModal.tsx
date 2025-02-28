@@ -45,7 +45,7 @@ const StarRating = ({ rating }: { rating: number }) => {
 };
 
 export default function HospitalModal({ hospitalId, isOpen, onClose }: HospitalModalProps) {
-  const { data: hospital, isLoading } = useQuery<Hospital>({
+  const { data: hospital, isLoading, error } = useQuery<Hospital>({
     queryKey: [`/api/hospitals/${hospitalId}/details`],
     enabled: isOpen && !!hospitalId,
   });
@@ -53,9 +53,23 @@ export default function HospitalModal({ hospitalId, isOpen, onClose }: HospitalM
   // Debug log to verify data
   console.log('Hospital Modal Data:', { hospitalId, isOpen, hospital, isLoading });
 
+  if (error) {
+    console.error("Error fetching hospital data:", error);
+  }
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[600px]">
+        {/* Debug data display */}
+        <div className="mb-4 p-2 bg-gray-100 rounded">
+          <pre className="text-xs text-gray-500 overflow-auto">
+            Debug Data:
+            hospitalId: {hospitalId}
+            isLoading: {String(isLoading)}
+            data: {JSON.stringify(hospital, null, 2)}
+          </pre>
+        </div>
+
         {isLoading ? (
           <div className="space-y-4">
             <Skeleton className="h-8 w-[200px]" />
@@ -89,7 +103,7 @@ export default function HospitalModal({ hospitalId, isOpen, onClose }: HospitalM
                   Reviews{hospital?.rating ? ` (${hospital.rating.total})` : ''}
                 </h3>
                 <div className="mt-4 space-y-4">
-                  {hospital?.reviews?.sort((a, b) => 
+                  {hospital?.reviews?.sort((a, b) =>
                     new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
                   ).map((review) => (
                     <div key={review.id} className="border-b pb-4">
