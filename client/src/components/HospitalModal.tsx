@@ -7,25 +7,8 @@ interface HospitalModalProps {
   onClose: () => void;
 }
 
-interface Hospital {
-  id: number;
-  name: string;
-  description: string;
-  rating?: {
-    average: number;
-    total: number;
-  };
-  reviews?: {
-    id: number;
-    comment: string;
-    rating: number;
-    createdAt: string;
-    providerRole?: string;
-  }[];
-}
-
 export default function HospitalModal({ hospitalId, isOpen, onClose }: HospitalModalProps) {
-  const { data: hospital } = useQuery<Hospital>({
+  const { data: hospital } = useQuery({
     queryKey: [`/api/hospitals/${hospitalId}/details`],
     enabled: isOpen && !!hospitalId,
   });
@@ -37,18 +20,16 @@ export default function HospitalModal({ hospitalId, isOpen, onClose }: HospitalM
           <DialogTitle>{hospital?.name}</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6">
-          <div>
-            <h3>About</h3>
-            <p className="text-muted-foreground">
-              No description available.
-            </p>
-          </div>
+        <div>
+          <h3>About</h3>
+          <p className="text-muted-foreground">
+            No description available.
+          </p>
+        </div>
 
-          <div>
-            <h3>Reviews</h3>
-            <p className="text-muted-foreground">No reviews yet</p>
-          </div>
+        <div>
+          <h3>Reviews</h3>
+          <p className="text-muted-foreground">No reviews yet</p>
         </div>
       </DialogContent>
     </Dialog>
