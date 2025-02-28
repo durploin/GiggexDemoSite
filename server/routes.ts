@@ -969,7 +969,7 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/jobs", async (req, res) => {
     try {
       const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
-      consolelog("DEBUG: Received job search parameters:", {
+      console.log("DEBUG: Received job search parameters:", {
         lat,
         lng,
         radius,
@@ -1019,8 +1019,8 @@ export function registerRoutes(app: Express): Server {
             name: hospitals.name,
             location: hospitals.location,
             rating: {
-              average: sql<number>`COALESCE(${hospitalRatings.averageRating}, 0)`,
-              total: sql<number>`COALESCE(${hospitalRatings.totalReviews}, 0)`
+              average: sql<number>`CAST(COALESCE(${hospitalRatings.averageRating}, 0) AS DECIMAL(10,2))`,
+              total: sql<number>`CAST(COALESCE(${hospitalRatings.totalReviews}, 0) AS INTEGER)`
             }
           },
           shiftType: {
