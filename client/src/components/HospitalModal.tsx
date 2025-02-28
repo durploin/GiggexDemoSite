@@ -46,9 +46,12 @@ const StarRating = ({ rating }: { rating: number }) => {
 
 export default function HospitalModal({ hospitalId, isOpen, onClose }: HospitalModalProps) {
   const { data: hospital, isLoading } = useQuery<Hospital>({
-    queryKey: [`/api/hospitals/${hospitalId}`],
+    queryKey: ['/api/hospitals', hospitalId],
     enabled: isOpen && !!hospitalId,
   });
+
+  // Debug log to verify data
+  console.log('Hospital Modal Data:', { hospitalId, isOpen, hospital, isLoading });
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
