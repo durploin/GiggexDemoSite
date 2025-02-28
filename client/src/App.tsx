@@ -12,6 +12,7 @@ import MyCredentialsPage from "@/pages/MyCredentialsPage";
 import Documents from "@/pages/Documents";
 import TestPage from "@/pages/TestPage";
 import SchedulePage from "@/pages/SchedulePage";
+import HospitalDetail from "@/pages/HospitalDetail";
 import { HospitalPortalLayout } from "@/components/layout/HospitalPortalLayout";
 import { NursePortalLayout } from "@/components/layout/NursePortalLayout";
 import ScrollToTop from "@/components/ScrollToTop";
@@ -65,7 +66,6 @@ function App() {
   const initialCenter = cityLocation?.location || { lat: 40.7128, lng: -73.9060 };
   const initialRadius = profile?.defaultRadius || 50;
 
-  // Show appropriate layout based on user role
   return (
     <>
       {user.role === 'nurse' ? (
@@ -81,6 +81,7 @@ function App() {
               <Route path="/credentials" component={MyCredentialsPage} />
               <Route path="/documents" component={Documents} />
               <Route path="/test" component={TestPage} />
+              <Route path="/hospitals/:id" component={HospitalDetail} />
               <Route path="/" component={Home} />
               <Route>
                 <Redirect to="/" />

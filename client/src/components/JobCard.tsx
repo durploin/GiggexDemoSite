@@ -1,8 +1,9 @@
 import { Button } from "@/components/ui/button";
-import { MapPin, DollarSign, Calendar } from "lucide-react";
+import { MapPin, DollarSign, Calendar, Star, StarHalf } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Job, ApplicationStatus } from "@/lib/types";
 import { useState, useEffect } from "react";
+import { Link } from "wouter";
 
 interface JobCardProps {
   job: Job;
@@ -23,6 +24,24 @@ const STATUS_COLORS = {
   rejected: "bg-red-100 text-red-800",
   withdrawn: "bg-gray-100 text-gray-800",
 } as const;
+
+const StarRating = ({ rating }: { rating: number }) => {
+  const fullStars = Math.floor(rating);
+  const hasHalfStar = rating % 1 >= 0.5;
+  const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
+
+  return (
+    <div className="flex items-center gap-0.5">
+      {[...Array(fullStars)].map((_, i) => (
+        <Star key={`full-${i}`} className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+      ))}
+      {hasHalfStar && <StarHalf className="h-4 w-4 fill-yellow-400 text-yellow-400" />}
+      {[...Array(emptyStars)].map((_, i) => (
+        <Star key={`empty-${i}`} className="h-4 w-4 text-gray-300" />
+      ))}
+    </div>
+  );
+};
 
 export default function JobCard({
   job,
@@ -106,6 +125,12 @@ export default function JobCard({
                 </Badge>
               )}
             </div>
+            {job.hospital?.rating && (
+              <Link href={`/hospitals/${job.hospitalId}`} className="mt-1 flex items-center gap-2 text-xs text-muted-foreground hover:text-primary">
+                <StarRating rating={job.hospital.rating.average} />
+                <span>({job.hospital.rating.total} reviews)</span>
+              </Link>
+            )}
           </div>
           <div className="flex flex-col items-end gap-1">
             <span className="px-2.5 py-0.5 text-xs rounded-full bg-blue-50 text-blue-600">

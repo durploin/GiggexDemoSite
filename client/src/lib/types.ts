@@ -19,6 +19,11 @@ export interface Hospital {
   };
   specialties: string[];
   distance?: number;
+  rating?: {
+    average: number;
+    total: number;
+    lastReviewDate: string;
+  };
 }
 
 // Update ShiftType to match database values
@@ -65,7 +70,6 @@ export interface Application {
 
 export type JobStatus = 'open' | 'closed' | 'filled' | 'expired' | 'draft';
 
-// Update Job interface to include proper shift type relationship
 export interface Job {
   id: number;
   title: string;
@@ -85,7 +89,6 @@ export interface Job {
 
 export type ViewType = 'nurse' | 'hospital';
 
-// Update user profile interface
 export interface UserProfile {
   id: number;
   username: string;
@@ -101,11 +104,21 @@ export interface UserProfile {
   shiftTypes: Array<{ id: number; name: string; }>;
 }
 
-// Update ShiftType interface to match database schema
 export interface UserShiftType {
   id: number;
   userId: number;
   shiftTypeId: number;
   isPrimary: boolean;
   shiftType?: ShiftTypeDetail;
+}
+
+export interface HospitalReview {
+  id: number;
+  hospitalId: number;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  updatedAt: string;
+  providerRole?: string;
+  isVerified: boolean;
 }
