@@ -1,30 +1,14 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useQuery } from "@tanstack/react-query";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 
-interface HospitalModalProps {
-  hospitalId: number;
-  isOpen: boolean;
-  onClose: () => void;
-}
-
-export default function HospitalModal({ hospitalId, isOpen, onClose }: HospitalModalProps) {
-  const { data: hospital } = useQuery({
-    queryKey: [`/api/hospitals/${hospitalId}/details`],
-    enabled: isOpen && !!hospitalId,
-  });
-
+export default function HospitalModal({ hospitalId, isOpen, onClose }) {
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{hospital?.name}</DialogTitle>
-        </DialogHeader>
+        <div className="text-sm">Debug Data: hospitalId: {hospitalId}</div>
 
         <div>
           <h3>About</h3>
-          <p className="text-muted-foreground">
-            No description available.
-          </p>
+          <p className="text-muted-foreground">No description available.</p>
         </div>
 
         <div>
