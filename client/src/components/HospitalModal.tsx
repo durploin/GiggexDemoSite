@@ -8,6 +8,23 @@ interface HospitalModalProps {
   onClose: () => void;
 }
 
+interface Hospital {
+  id: number;
+  name: string;
+  description: string;
+  rating?: {
+    average: number;
+    total: number;
+  };
+  reviews?: {
+    id: number;
+    comment: string;
+    rating: number;
+    createdAt: string;
+    providerRole?: string;
+  }[];
+}
+
 const StarRating = ({ rating }: { rating: number }) => {
   const fullStars = Math.floor(rating);
   const hasHalfStar = rating % 1 >= 0.5;
@@ -27,7 +44,7 @@ const StarRating = ({ rating }: { rating: number }) => {
 };
 
 export default function HospitalModal({ hospitalId, isOpen, onClose }: HospitalModalProps) {
-  const { data: hospital } = useQuery({
+  const { data: hospital } = useQuery<Hospital>({
     queryKey: [`/api/hospitals/${hospitalId}`],
     enabled: isOpen && !!hospitalId,
   });
@@ -57,14 +74,29 @@ export default function HospitalModal({ hospitalId, isOpen, onClose }: HospitalM
 
           <div>
             <h3 className="text-lg font-medium">Reviews {hospital?.rating && `(${hospital.rating.total})`}</h3>
-            <ul className="mt-2 space-y-2 list-disc list-inside text-sm">
-              {hospital?.reviews?.map((review) => (
-                <li key={review.id}>
-                  {review.comment}
-                </li>
+            <div className="mt-4 space-y-4">
+              {hospital?.reviews?.sort((a, b) => 
+                new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+              ).map((review) => (
+                <div key={review.id} className="border-b pb-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <StarRating rating={review.rating} />
+                    <span className="text-sm text-muted-foreground">
+                      {new Date(review.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="text-sm">{review.comment}</p>
+                  {review.providerRole && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {review.providerRole}
+                    </p>
+                  )}
+                </div>
               ))}
-              {!hospital?.reviews?.length && <p className="text-muted-foreground">No reviews yet</p>}
-            </ul>
+              {!hospital?.reviews?.length && (
+                <p className="text-muted-foreground">No reviews yet</p>
+              )}
+            </div>
           </div>
         </div>
       </DialogContent>
