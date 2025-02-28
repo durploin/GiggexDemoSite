@@ -59,9 +59,6 @@ export default function JobCard({
     setIsExpanded(expandAll);
   }, [expandAll]);
 
-  const weeklyRate = Number(job.salary);
-  const formattedWeeklyRate = `$${weeklyRate.toLocaleString()}/week`;
-
   const toggleCard = (e: React.MouseEvent) => {
     if (!(e.target instanceof HTMLButtonElement)) {
       setIsExpanded(!isExpanded);
@@ -101,7 +98,7 @@ export default function JobCard({
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-medium">{job.title}</h3>
               <span className="text-sm font-medium text-primary">
-                {formattedWeeklyRate}
+                ${job.salary.toLocaleString()}/week
               </span>
               {hasApplied && applicationStatus !== 'withdrawn' && onWithdraw && (
                 <Button
@@ -116,12 +113,12 @@ export default function JobCard({
             </div>
             <div className="flex items-center gap-2 mt-1">
               <p className="text-xs text-muted-foreground">{job.hospital?.name}</p>
-              {applicationStatus && statusColor && (
+              {applicationStatus && STATUS_COLORS[applicationStatus] && (
                 <Badge
                   variant="secondary"
-                  className={statusColor}
+                  className={STATUS_COLORS[applicationStatus]}
                 >
-                  {formattedStatus}
+                  {applicationStatus.charAt(0).toUpperCase() + applicationStatus.slice(1)}
                 </Badge>
               )}
             </div>
@@ -152,7 +149,7 @@ export default function JobCard({
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <DollarSign className="h-3.5 w-3.5" />
-                  <span>{formattedWeeklyRate}</span>
+                  <span>${job.salary.toLocaleString()}/week</span>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Calendar className="h-3.5 w-3.5" />
