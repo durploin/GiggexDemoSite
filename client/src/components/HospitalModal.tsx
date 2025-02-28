@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Star, StarHalf } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface HospitalModalProps {
   hospitalId: number;
@@ -44,61 +45,73 @@ const StarRating = ({ rating }: { rating: number }) => {
 };
 
 export default function HospitalModal({ hospitalId, isOpen, onClose }: HospitalModalProps) {
-  const { data: hospital } = useQuery<Hospital>({
+  const { data: hospital, isLoading } = useQuery<Hospital>({
     queryKey: [`/api/hospitals/${hospitalId}`],
     enabled: isOpen && !!hospitalId,
   });
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent>
-        <DialogHeader>
-          <div className="flex items-center justify-between mb-2">
-            <DialogTitle className="text-xl font-semibold">{hospital?.name}</DialogTitle>
-            {hospital?.rating && (
-              <div className="flex items-center gap-2">
-                <StarRating rating={hospital.rating.average} />
-                <span className="text-lg">{hospital.rating.average.toFixed(1)}</span>
-              </div>
-            )}
+      <DialogContent className="sm:max-w-[600px]">
+        {isLoading ? (
+          <div className="space-y-4">
+            <Skeleton className="h-8 w-[200px]" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-[300px]" />
           </div>
-        </DialogHeader>
-
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-lg font-medium">About</h3>
-            <p className="text-muted-foreground mt-2">
-              {hospital?.description || "No description available."}
-            </p>
-          </div>
-
-          <div>
-            <h3 className="text-lg font-medium">Reviews {hospital?.rating && `(${hospital.rating.total})`}</h3>
-            <div className="mt-4 space-y-4">
-              {hospital?.reviews?.sort((a, b) => 
-                new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-              ).map((review) => (
-                <div key={review.id} className="border-b pb-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <StarRating rating={review.rating} />
-                    <span className="text-sm text-muted-foreground">
-                      {new Date(review.createdAt).toLocaleDateString()}
-                    </span>
+        ) : (
+          <>
+            <DialogHeader>
+              <div className="flex items-center justify-between mb-2">
+                <DialogTitle className="text-xl font-semibold">{hospital?.name}</DialogTitle>
+                {hospital?.rating && (
+                  <div className="flex items-center gap-2">
+                    <StarRating rating={hospital.rating.average} />
+                    <span className="text-lg">{hospital.rating.average.toFixed(1)}</span>
                   </div>
-                  <p className="text-sm">{review.comment}</p>
-                  {review.providerRole && (
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {review.providerRole}
-                    </p>
+                )}
+              </div>
+            </DialogHeader>
+
+            <div className="space-y-6">
+              <div>
+                <h3 className="text-lg font-medium">About</h3>
+                <p className="text-muted-foreground mt-2">
+                  {hospital?.description || "No description available."}
+                </p>
+              </div>
+
+              <div>
+                <h3 className="text-lg font-medium">
+                  Reviews{hospital?.rating ? ` (${hospital.rating.total})` : ''}
+                </h3>
+                <div className="mt-4 space-y-4">
+                  {hospital?.reviews?.sort((a, b) => 
+                    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+                  ).map((review) => (
+                    <div key={review.id} className="border-b pb-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <StarRating rating={review.rating} />
+                        <span className="text-sm text-muted-foreground">
+                          {new Date(review.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <p className="text-sm">{review.comment}</p>
+                      {review.providerRole && (
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {review.providerRole}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                  {(!hospital?.reviews || hospital.reviews.length === 0) && (
+                    <p className="text-muted-foreground">No reviews yet</p>
                   )}
                 </div>
-              ))}
-              {!hospital?.reviews?.length && (
-                <p className="text-muted-foreground">No reviews yet</p>
-              )}
+              </div>
             </div>
-          </div>
-        </div>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );
