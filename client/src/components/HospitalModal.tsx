@@ -1,5 +1,4 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useQuery } from "@tanstack/react-query";
 import {
   Collapsible,
   CollapsibleContent,
@@ -7,19 +6,15 @@ import {
 } from "@/components/ui/collapsible";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { Hospital } from "@/lib/types";
 
 interface HospitalModalProps {
-  hospitalId: number;
+  hospital: Hospital;
   isOpen: boolean;
   onClose: () => void;
 }
 
-export default function HospitalModal({ hospitalId, isOpen, onClose }: HospitalModalProps) {
-  const { data: hospital } = useQuery({
-    queryKey: [`/api/hospitals/${hospitalId}`],
-    enabled: isOpen && !!hospitalId,
-  });
-
+export default function HospitalModal({ hospital, isOpen, onClose }: HospitalModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl">

@@ -202,8 +202,8 @@ export default function JobCard({
         </div>
       </div>
 
-      <HospitalModal 
-        hospitalId={job.hospitalId}
+      <HospitalModal
+        hospital={job.hospital}
         isOpen={showHospitalModal}
         onClose={() => setShowHospitalModal(false)}
       />
