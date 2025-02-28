@@ -36,24 +36,23 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Load cities first
-  const { data: cities = [], isLoading: isLoadingCities } = useQuery<City[]>({
-    queryKey: ['/api/cities'],
-    staleTime: 30000,
-  });
-
-  // Then load profile
+  // Load profile and cities first
   const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
     staleTime: 30000,
   });
 
-  // Initialize form with empty values
+  const { data: cities = [], isLoading: isLoadingCities } = useQuery<City[]>({
+    queryKey: ['/api/cities'],
+    staleTime: 30000,
+  });
+
+  // Initialize form with profile data
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      preferred_city_id: null,
-      defaultRadius: 50,
+      preferred_city_id: profile?.preferred_city_id || null,
+      defaultRadius: profile?.defaultRadius || 50,
     }
   });
 
@@ -107,7 +106,7 @@ export default function ProfilePage() {
         <CardContent className="p-6">
           <Form {...form}>
             <form onSubmit={form.handleSubmit((data) => updateProfile.mutateAsync(data))} className="space-y-6">
-              <Tabs value={activeTab}>
+              <Tabs defaultValue="locations">
                 <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="basic-info">Basic Info</TabsTrigger>
                   <TabsTrigger value="locations">Locations</TabsTrigger>
