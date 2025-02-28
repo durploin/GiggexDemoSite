@@ -97,6 +97,7 @@ const JobList = ({
     }
   });
 
+  // Debug log the jobs data
   console.log("DEBUG: Fetched jobs count:", jobs.length);
   if (jobs.length > 0) {
     console.log("DEBUG: Sample job:", jobs[0]);
