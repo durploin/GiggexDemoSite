@@ -36,17 +36,19 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Query cities first to ensure they're available
+  // Load cities first
   const { data: cities = [], isLoading: isLoadingCities } = useQuery<City[]>({
-    queryKey: ['/api/cities']
+    queryKey: ['/api/cities'],
+    staleTime: 30000,
   });
 
   // Then load profile
   const { data: profile, isLoading: isLoadingProfile } = useQuery<UserProfile>({
-    queryKey: ['/api/user/profile']
+    queryKey: ['/api/user/profile'],
+    staleTime: 30000,
   });
 
-  // Initialize form with null values
+  // Initialize form with empty values
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -55,7 +57,7 @@ export default function ProfilePage() {
     }
   });
 
-  // Update form when profile changes
+  // Update form when profile loads
   useEffect(() => {
     if (profile) {
       form.reset({
@@ -98,8 +100,6 @@ export default function ProfilePage() {
       </div>
     );
   }
-
-  const currentCityId = form.watch("preferred_city_id");
 
   return (
     <div className="container max-w-4xl mx-auto py-8 px-4">
@@ -150,7 +150,7 @@ export default function ProfilePage() {
                       <FormItem>
                         <FormLabel>Default Search Radius (miles)</FormLabel>
                         <FormControl>
-                          <Input {...field} type="number" min="1" max="500" />
+                          <Input {...field} type="number" min="1" max="500" onChange={e => field.onChange(Number(e.target.value))} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -178,7 +178,7 @@ export default function ProfilePage() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit">
+                <Button type="submit" disabled={updateProfile.isPending}>
                   {updateProfile.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   )}
