@@ -973,27 +973,36 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid hospital ID" });
       }
 
-      // Get hospital details with rating
-      const [hospital] = await db
+      // Get hospital details with aggregate rating
+      const hospitalQuery = db
         .select({
           id: hospitals.id,
           name: hospitals.name,
           location: hospitals.location,
           description: hospitals.description,
           rating: sql<{ average: number, total: number }>`json_build_object(
-            'average', COALESCE((SELECT average_rating FROM hospital_ratings WHERE hospital_id = ${hospitalId}), 0),
-            'total', COALESCE((SELECT total_reviews FROM hospital_ratings WHERE hospital_id = ${hospitalId}), 0)
+            'average', COALESCE((SELECT "average_rating" FROM "hospital_ratings" WHERE "hospital_id" = ${hospitalId}), 0),
+            'total', COALESCE((SELECT "total_reviews" FROM "hospital_ratings" WHERE "hospital_id" = ${hospitalId}), 0)
           )`
         })
         .from(hospitals)
         .where(eq(hospitals.id, hospitalId));
 
+      // Log the generated SQL query
+      const hospitalSQL = hospitalQuery.toSQL();
+      console.log('Hospital details query:', {
+        sql: hospitalSQL.sql,
+        params: hospitalSQL.params
+      });
+
+      const [hospital] = await hospitalQuery;
+
       if (!hospital) {
         return res.status(404).json({ error: "Hospital not found" });
       }
 
-      // Get individual reviews
-      const reviews = await db
+      // Get individual reviews from hospital_reviews table
+      const reviewsQuery = db
         .select({
           id: hospitalReviews.id,
           rating: hospitalReviews.rating,
@@ -1006,7 +1015,18 @@ export function registerRoutes(app: Express): Server {
         .where(eq(hospitalReviews.hospital_id, hospitalId))
         .orderBy(desc(hospitalReviews.created_at));
 
-      // Return complete hospital data
+      // Log the generated SQL query for reviews
+      const reviewsSQL = reviewsQuery.toSQL();
+      console.log('Hospital reviews query:', {
+        sql: reviewsSQL.sql,
+        params: reviewsSQL.params
+      });
+
+      const reviews = await reviewsQuery;
+
+      console.log('Reviews found:', reviews.length);
+
+      // Return hospital data with both aggregate ratings and individual reviews
       res.json({
         ...hospital,
         reviews
@@ -1065,8 +1085,8 @@ export function registerRoutes(app: Express): Server {
             name: hospitals.name,
             location: hospitals.location,
             rating: sql<{ average: number, total: number }>`json_build_object(
-              'average', COALESCE((SELECT average_rating FROM hospital_ratings WHERE hospital_id = ${jobListings.hospital_id}), 0),
-              'total', COALESCE((SELECT total_reviews FROM hospital_ratings WHERE hospital_id = ${jobListings.hospital_id}), 0)
+              'average', COALESCE((SELECT "average_rating" FROM "hospital_ratings" WHERE "hospital_id" = ${jobListings.hospital_id}), 0),
+              'total', COALESCE((SELECT "total_reviews" FROM "hospital_ratings" WHERE "hospital_id" = ${jobListings.hospital_id}), 0)
             )`
           },
           shiftType: {
