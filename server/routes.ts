@@ -19,7 +19,8 @@ import {
   userShiftTypes,
   credentialCategories,
   credentialDocuments,
-  hospitalRatings
+  hospitalRatings,
+  hospitalReviews
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
 import { uploadDocument, generateSasUrl } from "./services/azure-storage";
@@ -960,6 +961,61 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching hospitals:', error);
       res.status(500).json({
         error: "Failed to fetch hospitals",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  app.get("/api/hospitals/:id", async (req, res) => {
+    try {
+      const hospitalId = parseInt(req.params.id);
+      if (isNaN(hospitalId)) {
+        return res.status(400).json({ error: "Invalid hospital ID" });
+      }
+
+      //// Get hospital with its reviews
+      const hospital = await db
+        .select({
+          id: hospitals.id,
+          name: hospitals.name,
+          location: hospitals.location,
+          description: hospitals.description,
+          rating: {
+            average: sql<number>`CAST(COALESCE(${hospitalRatings.averageRating}, 0) AS DECIMAL(10,2))`,
+            total: sql<number>`CAST(COALESCE(${hospitalRatings.totalReviews}, 0) AS INTEGER)`
+          },
+          reviews: sql<HospitalReview[]>`
+            COALESCE(
+              json_agg(
+                json_build_object(
+                  'id', ${hospitalReviews.id},
+                  'rating', ${hospitalReviews.rating},
+                  'comment', ${hospitalReviews.comment},
+                  'providerRole', ${hospitalReviews.providerRole},
+                  'createdAt', ${hospitalReviews.createdAt},
+                  'isVerified', ${hospitalReviews.isVerified}
+                )
+              ) FILTER (WHERE ${hospitalReviews.id} IS NOT NULL),
+              '[]'::json
+            )`
+        })
+        .from(hospitals)
+        .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospitalId))
+        .leftJoin(hospitalReviews, eq(hospitals.id, hospitalReviews.hospitalId))
+        .where(eq(hospitals.id, hospitalId))
+        .groupBy(hospitals.id, hospitalRatings.averageRating, hospitalRatings.totalReviews)
+        .limit(1);
+
+      if (!hospital) {
+        return res.status(404).json({ error: "Hospital not found" });
+      }
+
+      return res.json(hospital);
+
+    } catch (error) {
+      console.error('Error fetching hospital details:', error);
+      res.status(500).json({
+        error: "Failed to fetch hospital details",
         details: error instanceof Error ? error.message : String(error)
       });
     }
