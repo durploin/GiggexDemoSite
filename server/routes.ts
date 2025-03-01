@@ -971,7 +971,7 @@ export function registerRoutes(app: Express): Server {
       const hospitalId = parseInt(req.params.id);
       if (isNaN(hospitalId)) {
         return res.status(400).json({ error: "Invalid hospital ID" });
-      }
+      }      }
 
       // Get hospital details with aggregate rating
       const hospitalQuery = db
@@ -1069,14 +1069,14 @@ export function registerRoutes(app: Express): Server {
         sortOrder
       });
 
-      // Base query with joins
+      // Base query with joins and initial where clause
       let query = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
-          hospital_id: jobListings.hospital_id,
           description: jobListings.description,
           salary: jobListings.salary,
+          duration: jobListings.duration,
           requirements: jobListings.requirements,
           specialty: jobListings.specialty,
           status: jobListings.status,
