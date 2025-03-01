@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import type { Hospital } from "@/lib/types";
+import { useQuery } from "@tanstack/react-query";
 
 interface HospitalModalProps {
   hospital: Hospital;
@@ -31,7 +32,14 @@ const StarRating = ({ rating }: { rating: number | string }) => {
   );
 };
 
-export default function HospitalModal({ hospital, isOpen, onClose }: HospitalModalProps) {
+export default function HospitalModal({ hospital: initialHospital, isOpen, onClose }: HospitalModalProps) {
+  // Fetch full hospital details including reviews when modal is open
+  const { data: hospital } = useQuery<Hospital>({
+    queryKey: [`/api/hospitals/${initialHospital.id}`],
+    enabled: isOpen && !!initialHospital.id,
+    initialData: initialHospital, // Use initial data while loading
+  });
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl bg-white/95 backdrop-blur-sm shadow-lg">
