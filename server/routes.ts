@@ -1063,12 +1063,12 @@ export function registerRoutes(app: Express): Server {
         specialty,
         shiftType,
         location,
-        radius = '50',
+        radius = "50",
         minSalary,
         maxSalary,
         duration,
-        sortBy = 'posted',
-        sortOrder = 'desc'
+        sortBy = "posted",
+        sortOrder = "desc"
       } = req.query;
 
       console.log('Fetching jobs with filters:', {
@@ -1083,7 +1083,7 @@ export function registerRoutes(app: Express): Server {
         sortOrder
       });
 
-      // Start with base query joining jobs with hospitals
+      // Base query with joins
       let query = db
         .select({
           id: jobListings.id,
@@ -1094,7 +1094,7 @@ export function registerRoutes(app: Express): Server {
           requirements: jobListings.requirements,
           specialty: jobListings.specialty,
           status: jobListings.status,
-          postedAt: jobListings.posted_at,
+          posted_at: jobListings.posted_at,
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
@@ -1107,7 +1107,7 @@ export function registerRoutes(app: Express): Server {
           shiftType: {
             id: shiftTypes.id,
             name: shiftTypes.name,
-            code: shiftTypes.code
+            code: shiftTypes.code,
           }
         })
         .from(jobListings)
@@ -1148,35 +1148,22 @@ export function registerRoutes(app: Express): Server {
         query = query.where(eq(jobListings.duration, duration));
       }
 
-      // Apply salary range filter if provided
       if (minSalary) {
-        const minSalaryValue = parseFloat(minSalary as string);
-        if (!isNaN(minSalaryValue)) {
-          query = query.where(
-            sql`CAST(${jobListings.salary} AS DECIMAL) >= ${minSalaryValue}`
-          );
-        }
+        query = query.where(sql`CAST(${jobListings.salary} AS DECIMAL) >= ${parseFloat(minSalary as string)}`);
       }
 
       if (maxSalary) {
-        const maxSalaryValue = parseFloat(maxSalary as string);
-        if (!isNaN(maxSalaryValue)) {
-          query = query.where(
-            sql`CAST(${jobListings.salary} AS DECIMAL) <= ${maxSalaryValue}`
-          );
-        }
+        query = query.where(sql`CAST(${jobListings.salary} AS DECIMAL) <= ${parseFloat(maxSalary as string)}`);
       }
 
       // Apply sorting
       const sortColumn = sortBy === 'salary'
         ? sql`CAST(${jobListings.salary} AS DECIMAL)`
-        : sortBy === 'posted' ? jobListings.posted_at : jobListings.posted_at;
+        : jobListings.posted_at;
 
-      query = query.orderBy(
-        sortOrder === 'desc' ? desc(sortColumn) : asc(sortColumn)
-      );
+      query = query.orderBy(sortOrder === 'desc' ? desc(sortColumn) : asc(sortColumn));
 
-      // Log the complete SQL query for debugging
+      // Log the query for debugging
       const querySQL = query.toSQL();
       console.log('Jobs Query:', {
         sql: querySQL.sql,
