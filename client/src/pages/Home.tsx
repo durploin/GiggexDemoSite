@@ -188,6 +188,8 @@ export default function Home() {
       : currentCityIndex + 1;
 
     const nextCity = sortedCities[nextCityIndex];
+    console.log(`Moving from longitude ${center.lng} to ${nextCity.location.lng}`);
+
     setSelectedHospital("all");
     setSelectedSpecialty("all");
     setCenter(nextCity.location);

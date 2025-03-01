@@ -3,11 +3,10 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { ChevronDown, Star, StarHalf } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useQuery } from "@tanstack/react-query";
 import type { Hospital } from "@/lib/types";
 
 interface HospitalModalProps {
-  hospitalId: number;
+  hospital: Hospital;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -31,11 +30,9 @@ const StarRating = ({ rating }: { rating: number | string }) => {
   );
 };
 
-export default function HospitalModal({ hospitalId, isOpen, onClose }: HospitalModalProps) {
-  const { data: hospital } = useQuery<Hospital>({
-    queryKey: [`/api/hospitals/${hospitalId}`],
-    enabled: isOpen && !!hospitalId
-  });
+export default function HospitalModal({ hospital, isOpen, onClose }: HospitalModalProps) {
+  // Debug log to verify the data
+  console.log('Hospital Modal Data:', { hospital });
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
