@@ -905,75 +905,15 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  app.get("/api/hospitals", async (req, res) => {
-    try {
-      const { lat, lng, radius = 50 } = req.query;
-      console.log(`Fetching hospitals with filters:`, { lat, lng, radius });
-
-      // Start with a base query that joins hospitals with job listings
-      let query = db
-        .select({
-          id: hospitals.id,
-          name: hospitals.name,
-          location: hospitals.location,
-          jobCount: sql<number>`count(${jobListings.id})`
-        })
-        .from(hospitals)
-        .innerJoin(jobListings, eq(hospitals.id, jobListings.hospital_id))
-        .where(eq(jobListings.status, 'open'))
-        .groupBy(hospitals.id)
-        .having(sql`count(${jobListings.id}) > 0`); // Only include hospitals with at least one active job
-
-      // Add location filter if coordinates provided
-      if (lat && lng) {
-        const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
-        query = query.where(
-          sql`ST_DWithin(
-            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
-            ${radiusInMeters}
-          )`
-        );
-      }
-
-      const hospitalsList = await query;
-      console.log(`Found ${hospitalsList.length} hospitals with active jobs${lat ? ` within ${radius} miles` : ''}`);
-
-      if (hospitalsList.length > 0) {
-        console.log("Sample hospital data:", {
-          id: hospitalsList[0].id,
-          name: hospitalsList[0].name,
-          jobCount: hospitalsList[0].jobCount
-        });
-      }
-
-      // Transform the response to match the expected format
-      const response = hospitalsList.map(hospital => ({
-        id: hospital.id,
-        name: hospital.name,
-        location: hospital.location,
-        jobCount: Number(hospital.jobCount)
-      }));
-
-      return res.json(response);
-    } catch (error) {
-      console.error('Error fetching hospitals:', error);
-      res.status(500).json({
-        error: "Failed to fetch hospitals",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
   // Add this new endpoint before the jobs endpoint
-  app.get("/api/hospitals/:id", requireAuth, async (req, res) => {
+  app.get("/api/hospitals/:id", async (req, res) => {
     try {
       const hospitalId = parseInt(req.params.id);
       if (isNaN(hospitalId)) {
         return res.status(400).json({ error: "Invalid hospital ID" });
       }
 
-      const hospital = await db
+      const [hospital] = await db
         .select({
           id: hospitals.id,
           name: hospitals.name,
@@ -994,15 +934,14 @@ export function registerRoutes(app: Express): Server {
                 'createdAt', ${hospitalRatings.created_at}
               )
               ORDER BY ${hospitalRatings.created_at} DESC
-            ),
+            ) FILTER (WHERE ${hospitalRatings.id} IS NOT NULL),
             '[]'::json
           )`
         })
         .from(hospitals)
         .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospital_id))
         .where(eq(hospitals.id, hospitalId))
-        .groupBy(hospitals.id)
-        .limit(1);
+        .groupBy(hospitals.id);
 
       if (!hospital) {
         return res.status(404).json({ error: "Hospital not found" });
