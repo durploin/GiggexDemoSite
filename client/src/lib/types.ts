@@ -24,8 +24,6 @@ export interface Hospital {
     total: number;
     lastReviewDate: string;
   };
-  description?: string;
-  reviews?: HospitalReview[];
 }
 
 // Update ShiftType to match database values
