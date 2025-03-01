@@ -3,6 +3,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { ChevronDown, Star, StarHalf } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
 import type { Hospital } from "@/lib/types";
 
 interface HospitalModalProps {
@@ -31,9 +32,6 @@ const StarRating = ({ rating }: { rating: number | string }) => {
 };
 
 export default function HospitalModal({ hospital, isOpen, onClose }: HospitalModalProps) {
-  // Debug log to verify the data
-  console.log('Hospital Modal Data:', { hospital });
-
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl bg-white/95 backdrop-blur-sm shadow-lg">
@@ -90,6 +88,11 @@ export default function HospitalModal({ hospital, isOpen, onClose }: HospitalMod
                               <div className="flex items-center gap-2">
                                 <StarRating rating={review.rating} />
                                 <span className="text-xs font-medium text-gray-600">{review.rating}/5</span>
+                                {review.isVerified && (
+                                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5">
+                                    Verified
+                                  </Badge>
+                                )}
                               </div>
                               <span className="text-xs text-gray-500">
                                 {new Date(review.createdAt).toLocaleDateString()}
