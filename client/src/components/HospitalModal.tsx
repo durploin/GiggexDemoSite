@@ -13,19 +13,18 @@ interface HospitalModalProps {
   onClose: () => void;
 }
 
-const StarRating = ({ rating }: { rating: number | string }) => {
-  const ratingNum = typeof rating === 'string' ? parseFloat(rating) : rating;
-  const fullStars = Math.floor(ratingNum);
-  const hasHalfStar = ratingNum % 1 >= 0.5;
+const StarRating = ({ rating }: { rating: number }) => {
+  const fullStars = Math.floor(rating);
+  const hasHalfStar = rating % 1 >= 0.5;
   const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
 
   return (
     <div className="flex items-center gap-0.5">
-      {Array.from({ length: fullStars }).map((_, i) => (
+      {[...Array(fullStars)].map((_, i) => (
         <Star key={`full-${i}`} className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400" />
       ))}
       {hasHalfStar && <StarHalf className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400" />}
-      {Array.from({ length: emptyStars }).map((_, i) => (
+      {[...Array(emptyStars)].map((_, i) => (
         <Star key={`empty-${i}`} className="h-3.5 w-3.5 text-gray-300" />
       ))}
     </div>
@@ -37,7 +36,7 @@ export default function HospitalModal({ hospital: initialHospital, isOpen, onClo
   const { data: hospital } = useQuery<Hospital>({
     queryKey: [`/api/hospitals/${initialHospital.id}`],
     enabled: isOpen && !!initialHospital.id,
-    initialData: initialHospital, // Use initial data while loading
+    initialData: initialHospital
   });
 
   return (
@@ -51,9 +50,7 @@ export default function HospitalModal({ hospital: initialHospital, isOpen, onClo
                 <div className="flex items-center gap-1.5">
                   <StarRating rating={hospital.rating.average} />
                   <span className="text-sm font-medium text-gray-600">
-                    {typeof hospital.rating.average === 'string' 
-                      ? parseFloat(hospital.rating.average).toFixed(1)
-                      : hospital.rating.average.toFixed(1)}
+                    {hospital.rating.average.toFixed(1)}
                   </span>
                 </div>
               )}
