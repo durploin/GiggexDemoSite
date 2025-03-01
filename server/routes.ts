@@ -930,13 +930,12 @@ export function registerRoutes(app: Express): Server {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
         console.log('Applying location filter:', { lat, lng, radiusInMeters });
 
+        const [latF, lngF] = [(lat as string), (lng as string)].map(coord => parseFloat(coord));
+
         query = query.where(
           sql`ST_DWithin(
-            ST_SetSRID(ST_MakePoint(
-              (${hospitals.location}->>'lng')::float,
-              (${hospitals.location}->>'lat')::float
-            ), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${lngF}, ${latF}), 4326)::geography,
             ${radiusInMeters}
           )`
         );
@@ -1115,7 +1114,7 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
         .where(eq(jobListings.status, 'open'));
 
-      // Add location filter if coordinates provided
+      // Add location filter if provided
       if (location) {
         const [lat, lng] = (location as string).split(',').map(coord => parseFloat(coord));
         if (!isNaN(lat) && !isNaN(lng)) {
@@ -1124,10 +1123,7 @@ export function registerRoutes(app: Express): Server {
 
           query = query.where(
             sql`ST_DWithin(
-              ST_SetSRID(ST_MakePoint(
-                (${hospitals.location}->>'lng')::float,
-                (${hospitals.location}->>'lat')::float
-              ), 4326)::geography,
+              ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
               ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)::geography,
               ${radiusInMeters}
             )`
