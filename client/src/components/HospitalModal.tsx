@@ -3,6 +3,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { ChevronDown, Star, StarHalf } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useQuery } from "@tanstack/react-query";
 import type { Hospital } from "@/lib/types";
 
 interface HospitalModalProps {
@@ -31,8 +32,12 @@ const StarRating = ({ rating }: { rating: number | string }) => {
 };
 
 export default function HospitalModal({ hospital, isOpen, onClose }: HospitalModalProps) {
-  // Debug log to verify the data
-  console.log('Hospital Modal Data:', { hospital });
+  const { data: hospitalDetails } = useQuery({
+    queryKey: [`/api/hospitals/${hospital.id}`],
+    enabled: isOpen,
+  });
+
+  const hospitalWithReviews = hospitalDetails || hospital;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -40,14 +45,14 @@ export default function HospitalModal({ hospital, isOpen, onClose }: HospitalMod
         <DialogHeader className="border-b pb-4">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
-              <DialogTitle className="text-lg font-medium">{hospital?.name}</DialogTitle>
-              {hospital?.rating && (
+              <DialogTitle className="text-lg font-medium">{hospitalWithReviews?.name}</DialogTitle>
+              {hospitalWithReviews?.rating && (
                 <div className="flex items-center gap-1.5">
-                  <StarRating rating={hospital.rating.average} />
+                  <StarRating rating={hospitalWithReviews.rating.average} />
                   <span className="text-sm font-medium text-gray-600">
-                    {typeof hospital.rating.average === 'string' 
-                      ? parseFloat(hospital.rating.average).toFixed(1)
-                      : hospital.rating.average.toFixed(1)}
+                    {typeof hospitalWithReviews.rating.average === 'string' 
+                      ? parseFloat(hospitalWithReviews.rating.average).toFixed(1)
+                      : hospitalWithReviews.rating.average.toFixed(1)}
                   </span>
                 </div>
               )}
@@ -59,16 +64,16 @@ export default function HospitalModal({ hospital, isOpen, onClose }: HospitalMod
           <div>
             <h3 className="text-sm font-medium mb-2 text-gray-700">About</h3>
             <p className="text-sm text-gray-600">
-              {hospital?.description || "No description available."}
+              {hospitalWithReviews?.description || "No description available."}
             </p>
           </div>
 
           <div>
             <h3 className="text-sm font-medium mb-3 text-gray-700">
-              Reviews {hospital?.rating?.total ? `(${hospital.rating.total})` : ''}
+              Reviews {hospitalWithReviews?.rating?.total ? `(${hospitalWithReviews.rating.total})` : ''}
             </h3>
 
-            {hospital?.reviews?.length ? (
+            {hospitalWithReviews?.reviews?.length ? (
               <Collapsible>
                 <CollapsibleTrigger asChild>
                   <Button 
@@ -82,7 +87,7 @@ export default function HospitalModal({ hospital, isOpen, onClose }: HospitalMod
                 <CollapsibleContent>
                   <ScrollArea className="h-[300px] w-full mt-3">
                     <div className="space-y-4 pr-4">
-                      {[...hospital.reviews]
+                      {[...hospitalWithReviews.reviews]
                         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
                         .map((review) => (
                           <div key={review.id} className="border-b pb-4">
