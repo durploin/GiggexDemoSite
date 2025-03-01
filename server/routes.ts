@@ -905,7 +905,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add this new endpoint before the jobs endpoint
+  // Hospital details endpoint
   app.get("/api/hospitals/:id", async (req, res) => {
     try {
       const hospitalId = parseInt(req.params.id);
@@ -919,23 +919,19 @@ export function registerRoutes(app: Express): Server {
           name: hospitals.name,
           description: hospitals.description,
           location: hospitals.location,
-          rating: sql<any>`json_build_object(
+          rating: sql`json_build_object(
             'average', COALESCE(ROUND(AVG(${hospitalRatings.rating})::numeric, 1), 0),
             'total', COUNT(${hospitalRatings.id})
           )`,
-          reviews: sql<any>`COALESCE(
-            json_agg(
-              json_build_object(
-                'id', ${hospitalRatings.id},
-                'rating', ${hospitalRatings.rating},
-                'comment', ${hospitalRatings.comment},
-                'providerRole', ${hospitalRatings.provider_role},
-                'isVerified', ${hospitalRatings.is_verified},
-                'createdAt', ${hospitalRatings.created_at}
-              )
-              ORDER BY ${hospitalRatings.created_at} DESC
-            ) FILTER (WHERE ${hospitalRatings.id} IS NOT NULL),
-            '[]'::json
+          reviews: sql`json_agg(
+            json_build_object(
+              'id', ${hospitalRatings.id},
+              'rating', ${hospitalRatings.rating},
+              'comment', ${hospitalRatings.comment},
+              'providerRole', ${hospitalRatings.provider_role},
+              'isVerified', ${hospitalRatings.is_verified},
+              'createdAt', ${hospitalRatings.created_at}
+            ) ORDER BY ${hospitalRatings.created_at} DESC
           )`
         })
         .from(hospitals)
@@ -980,6 +976,7 @@ export function registerRoutes(app: Express): Server {
         if (!isNaN(shiftTypeIdNum)) {
           whereConditions.push(eq(jobListings.shift_type_id, shiftTypeIdNum));
         }
+            }
       }
 
       let query = db
