@@ -19,7 +19,8 @@ import {
   userShiftTypes,
   credentialCategories,
   credentialDocuments,
-  hospitalRatings
+  hospital_ratings as hospitalRatings,
+  hospital_reviews as hospitalReviews // Added import for hospital reviews
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
 import { uploadDocument, generateSasUrl } from "./services/azure-storage";
@@ -970,58 +971,57 @@ export function registerRoutes(app: Express): Server {
     try {
       const hospitalId = parseInt(req.params.id);
       if (isNaN(hospitalId)) {
-        return res.status(400).json({ error: "Invalid hospital ID" });
+        return res.status(400).json({ error: ""Invalid hospital ID" });
       }
 
-    // Get hospital details with rating
-    const [hospital] = await db
-      .select({
-        id: hospitals.id,
-        name: hospitals.name,
-        location: hospitals.location,
-        rating: sql<{ average: string, total: number }>`json_build_object(
-          'average', COALESCE(AVG(${hospitalRatings.rating})::text, '0'),
-          'total', COUNT(${hospitalRatings.id})
-        )`,
-        description: hospitals.description
-      })
-      .from(hospitals)
-      .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospitalId))
-      .where(eq(hospitals.id, hospitalId))
-      .groupBy(hospitals.id);
+      // Get hospital details with aggregate rating
+      const [hospital] = await db
+        .select({
+          id: hospitals.id,
+          name: hospitals.name,
+          location: hospitals.location,
+          description: hospitals.description,
+          rating: sql<{ average: number, total: number }>`json_build_object(
+            'average', COALESCE((SELECT average_rating FROM hospital_ratings WHERE hospital_id = ${hospitalId}), 0),
+            'total', COALESCE((SELECT total_reviews FROM hospital_ratings WHERE hospital_id = ${hospitalId}), 0)
+          )`
+        })
+        .from(hospitals)
+        .where(eq(hospitals.id, hospitalId))
+        .groupBy(hospitals.id);
 
-    if (!hospital) {
-      return res.status(404).json({ error: "Hospital not found" });
+      if (!hospital) {
+        return res.status(404).json({ error: "Hospital not found" });
+      }
+
+      // Get individual reviews from hospital_reviews table
+      const reviews = await db
+        .select({
+          id: hospitalReviews.id,
+          rating: hospitalReviews.rating,
+          comment: hospitalReviews.comment,
+          createdAt: hospitalReviews.created_at,
+          providerRole: hospitalReviews.provider_role,
+          isVerified: hospitalReviews.is_verified,
+        })
+        .from(hospitalReviews)
+        .where(eq(hospitalReviews.hospital_id, hospitalId))
+        .orderBy(desc(hospitalReviews.created_at));
+
+      // Return hospital data with both aggregate ratings and individual reviews
+      res.json({
+        ...hospital,
+        reviews
+      });
+
+    } catch (error) {
+      console.error('Error fetching hospital details:', error);
+      res.status(500).json({
+        error: "Failed to fetch hospital details",
+        details: error instanceof Error ? error.message : String(error)
+      });
     }
-
-    // Get reviews for the hospital
-    const reviews = await db
-      .select({
-        id: hospitalRatings.id,
-        rating: hospitalRatings.rating,
-        comment: hospitalRatings.comment,
-        createdAt: hospitalRatings.createdAt,
-        providerRole: hospitalRatings.providerRole,
-        isVerified: hospitalRatings.isVerified
-      })
-      .from(hospitalRatings)
-      .where(eq(hospitalRatings.hospitalId, hospitalId))
-      .orderBy(desc(hospitalRatings.createdAt));
-
-    // Return complete hospital data
-    res.json({
-      ...hospital,
-      reviews
-    });
-
-  } catch (error) {
-    console.error('Error fetching hospital details:', error);
-    res.status(500).json({
-      error: "Failed to fetch hospital details",
-      details: error instanceof Error ? error.message : String(error)
-    });
-  }
-});
+  });
 
   // Update the jobs endpoint to properly include rating information
   app.get("/api/jobs", async (req, res) => {
@@ -1077,8 +1077,8 @@ export function registerRoutes(app: Express): Server {
             name: hospitals.name,
             location: hospitals.location,
             rating: {
-              average: sql<number>`CAST(COALESCE(${hospitalRatings.averageRating}, 0) AS DECIMAL(10,2))`,
-              total: sql<number>`CAST(COALESCE(${hospitalRatings.totalReviews}, 0) AS INTEGER)`
+              average: sql<number>`CAST(COALESCE((SELECT average_rating FROM hospital_ratings WHERE hospital_id = ${jobListings.hospital_id}), 0) AS DECIMAL(10,2))`,
+              total: sql<number>`CAST(COALESCE((SELECT total_reviews FROM hospital_ratings WHERE hospital_id = ${jobListings.hospital_id}), 0) AS INTEGER)`
             }
           },
           shiftType: {
@@ -1217,7 +1217,7 @@ export function registerRoutes(app: Express): Server {
       // Insert test jobs
       const result = await db.insert(jobListings).values(jobs).returning();
 
-      res.json({ 
+      res.json({
         message: "Test jobs created successfully",
         jobsCreated: result.length,
         jobs: result
