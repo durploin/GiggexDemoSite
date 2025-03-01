@@ -932,7 +932,10 @@ export function registerRoutes(app: Express): Server {
 
         query = query.where(
           sql`ST_DWithin(
-            ST_SetSRID(${hospitals.location}::point, 4326)::geography,
+            ST_SetSRID(ST_MakePoint(
+              (${hospitals.location}->>'lng')::float,
+              (${hospitals.location}->>'lat')::float
+            ), 4326)::geography,
             ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
             ${radiusInMeters}
           )`
@@ -970,7 +973,7 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error('Error fetching hospitals:', error);
       res.status(500).json({
-        error: "Failed to fetch hospitals",
+        error: "Failed tofetch hospitals",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -1112,16 +1115,19 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
         .where(eq(jobListings.status, 'open'));
 
-      // Apply location filter if coordinates provided
+      // Add location filter if coordinates provided
       if (location) {
         const [lat, lng] = (location as string).split(',').map(coord => parseFloat(coord));
         if (!isNaN(lat) && !isNaN(lng)) {
-          const radiusInMeters = parseFloat(radius) * 1609.34; // Convert miles to meters
-          console.log('Applying location filter:', { lat, lng, radiusInMeters });
+          const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
+          console.log('Jobs API - Applying location filter:', { lat, lng, radiusInMeters });
 
           query = query.where(
             sql`ST_DWithin(
-              ST_SetSRID(${hospitals.location}::point, 4326)::geography,
+              ST_SetSRID(ST_MakePoint(
+                (${hospitals.location}->>'lng')::float,
+                (${hospitals.location}->>'lat')::float
+              ), 4326)::geography,
               ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)::geography,
               ${radiusInMeters}
             )`
@@ -1147,7 +1153,7 @@ export function registerRoutes(app: Express): Server {
         const minSalaryValue = parseFloat(minSalary as string);
         if (!isNaN(minSalaryValue)) {
           query = query.where(
-            sql`CAST(REGEXP_REPLACE(${jobListings.salary}, '[^0-9.]', '', 'g') AS DECIMAL) >= ${minSalaryValue}`
+            sql`CAST(${jobListings.salary} AS DECIMAL) >= ${minSalaryValue}`
           );
         }
       }
@@ -1156,14 +1162,14 @@ export function registerRoutes(app: Express): Server {
         const maxSalaryValue = parseFloat(maxSalary as string);
         if (!isNaN(maxSalaryValue)) {
           query = query.where(
-            sql`CAST(REGEXP_REPLACE(${jobListings.salary}, '[^0-9.]', '', 'g') AS DECIMAL) <= ${maxSalaryValue}`
+            sql`CAST(${jobListings.salary} AS DECIMAL) <= ${maxSalaryValue}`
           );
         }
       }
 
       // Apply sorting
       const sortColumn = sortBy === 'salary'
-        ? sql`CAST(REGEXP_REPLACE(${jobListings.salary}, '[^0-9.]', '', 'g') AS DECIMAL)`
+        ? sql`CAST(${jobListings.salary} AS DECIMAL)`
         : sortBy === 'posted' ? jobListings.posted_at : jobListings.posted_at;
 
       query = query.orderBy(
@@ -1178,14 +1184,18 @@ export function registerRoutes(app: Express): Server {
       });
 
       const jobs = await query;
-      console.log(`DEBUG: Found ${jobs.length} jobs matching criteria`);
+      console.log(`Found ${jobs.length} jobs matching criteria:`, {
+        filters: { location, specialty, shiftType, minSalary, maxSalary, duration },
+        locationParams: location ? { lat: location.split(',')[0], lng: location.split(',')[1], radius } : null
+      });
 
       if (jobs.length > 0) {
-        console.log('Sample job with rating:', {
+        console.log('Sample job:', {
           id: jobs[0].id,
+          title: jobs[0].title,
           hospitalId: jobs[0].hospital.id,
           hospitalName: jobs[0].hospital.name,
-          rating: jobs[0].hospital.rating
+          hospitalLocation: jobs[0].hospital.location
         });
       }
 
