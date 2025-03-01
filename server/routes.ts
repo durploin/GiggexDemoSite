@@ -355,7 +355,20 @@ export function registerRoutes(app: Express): Server {
       console.log('Fetching latest license document for user:', userId);
 
       const [document] = await db
-        .select()
+        .select({
+          id: credentialDocuments.id,
+          credential_id: credentialDocuments.credential_id,
+          document_type: credentialDocuments.document_type,
+          file_name: credentialDocuments.file_name,
+          file_url: credentialDocuments.file_url,
+          mime_type: credentialDocuments.mime_type,
+          file_size: credentialDocuments.file_size,
+          verification_status: credentialDocuments.verification_status,
+          created_at: credentialDocuments.created_at,
+          updated_at: credentialDocuments.updated_at,
+          storage_path: credentialDocuments.storage_path,
+          blob_path: credentialDocuments.blob_path
+        })
         .from(credentialDocuments)
         .where(and(
           eq(credentialDocuments.uploaded_by, userId),
@@ -464,7 +477,20 @@ export function registerRoutes(app: Express): Server {
       console.log('Fetching latest CV document for user:', userId);
 
       const [document] = await db
-        .select()
+        .select({
+          id: credentialDocuments.id,
+          credential_id: credentialDocuments.credential_id,
+          document_type: credentialDocuments.document_type,
+          file_name: credentialDocuments.file_name,
+          file_url: credentialDocuments.file_url,
+          mime_type: credentialDocuments.mime_type,
+          file_size: credentialDocuments.file_size,
+          verification_status: credentialDocuments.verification_status,
+          created_at: credentialDocuments.created_at,
+          updated_at: credentialDocuments.updated_at,
+          storage_path: credentialDocuments.storage_path,
+          blob_path: credentialDocuments.blob_path
+        })
         .from(credentialDocuments)
         .where(and(
           eq(credentialDocuments.uploaded_by, userId),
@@ -966,6 +992,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Update the hospitals/:id endpoint to properly include rating information
   app.get("/api/hospitals/:id", async (req, res) => {
     try {
       const hospitalId = parseInt(req.params.id);
@@ -973,49 +1000,582 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid hospital ID" });
       }
 
-      //// Get hospital with its reviews
-      const hospital = await db
-        .select({
-          id: hospitals.id,
-          name: hospitals.name,
-          location: hospitals.location,
-          description: hospitals.description,
-          rating: {
-            average: sql<number>`CAST(COALESCE(${hospitalRatings.averageRating}, 0) AS DECIMAL(10,2))`,
-            total: sql<number>`CAST(COALESCE(${hospitalRatings.totalReviews}, 0) AS INTEGER)`
-          },
-          reviews: sql<HospitalReview[]>`
-            COALESCE(
-              json_agg(
-                json_build_object(
-                  'id', ${hospitalReviews.id},
-                  'rating', ${hospitalReviews.rating},
-                  'comment', ${hospitalReviews.comment},
-                  'providerRole', ${hospitalReviews.providerRole},
-                  'createdAt', ${hospitalReviews.createdAt},
-                  'isVerified', ${hospitalReviews.isVerified}
-                )
-              ) FILTER (WHERE ${hospitalReviews.id} IS NOT NULL),
-              '[]'::json
-            )`
-        })
+      // Get base hospital data
+      const [hospitalData] = await db.select({
+        id: hospitals.id,
+        name: hospitals.name,
+        location: hospitals.location
+      })
         .from(hospitals)
-        .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospitalId))
-        .leftJoin(hospitalReviews, eq(hospitals.id, hospitalReviews.hospitalId))
-        .where(eq(hospitals.id, hospitalId))
-        .groupBy(hospitals.id, hospitalRatings.averageRating, hospitalRatings.totalReviews)
-        .limit(1);
+        .where(eq(hospitals.id, hospitalId));
 
-      if (!hospital) {
+      if (!hospitalData) {
         return res.status(404).json({ error: "Hospital not found" });
       }
 
-      return res.json(hospital);
+      // Get rating data
+      const [ratingData] = await db.select({
+        averageRating: hospitalRatings.averageRating,
+        totalReviews: hospitalRatings.totalReviews
+      })
+        .from(hospitalRatings)
+        .where(eq(hospitalRatings.hospitalId, hospitalId));
+
+      // Get reviews
+      const reviews = await db.select({
+        id: hospitalReviews.id,
+        rating: hospitalReviews.rating,
+        comment: hospitalReviews.comment,
+        providerRole: hospitalReviews.provider_role,
+        createdAt: hospitalReviews.created_at,
+        isVerified: hospitalReviews.is_verified
+      })
+        .from(hospitalReviews)
+        .where(eq(hospitalReviews.hospitalId, hospitalId))
+        .orderBy(desc(hospitalReviews.created_at));
+
+      // Format the response
+      const response = {
+        ...hospitalData,
+        rating: {
+          average: ratingData ? Number(ratingData.averageRating) : 0,
+          total: ratingData ? Number(ratingData.totalReviews) : 0
+        },
+        reviews: reviews
+      };
+
+      return res.json(response);
 
     } catch (error) {
       console.error('Error fetching hospital details:', error);
       res.status(500).json({
         error: "Failed to fetch hospital details",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get latest CV document
+  app.get("/api/documents/cv", requireAuth, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "User ID not found" });
+      }
+
+      console.log('Fetching latest CV document for user:', userId);
+
+      const [document] = await db
+        .select({
+          id: credentialDocuments.id,
+          credential_id: credentialDocuments.credential_id,
+          document_type: credentialDocuments.document_type,
+          file_name: credentialDocuments.file_name,
+          file_url: credentialDocuments.file_url,
+          mime_type: credentialDocuments.mime_type,
+          file_size: credentialDocuments.file_size,
+          verification_status: credentialDocuments.verification_status,
+          created_at: credentialDocuments.created_at,
+          updated_at: credentialDocuments.updated_at,
+          storage_path: credentialDocuments.storage_path,
+          blob_path: credentialDocuments.blob_path
+        })
+        .from(credentialDocuments)
+        .where(and(
+          eq(credentialDocuments.uploaded_by, userId),
+          eq(credentialDocuments.document_type, 'cv')
+        ))
+        .orderBy(desc(credentialDocuments.created_at))
+        .limit(1);
+
+      if (!document) {
+        console.log('No CV document found for user:', userId);
+        return res.status(404).json({ error: "No CV document found" });
+      }
+
+      const blobPath = document.storage_path || document.blob_path;
+
+      if (!blobPath) {
+        return res.status(404).json({ error: "Document blob path not found" });
+      }
+
+      console.log('Using blob paths:', { pdf: blobPath });
+
+      try {
+        // Generate SAS URL for PDF
+        const pdfUrl = await generateSasUrl(blobPath, {
+          permissions: 'read',
+          expiresInMinutes: 60
+        });
+
+        console.log('Generated SAS URL for CV document');
+
+        res.json({
+          url: pdfUrl,
+          mimeType: document.mime_type
+        });
+
+      } catch (error) {
+        console.error('Error generating SAS URLs:', error);
+        res.status(500).json({
+          error: "Failed to get document URLs",
+          details: error instanceof Error ? error.message : String(error)
+        });
+      }
+
+    } catch (error) {
+      console.error('Error fetching latest CV:', error);
+      res.status(500).json({
+        error: "Failed to fetch latest CV",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get all cities
+  app.get("/api/cities", async (req, res) => {
+    try {
+      const citiesList = await db
+        .select({
+          id: cities.id,
+          name: cities.name,
+          location: cities.location,
+        })
+        .from(cities)
+        .orderBy(cities.name);
+
+      return res.json(citiesList);
+    } catch (error) {
+      console.error('Error fetching cities:', error);
+      res.status(500).json({
+        error: "Failed to fetch cities",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add professions endpoint after the cities endpoint
+  app.get("/api/professions", async (req, res) => {
+    try {
+      const professionsList = await db
+        .select({
+          id: professions.id,
+          name: professions.name,
+        })
+        .from(professions)
+        .orderBy(professions.name);
+
+      return res.json(professionsList);
+    } catch (error) {
+      console.error('Error fetching professions:', error);
+      res.status(500).json({
+        error: "Failed to fetch professions",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Protected route example
+  app.get("/api/user", requireAuth, async (req, res) => {
+    try {
+      const [user] = await db
+        .select({
+          id: users.id,
+          username: users.username,
+          email: users.email,
+          role: users.role,
+          hospitalId: users.hospitalId
+        })
+        .from(users)
+        .where(eq(users.id, req.user.id))
+        .limit(1);
+
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      res.json(user);
+    } catch (error) {
+      console.error('Error fetching user:', error);
+      res.status(500).json({
+        error: "Failed to fetch user",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Shift Types Routes
+  app.get("/api/shift-types", requireAuth, async (req, res) => {
+    try {
+      const { userPreferred } = req.query;
+
+      // If userPreferred=true, only return user's preferred shift types
+      if (userPreferred === 'true' && req.user?.id) {
+        const userShiftTypesList = await db
+          .select({
+            id: shiftTypes.id,
+            name: shiftTypes.name,
+            code: shiftTypes.code,
+            description: shiftTypes.description,
+            isActive: shiftTypes.isActive,
+            displayOrder: shiftTypes.displayOrder,
+            isPrimary: userShiftTypes.isPrimary
+          })
+          .from(userShiftTypes)
+          .innerJoin(shiftTypes, eq(userShiftTypes.shiftTypeId, shiftTypes.id))
+          .where(eq(userShiftTypes.userId, req.user.id))
+          .orderBy(shiftTypes.displayOrder);
+
+        console.log('Fetched user shift types:', userShiftTypesList);
+        return res.json(userShiftTypesList);
+      }
+
+      // Otherwise return all shift types
+      const shiftTypesList = await db
+        .select({
+          id: shiftTypes.id,
+          name: shiftTypes.name,
+          code: shiftTypes.code,
+          description: shiftTypes.description,
+          isActive: shiftTypes.isActive,
+          displayOrder: shiftTypes.displayOrder
+        })
+        .from(shiftTypes)
+        .orderBy(shiftTypes.displayOrder);
+
+      console.log('Fetched all shift types:', shiftTypesList);
+      res.json(shiftTypesList);
+    } catch (error) {
+      console.error('Error fetching shift types:', error);
+      res.status(500).json({
+        error: "Failed to fetch shift types",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add new endpoint to manage user shift types
+  app.post("/api/user/shift-types", requireAuth, async (req, res) => {
+    try {
+      const { shiftTypeIds } = req.body;
+
+      // Begin transaction
+      await db.transaction(async (tx) => {
+        // Remove existing shift types for user
+        await tx.delete(userShiftTypes)
+          .where(eq(userShiftTypes.userId, req.user.id));
+
+        // Add new shift types
+        if (shiftTypeIds && shiftTypeIds.length > 0) {
+          await tx.insert(userShiftTypes)
+            .values(
+              shiftTypeIds.map((shiftTypeId: number, index: number) => ({
+                userId: req.user.id,
+                shiftTypeId,
+                isPrimary: index === 0 // First one is primary
+              }))
+            );
+        }
+      });
+
+      // Fetch updated shift types
+      const updatedShiftTypes = await db
+        .select({
+          id: shiftTypes.id,
+          name: shiftTypes.name,
+          code: shiftTypes.code,
+          isPrimary: userShiftTypes.isPrimary,
+        })
+        .from(userShiftTypes)
+        .innerJoin(shiftTypes, eq(userShiftTypes.shiftTypeId, shiftTypes.id))
+        .where(eq(userShiftTypes.userId, req.user.id))
+        .orderBy(userShiftTypes.isPrimary);
+
+      res.json(updatedShiftTypes);
+
+    } catch (error) {
+      console.error('Error updating user shift types:', error);
+      res.status(500).json({
+        error: "Failed to update user shift types",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get user profile
+  app.get("/api/user/profile", requireAuth, async (req, res) => {
+    try {
+      const [user] = await db
+        .select({
+          id: users.id,
+          username: users.username,
+          email: users.email,
+          fullName: users.fullName,
+          professionId: users.professionId,
+          yearsOfExperience: users.yearsOfExperience,
+          certifications: users.certifications,
+          defaultLocationName: users.defaultLocationName,
+          defaultRadius: users.defaultRadius,
+          preferredShiftTypeId: users.preferredShiftTypeId,
+          role: users.role,
+        })
+        .from(users)
+        .where(eq(users.id, req.user.id))
+        .limit(1);
+
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // Get user's specialties with full specialty information
+      const userSpecialtiesList = await db
+        .select({
+          id: specialties.id,
+          name: specialties.name,
+        })
+        .from(userSpecialties)
+        .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
+        .where(eq(userSpecialties.userId, req.user.id));
+
+      //Get User Shift Types
+      const userShiftTypesList = await db
+        .select({
+          id: shiftTypes.id,
+          name: shiftTypes.name,
+          code: shiftTypes.code,
+          isPrimary: userShiftTypes.isPrimary,
+        })
+        .from(userShiftTypes)
+        .innerJoin(shiftTypes, eq(userShiftTypes.shiftTypeId, shiftTypes.id))
+        .where(eq(userShiftTypes.userId, req.user.id));
+
+
+      res.json({
+        ...user,
+        specialties: userSpecialtiesList,
+        shiftTypes: userShiftTypesList
+      });
+    } catch (error) {
+      console.error('Error fetching user profile:', error);
+      res.status(500).json({
+        error: "Failed to fetch user profile",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Update user profile
+  app.put("/api/user/profile", requireAuth, async (req, res) => {
+    try {
+      const {
+        email,
+        fullName,
+        professionId,
+        specialtyIds,
+        shiftTypeIds,
+        yearsOfExperience,
+        certifications,
+        defaultLocationName,
+        defaultRadius,
+        preferred_city_id,
+      } = req.body;
+
+      // Begin transaction
+      await db.transaction(async (tx) => {
+        // Update user profile
+        await tx
+          .update(users)
+          .set({
+            email,
+            fullName,
+            professionId,
+            yearsOfExperience,
+            certifications,
+            defaultLocationName,
+            defaultRadius,
+            preferred_city_id: preferred_city_id || null,
+            updatedAt: new Date()
+          })
+          .where(eq(users.id, req.user.id));
+
+        // Update specialties
+        if (specialtyIds) {
+          await tx
+            .delete(userSpecialties)
+            .where(eq(userSpecialties.userId, req.user.id));
+
+          if (specialtyIds.length > 0) {
+            await tx.insert(userSpecialties)
+              .values(
+                specialtyIds.map((specialtyId: number) => ({
+                  userId: req.user.id,
+                  specialtyId
+                }))
+              );
+          }
+        }
+
+        // Update shift types
+        if (shiftTypeIds) {
+          await tx
+            .delete(userShiftTypes)
+            .where(eq(userShiftTypes.userId, req.user.id));
+
+          if (shiftTypeIds.length > 0) {
+            await tx.insert(userShiftTypes)
+              .values(
+                shiftTypeIds.map((shiftTypeId: number, index: number) => ({
+                  userId: req.user.id,
+                  shiftTypeId,
+                  isPrimary: index === 0
+                }))
+              );
+          }
+        }
+      });
+
+      // Fetch updated user data with all relations
+      const [updatedUser] = await db
+        .select({
+          id: users.id,
+          username: users.username,
+          email: users.email,
+          fullName: users.fullName,
+          professionId: users.professionId,
+          yearsOfExperience: users.yearsOfExperience,
+          certifications: users.certifications,
+          defaultLocationName: users.defaultLocationName,
+          defaultRadius: users.defaultRadius,
+          preferred_city_id: users.preferred_city_id,
+          role: users.role,
+        })
+        .from(users)
+        .where(eq(users.id, req.user.id))
+        .limit(1);
+
+      if (!updatedUser) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // Get updated specialties
+      const userSpecialtiesList = await db
+        .select({
+          id: specialties.id,
+          name: specialties.name,
+        })
+        .from(userSpecialties)
+        .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
+        .where(eq(userSpecialties.userId, req.user.id));
+
+      // Get updated shift types
+      const userShiftTypesList = await db
+        .select({
+          id: shiftTypes.id,
+          name: shiftTypes.name,
+          code: shiftTypes.code,
+          isPrimary: userShiftTypes.isPrimary,
+        })
+        .from(userShiftTypes)
+        .innerJoin(shiftTypes, eq(userShiftTypes.shiftTypeId, shiftTypes.id))
+        .where(eq(userShiftTypes.userId, req.user.id));
+
+      // Return the complete user object with relations
+      res.json({
+        ...updatedUser,
+        specialties: userSpecialtiesList,
+        shiftTypes: userShiftTypesList
+      });
+
+    } catch (error) {
+      console.error('Error updating user profile:', error);
+      res.status(500).json({
+        error: "Failed to update user profile",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get profession specialties
+  app.get("/api/professions/:professionId/specialties", async (req, res) => {
+    try {
+      const professionId = parseInt(req.params.professionId);
+      if (isNaN(professionId)) {
+        return res.status(400).json({ error: "Invalid profession ID" });
+      }
+
+      const specialtiesList = await db
+        .select({
+          id: specialties.id,
+          name: specialties.name
+        })
+        .from(specialties)
+        .where(eq(specialties.professionId, professionId));
+
+      res.json(specialtiesList);
+    } catch (error) {
+      console.error('Error fetching specialties:', error);
+      res.status(500).json({
+        error: "Failed to fetch specialties",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  app.get("/api/hospitals", async (req, res) => {
+    try {
+      const { lat, lng, radius = 50 } = req.query;
+      console.log(`Fetching hospitals with filters:`, { lat, lng, radius });
+
+      // Start with a base query that joins hospitals with job listings
+      let query = db
+        .select({
+          id: hospitals.id,
+          name: hospitals.name,
+          location: hospitals.location,
+          jobCount: sql<number>`count(${jobListings.id})`
+        })
+        .from(hospitals)
+        .innerJoin(jobListings, eq(hospitals.id, jobListings.hospital_id))
+        .where(eq(jobListings.status, 'open'))
+        .groupBy(hospitals.id)
+        .having(sql`count(${jobListings.id}) > 0`); // Only include hospitals with at least one active job
+
+      // Add location filter if coordinates provided
+      if (lat && lng) {
+        const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
+        query = query.where(
+          sql`ST_DWithin(
+            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+            ${radiusInMeters}
+          )`
+        );
+      }
+
+      const hospitalsList = await query;
+      console.log(`Found ${hospitalsList.length} hospitals with active jobs${lat ? ` within ${radius} miles` : ''}`);
+
+      if (hospitalsList.length > 0) {
+        console.log("Sample hospital data:", {
+          id: hospitalsList[0].id,
+          name: hospitalsList[0].name,
+          jobCount: hospitalsList[0].jobCount
+        });
+      }
+
+      // Transform the response to match the expected format
+      const response = hospitalsList.map(hospital => ({
+        id: hospital.id,
+        name: hospital.name,
+        location: hospital.location,
+        jobCount: Number(hospital.jobCount)
+      }));
+
+      return res.json(response);
+    } catch (error) {
+      console.error('Error fetching hospitals:', error);
+      res.status(500).json({
+        error: "Failed to fetch hospitals",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -1142,7 +1702,7 @@ export function registerRoutes(app: Express): Server {
 
   // Create new job
   app.post("/api/jobs", requireAuth, async (req, res) => {
-    try{
+    try {
       if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
@@ -1215,7 +1775,7 @@ export function registerRoutes(app: Express): Server {
       // Insert test jobs
       const result = await db.insert(jobListings).values(jobs).returning();
 
-      res.json({ 
+      res.json({
         message: "Test jobs created successfully",
         jobsCreated: result.length,
         jobs: result
