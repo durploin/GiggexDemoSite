@@ -18,12 +18,21 @@ export interface Hospital {
     lng: number;
   };
   specialties: string[];
+  description?: string;
   distance?: number;
   rating?: {
     average: number;
     total: number;
     lastReviewDate: string;
   };
+  reviews?: Array<{
+    id: number;
+    rating: number;
+    comment: string;
+    createdAt: string;
+    providerRole?: string;
+    isVerified: boolean;
+  }>;
 }
 
 // Update ShiftType to match database values
