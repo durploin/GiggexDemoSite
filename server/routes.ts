@@ -988,9 +988,9 @@ export function registerRoutes(app: Express): Server {
         .from(hospitals)
         .where(eq(hospitals.id, hospitalId));
 
-      // Log the generated SQL query
+      // Log the SQL queries being generated
       const hospitalSQL = hospitalQuery.toSQL();
-      console.log('Hospital details query:', {
+      console.log('Hospital Query:', {
         sql: hospitalSQL.sql,
         params: hospitalSQL.params
       });
@@ -1001,7 +1001,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Hospital not found" });
       }
 
-      // Get individual reviews from hospital_reviews table
+      // Get reviews with proper column names from schema
       const reviewsQuery = db
         .select({
           id: hospitalReviews.id,
@@ -1015,22 +1015,23 @@ export function registerRoutes(app: Express): Server {
         .where(eq(hospitalReviews.hospital_id, hospitalId))
         .orderBy(desc(hospitalReviews.created_at));
 
-      // Log the generated SQL query for reviews
+      // Log reviews query
       const reviewsSQL = reviewsQuery.toSQL();
-      console.log('Hospital reviews query:', {
+      console.log('Reviews Query:', {
         sql: reviewsSQL.sql,
         params: reviewsSQL.params
       });
 
       const reviews = await reviewsQuery;
 
-      console.log('Reviews found:', reviews.length);
-
-      // Return hospital data with both aggregate ratings and individual reviews
-      res.json({
+      // Log the complete response being sent
+      const response = {
         ...hospital,
         reviews
-      });
+      };
+      console.log('Hospital response:', JSON.stringify(response, null, 2));
+
+      res.json(response);
 
     } catch (error) {
       console.error('Error fetching hospital details:', error);
