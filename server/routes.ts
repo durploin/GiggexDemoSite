@@ -925,17 +925,13 @@ export function registerRoutes(app: Express): Server {
         .groupBy(hospitals.id)
         .having(sql`count(${jobListings.id}) > 0`); // Only include hospitals with at least one active job
 
-      // Add location filter if coordinates provided
+      // /api/hospitals endpoint location filter
       if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
-        console.log('Applying location filter:', { lat, lng, radiusInMeters });
-
-        const [latF, lngF] = [(lat as string), (lng as string)].map(coord => parseFloat(coord));
-
         query = query.where(
           sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${lngF}, ${latF}), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)::geography,
             ${radiusInMeters}
           )`
         );
@@ -951,15 +947,6 @@ export function registerRoutes(app: Express): Server {
       const hospitalsList = await query;
       console.log(`Found ${hospitalsList.length} hospitals with active jobs${lat ? ` within ${radius} miles` : ''}`);
 
-      if (hospitalsList.length > 0) {
-        console.log("Sample hospital data:", {
-          id: hospitalsList[0].id,
-          name: hospitalsList[0].name,
-          location: hospitalsList[0].location,
-          jobCount: hospitalsList[0].jobCount
-        });
-      }
-
       // Transform the response to match the expected format
       const response = hospitalsList.map(hospital => ({
         id: hospital.id,
@@ -972,14 +959,14 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error('Error fetching hospitals:', error);
       res.status(500).json({
-        error: "Failed tofetch hospitals",
+        error: "Failed to fetch hospitals",
         details: error instanceof Error ? error.message : String(error)
       });
     }
   });
 
   // Add hospital details endpoint
-  app.get("/api/hospitals/:id", async (req, res) => {
+  app.get("/api/api/hospitals/:id", async (req, res) => {
     try {
       const hospitalId = parseInt(req.params.id);
       if (isNaN(hospitalId)) {
@@ -1087,9 +1074,9 @@ export function registerRoutes(app: Express): Server {
         .select({
           id: jobListings.id,
           title: jobListings.title,
+          hospital_id: jobListings.hospital_id,
           description: jobListings.description,
           salary: jobListings.salary,
-          duration: jobListings.duration,
           requirements: jobListings.requirements,
           specialty: jobListings.specialty,
           status: jobListings.status,
@@ -1097,16 +1084,12 @@ export function registerRoutes(app: Express): Server {
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
-            location: hospitals.location,
-            rating: sql<{ average: number, total: number }>`json_build_object(
-              'average', COALESCE((SELECT "average_rating" FROM "hospital_ratings" WHERE "hospital_id" = ${hospitals.id}), 0),
-              'total', COALESCE((SELECT "total_reviews" FROM "hospital_ratings" WHERE "hospital_id" = ${hospitals.id}), 0)
-            )`
+            location: hospitals.location
           },
           shiftType: {
             id: shiftTypes.id,
             name: shiftTypes.name,
-            code: shiftTypes.code,
+            code: shiftTypes.code
           }
         })
         .from(jobListings)
@@ -1114,13 +1097,11 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
         .where(eq(jobListings.status, 'open'));
 
-      // Add location filter if provided
+      // Location filter
       if (location) {
         const [lat, lng] = (location as string).split(',').map(coord => parseFloat(coord));
         if (!isNaN(lat) && !isNaN(lng)) {
           const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
-          console.log('Jobs API - Applying location filter:', { lat, lng, radiusInMeters });
-
           query = query.where(
             sql`ST_DWithin(
               ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
