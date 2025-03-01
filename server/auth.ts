@@ -1,5 +1,5 @@
 import passport from "passport";
-import { Strategy as LocalStrategy } from "passport-local";
+import { IVerifyOptions, Strategy as LocalStrategy } from "passport-local";
 import { type Express } from "express";
 import session from "express-session";
 import createMemoryStore from "memorystore";
@@ -88,37 +88,23 @@ export async function createTestUsers() {
 
 export function setupAuth(app: Express) {
   const MemoryStore = createMemoryStore(session);
-
-  // Log environment information
-  console.log('Environment:', app.get('env'));
-  console.log('Trust proxy:', app.get('trust proxy'));
-
   const sessionSettings: session.SessionOptions = {
     secret: process.env.REPL_ID || "giggex-secret",
     resave: false,
     saveUninitialized: false,
-    name: 'giggex.sid', // Explicit session name
     cookie: {
-      secure: false, // Development mode
-      httpOnly: true,
-      maxAge: 24 * 60 * 60 * 1000, // 24 hours
-      sameSite: 'lax',
-      path: '/'
+      maxAge: 24 * 60 * 60 * 1000 // 24 hours
     },
     store: new MemoryStore({
       checkPeriod: 86400000, // prune expired entries every 24h
     }),
   };
 
-  // Configure for production if needed
   if (app.get("env") === "production") {
     app.set("trust proxy", 1);
     sessionSettings.cookie = {
       secure: true,
-      httpOnly: true,
-      maxAge: 24 * 60 * 60 * 1000,
-      sameSite: 'none',
-      path: '/'
+      maxAge: 24 * 60 * 60 * 1000 // 24 hours
     };
   }
 
@@ -132,7 +118,7 @@ export function setupAuth(app: Express) {
   passport.use(
     new LocalStrategy(async (username, password, done) => {
       try {
-        console.log('Login attempt:', { username });
+        console.log('Attempting login for username:', username);
         const [user] = await db
           .select()
           .from(users)
@@ -144,14 +130,15 @@ export function setupAuth(app: Express) {
           return done(null, false, { message: "Incorrect username." });
         }
 
+        console.log('Found user:', username, 'comparing passwords...');
         const isMatch = await bcrypt.compare(password, user.password);
-        console.log('Password check:', { username, isMatch });
 
         if (!isMatch) {
+          console.log('Password mismatch for user:', username);
           return done(null, false, { message: "Incorrect password." });
         }
 
-        console.log('Login successful:', { username, userId: user.id });
+        console.log('Login successful for user:', username);
         return done(null, user);
       } catch (err) {
         console.error('Login error:', err);
@@ -161,60 +148,107 @@ export function setupAuth(app: Express) {
   );
 
   passport.serializeUser((user, done) => {
-    console.log('Serializing user:', { userId: user.id });
     done(null, user.id);
   });
 
   passport.deserializeUser(async (id: number, done) => {
     try {
-      console.log('Deserializing user:', { userId: id });
       const [user] = await db
         .select()
         .from(users)
         .where(eq(users.id, id))
         .limit(1);
 
-      if (!user) {
-        console.log('User not found during deserialization:', { userId: id });
-        return done(new Error('User not found'));
-      }
-
-      console.log('User deserialized:', { userId: id, role: user.role });
       done(null, user);
     } catch (err) {
-      console.error('Deserialization error:', err);
       done(err);
     }
   });
 
-  app.post("/api/login", (req, res, next) => {
-    console.log('Login request headers:', req.headers);
-    console.log('Login request body:', req.body);
+  app.post("/api/register", async (req, res, next) => {
+    try {
+      console.log('Registration request received:', req.body);
+      const result = insertUserSchema.safeParse(req.body);
+      if (!result.success) {
+        console.log('Registration validation failed:', result.error.issues);
+        return res
+          .status(400)
+          .send("Invalid input: " + result.error.issues.map(i => i.message).join(", "));
+      }
 
-    passport.authenticate("local", (err: any, user: Express.User, info: any) => {
+      const { username, password, role = 'nurse', hospitalId } = result.data;
+      console.log('Attempting to register user:', username);
+
+      // Check if user already exists
+      const [existingUser] = await db
+        .select()
+        .from(users)
+        .where(eq(users.username, username))
+        .limit(1);
+
+      if (existingUser) {
+        console.log('Registration failed - username exists:', username);
+        return res.status(400).send("Username already exists");
+      }
+
+      // Hash the password
+      const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
+
+      // Create the new user
+      const [newUser] = await db
+        .insert(users)
+        .values({
+          username,
+          password: hashedPassword,
+          role,
+          hospitalId
+        })
+        .returning();
+
+      console.log('Successfully registered user:', username);
+
+      // Log the user in after registration
+      req.login(newUser, (err) => {
+        if (err) {
+          console.error('Auto-login after registration failed:', err);
+          return next(err);
+        }
+        return res.json({
+          message: "Registration successful",
+          user: {
+            id: newUser.id,
+            username: newUser.username,
+            role: newUser.role,
+            hospitalId: newUser.hospitalId
+          },
+        });
+      });
+    } catch (error) {
+      console.error('Registration error:', error);
+      next(error);
+    }
+  });
+
+  app.post("/api/login", (req, res, next) => {
+    console.log('Login request received:', req.body);
+    passport.authenticate("local", (err: any, user: Express.User, info: IVerifyOptions) => {
       if (err) {
-        console.error('Authentication error:', err);
+        console.error('Login error:', err);
         return next(err);
       }
 
       if (!user) {
-        console.log('Authentication failed:', info?.message);
-        return res.status(400).json({ error: info?.message || "Login failed" });
+        console.log('Login failed:', info.message);
+        return res.status(400).send(info.message ?? "Login failed");
       }
 
-      req.logIn(user, (err) => {
+      req.logIn(user, async (err) => {
         if (err) {
           console.error('Session creation error:', err);
           return next(err);
         }
 
-        // Log session information after login
-        console.log('Login successful. Session:', {
-          id: req.sessionID,
-          cookie: req.session?.cookie,
-          authenticated: req.isAuthenticated()
-        });
-
+        console.log('Login successful for user:', user.username);
         return res.json({
           message: "Login successful",
           user: {
@@ -222,7 +256,7 @@ export function setupAuth(app: Express) {
             username: user.username,
             role: user.role,
             hospitalId: user.hospitalId
-          }
+          },
         });
       });
     })(req, res, next);
@@ -230,46 +264,44 @@ export function setupAuth(app: Express) {
 
   app.post("/api/logout", (req, res) => {
     const username = req.user?.username;
-    console.log('Logout request:', { username, sessionId: req.sessionID });
+    console.log('Logout request for user:', username);
 
     req.logout((err) => {
       if (err) {
         console.error('Logout error:', err);
-        return res.status(500).json({ error: "Logout failed" });
+        return res.status(500).send("Logout failed");
       }
 
-      req.session.destroy((err) => {
-        if (err) {
-          console.error('Session destruction error:', err);
-          return res.status(500).json({ error: "Failed to clear session" });
-        }
-        res.clearCookie('giggex.sid');
-        console.log('Logout successful:', { username });
-        res.json({ message: "Logout successful" });
-      });
+      console.log('Logout successful for user:', username);
+      res.json({ message: "Logout successful" });
     });
   });
 
-  app.get("/api/user", (req, res) => {
-    console.log('User request:', {
-      sessionId: req.sessionID,
-      authenticated: req.isAuthenticated(),
-      session: req.session,
-      user: req.user
-    });
-
+  app.get("/api/user", async (req, res) => {
     if (!req.isAuthenticated()) {
-      return res.status(401).json({ error: "Not authenticated" });
+      return res.status(401).send("Not logged in");
     }
 
-    const response = {
-      id: req.user.id,
-      username: req.user.username,
-      role: req.user.role,
-      hospitalId: req.user.hospitalId
-    };
+    try {
+      const userId = req.user.id;
+      const [user] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1);
 
-    console.log('Returning user data:', response);
-    res.json(response);
+      const response = {
+        id: user.id,
+        username: user.username,
+        role: user.role,
+        hospitalId: user.hospitalId
+      };
+
+      console.log('Returning user data:', response);
+      res.json(response);
+    } catch (error) {
+      console.error('Error fetching user:', error);
+      res.status(500).send("Failed to fetch user data");
+    }
   });
 }

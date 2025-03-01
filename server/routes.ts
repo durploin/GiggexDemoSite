@@ -19,10 +19,9 @@ import {
   userShiftTypes,
   credentialCategories,
   credentialDocuments,
-  hospitalRatings,
-  hospitalReviews
+  hospitalRatings
 } from "@db/schema";
-import { eq, and, ne, desc, inArray, or, isNull, asc } from "drizzle-orm";
+import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
 import { uploadDocument, generateSasUrl } from "./services/azure-storage";
 import { processDocument } from "./services/documentProcessing";
 import path from "path";
@@ -925,27 +924,28 @@ export function registerRoutes(app: Express): Server {
         .groupBy(hospitals.id)
         .having(sql`count(${jobListings.id}) > 0`); // Only include hospitals with at least one active job
 
-      // /api/hospitals endpoint location filter
+      // Add location filter if coordinates provided
       if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
         query = query.where(
           sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
             ${radiusInMeters}
           )`
         );
       }
 
-      // Log the complete SQL query for debugging
-      const querySQL = query.toSQL();
-      console.log('Generated SQL:', {
-        sql: querySQL.sql,
-        params: querySQL.params
-      });
-
       const hospitalsList = await query;
       console.log(`Found ${hospitalsList.length} hospitals with active jobs${lat ? ` within ${radius} miles` : ''}`);
+
+      if (hospitalsList.length > 0) {
+        console.log("Sample hospital data:", {
+          id: hospitalsList[0].id,
+          name: hospitalsList[0].name,
+          jobCount: hospitalsList[0].jobCount
+        });
+      }
 
       // Transform the response to match the expected format
       const response = hospitalsList.map(hospital => ({
@@ -966,111 +966,100 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Add hospital details endpoint
-  app.get("/api/api/hospitals/:id", async (req, res) => {
+  app.get("/api/hospitals/:id", async (req, res) => {
     try {
       const hospitalId = parseInt(req.params.id);
       if (isNaN(hospitalId)) {
         return res.status(400).json({ error: "Invalid hospital ID" });
-      }      }
-
-      // Get hospital details with aggregate rating
-      const hospitalQuery = db
-        .select({
-          id: hospitals.id,
-          name: hospitals.name,
-          location: hospitals.location,
-          description: hospitals.description,
-          rating: sql<{ average: number, total: number }>`json_build_object(
-            'average', COALESCE((SELECT "average_rating" FROM "hospital_ratings" WHERE "hospital_id" = ${hospitalId}), 0),
-            'total', COALESCE((SELECT "total_reviews" FROM "hospital_ratings" WHERE "hospital_id" = ${hospitalId}), 0)
-          )`
-        })
-        .from(hospitals)
-        .where(eq(hospitals.id, hospitalId));
-
-      // Log the SQL queries being generated
-      const hospitalSQL = hospitalQuery.toSQL();
-      console.log('Hospital Query:', {
-        sql: hospitalSQL.sql,
-        params: hospitalSQL.params
-      });
-
-      const [hospital] = await hospitalQuery;
-
-      if (!hospital) {
-        return res.status(404).json({ error: "Hospital not found" });
       }
 
-      // Get reviews with proper column names from schema
-      const reviewsQuery = db
-        .select({
-          id: hospitalReviews.id,
-          rating: hospitalReviews.rating,
-          comment: hospitalReviews.comment,
-          createdAt: hospitalReviews.created_at,
-          providerRole: hospitalReviews.provider_role,
-          isVerified: hospitalReviews.is_verified
-        })
-        .from(hospitalReviews)
-        .where(eq(hospitalReviews.hospital_id, hospitalId))
-        .orderBy(desc(hospitalReviews.created_at));
+    // Get hospital details with rating
+    const [hospital] = await db
+      .select({
+        id: hospitals.id,
+        name: hospitals.name,
+        location: hospitals.location,
+        rating: sql<{ average: string, total: number }>`json_build_object(
+          'average', COALESCE(AVG(${hospitalRatings.rating})::text, '0'),
+          'total', COUNT(${hospitalRatings.id})
+        )`,
+        description: hospitals.description
+      })
+      .from(hospitals)
+      .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospitalId))
+      .where(eq(hospitals.id, hospitalId))
+      .groupBy(hospitals.id);
 
-      // Log reviews query
-      const reviewsSQL = reviewsQuery.toSQL();
-      console.log('Reviews Query:', {
-        sql: reviewsSQL.sql,
-        params: reviewsSQL.params
-      });
-
-      const reviews = await reviewsQuery;
-
-      // Log the complete response being sent
-      const response = {
-        ...hospital,
-        reviews
-      };
-      console.log('Hospital response:', JSON.stringify(response, null, 2));
-
-      res.json(response);
-
-    } catch (error) {
-      console.error('Error fetching hospital details:', error);
-      res.status(500).json({
-        error: "Failed to fetch hospital details",
-        details: error instanceof Error ? error.message : String(error)
-      });
+    if (!hospital) {
+      return res.status(404).json({ error: "Hospital not found" });
     }
-  });
 
-  // Update the jobs endpoint to properly filter by location
+    // Get reviews for the hospital
+    const reviews = await db
+      .select({
+        id: hospitalRatings.id,
+        rating: hospitalRatings.rating,
+        comment: hospitalRatings.comment,
+        createdAt: hospitalRatings.createdAt,
+        providerRole: hospitalRatings.providerRole,
+        isVerified: hospitalRatings.isVerified
+      })
+      .from(hospitalRatings)
+      .where(eq(hospitalRatings.hospitalId, hospitalId))
+      .orderBy(desc(hospitalRatings.createdAt));
+
+    // Return complete hospital data
+    res.json({
+      ...hospital,
+      reviews
+    });
+
+  } catch (error) {
+    console.error('Error fetching hospital details:', error);
+    res.status(500).json({
+      error: "Failed to fetch hospital details",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+  // Update the jobs endpoint to properly include rating information
   app.get("/api/jobs", async (req, res) => {
     try {
-      const {
-        specialty,
-        shiftType,
-        location,
-        radius = "50",
-        minSalary,
-        maxSalary,
-        duration,
-        sortBy = "posted",
-        sortOrder = "desc"
-      } = req.query;
-
-      console.log('Fetching jobs with filters:', {
-        specialty,
-        shiftType,
-        location,
+      const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
+      console.log("DEBUG: Received job search parameters:", {
+        lat,
+        lng,
         radius,
-        minSalary,
-        maxSalary,
-        duration,
-        sortBy,
-        sortOrder
+        specialty,
+        shiftTypeId,
+        hospitalId
       });
 
-      // Base query with joins and initial where clause
-      let query = db
+      let whereConditions = [eq(jobListings.status, 'open')];
+
+      // Add hospital filter if provided
+      if (hospitalId) {
+        const hospitalIdNum = parseInt(hospitalId as string);
+        if (!isNaN(hospitalIdNum)) {
+          whereConditions.push(eq(jobListings.hospital_id, hospitalIdNum));
+        }
+      }
+
+      // Add specialty filter if provided
+      if (specialty) {
+        whereConditions.push(eq(jobListings.specialty, specialty as string));
+      }
+
+      // Add shift type filter if provided
+      if (shiftTypeId) {
+        const shiftTypeIdNum = parseInt(shiftTypeId as string);
+        if (!isNaN(shiftTypeIdNum)) {
+          whereConditions.push(eq(jobListings.shift_type_id, shiftTypeIdNum));
+        }
+      }
+
+      const baseQuery = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -1080,90 +1069,69 @@ export function registerRoutes(app: Express): Server {
           requirements: jobListings.requirements,
           specialty: jobListings.specialty,
           status: jobListings.status,
-          posted_at: jobListings.posted_at,
+          hospitalId: jobListings.hospital_id,
+          shiftTypeId: jobListings.shift_type_id,
+          postedAt: jobListings.posted_at,
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
-            location: hospitals.location
+            location: hospitals.location,
+            rating: {
+              average: sql<number>`CAST(COALESCE(${hospitalRatings.averageRating}, 0) AS DECIMAL(10,2))`,
+              total: sql<number>`CAST(COALESCE(${hospitalRatings.totalReviews}, 0) AS INTEGER)`
+            }
           },
           shiftType: {
             id: shiftTypes.id,
             name: shiftTypes.name,
-            code: shiftTypes.code
+            code: shiftTypes.code,
+            description: shiftTypes.description
           }
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .innerJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
-        .where(eq(jobListings.status, 'open'));
+        .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
+        .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospitalId))
+        .where(and(...whereConditions));
 
-      // Location filter
-      if (location) {
-        const [lat, lng] = (location as string).split(',').map(coord => parseFloat(coord));
-        if (!isNaN(lat) && !isNaN(lng)) {
-          const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
-          query = query.where(
-            sql`ST_DWithin(
-              ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-              ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)::geography,
-              ${radiusInMeters}
-            )`
-          );
+      // Add location filter if coordinates provided
+      if (lat && lng) {
+        const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
+        const locationFilter = sql`ST_DWithin(
+          ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
+          ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+          ${radiusInMeters}
+        )`;
+
+        const jobs = await baseQuery.where(locationFilter);
+        console.log(`DEBUG: Found ${jobs.length} jobs matching criteria with location filter`);
+
+        if (jobs.length > 0) {
+          console.log('Sample job with rating:', {
+            id: jobs[0].id,
+            hospitalId: jobs[0].hospitalId,
+            hospitalName: jobs[0].hospital.name,
+            rating: jobs[0].hospital.rating
+          });
         }
+
+        return res.json(jobs);
       }
 
-      // Apply other filters
-      if (specialty) {
-        query = query.where(eq(jobListings.specialty, specialty));
-      }
-
-      if (shiftType) {
-        query = query.where(eq(jobListings.shift_type_id, parseInt(shiftType as string)));
-      }
-
-      if (duration) {
-        query = query.where(eq(jobListings.duration, duration));
-      }
-
-      if (minSalary) {
-        query = query.where(sql`CAST(${jobListings.salary} AS DECIMAL) >= ${parseFloat(minSalary as string)}`);
-      }
-
-      if (maxSalary) {
-        query = query.where(sql`CAST(${jobListings.salary} AS DECIMAL) <= ${parseFloat(maxSalary as string)}`);
-      }
-
-      // Apply sorting
-      const sortColumn = sortBy === 'salary'
-        ? sql`CAST(${jobListings.salary} AS DECIMAL)`
-        : jobListings.posted_at;
-
-      query = query.orderBy(sortOrder === 'desc' ? desc(sortColumn) : asc(sortColumn));
-
-      // Log the query for debugging
-      const querySQL = query.toSQL();
-      console.log('Jobs Query:', {
-        sql: querySQL.sql,
-        params: querySQL.params
-      });
-
-      const jobs = await query;
-      console.log(`Found ${jobs.length} jobs matching criteria:`, {
-        filters: { location, specialty, shiftType, minSalary, maxSalary, duration },
-        locationParams: location ? { lat: location.split(',')[0], lng: location.split(',')[1], radius } : null
-      });
+      // If no location filter, just execute the base query
+      const jobs = await baseQuery;
+      console.log(`DEBUG: Found ${jobs.length} jobs`);
 
       if (jobs.length > 0) {
-        console.log('Sample job:', {
+        console.log('Sample job with rating:', {
           id: jobs[0].id,
-          title: jobs[0].title,
-          hospitalId: jobs[0].hospital.id,
+          hospitalId: jobs[0].hospitalId,
           hospitalName: jobs[0].hospital.name,
-          hospitalLocation: jobs[0].hospital.location
+          rating: jobs[0].hospital.rating
         });
       }
 
-      res.json(jobs);
+      return res.json(jobs);
 
     } catch (error) {
       console.error('Error fetching jobs:', error);
@@ -1249,7 +1217,7 @@ export function registerRoutes(app: Express): Server {
       // Insert test jobs
       const result = await db.insert(jobListings).values(jobs).returning();
 
-      res.json({
+      res.json({ 
         message: "Test jobs created successfully",
         jobsCreated: result.length,
         jobs: result
@@ -1390,7 +1358,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  //  // Create the HTTP server
+  // Create the HTTP server
   const httpServer = createServer(app);
   return httpServer;
 }

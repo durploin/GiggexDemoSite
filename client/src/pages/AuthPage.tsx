@@ -58,36 +58,25 @@ export default function AuthPage() {
   async function onSubmit(values: InsertUser & { rememberMe?: boolean }) {
     setIsLoading(true);
     try {
-      console.log('Login attempt:', { username: values.username });
-
-      const response = await fetch("/api/login", {
-        method: "POST",
-        headers: { 
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          username: values.username,
-          password: values.password,
-          rememberMe: values.rememberMe,
-        }),
-        credentials: "include",
+      console.log('Attempting login with username:', values.username);
+      const result = await login({
+        username: values.username,
+        password: values.password,
+        rememberMe: values.rememberMe,
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Login failed");
+      if (!result.ok) {
+        toast({
+          variant: "destructive",
+          title: "Login failed",
+          description: "Please try password: '1234' for test accounts",
+        });
       }
-
-      console.log('Login successful:', { username: values.username });
-      await login(data.user);
-
     } catch (error) {
-      console.error('Login error:', error);
       toast({
         variant: "destructive",
-        title: "Login failed",
-        description: error instanceof Error ? error.message : "Please try password: '1234' for test accounts",
+        title: "Error",
+        description: "An unexpected error occurred. Please try again.",
       });
     } finally {
       setIsLoading(false);
@@ -100,7 +89,7 @@ export default function AuthPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),
-        credentials: "include"
+        credentials: "include",
       });
 
       if (!response.ok) {
@@ -147,11 +136,7 @@ export default function AuthPage() {
                   <FormItem>
                     <FormLabel>Username</FormLabel>
                     <FormControl>
-                      <Input 
-                        placeholder="Enter your username"
-                        autoComplete="username" 
-                        {...field} 
-                      />
+                      <Input autoComplete="username" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -165,8 +150,7 @@ export default function AuthPage() {
                     <FormLabel>Password</FormLabel>
                     <FormControl>
                       <Input 
-                        type="password"
-                        placeholder="Enter your password" 
+                        type="password" 
                         autoComplete="current-password"
                         {...field} 
                       />
