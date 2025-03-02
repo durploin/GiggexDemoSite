@@ -36,6 +36,7 @@ export default function HospitalModal({ hospital: initialHospital, isOpen, onClo
   });
 
   const hospital = hospitalData || initialHospital;
+  const rating = hospital.rating?.average ? Number(hospital.rating.average) : 0;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -46,11 +47,14 @@ export default function HospitalModal({ hospital: initialHospital, isOpen, onClo
               <DialogTitle className="text-xl font-bold">{hospital.name}</DialogTitle>
             </div>
             {hospital.rating && (
-              <div className="flex items-center gap-2">
-                <StarRating rating={hospital.rating.average} />
-                <span className="text-sm font-medium">
-                  {hospital.rating.average.toFixed(1)}
-                </span>
+              <div className="text-right">
+                <div className="flex items-center gap-2">
+                  <StarRating rating={rating} />
+                  <span className="font-medium">{rating.toFixed(1)}</span>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {hospital.rating.total} reviews
+                </p>
               </div>
             )}
           </div>
