@@ -165,10 +165,8 @@ export const jobListings = pgTable("job_listings", {
 export const hospitalRatings = pgTable("hospital_ratings", {
   id: serial("id").primaryKey(),
   hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
-  rating: decimal("rating").notNull(),
-  comment: text("comment").notNull(),
-  providerRole: text("provider_role"),
-  isVerified: boolean("is_verified").default(false),
+  averageRating: decimal("average_rating").notNull(),
+  totalReviews: integer("total_reviews").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
