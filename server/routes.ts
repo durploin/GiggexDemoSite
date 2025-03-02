@@ -19,7 +19,8 @@ import {
   userShiftTypes,
   credentialCategories,
   credentialDocuments,
-  hospitalRatings
+  hospitalRatings,
+  hospitalReviews
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
 import { uploadDocument, generateSasUrl } from "./services/azure-storage";
@@ -965,7 +966,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add hospital details endpoint
+  // Get hospital details endpoint
   app.get("/api/hospitals/:id", async (req, res) => {
     try {
       const hospitalId = parseInt(req.params.id);
@@ -973,41 +974,50 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid hospital ID" });
       }
 
-      // Get hospital details with rating
-      const[hospital] = await db
+      // Get hospital details
+      const [hospital] = await db
         .select({
           id: hospitals.id,
           name: hospitals.name,
           location: hospitals.location,
-          rating: sql<{ average: number, total: number }>`json_build_object(
-            'average', COALESCE(AVG(${hospitalRatings.rating})::numeric(10,2), 0),
-            'total', COUNT(${hospitalRatings.id})
-          )`
+          description: hospitals.description
         })
         .from(hospitals)
-        .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospitalId))
-        .where(eq(hospitals.id, hospitalId))
-        .groupBy(hospitals.id);
+        .where(eq(hospitals.id, hospitalId));
 
       if (!hospital) {
         return res.status(404).json({ error: "Hospital not found" });
       }
 
-      // Get reviews for the hospital
-      const reviews = await db
+      // Get pre-calculated rating
+      const [rating] = await db
         .select({
-          id: hospitalRatings.id,
-          rating: hospitalRatings.rating,
-          comment: hospitalRatings.comment,
-          createdAt: hospitalRatings.created_at
+          average: hospitalRatings.average_rating,
+          total: hospitalRatings.total_reviews,
+          lastReviewDate: hospitalRatings.last_review_date
         })
         .from(hospitalRatings)
-        .where(eq(hospitalRatings.hospitalId, hospitalId))
-        .orderBy(desc(hospitalRatings.created_at));
+        .where(eq(hospitalRatings.hospital_id, hospitalId));
+
+      // Get individual reviews
+      const reviews = await db
+        .select({
+          id: hospitalReviews.id,
+          rating: hospitalReviews.rating,
+          comment: hospitalReviews.comment,
+          createdAt: hospitalReviews.created_at,
+          updatedAt: hospitalReviews.updated_at,
+          providerRole: hospitalReviews.provider_role,
+          isVerified: hospitalReviews.is_verified
+        })
+        .from(hospitalReviews)
+        .where(eq(hospitalReviews.hospital_id, hospitalId))
+        .orderBy(desc(hospitalReviews.created_at));
 
       // Return complete hospital data
       res.json({
         ...hospital,
+        rating,
         reviews: reviews || []
       });
 
