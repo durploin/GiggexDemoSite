@@ -974,13 +974,12 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid hospital ID" });
       }
 
-      // Get basic hospital info and rating
+      // Simple hospital query - this part works (we see the rating)
       const [hospital] = await db
         .select({
           id: hospitals.id,
           name: hospitals.name,
           location: hospitals.location,
-          description: hospitals.description,
           rating: {
             average: hospitalRatings.average_rating,
             total: hospitalRatings.total_reviews
@@ -990,32 +989,16 @@ export function registerRoutes(app: Express): Server {
         .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospital_id))
         .where(eq(hospitals.id, hospitalId));
 
-      if (!hospital) {
-        return res.status(404).json({ error: "Hospital not found" });
-      }
-
-      // Get reviews as a simple direct query
+      // Dead simple reviews query
       const reviews = await db
-        .select({
-          id: hospitalReviews.id,
-          rating: hospitalReviews.rating,
-          comment: hospitalReviews.comment,
-          createdAt: hospitalReviews.created_at,
-          providerRole: hospitalReviews.provider_role,
-          isVerified: hospitalReviews.is_verified
-        })
+        .select()
         .from(hospitalReviews)
-        .where(eq(hospitalReviews.hospital_id, hospitalId))
-        .orderBy(desc(hospitalReviews.created_at));
+        .where(eq(hospitalReviews.hospital_id, hospitalId));
 
-      // Return everything directly - no complex spreading
+      // Return exactly what we got
       res.json({
-        id: hospital.id,
-        name: hospital.name,
-        location: hospital.location,
-        description: hospital.description,
-        rating: hospital.rating,
-        reviews: reviews
+        ...hospital,
+        reviews
       });
 
     } catch (error) {
