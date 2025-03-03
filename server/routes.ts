@@ -966,55 +966,41 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get hospital details endpoint
   app.get("/api/hospitals/:id", async (req, res) => {
     try {
       const hospitalId = parseInt(req.params.id);
-      if (isNaN(hospitalId)) {
-        return res.status(400).json({ error: "Invalid hospital ID" });
+      if (isNaN(hospitalId))) {
+        return res.status(400).json({ error: "Invalid hospital ID" });      
       }
 
-      // Get basic hospital and rating info
-      const [hospital] = await db
-        .select({
-          id: hospitals.id,
-          name: hospitals.name,
-          location: hospitals.location,
-          rating_average: hospitalRatings.average_rating,
-          rating_total: hospitalRatings.total_reviews
-        })
-        .from(hospitals)
-        .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospital_id))
-        .where(eq(hospitals.id, hospitalId));
+      // Execute raw SQL query to get hospital data
+      const results = await db.execute(sql`
+        SELECT 
+          h.id,
+          h.name,
+          h.location,
+          hr.average_rating,
+          hr.total_reviews
+        FROM hospitals h
+        LEFT JOIN hospital_ratings hr ON h.id = hr.hospital_id
+        WHERE h.id = ${hospitalId}
+      `);
 
-      if (!hospital) {
+      // Check if we got any results
+      if (!results.length) {
         return res.status(404).json({ error: "Hospital not found" });
       }
 
-      // Get reviews for this hospital
-      const reviews = await db
-        .select({
-          id: hospitalReviews.id,
-          rating: hospitalReviews.rating,
-          comment: hospitalReviews.comment,
-          createdAt: hospitalReviews.created_at,
-          providerRole: hospitalReviews.provider_role,
-          isVerified: hospitalReviews.is_verified
-        })
-        .from(hospitalReviews)
-        .where(eq(hospitalReviews.hospital_id, hospitalId))
-        .orderBy(desc(hospitalReviews.created_at));
-
-      // Return everything as a flat object
+      // Get first row and transform to expected format
+      const hospital = results[0];
       return res.json({
         id: hospital.id,
         name: hospital.name,
         location: hospital.location,
         rating: {
-          average: Number(hospital.rating_average || 0),
-          total: Number(hospital.rating_total || 0)
-        },
-        reviews: reviews
+          average: Number(hospital.average_rating || 0),
+          total: Number(hospital.total_reviews || 0)
+        }
       });
 
     } catch (error) {
