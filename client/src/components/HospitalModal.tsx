@@ -30,13 +30,15 @@ const StarRating = ({ rating }: { rating: number }) => {
 
 export default function HospitalModal({ hospital: initialHospital, isOpen, onClose }: HospitalModalProps) {
   // Fetch full hospital data including reviews when modal is open
-  const { data: hospitalData } = useQuery<Hospital>({
+  const { data: hospitalData, isLoading } = useQuery<Hospital>({
     queryKey: [`/api/hospitals/${initialHospital.id}`],
     enabled: isOpen, // Only fetch when modal is open
   });
 
   const hospital = hospitalData || initialHospital;
-  const rating = hospital.rating?.average ? Number(hospital.rating.average) : 0;
+  const rating = hospital?.rating?.average ? Number(hospital.rating.average) : 0;
+
+  console.log('Hospital data in modal:', hospital); // Debug log
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -70,15 +72,32 @@ export default function HospitalModal({ hospital: initialHospital, isOpen, onClo
 
           <div>
             <h3 className="text-sm font-medium mb-2">Reviews</h3>
-            {hospital.reviews && hospital.reviews.length > 0 ? (
+            {isLoading ? (
+              <p className="text-sm text-muted-foreground">Loading reviews...</p>
+            ) : hospital.reviews && hospital.reviews.length > 0 ? (
               <div className="space-y-3">
                 {hospital.reviews.map((review) => (
                   <div key={review.id} className="border-b pb-3">
                     <div className="flex items-center gap-2 mb-1">
                       <StarRating rating={review.rating} />
                       <span className="text-sm">{review.rating}/5</span>
+                      {review.providerRole && (
+                        <span className="text-sm text-muted-foreground">
+                          - {review.providerRole}
+                        </span>
+                      )}
                     </div>
                     <p className="text-sm text-muted-foreground">{review.comment}</p>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(review.createdAt).toLocaleDateString()}
+                      </span>
+                      {review.isVerified && (
+                        <Badge variant="secondary" className="text-xs">
+                          Verified Review
+                        </Badge>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
