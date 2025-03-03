@@ -974,39 +974,33 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid hospital ID" });
       }
 
-      // Get hospital details
+      // Get basic hospital info and rating
       const [hospital] = await db
         .select({
           id: hospitals.id,
           name: hospitals.name,
           location: hospitals.location,
-          description: hospitals.description
+          description: hospitals.description,
+          rating: {
+            average: hospitalRatings.average_rating,
+            total: hospitalRatings.total_reviews
+          }
         })
         .from(hospitals)
+        .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospital_id))
         .where(eq(hospitals.id, hospitalId));
 
       if (!hospital) {
         return res.status(404).json({ error: "Hospital not found" });
       }
 
-      // Get pre-calculated rating
-      const [rating] = await db
-        .select({
-          average: hospitalRatings.average_rating,
-          total: hospitalRatings.total_reviews,
-          lastReviewDate: hospitalRatings.last_review_date
-        })
-        .from(hospitalRatings)
-        .where(eq(hospitalRatings.hospital_id, hospitalId));
-
-      // Get individual reviews
+      // Get reviews as a simple direct query
       const reviews = await db
         .select({
           id: hospitalReviews.id,
           rating: hospitalReviews.rating,
           comment: hospitalReviews.comment,
           createdAt: hospitalReviews.created_at,
-          updatedAt: hospitalReviews.updated_at,
           providerRole: hospitalReviews.provider_role,
           isVerified: hospitalReviews.is_verified
         })
@@ -1014,11 +1008,14 @@ export function registerRoutes(app: Express): Server {
         .where(eq(hospitalReviews.hospital_id, hospitalId))
         .orderBy(desc(hospitalReviews.created_at));
 
-      // Return complete hospital data
+      // Return everything directly - no complex spreading
       res.json({
-        ...hospital,
-        rating,
-        reviews: reviews || []
+        id: hospital.id,
+        name: hospital.name,
+        location: hospital.location,
+        description: hospital.description,
+        rating: hospital.rating,
+        reviews: reviews
       });
 
     } catch (error) {
