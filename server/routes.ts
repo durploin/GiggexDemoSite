@@ -970,60 +970,25 @@ export function registerRoutes(app: Express): Server {
     try {
       const hospitalId = parseInt(req.params.id);
       if (isNaN(hospitalId)) {
-        return res.status(400).json({ error: "Invalid hospital ID" });
+        return        return res.status(400).json({ error: "Invalid hospital ID" });
       }
 
-      // Get hospital and rating data with COALESCE to handle nulls
-      const results = await db.execute(sql`
-        SELECT 
-          h.id,
-          h.name,
-          h.location,
-          COALESCE(hr.average_rating, 0) as average_rating,
-          COALESCE(hr.total_reviews, 0) as total_reviews
-        FROM hospitals h
-        LEFT JOIN hospital_ratings hr ON h.id = hr.hospital_id
-        WHERE h.id = ${hospitalId}
-      `);
+      // Simple query for just hospital data
+      const hospital = await db.query.hospitals.findFirst({
+        where: eq(hospitals.id, hospitalId),
+        columns: {
+          id: true,
+          name: true,
+          location: true
+        }
+      });
 
-      if (!results || !Array.isArray(results) || results.length === 0) {
+      if (!hospital) {
         return res.status(404).json({ error: "Hospital not found" });
       }
 
-      const hospital = results[0];
-
-      // Get reviews with a simple SELECT
-      const reviews = await db.execute(sql`
-        SELECT 
-          id,
-          rating,
-          review_text,
-          provider_role,
-          is_verified,
-          created_at
-        FROM hospital_reviews
-        WHERE hospital_id = ${hospitalId}
-        ORDER BY created_at DESC
-      `);
-
-      // Return formatted response
-      res.json({
-        id: hospital.id,
-        name: hospital.name,
-        location: hospital.location,
-        rating: {
-          average: Number(hospital.average_rating),
-          total: Number(hospital.total_reviews)
-        },
-        reviews: (reviews || []).map(review => ({
-          id: review.id,
-          rating: Number(review.rating),
-          comment: review.review_text,
-          providerRole: review.provider_role,
-          isVerified: review.is_verified,
-          createdAt: review.created_at
-        }))
-      });
+      // Return just the hospital data for now
+      res.json(hospital);
 
     } catch (error) {
       console.error('Error fetching hospital details:', error);
