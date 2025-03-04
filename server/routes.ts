@@ -1023,8 +1023,13 @@ export function registerRoutes(app: Express): Server {
       // Direct SQL query to fetch reviews
       const reviews = await db.execute(sql`
         SELECT 
-          *
-        FROM hospital_ratings
+          id,
+          rating,
+          comment,
+          provider_role as "providerRole",
+          is_verified as "isVerified",
+          created_at as "createdAt"
+        FROM hospital_reviews
         WHERE hospital_id = ${hospitalId}
         ORDER BY created_at DESC
       `);
