@@ -52,9 +52,9 @@ export default function JobStats() {
   // Calculate statistics
   const totalJobs = jobs.length;
 
-  // Count specialties
+  // Count specialties - keep original capitalization
   const specialtyCounts = jobs.reduce((acc: Record<string, number>, job) => {
-    const specialty = job.specialty?.toLowerCase().trim();
+    const specialty = job.specialty?.trim();
     if (specialty) {
       acc[specialty] = (acc[specialty] || 0) + 1;
     }
@@ -66,7 +66,7 @@ export default function JobStats() {
     .sort(([, a], [, b]) => b - a)
     .slice(0, 3)
     .map(([specialty, count]) => ({
-      specialty: specialty.charAt(0).toUpperCase() + specialty.slice(1),
+      specialty,
       percentage: Math.round((count / totalJobs) * 100)
     }));
 
