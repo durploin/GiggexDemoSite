@@ -1020,7 +1020,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid hospital ID" });
       }
 
-      // Direct SQL query to fetch reviews
+      // Direct SQL query to fetch reviews from hospital_reviews table
       const reviews = await db.execute(sql`
         SELECT 
           id,
