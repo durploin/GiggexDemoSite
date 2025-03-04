@@ -970,7 +970,7 @@ export function registerRoutes(app: Express): Server {
     try {
       const hospitalId = parseInt(req.params.id);
       if (isNaN(hospitalId)) {
-        return res.status(400).json({ error: "Invalid hospital ID" });
+        return res.status(400).json({ error: "Invalid hospital ID"});
       }
 
             // Get hospital details with direct SQL for ratings
