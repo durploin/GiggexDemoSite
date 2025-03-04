@@ -973,7 +973,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid hospital ID" });
       }
 
-      // Get hospital details with direct SQL for ratings
+            // Get hospital details with direct SQL for ratings
       const [hospital] = await db.execute(sql`
         SELECT 
           h.id,
@@ -1012,7 +1012,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add this endpoint around line 998 before the getJobs endpoint
+  // Add hospital reviews endpoint
   app.get("/api/hospitals/:id/reviews", async (req, res) => {
     try {
       const hospitalId = parseInt(req.params.id);
