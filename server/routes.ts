@@ -970,17 +970,12 @@ export function registerRoutes(app: Express): Server {
     try {
       const hospitalId = parseInt(req.params.id);
       if (isNaN(hospitalId)) {
-        return        return res.status(400).json({ error: "Invalid hospital ID" });
+        return res.status(400).json({ error: "Invalid hospital ID" });
       }
 
       // Simple query for just hospital data
       const hospital = await db.query.hospitals.findFirst({
-        where: eq(hospitals.id, hospitalId),
-        columns: {
-          id: true,
-          name: true,
-          location: true
-        }
+        where: eq(hospitals.id, hospitalId)
       });
 
       if (!hospital) {
