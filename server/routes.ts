@@ -19,8 +19,7 @@ import {
   userShiftTypes,
   credentialCategories,
   credentialDocuments,
-  hospitalRatings,
-  hospitalReviews
+  hospitalRatings
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
 import { uploadDocument, generateSasUrl } from "./services/azure-storage";
@@ -966,6 +965,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add hospital details endpoint
   app.get("/api/hospitals/:id", async (req, res) => {
     try {
       const hospitalId = parseInt(req.params.id);
@@ -973,22 +973,260 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid hospital ID" });
       }
 
-      // Simple query for just hospital data
-      const hospital = await db.query.hospitals.findFirst({
-        where: eq(hospitals.id, hospitalId)
+    // Get hospital details with rating
+    const [hospital] = await db
+      .select({
+        id: hospitals.id,
+        name: hospitals.name,
+        location: hospitals.location,
+        rating: sql<{ average: string, total: number }>`json_build_object(
+          'average', COALESCE(AVG(${hospitalRatings.rating})::text, '0'),
+          'total', COUNT(${hospitalRatings.id})
+        )`,
+        description: hospitals.description
+      })
+      .from(hospitals)
+      .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospitalId))
+      .where(eq(hospitals.id, hospitalId))
+      .groupBy(hospitals.id);
+
+    if (!hospital) {
+      return res.status(404).json({ error: "Hospital not found" });
+    }
+
+    // Get reviews for the hospital
+    const reviews = await db
+      .select({
+        id: hospitalRatings.id,
+        rating: hospitalRatings.rating,
+        comment: hospitalRatings.comment,
+        createdAt: hospitalRatings.createdAt,
+        providerRole: hospitalRatings.providerRole,
+        isVerified: hospitalRatings.isVerified
+      })
+      .from(hospitalRatings)
+      .where(eq(hospitalRatings.hospitalId, hospitalId))
+      .orderBy(desc(hospitalRatings.createdAt));
+
+    // Return complete hospital data
+    res.json({
+      ...hospital,
+      reviews
+    });
+
+  } catch (error) {
+    console.error('Error fetching hospital details:', error);
+    res.status(500).json({
+      error: "Failed to fetch hospital details",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+  // Update the jobs endpoint to properly include rating information
+  app.get("/api/jobs", async (req, res) => {
+    try {
+      const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
+      console.log("DEBUG: Received job search parameters:", {
+        lat,
+        lng,
+        radius,
+        specialty,
+        shiftTypeId,
+        hospitalId
       });
 
-      if (!hospital) {
-        return res.status(404).json({ error: "Hospital not found" });
+      let whereConditions = [eq(jobListings.status, 'open')];
+
+      // Add hospital filter if provided
+      if (hospitalId) {
+        const hospitalIdNum = parseInt(hospitalId as string);
+        if (!isNaN(hospitalIdNum)) {
+          whereConditions.push(eq(jobListings.hospital_id, hospitalIdNum));
+        }
       }
 
-      // Return just the hospital data for now
-      res.json(hospital);
+      // Add specialty filter if provided
+      if (specialty) {
+        whereConditions.push(eq(jobListings.specialty, specialty as string));
+      }
+
+      // Add shift type filter if provided
+      if (shiftTypeId) {
+        const shiftTypeIdNum = parseInt(shiftTypeId as string);
+        if (!isNaN(shiftTypeIdNum)) {
+          whereConditions.push(eq(jobListings.shift_type_id, shiftTypeIdNum));
+        }
+      }
+
+      const baseQuery = db
+        .select({
+          id: jobListings.id,
+          title: jobListings.title,
+          description: jobListings.description,
+          salary: jobListings.salary,
+          duration: jobListings.duration,
+          requirements: jobListings.requirements,
+          specialty: jobListings.specialty,
+          status: jobListings.status,
+          hospitalId: jobListings.hospital_id,
+          shiftTypeId: jobListings.shift_type_id,
+          postedAt: jobListings.posted_at,
+          hospital: {
+            id: hospitals.id,
+            name: hospitals.name,
+            location: hospitals.location,
+            rating: {
+              average: sql<number>`CAST(COALESCE(${hospitalRatings.averageRating}, 0) AS DECIMAL(10,2))`,
+              total: sql<number>`CAST(COALESCE(${hospitalRatings.totalReviews}, 0) AS INTEGER)`
+            }
+          },
+          shiftType: {
+            id: shiftTypes.id,
+            name: shiftTypes.name,
+            code: shiftTypes.code,
+            description: shiftTypes.description
+          }
+        })
+        .from(jobListings)
+        .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
+        .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
+        .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospitalId))
+        .where(and(...whereConditions));
+
+      // Add location filter if coordinates provided
+      if (lat && lng) {
+        const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
+        const locationFilter = sql`ST_DWithin(
+          ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
+          ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+          ${radiusInMeters}
+        )`;
+
+        const jobs = await baseQuery.where(locationFilter);
+        console.log(`DEBUG: Found ${jobs.length} jobs matching criteria with location filter`);
+
+        if (jobs.length > 0) {
+          console.log('Sample job with rating:', {
+            id: jobs[0].id,
+            hospitalId: jobs[0].hospitalId,
+            hospitalName: jobs[0].hospital.name,
+            rating: jobs[0].hospital.rating
+          });
+        }
+
+        return res.json(jobs);
+      }
+
+      // If no location filter, just execute the base query
+      const jobs = await baseQuery;
+      console.log(`DEBUG: Found ${jobs.length} jobs`);
+
+      if (jobs.length > 0) {
+        console.log('Sample job with rating:', {
+          id: jobs[0].id,
+          hospitalId: jobs[0].hospitalId,
+          hospitalName: jobs[0].hospital.name,
+          rating: jobs[0].hospital.rating
+        });
+      }
+
+      return res.json(jobs);
 
     } catch (error) {
-      console.error('Error fetching hospital details:', error);
+      console.error('Error fetching jobs:', error);
       res.status(500).json({
-        error: "Failed to fetch hospital details",
+        error: "Failed to fetch jobs",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Create new job
+  app.post("/api/jobs", requireAuth, async (req, res) => {
+    try{
+      if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
+        return res.status(403).json({ error: "Not authorized to manage jobs" });
+      }
+
+      const { title, description, salary, duration, requirements, specialty_id, shiftTypeId } = req.body;
+
+      // Create the job listing with proper type checking
+      const [newJob] = await db.insert(jobListings)
+        .values({
+          title,
+          description,
+          salary,
+          duration,
+          requirements,
+          specialty_id,
+          hospitalId: req.user.hospitalId!,
+          status: 'open',
+          shift_type_id: shiftTypeId,
+          postedBy: req.user.id,
+          postedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
+      res.json(newJob);
+    } catch (error) {
+      console.error('Error creating job:', error);
+      res.status(500).json({
+        error: "Failed to create job",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add test jobs endpoint
+  app.post("/api/test/add-jobs", requireAuth, async (req, res) => {
+    try {
+      // Check if user is a recruiter
+      if (req.user?.role !== 'recruiter') {
+        return res.status(403).json({ error: "Only recruiters can create test jobs" });
+      }
+
+      const jobs = [
+        {
+          title: "ICU Nurse",
+          description: "Looking for an experienced ICU nurse",
+          salary: 2500,
+          duration: "13 weeks",
+          requirements: "3+ years ICU experience",
+          specialty: "Critical Care",
+          shift_type_id: 1,
+          hospital_id: 1,
+          status: "open",
+          posted_at: new Date()
+        },
+        {
+          title: "ER Nurse",
+          description: "Emergency Room nurse needed",
+          salary: 2800,
+          duration: "8 weeks",
+          requirements: "2+ years ER experience",
+          specialty: "Emergency",
+          shift_type_id: 2,
+          hospital_id: 2,
+          status: "open",
+          posted_at: new Date()
+        }
+      ];
+
+      // Insert test jobs
+      const result = await db.insert(jobListings).values(jobs).returning();
+
+      res.json({ 
+        message: "Test jobs created successfully",
+        jobsCreated: result.length,
+        jobs: result
+      });
+
+    } catch (error) {
+      console.error('Error creating test jobs:', error);
+      res.status(500).json({
+        error: "Failed to create test jobs",
         details: error instanceof Error ? error.message : String(error)
       });
     }
