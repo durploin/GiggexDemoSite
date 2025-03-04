@@ -1009,7 +1009,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add hospital reviews endpoint
+  // Direct SQL query to fetch reviews from hospital_reviews table
   app.get("/api/hospitals/:id/reviews", async (req, res) => {
     try {
       const hospitalId = parseInt(req.params.id);
@@ -1017,8 +1017,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid hospital ID" });
       }
 
-      // Direct SQL query to fetch reviews from hospital_reviews table
-      const reviews = await db.execute(sql`
+      const result = await db.execute(sql`
         SELECT 
           id,
           rating,
@@ -1031,7 +1030,9 @@ export function registerRoutes(app: Express): Server {
         ORDER BY created_at DESC
       `);
 
-      res.json(reviews);
+      // Send just the rows array, not the full result object
+      res.json(result.rows || []);
+
     } catch (error) {
       console.error('Error fetching hospital reviews:', error);
       res.status(500).json({ error: "Failed to fetch hospital reviews" });
