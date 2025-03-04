@@ -19,7 +19,10 @@ interface Job {
   salary: number;
   duration: string;
   specialty: string;
-  shiftType: string;
+  shiftType: {
+    name: string;
+    code: string;
+  };
   applications?: Array<{ status: string }>;
 }
 
@@ -78,7 +81,7 @@ export default function JobStats() {
 
   // Count shift types
   const shiftTypeCounts = jobs.reduce((acc: Record<string, number>, job) => {
-    const shiftType = job.shiftType?.toLowerCase().trim();
+    const shiftType = job.shiftType?.code?.toLowerCase().trim();
     if (shiftType) {
       acc[shiftType] = (acc[shiftType] || 0) + 1;
     }
