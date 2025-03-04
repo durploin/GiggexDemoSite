@@ -973,85 +973,74 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid hospital ID" });
       }
 
-    // Get hospital details with rating
-    const [hospital] = await db
-      .select({
-        id: hospitals.id,
-        name: hospitals.name,
-        location: hospitals.location,
-        rating: sql<{ average: string, total: number }>`json_build_object(
-          'average', COALESCE(AVG(${hospitalRatings.rating})::text, '0'),
-          'total', COUNT(${hospitalRatings.id})
-        )`,
-        description: hospitals.description
-      })
-      .from(hospitals)
-      .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospitalId))
-      .where(eq(hospitals.id, hospitalId))
-      .groupBy(hospitals.id);
+      // Get hospital details with direct SQL for ratings
+      const [hospital] = await db.execute(sql`
+        SELECT 
+          h.id,
+          h.name,
+          h.location,
+          h.description,
+          hr.average_rating,
+          hr.total_reviews,
+          hr.last_review_date
+        FROM hospitals h
+        LEFT JOIN hospital_ratings hr ON h.id = hr.hospital_id
+        WHERE h.id = ${hospitalId}
+      `);
 
-    if (!hospital) {
-      return res.status(404).json({ error: "Hospital not found" });
+      if (!hospital) {
+        return res.status(404).json({ error: "Hospital not found" });
+      }
+
+      // Transform the data to match the existing format
+      const response = {
+        ...hospital,
+        rating: hospital.average_rating ? {
+          average: hospital.average_rating,
+          total: hospital.total_reviews || 0,
+          lastReviewDate: hospital.last_review_date
+        } : null
+      };
+
+      res.json(response);
+    } catch (error) {
+      console.error('Error fetching hospital:', error);
+      res.status(500).json({
+        error: "Failed to fetch hospital",
+        details: error instanceof Error ? error.message : String(error)
+      });
     }
+  });
 
-    // Get reviews for the hospital
-    const reviews = await db
-      .select({
-        id: hospitalRatings.id,
-        rating: hospitalRatings.rating,
-        comment: hospitalRatings.comment,
-        createdAt: hospitalRatings.createdAt,
-        providerRole: hospitalRatings.providerRole,
-        isVerified: hospitalRatings.isVerified
-      })
-      .from(hospitalRatings)
-      .where(eq(hospitalRatings.hospitalId, hospitalId))
-      .orderBy(desc(hospitalRatings.createdAt));
+  // Add this endpoint around line 998 before the getJobs endpoint
+  app.get("/api/hospitals/:id/reviews", async (req, res) => {
+    try {
+      const hospitalId = parseInt(req.params.id);
+      if (isNaN(hospitalId)) {
+        return res.status(400).json({ error: "Invalid hospital ID" });
+      }
 
-    // Return complete hospital data
-    res.json({
-      ...hospital,
-      reviews
-    });
+      // Direct SQL query to fetch reviews
+      const reviews = await db.execute(sql`
+        SELECT 
+          *
+        FROM hospital_ratings
+        WHERE hospital_id = ${hospitalId}
+        ORDER BY created_at DESC
+      `);
 
-  } catch (error) {
-    console.error('Error fetching hospital details:', error);
-    res.status(500).json({
-      error: "Failed to fetch hospital details",
-      details: error instanceof Error ? error.message : String(error)
-    });
-  }
-});
-
-// Add this endpoint around line 998 before the getJobs endpoint
-app.get("/api/hospitals/:id/reviews", async (req, res) => {
-  try {
-    const hospitalId = parseInt(req.params.id);
-    if (isNaN(hospitalId)) {
-      return res.status(400).json({ error: "Invalid hospital ID" });
+      res.json(reviews);
+    } catch (error) {
+      console.error('Error fetching hospital reviews:', error);
+      res.status(500).json({
+        error: "Failed to fetch hospital reviews",
+        details: error instanceof Error ? error.message : String(error)
+      });
     }
+  });
 
-    // Direct SQL query to fetch reviews
-    const reviews = await db.execute(sql`
-      SELECT 
-        *
-      FROM hospital_ratings
-      WHERE hospital_id = ${hospitalId}
-      ORDER BY created_at DESC
-    `);
-
-    res.json(reviews);
-  } catch (error) {
-    console.error('Error fetching hospital reviews:', error);
-    res.status(500).json({
-      error: "Failed to fetch hospital reviews",
-      details: error instanceof Error ? error.message : String(error)
-    });
-  }
-});
-
-// Update the jobs endpoint to properly include rating information
-app.get("/api/jobs", async (req, res) => {
+  // Update the jobs endpoint to properly include rating information
+  app.get("/api/jobs", async (req, res) => {
     try {
       const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
       console.log("DEBUG: Received job search parameters:", {
