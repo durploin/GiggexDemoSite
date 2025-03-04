@@ -973,7 +973,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid hospital ID"});
       }
 
-            // Get hospital details with direct SQL for ratings
+      // Get hospital details with direct SQL for ratings
       const [hospital] = await db.execute(sql`
         SELECT 
           h.id,
@@ -1005,10 +1005,7 @@ export function registerRoutes(app: Express): Server {
       res.json(response);
     } catch (error) {
       console.error('Error fetching hospital:', error);
-      res.status(500).json({
-        error: "Failed to fetch hospital",
-        details: error instanceof Error ? error.message : String(error)
-      });
+      res.status(500).json({ error: "Failed to fetch hospital" });
     }
   });
 
@@ -1037,10 +1034,7 @@ export function registerRoutes(app: Express): Server {
       res.json(reviews);
     } catch (error) {
       console.error('Error fetching hospital reviews:', error);
-      res.status(500).json({
-        error: "Failed to fetch hospital reviews",
-        details: error instanceof Error ? error.message : String(error)
-      });
+      res.status(500).json({ error: "Failed to fetch hospital reviews" });
     }
   });
 
