@@ -1023,8 +1023,35 @@ export function registerRoutes(app: Express): Server {
   }
 });
 
-  // Update the jobs endpoint to properly include rating information
-  app.get("/api/jobs", async (req, res) => {
+// Add this endpoint around line 998 before the getJobs endpoint
+app.get("/api/hospitals/:id/reviews", async (req, res) => {
+  try {
+    const hospitalId = parseInt(req.params.id);
+    if (isNaN(hospitalId)) {
+      return res.status(400).json({ error: "Invalid hospital ID" });
+    }
+
+    // Direct SQL query to fetch reviews
+    const reviews = await db.execute(sql`
+      SELECT 
+        *
+      FROM hospital_ratings
+      WHERE hospital_id = ${hospitalId}
+      ORDER BY created_at DESC
+    `);
+
+    res.json(reviews);
+  } catch (error) {
+    console.error('Error fetching hospital reviews:', error);
+    res.status(500).json({
+      error: "Failed to fetch hospital reviews",
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
+// Update the jobs endpoint to properly include rating information
+app.get("/api/jobs", async (req, res) => {
     try {
       const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
       console.log("DEBUG: Received job search parameters:", {
