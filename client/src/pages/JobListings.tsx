@@ -15,7 +15,26 @@ import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 
-type Job = {
+interface JobApplication {
+  id: number;
+  status: string;
+  user?: {
+    id: number;
+    fullName: string;
+    email: string;
+  };
+}
+
+interface Hospital {
+  id: number;
+  name: string;
+  location?: {
+    lat: number;
+    lng: number;
+  };
+}
+
+interface Job {
   id: number;
   title: string;
   specialty: string;
@@ -26,33 +45,23 @@ type Job = {
   description?: string;
   requirements?: string;
   postedAt: string;
-  applications: Array<{
-    id: number;
-    status: string;
-    user?: {
-      id: number;
-      fullName: string;
-      email: string;
-    };
-  }>;
-  hospital?: {
-    id: number;
-    name: string;
-    location?: {
-      lat: number;
-      lng: number;
-    };
-  };
-};
+  applications: JobApplication[];
+  hospital?: Hospital;
+}
+
+interface UserProfile {
+  defaultLocationName?: string;
+  defaultRadius?: number;
+}
 
 export function JobListings() {
   // Get profile data which includes default location
-  const { data: profile } = useQuery({
+  const { data: profile } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
   });
 
   // Get jobs based on location from profile
-  const { data: jobs = [], isLoading } = useQuery({
+  const { data: jobs = [], isLoading } = useQuery<Job[]>({
     queryKey: ['/api/jobs', { 
       location: profile?.defaultLocationName,
       radius: profile?.defaultRadius || 50
@@ -106,7 +115,7 @@ export function JobListings() {
                     header: "Title",
                     accessorKey: "title",
                     cell: ({ row }) => {
-                      const job = row.original;
+                      const job = row.original as Job;
                       return (
                         <div className="flex flex-col gap-1">
                           <div className="flex items-center gap-2">
@@ -122,9 +131,9 @@ export function JobListings() {
                   },
                   {
                     header: "Applications",
-                    accessorFn: (job) => job.applications?.filter(app => app.status !== 'withdrawn').length || 0,
+                    accessorFn: (job: Job) => job.applications?.filter(app => app.status !== 'withdrawn').length || 0,
                     cell: ({ row }) => {
-                      const job = row.original;
+                      const job = row.original as Job;
                       const activeApps = job.applications?.filter(app => app.status !== 'withdrawn') || [];
                       return (
                         <div className="space-y-2">
