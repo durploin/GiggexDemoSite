@@ -969,39 +969,26 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/hospitals/:id", async (req, res) => {
     try {
       const hospitalId = parseInt(req.params.id);
-      if (isNaN(hospitalId))) {
-        return res.status(400).json({ error: "Invalid hospital ID" });      
+      if (isNaN(hospitalId)) {
+        return        return res.status(400).json({ error: "Invalid hospital ID" });
       }
 
-      // Execute raw SQL query to get hospital data
-      const results = await db.execute(sql`
-        SELECT 
-          h.id,
-          h.name,
-          h.location,
-          hr.average_rating,
-          hr.total_reviews
-        FROM hospitals h
-        LEFT JOIN hospital_ratings hr ON h.id = hr.hospital_id
-        WHERE h.id = ${hospitalId}
-      `);
+      // Simple query for just hospital data
+      const hospital = await db.query.hospitals.findFirst({
+        where: eq(hospitals.id, hospitalId),
+        columns: {
+          id: true,
+          name: true,
+          location: true
+        }
+      });
 
-      // Check if we got any results
-      if (!results.length) {
+      if (!hospital) {
         return res.status(404).json({ error: "Hospital not found" });
       }
 
-      // Get first row and transform to expected format
-      const hospital = results[0];
-      return res.json({
-        id: hospital.id,
-        name: hospital.name,
-        location: hospital.location,
-        rating: {
-          average: Number(hospital.average_rating || 0),
-          total: Number(hospital.total_reviews || 0)
-        }
-      });
+      // Return just the hospital data for now
+      res.json(hospital);
 
     } catch (error) {
       console.error('Error fetching hospital details:', error);
