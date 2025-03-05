@@ -195,19 +195,23 @@ function Documents() {
     const latestDoc = getLatestDocument(type);
 
     return (
-      <div className="mb-6 last:mb-0">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="font-medium">{title}</span>
-          {latestDoc && (
-            <>
-              <CheckCircle2 className="h-4 w-4 text-green-500" />
-              <span className="text-sm text-muted-foreground font-normal">
-                {format(new Date(latestDoc.created_at), 'MMM d, yyyy h:mm a')}
-              </span>
-            </>
-          )}
-        </div>
-        <div className="space-y-4">
+      <Step
+        title={
+          <div className="flex items-center gap-2">
+            <span>{title}</span>
+            {latestDoc && (
+              <>
+                <CheckCircle2 className="h-4 w-4 text-green-500" />
+                <span className="text-sm text-muted-foreground font-normal">
+                  {format(new Date(latestDoc.created_at), 'MMM d, yyyy h:mm a')}
+                </span>
+              </>
+            )}
+          </div>
+        }
+        isActive={true}
+      >
+        <div className="pl-6 py-2">
           {latestDoc && <DocumentPreview document={latestDoc} />}
           <div className="flex items-center gap-4">
             <div className="w-64">
@@ -238,7 +242,7 @@ function Documents() {
             </Button>
           </div>
         </div>
-      </div>
+      </Step>
     );
   };
 
