@@ -1,61 +1,49 @@
-Instructions for Processing CV Data:
+Instructions for CV Data Processing:
 
-Please analyze the CV and return a JSON object with the following structure matching our credential management system:
+Please analyze the CV and organize the data into the following tab categories:
 
 {
-  "personalInfo": {
-    "name": "Full name",
-    "email": "Email address",
-    "phone": "Phone number",
-    "location": "Full address"
-  },
   "identification": {
-    "dateOfBirth": "YYYY-MM-DD",
-    "licenseNumbers": [{
-      "type": "State License/Medical License/etc",
-      "number": "License number",
-      "state": "State code",
-      "issuedDate": "YYYY-MM-DD",
-      "expiryDate": "YYYY-MM-DD"
-    }],
-    "federalIds": [{
-      "type": "NPI/DEA/etc",
-      "number": "ID number",
-      "issuedDate": "YYYY-MM-DD",
-      "expiryDate": "YYYY-MM-DD"
-    }]
+    "firstName": "String",
+    "lastName": "String",
+    "address1": "String",
+    "city": "String",
+    "state": "String",
+    "zipCode": "String",
+    "email": "String",
+    "phone": "String"
   },
-  "education": [{
-    "degree": "Degree name",
-    "institution": "Institution name",
-    "location": "City, State",
-    "year": "Completion year or date range",
-    "type": "Medical Education/Residency/Fellowship",
-    "specialization": "Field of study"
-  }],
   "professionalExperience": [{
-    "title": "Position title",
-    "organization": "Hospital/Institution name",
+    "title": "String",
+    "organization": "String",
     "location": "City, State",
-    "duration": "Start date - End date",
-    "type": "Full-time/Part-time/Locum",
-    "department": "Department name",
-    "responsibilities": ["Key responsibility 1", "Key responsibility 2"],
-    "achievements": ["Achievement 1", "Achievement 2"]
+    "department": "String",
+    "duration": "String (e.g., '2020-2023')",
+    "responsibilities": ["String"],
+    "achievements": ["String"]
+  }],
+  "education": [{
+    "degree": "String",
+    "institution": "String",
+    "location": "City, State",
+    "year": "String (e.g., '2015')",
+    "specialization": "String",
+    "type": "String (e.g., Medical School, Residency, Fellowship)"
   }],
   "certifications": [{
-    "name": "Certification name",
-    "issuingBody": "Issuing organization",
-    "number": "Certification number",
+    "name": "String (e.g., 'Board Certified in Internal Medicine')",
+    "issuingBody": "String (e.g., 'American Board of Internal Medicine')",
+    "number": "String",
     "issuedDate": "YYYY-MM-DD",
     "expiryDate": "YYYY-MM-DD",
-    "status": "Active/Expired"
+    "status": "Active | Expired",
+    "type": "certification | license"
   }],
   "immigration": {
-    "visaStatus": "Visa type if applicable",
+    "visaStatus": "String",
     "workAuthorization": {
-      "type": "Type of work authorization",
-      "number": "Authorization number",
+      "type": "String",
+      "number": "String",
       "validFrom": "YYYY-MM-DD",
       "validTo": "YYYY-MM-DD"
     }
@@ -63,11 +51,24 @@ Please analyze the CV and return a JSON object with the following structure matc
 }
 
 Important Guidelines:
-1. All dates should be in YYYY-MM-DD format
-2. For missing information, use null instead of omitting the field
-3. Keep original capitalization and formatting of proper nouns
-4. Include all license and certification numbers if available
-5. Maintain chronological order for experience and education (most recent first)
-6. Parse location data consistently as "City, State" format
-7. Extract all professional designations (MD, DO, RN, etc.)
-8. Include both active and expired credentials with appropriate status
+1. Match the exact field names shown above for each tab
+2. Return null for missing fields rather than omitting them
+3. Keep original capitalization of names, institutions, and proper nouns
+4. For arrays (professionalExperience, education, certifications), order with most recent first
+5. Use consistent date formats:
+   - Full dates: YYYY-MM-DD
+   - Years only: YYYY
+   - Date ranges: YYYY-YYYY
+6. Parse all location data as "City, State" format
+7. Return complete structure even if sections are empty (use empty arrays [] or null values)
+8. Extract all license numbers, certification numbers, and expiration dates where available
+9. For healthcare professionals:
+   - Look for specialty board certifications (e.g., ABIM, ABFM)
+   - Include state medical licenses with numbers and expiration dates
+   - Identify DEA numbers and NPI if available
+   - Note residency and fellowship programs under education
+10. For certifications and licenses:
+    - Combine both under "certifications" array
+    - Use "type" field to distinguish between certification and license
+    - Mark as "Expired" if expiryDate is before current date
+    - Include all relevant certification/license numbers

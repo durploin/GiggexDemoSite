@@ -47,12 +47,11 @@ interface Education {
 
 interface WorkExperience {
   title: string;
-  company: string;
-  duration: string;
-  responsibilities: string[];
-  organization?: string;
+  organization: string;
   location?: string;
   department?: string;
+  duration: string;
+  responsibilities: string[];
   achievements?: string[];
 }
 
@@ -63,41 +62,49 @@ interface Certification {
   issuedDate: string;
   expiryDate: string;
   status: 'Active' | 'Expired';
+  type: 'certification' | 'license';
 }
-
 
 export const MyCredentialsPage: FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [pngUrl, setPngUrl] = useState<string | null>(null);
   const { toast } = useToast();
   const [cvData, setCVData] = useState<{
-    personalInfo: {
-      name: string;
+    identification: {
+      firstName: string;
+      lastName: string;
+      address1: string;
+      city: string;
+      state: string;
+      zipCode: string;
       email: string;
       phone: string;
-      location: string;
     };
     education: Education[];
     workExperience: WorkExperience[];
-    skills: string[];
     certifications: Certification[];
+    immigration: {
+      visaStatus: string;
+      workAuthorization?: {
+        type: string;
+        number: string;
+        validFrom: string;
+        validTo: string;
+      };
+    };
   } | null>(null);
 
   const [personalInfo, setPersonalInfo] = useState({
     firstName: '',
-    middleName: '',
     lastName: '',
-    dateOfBirth: '',
     address1: '',
-    address2: '',
     city: '',
     state: '',
     zipCode: '',
-    licenseNumber: '',
   });
-  const [uploadProgress, setUploadProgress] = useState(0);
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
@@ -191,24 +198,25 @@ export const MyCredentialsPage: FC = () => {
       const extractedData = data.metadata.extractedData;
       setCVData(extractedData);
 
-      // Update identification info
-      if (extractedData.personalInfo) {
-        const { name, location } = extractedData.personalInfo;
-        const [firstName, ...rest] = name.split(' ');
-        const lastName = rest.join(' ');
-        const [address, cityStateZip] = location.split(',').map(s => s.trim());
-        const [city, stateZip] = cityStateZip.split(' ');
-        const [state, zipCode] = stateZip.split(' ');
-
-        setPersonalInfo(prev => ({
-          ...prev,
+      // Update identification info if available
+      if (extractedData.identification) {
+        const {
           firstName,
           lastName,
-          address1: address,
+          address1,
           city,
           state,
-          zipCode: zipCode || '',
-        }));
+          zipCode
+        } = extractedData.identification;
+
+        setPersonalInfo({
+          firstName,
+          lastName,
+          address1,
+          city,
+          state,
+          zipCode
+        });
       }
 
       const pngResponse = await fetch('/api/pdf/first-page');
@@ -442,7 +450,9 @@ export const MyCredentialsPage: FC = () => {
                             </span>
                           </div>
                           <p className="text-sm">{cert.issuingBody}</p>
-                          <p className="text-sm">Certificate #{cert.number}</p>
+                          <p className="text-sm">
+                            {cert.type === 'license' ? 'License' : 'Certificate'} #{cert.number}
+                          </p>
                           <div className="text-sm text-muted-foreground">
                             <p>Issued: {new Date(cert.issuedDate).toLocaleDateString()}</p>
                             <p>Expires: {new Date(cert.expiryDate).toLocaleDateString()}</p>
