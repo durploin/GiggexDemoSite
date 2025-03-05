@@ -73,6 +73,15 @@ function Documents() {
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
   };
 
+  // Query for document URL
+  const useDocumentUrl = (documentId?: number) => {
+    return useQuery({
+      queryKey: [`/api/documents/${documentId}/url`],
+      enabled: !!documentId,
+      refetchInterval: false
+    });
+  };
+
   const createUploadMutation = (type: DocumentType) => useMutation({
     mutationFn: async (file: File) => {
       const formData = new FormData();
@@ -142,6 +151,34 @@ function Documents() {
     }
   };
 
+  const renderDocumentPreview = (doc?: Document) => {
+    if (!doc) return null;
+
+    const { data: urlData } = useDocumentUrl(doc.id);
+    if (!urlData?.url) return null;
+
+    const isPDF = doc.mime_type.includes('pdf');
+    const previewStyle = "w-[200px] h-[280px] overflow-hidden border rounded-lg";
+
+    return (
+      <div className="mb-4">
+        {isPDF ? (
+          <iframe 
+            src={urlData.url}
+            className={previewStyle}
+            title="Document preview"
+          />
+        ) : (
+          <img 
+            src={urlData.url}
+            alt="Document preview"
+            className={`${previewStyle} object-contain`}
+          />
+        )}
+      </div>
+    );
+  };
+
   const renderUploadComponent = (type: DocumentType, title: string) => {
     const latestDoc = getLatestDocument(type);
 
@@ -163,6 +200,7 @@ function Documents() {
         isActive={true}
       >
         <div className="space-y-4">
+          {renderDocumentPreview(latestDoc)}
           <div className="flex items-center gap-4">
             <div className="w-64">
               <Input
