@@ -40,18 +40,18 @@ function Documents() {
   const [, setLocation] = useLocation();
 
   const { data: user, isLoading: userLoading, error: userError } = useQuery({
-    queryKey: ['/api/user'],
+    queryKey: ['/api/user']
   });
 
   const { data: categories, isLoading: categoriesLoading } = useQuery<Category[]>({
     queryKey: ["/api/credential-categories"],
-    enabled: !!user,
+    enabled: !!user
   });
 
   const { data: documents = [], isLoading: documentsLoading } = useQuery<Document[]>({
     queryKey: ["/api/documents"],
     enabled: !!user,
-    refetchInterval: false,
+    refetchInterval: false
   });
 
   if (userError) {
@@ -109,7 +109,7 @@ function Documents() {
       const response = await fetch('/api/documents/upload', {
         method: 'POST',
         body: formData,
-        credentials: 'include',
+        credentials: 'include'
       });
 
       if (!response.ok) {
@@ -121,7 +121,7 @@ function Documents() {
     onSuccess: () => {
       toast({
         title: "Document uploaded",
-        description: `Your ${type.replace('_', ' ')} has been uploaded successfully.`,
+        description: `Your ${type.replace('_', ' ')} has been uploaded successfully.`
       });
       setSelectedFile(null);
       setActiveUploadType(null);
@@ -133,17 +133,17 @@ function Documents() {
       toast({
         title: "Upload failed",
         description: error instanceof Error ? error.message : "Failed to upload document",
-        variant: "destructive",
+        variant: "destructive"
       });
       setActiveUploadType(null);
-    },
+    }
   });
 
   const deleteDocumentMutation = useMutation({
     mutationFn: async (documentId: number) => {
       const response = await fetch(`/api/documents/${documentId}`, {
         method: 'DELETE',
-        credentials: 'include',
+        credentials: 'include'
       });
 
       if (!response.ok) {
@@ -155,7 +155,7 @@ function Documents() {
     onSuccess: () => {
       toast({
         title: "Document deleted",
-        description: "The document has been removed successfully.",
+        description: "The document has been removed successfully."
       });
       queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
     },
@@ -163,9 +163,9 @@ function Documents() {
       toast({
         title: "Delete failed",
         description: error instanceof Error ? error.message : "Failed to delete document",
-        variant: "destructive",
+        variant: "destructive"
       });
-    },
+    }
   });
 
   const mutations = {
@@ -268,22 +268,18 @@ function Documents() {
     const latestDoc = getLatestDocument(type);
 
     return (
-      <Step
-        title={
-          <div className="flex items-center gap-2">
-            <span>{title}</span>
-            {latestDoc && (
-              <>
-                <CheckCircle2 className="h-4 w-4 text-green-500" />
-                <span className="text-sm text-muted-foreground font-normal">
-                  {format(new Date(latestDoc.created_at), 'MMM d, yyyy h:mm a')}
-                </span>
-              </>
-            )}
-          </div>
-        }
-        isActive={true}
-      >
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <span>{title}</span>
+          {latestDoc && (
+            <>
+              <CheckCircle2 className="h-4 w-4 text-green-500" />
+              <span className="text-sm text-muted-foreground font-normal">
+                {format(new Date(latestDoc.created_at), 'MMM d, yyyy h:mm a')}
+              </span>
+            </>
+          )}
+        </div>
         <div className="pl-6 flex flex-col gap-4">
           {latestDoc && <DocumentPreview document={latestDoc} />}
           <div className="flex items-center gap-4">
@@ -315,8 +311,51 @@ function Documents() {
             </Button>
           </div>
         </div>
-      </Step>
+      </div>
     );
+  };
+
+  const renderCategoryContent = (categoryName: string) => {
+    switch(categoryName) {
+      case "Identification":
+        return (
+          <div className="space-y-6">
+            {renderUploadComponent('license', "Driver's License")}
+            {renderUploadComponent('passport', "Passport")}
+            {renderUploadComponent('state_id', "State ID")}
+            {renderUploadComponent('military_id', "Military ID")}
+          </div>
+        );
+      case "Professional Experience":
+        return (
+          <div className="space-y-6">
+            {renderUploadComponent('cv', "CV/Resume")}
+          </div>
+        );
+      case "Medical Credentials":
+        return (
+          <div className="space-y-6">
+            {renderUploadComponent('medical_license', "Medical License")}
+            {renderUploadComponent('board_cert', "Board Certification")}
+            {renderUploadComponent('cpr_cert', "CPR Certification")}
+          </div>
+        );
+      case "Professional References":
+        return (
+          <div className="space-y-6">
+            {renderUploadComponent('reference_letter', "Reference Letters")}
+          </div>
+        );
+      case "Health Records":
+        return (
+          <div className="space-y-6">
+            {renderUploadComponent('health_record', "Health Records")}
+            {renderUploadComponent('vaccination', "Vaccination Records")}
+          </div>
+        );
+      default:
+        return null;
+    }
   };
 
   if (userLoading || categoriesLoading || documentsLoading) {
@@ -336,19 +375,7 @@ function Documents() {
                 description={category.description || undefined}
               >
                 <div className="mt-2">
-                  <div className="space-y-6">
-                    {renderUploadComponent('license', "Driver's License")}
-                    {renderUploadComponent('passport', "Passport")}
-                    {renderUploadComponent('state_id', "State ID")}
-                    {renderUploadComponent('military_id', "Military ID")}
-                    {renderUploadComponent('cv', "CV/Resume")}
-                    {renderUploadComponent('medical_license', "Medical License")}
-                    {renderUploadComponent('board_cert', "Board Certification")}
-                    {renderUploadComponent('cpr_cert', "CPR Certification")}
-                    {renderUploadComponent('reference_letter', "Reference Letters")}
-                    {renderUploadComponent('health_record', "Health Records")}
-                    {renderUploadComponent('vaccination', "Vaccination Records")}
-                  </div>
+                  {renderCategoryContent(category.name)}
                 </div>
               </Step>
             ))}
