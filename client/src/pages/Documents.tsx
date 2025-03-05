@@ -30,7 +30,7 @@ interface Document {
   metadata?: {thumbnailPath?: string}
 }
 
-type DocumentType = 'license' | 'passport' | 'state_id' | 'military_id' | 'cv';
+type DocumentType = 'license' | 'passport' | 'state_id' | 'military_id' | 'cv' | 'medical_license' | 'board_cert' | 'cpr_cert' | 'reference_letter' | 'health_record' | 'vaccination';
 
 function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -66,6 +66,12 @@ function Documents() {
       case 'state_id': return 52;
       case 'military_id': return 53;
       case 'cv': return 50;
+      case 'medical_license': return 54;
+      case 'board_cert': return 55;
+      case 'cpr_cert': return 56;
+      case 'reference_letter': return 57;
+      case 'health_record': return 58;
+      case 'vaccination': return 59;
       default: return 49;
     }
   };
@@ -77,6 +83,12 @@ function Documents() {
       case 'state_id': return 'state_id';
       case 'military_id': return 'military_id';
       case 'cv': return 'cv';
+      case 'medical_license': return 'medical_license';
+      case 'board_cert': return 'board_cert';
+      case 'cpr_cert': return 'cpr_cert';
+      case 'reference_letter': return 'reference';
+      case 'health_record': return 'health_record';
+      case 'vaccination': return 'vaccination';
       default: return 'driver_lic';
     }
   };
@@ -162,7 +174,13 @@ function Documents() {
     passport: createUploadMutation('passport'),
     state_id: createUploadMutation('state_id'),
     military_id: createUploadMutation('military_id'),
-    cv: createUploadMutation('cv')
+    cv: createUploadMutation('cv'),
+    medical_license: createUploadMutation('medical_license'),
+    board_cert: createUploadMutation('board_cert'),
+    cpr_cert: createUploadMutation('cpr_cert'),
+    reference_letter: createUploadMutation('reference_letter'),
+    health_record: createUploadMutation('health_record'),
+    vaccination: createUploadMutation('vaccination')
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: DocumentType) => {
@@ -315,20 +333,44 @@ function Documents() {
               <Step
                 key={category.id}
                 title={category.name}
-                isActive={category.required}
+                isActive={true}
                 description={category.description || undefined}
               >
                 {category.name === "Identification" && (
-                  <div className="mt-2 flex flex-col gap-2">
-                    {renderUploadComponent('license', "Driver's License")}
-                    {renderUploadComponent('passport', "Passport")}
-                    {renderUploadComponent('state_id', "State ID")}
-                    {renderUploadComponent('military_id', "Military ID")}
+                  <div className="mt-2">
+                    <div className="space-y-6">
+                      {renderUploadComponent('license', "Driver's License")}
+                      {renderUploadComponent('passport', "Passport")}
+                      {renderUploadComponent('state_id', "State ID")}
+                      {renderUploadComponent('military_id', "Military ID")}
+                    </div>
                   </div>
                 )}
                 {category.name === "Professional Experience" && (
                   <div className="mt-2">
-                    {renderUploadComponent('cv', "CV")}
+                    {renderUploadComponent('cv', "CV/Resume")}
+                  </div>
+                )}
+                {category.name === "Medical Credentials" && (
+                  <div className="mt-2">
+                    <div className="space-y-6">
+                      {renderUploadComponent('medical_license', "Medical License")}
+                      {renderUploadComponent('board_cert', "Board Certification")}
+                      {renderUploadComponent('cpr_cert', "CPR Certification")}
+                    </div>
+                  </div>
+                )}
+                {category.name === "Professional References" && (
+                  <div className="mt-2">
+                    {renderUploadComponent('reference_letter', "Reference Letters")}
+                  </div>
+                )}
+                {category.name === "Health Records" && (
+                  <div className="mt-2">
+                    <div className="space-y-6">
+                      {renderUploadComponent('health_record', "Health Records")}
+                      {renderUploadComponent('vaccination', "Vaccination Records")}
+                    </div>
                   </div>
                 )}
               </Step>
