@@ -7,12 +7,6 @@ import { Upload } from 'lucide-react';
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Card } from "@/components/ui/card";
 
 interface CredentialCategory {
@@ -72,38 +66,31 @@ export const MyCredentialsPage: FC = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [pngUrl, setPngUrl] = useState<string | null>(null);
   const { toast } = useToast();
+
   const [cvData, setCVData] = useState<{
-    identification: {
-      firstName: string;
-      lastName: string;
-      address1: string;
-      city: string;
-      state: string;
-      zipCode: string;
+    personalInfo: {
+      name: string;
       email: string;
       phone: string;
+      location: string;
     };
     education: Education[];
     workExperience: WorkExperience[];
+    skills: string[];
     certifications: Certification[];
-    immigration: {
-      visaStatus: string;
-      workAuthorization?: {
-        type: string;
-        number: string;
-        validFrom: string;
-        validTo: string;
-      };
-    };
   } | null>(null);
 
   const [personalInfo, setPersonalInfo] = useState({
     firstName: '',
+    middleName: '',
     lastName: '',
+    dateOfBirth: '',
     address1: '',
+    address2: '',
     city: '',
     state: '',
     zipCode: '',
+    licenseNumber: '',
   });
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
@@ -195,28 +182,25 @@ export const MyCredentialsPage: FC = () => {
         throw new Error('No CV data extracted');
       }
 
-      const extractedData = data.metadata.extractedData;
-      setCVData(extractedData);
+      setCVData(data.metadata.extractedData);
 
-      // Update identification info if available
-      if (extractedData.identification) {
-        const {
+      if (data.metadata.extractedData.personalInfo) {
+        const { name, location } = data.metadata.extractedData.personalInfo;
+        const [firstName, ...rest] = name.split(' ');
+        const lastName = rest.join(' ');
+        const [address, cityStateZip] = location.split(',').map(s => s.trim());
+        const [city, stateZip] = cityStateZip.split(' ');
+        const [state, zipCode] = stateZip.split(' ');
+
+        setPersonalInfo(prev => ({
+          ...prev,
           firstName,
           lastName,
-          address1,
+          address1: address,
           city,
           state,
-          zipCode
-        } = extractedData.identification;
-
-        setPersonalInfo({
-          firstName,
-          lastName,
-          address1,
-          city,
-          state,
-          zipCode
-        });
+          zipCode: zipCode || '',
+        }));
       }
 
       const pngResponse = await fetch('/api/pdf/first-page');
