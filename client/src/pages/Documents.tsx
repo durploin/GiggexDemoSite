@@ -4,7 +4,7 @@ import { Stepper, Step } from "@/components/ui/stepper";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Upload, CheckCircle2 } from "lucide-react";
+import { Upload, CheckCircle2, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from 'date-fns';
 import { useLocation } from 'wouter';
@@ -126,6 +126,36 @@ function Documents() {
     },
   });
 
+  const deleteDocumentMutation = useMutation({
+    mutationFn: async (documentId: number) => {
+      const response = await fetch(`/api/documents/${documentId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Document deleted",
+        description: "The document has been removed successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Delete failed",
+        description: error instanceof Error ? error.message : "Failed to delete document",
+        variant: "destructive",
+      });
+    },
+  });
+
+
   const mutations = {
     license: createUploadMutation('license'),
     passport: createUploadMutation('passport'),
@@ -169,21 +199,32 @@ function Documents() {
 
     return (
       <div className="flex-none">
-        {isPDF ? (
-          <iframe 
-            src={urlData.url}
-            className={previewStyle}
-            title="Document preview"
-          />
-        ) : (
-          <div className={previewStyle}>
-            <img 
+        <div className="relative group">
+          {isPDF ? (
+            <iframe 
               src={urlData.url}
-              alt="Document preview"
-              className="w-full h-full object-contain"
+              className={previewStyle}
+              title="Document preview"
             />
-          </div>
-        )}
+          ) : (
+            <div className={previewStyle}>
+              <img 
+                src={urlData.url}
+                alt="Document preview"
+                className="w-full h-full object-contain"
+              />
+            </div>
+          )}
+          <Button
+            variant="destructive"
+            size="icon"
+            className="absolute -top-2 -right-2 h-6 w-6 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+            onClick={() => deleteDocumentMutation.mutate(document.id)}
+            disabled={deleteDocumentMutation.isPending}
+          >
+            <Trash2 className="h-3 w-3" />
+          </Button>
+        </div>
       </div>
     );
   };
