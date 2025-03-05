@@ -367,26 +367,16 @@ export const MyCredentialsPage: FC = () => {
                   </Button>
                 </div>
 
-                {cvData?.education && cvData.education.length > 0 ? (
-                  <div className="grid gap-4">
-                    {cvData.education.map((edu, index) => (
-                      <Card key={index} className="p-4">
-                        <div className="space-y-2">
-                          <div className="flex justify-between">
-                            <h4 className="font-medium">{edu.degree}</h4>
-                            <span className="text-sm text-muted-foreground">{edu.year}</span>
-                          </div>
-                          <p className="text-sm">{edu.institution}</p>
-                        </div>
-                      </Card>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center text-muted-foreground py-8">
-                    No education history available. Upload your CV to populate this section.
+                {cvData && (
+                  <div className="mt-6">
+                    <Label className="text-sm mb-2 block">Parsed CV Data</Label>
+                    <pre className="whitespace-pre-wrap break-words text-sm font-mono bg-muted/50 p-4 rounded-md overflow-auto max-h-[600px]">
+                      {JSON.stringify(cvData, null, 2)}
+                    </pre>
                   </div>
                 )}
               </div>
+
             ) : category.name === 'Certifications' ? (
               <div className="space-y-6">
                 {cvData?.certifications && cvData.certifications.length > 0 ? (
