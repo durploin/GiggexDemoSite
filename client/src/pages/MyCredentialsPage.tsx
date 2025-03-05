@@ -7,6 +7,12 @@ import { Upload } from 'lucide-react';
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Card } from "@/components/ui/card";
 
 interface CredentialCategory {
@@ -34,39 +40,21 @@ interface Education {
   degree: string;
   institution: string;
   year: string;
-  location?: string;
-  specialization?: string;
-  type?: string;
 }
 
 interface WorkExperience {
   title: string;
-  organization: string;
-  location?: string;
-  department?: string;
+  company: string;
   duration: string;
   responsibilities: string[];
-  achievements?: string[];
-}
-
-interface Certification {
-  name: string;
-  issuingBody: string;
-  number: string;
-  issuedDate: string;
-  expiryDate: string;
-  status: 'Active' | 'Expired';
-  type: 'certification' | 'license';
 }
 
 export const MyCredentialsPage: FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [pngUrl, setPngUrl] = useState<string | null>(null);
   const { toast } = useToast();
-
   const [cvData, setCVData] = useState<{
     personalInfo: {
       name: string;
@@ -77,7 +65,7 @@ export const MyCredentialsPage: FC = () => {
     education: Education[];
     workExperience: WorkExperience[];
     skills: string[];
-    certifications: Certification[];
+    certifications: string[];
   } | null>(null);
 
   const [personalInfo, setPersonalInfo] = useState({
@@ -92,6 +80,7 @@ export const MyCredentialsPage: FC = () => {
     zipCode: '',
     licenseNumber: '',
   });
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
@@ -328,27 +317,12 @@ export const MyCredentialsPage: FC = () => {
                             <h4 className="font-medium">{exp.title}</h4>
                             <span className="text-sm text-muted-foreground">{exp.duration}</span>
                           </div>
-                          <p className="text-sm font-medium">{exp.organization}</p>
-                          <p className="text-sm text-muted-foreground">{exp.location}</p>
-                          <p className="text-sm">{exp.department}</p>
-                          <div className="space-y-2">
-                            <h5 className="text-sm font-medium">Responsibilities:</h5>
-                            <ul className="list-disc list-inside text-sm space-y-1">
-                              {exp.responsibilities.map((resp, i) => (
-                                <li key={i}>{resp}</li>
-                              ))}
-                            </ul>
-                          </div>
-                          {exp.achievements && exp.achievements.length > 0 && (
-                            <div className="space-y-2">
-                              <h5 className="text-sm font-medium">Achievements:</h5>
-                              <ul className="list-disc list-inside text-sm space-y-1">
-                                {exp.achievements.map((achievement, i) => (
-                                  <li key={i}>{achievement}</li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
+                          <p className="text-sm font-medium">{exp.company}</p>
+                          <ul className="list-disc list-inside text-sm space-y-1">
+                            {exp.responsibilities.map((resp, i) => (
+                              <li key={i}>{resp}</li>
+                            ))}
+                          </ul>
                         </div>
                       </Card>
                     ))}
@@ -392,31 +366,6 @@ export const MyCredentialsPage: FC = () => {
                     )}
                   </Button>
                 </div>
-
-                {cvData?.education && cvData.education.length > 0 ? (
-                  <div className="grid gap-4">
-                    {cvData.education.map((edu, index) => (
-                      <Card key={index} className="p-4">
-                        <div className="space-y-2">
-                          <div className="flex justify-between">
-                            <h4 className="font-medium">{edu.degree}</h4>
-                            <span className="text-sm text-muted-foreground">{edu.year}</span>
-                          </div>
-                          <p className="text-sm">{edu.institution}</p>
-                          <p className="text-sm text-muted-foreground">{edu.location}</p>
-                          {edu.specialization && (
-                            <p className="text-sm">Specialization: {edu.specialization}</p>
-                          )}
-                          <p className="text-sm text-muted-foreground">{edu.type}</p>
-                        </div>
-                      </Card>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center text-muted-foreground py-8">
-                    No education history available. Upload your CV to populate this section.
-                  </div>
-                )}
               </div>
             ) : category.name === 'Certifications' ? (
               <div className="space-y-6">
@@ -424,24 +373,7 @@ export const MyCredentialsPage: FC = () => {
                   <div className="grid gap-4">
                     {cvData.certifications.map((cert, index) => (
                       <Card key={index} className="p-4">
-                        <div className="space-y-2">
-                          <div className="flex justify-between">
-                            <h4 className="font-medium">{cert.name}</h4>
-                            <span className={`text-sm ${
-                              cert.status === 'Active' ? 'text-green-600' : 'text-red-600'
-                            }`}>
-                              {cert.status}
-                            </span>
-                          </div>
-                          <p className="text-sm">{cert.issuingBody}</p>
-                          <p className="text-sm">
-                            {cert.type === 'license' ? 'License' : 'Certificate'} #{cert.number}
-                          </p>
-                          <div className="text-sm text-muted-foreground">
-                            <p>Issued: {new Date(cert.issuedDate).toLocaleDateString()}</p>
-                            <p>Expires: {new Date(cert.expiryDate).toLocaleDateString()}</p>
-                          </div>
-                        </div>
+                        <p className="text-sm">{cert}</p>
                       </Card>
                     ))}
                   </div>
