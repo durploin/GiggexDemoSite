@@ -23,7 +23,7 @@ interface Document {
   verification_status: string;
   mime_type: string;
   credential_id: number;
-  document_type: string; // Added document_type field
+  document_type: string;
   storage_path: string;
   uploaded_by: number;
 }
@@ -36,12 +36,10 @@ function Documents() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Query for credential categories
   const { data: categories, isLoading } = useQuery<Category[]>({
     queryKey: ["/api/credential-categories"],
   });
 
-  // Query for all documents
   const { data: documents = [] } = useQuery<Document[]>({
     queryKey: ["/api/documents"],
     refetchInterval: false,
@@ -69,7 +67,6 @@ function Documents() {
     }
   };
 
-  // Get the most recent document of a specific type
   const getLatestDocument = (type: DocumentType) => {
     return documents
       .filter(doc => doc.document_type === getDocumentTypeCode(type))
@@ -151,15 +148,15 @@ function Documents() {
     return (
       <Step
         title={
-          <div className="flex items-center justify-between w-full">
-            <div className="flex items-center gap-2">
-              {title}
-              {latestDoc && <CheckCircle2 className="h-4 w-4 text-green-500" />}
-            </div>
+          <div className="flex items-center gap-2">
+            <span>{title}</span>
             {latestDoc && (
-              <div className="text-sm text-muted-foreground">
-                Last uploaded: {format(new Date(latestDoc.created_at), 'MMM d, yyyy h:mm a')}
-              </div>
+              <>
+                <CheckCircle2 className="h-4 w-4 text-green-500" />
+                <span className="text-sm text-muted-foreground font-normal">
+                  {format(new Date(latestDoc.created_at), 'MMM d, yyyy h:mm a')}
+                </span>
+              </>
             )}
           </div>
         }
