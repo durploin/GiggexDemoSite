@@ -114,7 +114,7 @@ export const MyCredentialsPage: FC = () => {
     }
 
     setIsUploading(true);
-    setUploadProgress(0); 
+    setUploadProgress(0);
     setCVData(null);
     setPngUrl(null);
 
@@ -400,6 +400,21 @@ export const MyCredentialsPage: FC = () => {
                 ) : (
                   <div className="text-center text-muted-foreground py-8">
                     No certifications available. Upload your CV to populate this section.
+                  </div>
+                )}
+              </div>
+            ) : category.name === 'Immigration' ? (
+              <div className="space-y-6">
+                <h3 className="text-lg font-semibold">Raw CV Data for Verification</h3>
+                {cvData ? (
+                  <Card className="p-4">
+                    <pre className="whitespace-pre-wrap break-words text-sm font-mono bg-muted/50 p-4 rounded-md overflow-auto max-h-[600px]">
+                      {JSON.stringify(cvData, null, 2)}
+                    </pre>
+                  </Card>
+                ) : (
+                  <div className="text-center text-muted-foreground py-8">
+                    No CV data available. Upload your CV to view the extracted data.
                   </div>
                 )}
               </div>
