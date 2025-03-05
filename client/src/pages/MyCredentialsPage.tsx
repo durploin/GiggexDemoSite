@@ -2,6 +2,8 @@ import { FC, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import DocumentUploadForm from '@/components/DocumentUploadForm';
+import DocumentViewer from '@/components/DocumentViewer';
 import { Button } from '@/components/ui/button';
 import { Upload } from 'lucide-react';
 import { Input } from "@/components/ui/input";
@@ -13,7 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Card } from "@/components/ui/card";
 
 interface CredentialCategory {
   id: number;
@@ -36,21 +37,9 @@ interface DocumentType {
   displayOrder: number;
 }
 
-interface Education {
-  degree: string;
-  institution: string;
-  year: string;
-}
-
-interface WorkExperience {
-  title: string;
-  company: string;
-  duration: string;
-  responsibilities: string[];
-}
-
 export const MyCredentialsPage: FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [pngUrl, setPngUrl] = useState<string | null>(null);
@@ -62,11 +51,67 @@ export const MyCredentialsPage: FC = () => {
       phone: string;
       location: string;
     };
-    education: Education[];
-    workExperience: WorkExperience[];
+    education: Array<{
+      degree: string;
+      institution: string;
+      year: string;
+    }>;
+    workExperience: Array<{
+      title: string;
+      company: string;
+      duration: string;
+      responsibilities: string[];
+    }>;
     skills: string[];
     certifications: string[];
   } | null>(null);
+
+  const { data: categories = [] } = useQuery<CredentialCategory[]>({
+    queryKey: ['/api/credential-categories'],
+  });
+
+  const { data: documentTypes = [] } = useQuery<DocumentType[]>({
+    queryKey: ['/api/document-types'],
+  });
+
+  const { data: initialCV } = useQuery({
+    queryKey: ['/api/documents/cv'],
+    onSuccess: (data) => {
+      if (data?.url) {
+        setPngUrl(data.url);
+      }
+    }
+  });
+
+
+  const handleUploadSuccess = async (documentId: string) => {
+    try {
+      const response = await fetch(`/api/documents/${documentId}/content`);
+      if (!response.ok) throw new Error('Failed to fetch document data');
+
+      const data = await response.json();
+      console.log('Received document data:', data);
+
+      const extractedData = data.extractedData || {};
+      console.log('Extracted data:', extractedData);
+
+      setPersonalInfo(prev => ({
+        ...prev,
+        firstName: extractedData.firstName || '',
+        middleName: extractedData.middleName || '',
+        lastName: extractedData.lastName || '',
+        dateOfBirth: extractedData.dateOfBirth || '',
+        address1: extractedData.address1 || '',
+        address2: extractedData.address2 || '',
+        city: extractedData.city || '',
+        state: extractedData.state || '',
+        zipCode: extractedData.zipCode || '',
+        licenseNumber: extractedData.documentNumber || '',
+      }));
+    } catch (error) {
+      console.error('Error fetching document data:', error);
+    }
+  };
 
   const [personalInfo, setPersonalInfo] = useState({
     firstName: '',
@@ -80,26 +125,113 @@ export const MyCredentialsPage: FC = () => {
     zipCode: '',
     licenseNumber: '',
   });
-  const [uploadProgress, setUploadProgress] = useState(0);
 
-  const { data: categories = [] } = useQuery<CredentialCategory[]>({
-    queryKey: ['/api/credential-categories'],
-  });
+  const handleCVUploadSuccess = async (documentId: string) => {
+    try {
+      const response = await fetch(`/api/documents/${documentId}/content`);
+      if (!response.ok) throw new Error('Failed to fetch document data');
 
-  const { data: documentTypes = [] } = useQuery<DocumentType[]>({
-    queryKey: ['/api/document-types'],
-  });
+      const data = await response.json();
+      console.log('Received CV data:', data);
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
+      if (!data.metadata?.extractedData) {
+        throw new Error('No CV data extracted');
+      }
+
+      setCVData(data.metadata.extractedData);
+
+      const pngResponse = await fetch('/api/pdf/first-page');
+      const pngData = await pngResponse.json();
+      if (pngData.urls && pngData.urls[0]) {
+        setPngUrl(pngData.urls[0]);
+      }
+    } catch (error) {
+      console.error('Error fetching CV data:', error);
       setCVData(null);
       setPngUrl(null);
+      toast({
+        title: "Error",
+        description: "Failed to process CV data",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
+
+  const clearFileInput = (inputId: string) => {
+    const fileInput = document.getElementById(inputId) as HTMLInputElement;
+    if (fileInput) {
+      fileInput.value = '';
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: 'license' | 'cv') => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (type === 'cv') {
+        setCVData(null);
+        setPngUrl(null);
+      }
       setSelectedFile(file);
     } else {
       setSelectedFile(null);
-      setCVData(null);
-      setPngUrl(null);
+      if (type === 'cv') {
+        setCVData(null);
+        setPngUrl(null);
+      }
+    }
+  };
+
+  const handleUploadLicense = async () => {
+    if (!selectedFile) {
+      toast({
+        title: "No file selected",
+        description: "Please select a file to upload",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsUploading(true);
+    setUploadProgress(0);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      formData.append('documentType', 'driver_lic');
+      formData.append('documentTypeId', '49');
+
+      const response = await fetch('/api/documents/upload', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      const data = await response.json();
+
+      if (data.documentId) {
+        await handleUploadSuccess(data.documentId);
+        toast({
+          title: "License uploaded successfully",
+          description: "Your driver's license has been uploaded and analyzed.",
+        });
+      }
+    } catch (error) {
+      console.error('Error uploading license:', error);
+      toast({
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "Failed to upload driver's license",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+      setSelectedFile(null);
+      clearFileInput('license-file');
     }
   };
 
@@ -137,6 +269,11 @@ export const MyCredentialsPage: FC = () => {
       const data = await response.json();
 
       if (data.documentId) {
+        const pngResponse = await fetch('/api/pdf/first-page');
+        const pngData = await pngResponse.json();
+        if (pngData.urls && pngData.urls[0]) {
+          setPngUrl(pngData.urls[0]);
+        }
         await handleCVUploadSuccess(data.documentId);
         toast({
           title: "CV uploaded successfully",
@@ -156,65 +293,6 @@ export const MyCredentialsPage: FC = () => {
       setIsUploading(false);
       setSelectedFile(null);
       clearFileInput('cv-file');
-    }
-  };
-
-  const handleCVUploadSuccess = async (documentId: string) => {
-    try {
-      const response = await fetch(`/api/documents/${documentId}/content`);
-      if (!response.ok) throw new Error('Failed to fetch document data');
-
-      const data = await response.json();
-      console.log('Received CV data:', data);
-
-      if (!data.metadata?.extractedData) {
-        throw new Error('No CV data extracted');
-      }
-
-      setCVData(data.metadata.extractedData);
-
-      if (data.metadata.extractedData.personalInfo) {
-        const { name, location } = data.metadata.extractedData.personalInfo;
-        const [firstName, ...rest] = name.split(' ');
-        const lastName = rest.join(' ');
-        const [address, cityStateZip] = location.split(',').map(s => s.trim());
-        const [city, stateZip] = cityStateZip.split(' ');
-        const [state, zipCode] = stateZip.split(' ');
-
-        setPersonalInfo(prev => ({
-          ...prev,
-          firstName,
-          lastName,
-          address1: address,
-          city,
-          state,
-          zipCode: zipCode || '',
-        }));
-      }
-
-      const pngResponse = await fetch('/api/pdf/first-page');
-      const pngData = await pngResponse.json();
-      if (pngData.urls && pngData.urls[0]) {
-        setPngUrl(pngData.urls[0]);
-      }
-    } catch (error) {
-      console.error('Error fetching CV data:', error);
-      setCVData(null);
-      setPngUrl(null);
-      toast({
-        title: "Error",
-        description: "Failed to process CV data",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
-
-  const clearFileInput = (inputId: string) => {
-    const fileInput = document.getElementById(inputId) as HTMLInputElement;
-    if (fileInput) {
-      fileInput.value = '';
     }
   };
 
@@ -247,6 +325,38 @@ export const MyCredentialsPage: FC = () => {
           <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
             {category.name === 'Identification' ? (
               <div className="space-y-6">
+                <div className="flex items-center gap-4">
+                  <div className="w-64">
+                    <Label htmlFor="license-file" className="text-sm mb-2 block">
+                      Select your Driver License file
+                    </Label>
+                    <Input
+                      id="license-file"
+                      type="file"
+                      accept=".pdf,.docx"
+                      onChange={(e) => handleFileSelect(e, 'license')}
+                      disabled={isUploading}
+                    />
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={handleUploadLicense}
+                    disabled={!selectedFile || isUploading}
+                  >
+                    {isUploading ? (
+                      <>
+                        <Upload className="h-4 w-4 mr-2 animate-spin" />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-4 w-4 mr-2" />
+                        Upload
+                      </>
+                    )}
+                  </Button>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-4">
                     <div className="space-y-0.5">
@@ -255,6 +365,15 @@ export const MyCredentialsPage: FC = () => {
                         id="firstName"
                         value={personalInfo.firstName}
                         onChange={(e) => setPersonalInfo(prev => ({ ...prev, firstName: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="middleName" className="text-xs">Middle Name</Label>
+                      <Input
+                        id="middleName"
+                        value={personalInfo.middleName}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, middleName: e.target.value }))}
                         className="rounded-none h-8"
                       />
                     </div>
@@ -268,11 +387,30 @@ export const MyCredentialsPage: FC = () => {
                       />
                     </div>
                     <div className="space-y-0.5">
-                      <Label htmlFor="address1" className="text-xs">Address</Label>
+                      <Label htmlFor="dateOfBirth" className="text-xs">Date of Birth</Label>
+                      <Input
+                        id="dateOfBirth"
+                        type="date"
+                        value={personalInfo.dateOfBirth}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, dateOfBirth: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="address1" className="text-xs">Address 1</Label>
                       <Input
                         id="address1"
                         value={personalInfo.address1}
                         onChange={(e) => setPersonalInfo(prev => ({ ...prev, address1: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="address2" className="text-xs">Address 2</Label>
+                      <Input
+                        id="address2"
+                        value={personalInfo.address2}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, address2: e.target.value }))}
                         className="rounded-none h-8"
                       />
                     </div>
@@ -303,35 +441,17 @@ export const MyCredentialsPage: FC = () => {
                         className="rounded-none h-8"
                       />
                     </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="licenseNumber" className="text-xs">License Number</Label>
+                      <Input
+                        id="licenseNumber"
+                        value={personalInfo.licenseNumber}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, licenseNumber: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-            ) : category.name === 'Professional Experience' ? (
-              <div className="space-y-6">
-                {cvData?.workExperience && cvData.workExperience.length > 0 ? (
-                  <div className="grid gap-4">
-                    {cvData.workExperience.map((exp, index) => (
-                      <Card key={index} className="p-4">
-                        <div className="space-y-2">
-                          <div className="flex justify-between">
-                            <h4 className="font-medium">{exp.title}</h4>
-                            <span className="text-sm text-muted-foreground">{exp.duration}</span>
-                          </div>
-                          <p className="text-sm font-medium">{exp.company}</p>
-                          <ul className="list-disc list-inside text-sm space-y-1">
-                            {exp.responsibilities.map((resp, i) => (
-                              <li key={i}>{resp}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      </Card>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center text-muted-foreground py-8">
-                    No professional experience data available. Upload your CV to populate this section.
-                  </div>
-                )}
               </div>
             ) : category.name === 'Education' ? (
               <div className="space-y-6">
@@ -344,7 +464,7 @@ export const MyCredentialsPage: FC = () => {
                       id="cv-file"
                       type="file"
                       accept=".pdf,.docx"
-                      onChange={handleFileSelect}
+                      onChange={(e) => handleFileSelect(e, 'cv')}
                       disabled={isUploading}
                     />
                   </div>
@@ -366,35 +486,68 @@ export const MyCredentialsPage: FC = () => {
                     )}
                   </Button>
                 </div>
-              </div>
-            ) : category.name === 'Certifications' ? (
-              <div className="space-y-6">
-                {cvData?.certifications && cvData.certifications.length > 0 ? (
-                  <div className="grid gap-4">
-                    {cvData.certifications.map((cert, index) => (
-                      <Card key={index} className="p-4">
-                        <p className="text-sm">{cert}</p>
-                      </Card>
-                    ))}
+
+                {pngUrl && (
+                  <div className="mt-6 space-y-4">
+                    <div>
+                      <h3 className="text-sm font-medium mb-2">Document Preview</h3>
+                      <div className="border rounded-lg p-4 bg-white">
+                        <div 
+                          className="w-[200px] h-[280px] overflow-hidden cursor-pointer border-[3px] border-gray-100 rounded-md hover:border-gray-200 transition-colors"
+                          onClick={() => setIsDialogOpen(true)}
+                        >
+                          <img 
+                            src={pngUrl} 
+                            alt="First page thumbnail" 
+                            className="w-full object-cover object-top"
+                            style={{ height: '200px' }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Full size image dialog */}
+                    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                      <DialogContent className="max-w-4xl">
+                        <DialogHeader>
+                          <DialogTitle>Full Page Preview</DialogTitle>
+                        </DialogHeader>
+                        <div className="overflow-y-auto max-h-[80vh]">
+                          <img 
+                            src={pngUrl} 
+                            alt="Full page preview" 
+                            className="w-full h-auto"
+                          />
+                        </div>
+                      </DialogContent>
+                    </Dialog>
                   </div>
-                ) : (
-                  <div className="text-center text-muted-foreground py-8">
-                    No certifications available. Upload your CV to populate this section.
+                )}
+
+                {cvData && (
+                  <div className="mt-6">
+                    <Label className="text-sm mb-2 block">Parsed CV Data</Label>
+                    <textarea
+                      className="w-full h-96 p-4 font-mono text-sm border rounded-md"
+                      value={JSON.stringify(cvData, null, 2)}
+                      readOnly
+                    />
                   </div>
                 )}
               </div>
-            ) : category.name === 'Immigration' ? (
-              <div className="space-y-6">
-                <div className="mt-6">
-                  <Label className="text-sm mb-2 block">Parsed CV Data</Label>
-                  <pre className="whitespace-pre-wrap break-words text-sm font-mono bg-muted/50 p-4 rounded-md overflow-auto max-h-[600px]">
-                    {JSON.stringify(cvData, null, 2)}
-                  </pre>
-                </div>
-              </div>
             ) : (
-              <div className="text-center text-muted-foreground py-8">
-                Upload your CV to populate this section with relevant information.
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {documentTypes
+                  .filter(docType => docType.categoryId === category.id)
+                  .map(docType => (
+                    <div key={docType.id} className="space-y-6">
+                      <DocumentUploadForm
+                        documentType={docType}
+                        categoryName={category.name}
+                      />
+                      <DocumentViewer documentTypeId={docType.id} />
+                    </div>
+                  ))}
               </div>
             )}
           </TabsContent>
