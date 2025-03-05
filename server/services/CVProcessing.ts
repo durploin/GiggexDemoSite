@@ -134,11 +134,11 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
 
     try {
       const chatResponse = await openai.chat.completions.create({
-        model: "gpt-4o",
+        model: "gpt-4",
         messages: [
           {
             role: "system",
-            content: "You are a professional CV parser. Your task is to analyze the provided CV text and extract relevant information into the following categories that match our medical staffing platform's credential management system:"
+            content: "You are a professional CV parser. Your task is to analyze the provided CV text and extract relevant information into JSON format according to the following structure that matches our medical staffing platform's credential management system:"
           },
           {
             role: "user",
@@ -269,7 +269,7 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
 9. **For Compliance, Screening, and Health categories,** include relevant training, background checks, drug screens, and health screenings.
 10. **Ensure all sections are returned, even if empty** (use empty arrays \`[]\` or null values).
 
-Parse this complete CV:
+Parse this complete CV text into JSON format following the structure above:
 
 ${documentText}`
           }
