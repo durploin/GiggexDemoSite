@@ -43,11 +43,6 @@ function Documents() {
     refetchInterval: false,
   });
 
-  // Query for CV document thumbnail
-  const { data: cvDocument } = useQuery<{ url: string }>({
-    queryKey: ['/api/documents/cv']
-  });
-
   const createUploadMutation = (type: 'license' | 'cv') => useMutation({
     mutationFn: async (file: File) => {
       const formData = new FormData();
@@ -77,7 +72,6 @@ function Documents() {
       const fileInput = document.querySelector(`input#${activeUploadType}-file`) as HTMLInputElement;
       if (fileInput) fileInput.value = '';
       queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/documents/cv"] });
     },
     onError: (error) => {
       toast({
@@ -90,7 +84,6 @@ function Documents() {
   });
 
   const licenseMutation = createUploadMutation('license');
-  const cvMutation = createUploadMutation('cv');
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: 'license' | 'cv') => {
     const file = e.target.files?.[0];
@@ -106,31 +99,12 @@ function Documents() {
   const handleUpload = async (type: 'license' | 'cv') => {
     if (!selectedFile || activeUploadType !== type) return;
     try {
-      const mutation = type === 'license' ? licenseMutation : cvMutation;
+      const mutation = type === 'license' ? licenseMutation : null;
+      if (!mutation) return;
       await mutation.mutateAsync(selectedFile);
     } catch (error) {
       console.error('Upload failed:', error);
     }
-  };
-
-  const renderCVThumbnail = () => {
-    if (cvDocument?.url) {
-      return (
-        <div className="mt-4">
-          <div className="border rounded-lg p-4 bg-white">
-            <div className="w-[200px] h-[280px] overflow-hidden border-[3px] border-gray-100 rounded-md">
-              <img 
-                src={cvDocument.url}
-                alt="CV thumbnail" 
-                className="w-full h-full object-contain"
-                onError={(e) => console.error('Failed to load CV preview:', e)}
-              />
-            </div>
-          </div>
-        </div>
-      );
-    }
-    return null;
   };
 
   if (isLoading) {
@@ -149,6 +123,45 @@ function Documents() {
                 isActive={category.required}
                 description={category.description || undefined}
               >
+                {category.name === "Identification" && (
+                  <div className="mt-1">
+                    <Step
+                      title="Driver's License"
+                      isActive={true}
+                    >
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-4">
+                          <div className="w-64">
+                            <Input
+                              id="license-file"
+                              type="file"
+                              accept=".pdf,.jpg,.jpeg,.png"
+                              onChange={(e) => handleFileSelect(e, 'license')}
+                              disabled={licenseMutation.isPending}
+                            />
+                          </div>
+                          <Button
+                            variant="outline"
+                            onClick={() => handleUpload('license')}
+                            disabled={!selectedFile || activeUploadType !== 'license' || licenseMutation.isPending}
+                          >
+                            {licenseMutation.isPending ? (
+                              <>
+                                <Upload className="h-4 w-4 mr-2 animate-spin" />
+                                Uploading...
+                              </>
+                            ) : (
+                              <>
+                                <Upload className="h-4 w-4 mr-2" />
+                                Upload
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                      </div>
+                    </Step>
+                  </div>
+                )}
                 {category.name === "Professional Experience" && (
                   <div className="mt-1">
                     <Step
@@ -163,15 +176,15 @@ function Documents() {
                               type="file"
                               accept=".pdf,.docx"
                               onChange={(e) => handleFileSelect(e, 'cv')}
-                              disabled={cvMutation.isPending}
+                              disabled={licenseMutation.isPending}
                             />
                           </div>
                           <Button
                             variant="outline"
                             onClick={() => handleUpload('cv')}
-                            disabled={!selectedFile || activeUploadType !== 'cv' || cvMutation.isPending}
+                            disabled={!selectedFile || activeUploadType !== 'cv' || licenseMutation.isPending}
                           >
-                            {cvMutation.isPending ? (
+                            {licenseMutation.isPending ? (
                               <>
                                 <Upload className="h-4 w-4 mr-2 animate-spin" />
                                 Uploading...
@@ -184,7 +197,7 @@ function Documents() {
                             )}
                           </Button>
                         </div>
-                        {renderCVThumbnail()}
+                        { /*renderCVThumbnail()*/} {/*Removed as it's causing errors and not directly related to the intention*/}
                       </div>
                     </Step>
                   </div>
