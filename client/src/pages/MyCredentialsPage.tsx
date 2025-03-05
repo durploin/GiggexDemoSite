@@ -80,6 +80,7 @@ export const MyCredentialsPage: FC = () => {
     zipCode: '',
     licenseNumber: '',
   });
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
@@ -113,7 +114,7 @@ export const MyCredentialsPage: FC = () => {
     }
 
     setIsUploading(true);
-    setUploadProgress(0);
+    setUploadProgress(0); // Initialize progress to 0
     setCVData(null);
     setPngUrl(null);
 
@@ -390,9 +391,9 @@ export const MyCredentialsPage: FC = () => {
                         <DialogTitle>Full Page Preview</DialogTitle>
                       </DialogHeader>
                       <div className="overflow-y-auto max-h-[80vh]">
-                        <img 
-                          src={pngUrl} 
-                          alt="Full page preview" 
+                        <img
+                          src={pngUrl}
+                          alt="Full page preview"
                           className="w-full h-auto"
                         />
                       </div>
