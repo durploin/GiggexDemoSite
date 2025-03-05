@@ -200,6 +200,61 @@ export function registerRoutes(app: Express): Server {
       // Process document with Form Recognizer
       await processDocument(document.id, req.file.buffer, req.file.originalname, documentType);
 
+      // After successful upload to blob storage
+      if (req.file.mimetype === 'application/pdf') {
+        try {
+          const pdfcoApiKey = process.env.PDFCO_API_KEY;
+          if (!pdfcoApiKey) {
+            throw new Error("PDF.co API key not configured");
+          }
+
+          // Generate SAS URL for the uploaded PDF
+          const sasUrl = await generateSasUrl(uploadResult.blobPath, {
+            permissions: 'read',
+            expiresInMinutes: 60
+          });
+
+          // Call PDF.co API to convert first page to PNG
+          const convertUrl = `https://api.pdf.co/v1/pdf/convert/to/png`;
+          const convertResponse = await fetch(convertUrl, {
+            method: 'POST',
+            headers: {
+              'x-api-key': pdfcoApiKey,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              url: sasUrl,
+              pages: "1",
+              async: false
+            })
+          });
+
+          const convertResult = await convertResponse.json();
+          if (convertResult.error) {
+            console.error('PDF.co conversion error:', convertResult);
+          } else if (convertResult.url) {
+            // Download the generated PNG
+            const thumbnailResponse = await fetch(convertResult.url);
+            const thumbnailBuffer = Buffer.from(await thumbnailResponse.arrayBuffer());
+
+            // Upload thumbnail to blob storage -  Assuming uploadThumbnail function exists
+            const thumbnailPath = await uploadThumbnail(thumbnailBuffer, uploadResult.blobPath);
+
+            // Update document metadata with thumbnail info
+            await db.update(credentialDocuments)
+              .set({
+                metadata: {
+                  ...document.metadata,
+                  thumbnailPath
+                }
+              })
+              .where(eq(credentialDocuments.id, document.id));
+          }
+        } catch (error) {
+          console.error('Error generating PDF thumbnail:', error);
+        }
+      }
+
       res.json({
         success: true,
         documentId: document.id,
@@ -349,7 +404,8 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add this endpoint after the existing document-related endpoints
+
+  // Add new endpoint to get document thumbnail
   app.get("/api/documents/thumbnail/:thumbnailPath(*)", requireAuth, async (req, res) => {
     try {
       const { thumbnailPath } = req.params;
@@ -941,7 +997,7 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching specialties:', error);
       res.status(500).json({
         error: "Failed to fetch specialties",
-        details: error instanceof Error ? error.message : String(error)
+details: error instanceof Error ? error.message : String(error)
       });
     }
   });

@@ -280,3 +280,8 @@ export async function getBlobAsBase64(blobPath: string): Promise<{ base64: strin
     throw error;
   }
 }
+
+// Add new function for base64 to buffer conversion
+function base64ToBuffer(base64: string): Buffer {
+  return Buffer.from(base64.split(',')[1], 'base64');
+}

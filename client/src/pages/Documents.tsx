@@ -4,7 +4,7 @@ import { Stepper, Step } from "@/components/ui/stepper";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Upload, CheckCircle2, Trash2 } from "lucide-react";
+import { Upload, CheckCircle2, Trash2, FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from 'date-fns';
 import { useLocation } from 'wouter';
@@ -27,6 +27,7 @@ interface Document {
   document_type: string;
   storage_path: string;
   uploaded_by: number;
+  metadata?: {thumbnailPath?: string}
 }
 
 type DocumentType = 'license' | 'passport' | 'state_id' | 'military_id' | 'cv';
@@ -192,6 +193,17 @@ function Documents() {
       refetchInterval: false
     });
 
+    const { data: thumbnailUrl } = useQuery({
+      queryKey: [`/api/documents/${document.id}/thumbnail`],
+      enabled: document.mime_type === 'application/pdf' && 
+              document.metadata?.thumbnailPath,
+      queryFn: async () => {
+        const response = await fetch(`/api/documents/thumbnail/${document.metadata.thumbnailPath}`);
+        if (!response.ok) throw new Error('Failed to fetch thumbnail');
+        return response.url;
+      }
+    });
+
     if (!urlData?.url) return null;
 
     const isPDF = document.mime_type.includes('pdf');
@@ -200,21 +212,27 @@ function Documents() {
     return (
       <div className="flex-none">
         <div className="flex items-start gap-2">
-          {isPDF ? (
-            <iframe 
-              src={urlData.url}
-              className={previewStyle}
-              title="Document preview"
-            />
-          ) : (
-            <div className={previewStyle}>
+          <div className={previewStyle}>
+            {isPDF ? (
+              thumbnailUrl ? (
+                <img 
+                  src={thumbnailUrl}
+                  alt="PDF preview"
+                  className="w-full h-full object-contain"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center bg-muted">
+                  <FileText className="w-8 h-8 text-muted-foreground" />
+                </div>
+              )
+            ) : (
               <img 
                 src={urlData.url}
                 alt="Document preview"
                 className="w-full h-full object-contain"
               />
-            </div>
-          )}
+            )}
+          </div>
           <Button
             variant="destructive"
             size="icon"
