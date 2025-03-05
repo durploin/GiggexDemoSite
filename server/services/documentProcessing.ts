@@ -23,15 +23,17 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
       throw new Error(`Document not found: ${documentId}`);
     }
 
-    // For My Documents page, skip extraction and just update metadata
-    if (document.credential_id === null) {
+    // For My Documents page or identification documents, skip extraction and just update metadata
+    if (document.credential_id === null || 
+        ['passport', 'state_id', 'military_id'].includes(documentType)) {
       await db.update(credentialDocuments)
         .set({
           metadata: {
             processingStatus: 'completed',
             processingMetadata: {
               ...processingMetadata,
-              endTime: new Date().toISOString()
+              endTime: new Date().toISOString(),
+              documentType: documentType
             }
           },
           updated_at: new Date(),
@@ -69,9 +71,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
             expiresInMinutes: 60
           });
 
-          console.log('Generated SAS URL for PDF conversion:', sasUrl);
-
-          // Call PDF.co API
+          // Call PDF.co API for thumbnail generation
           const convertUrl = `https://api.pdf.co/v1/pdf/convert/to/png`;
           const convertResponse = await fetch(convertUrl, {
             method: 'POST',
@@ -87,7 +87,6 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
           });
 
           const convertResult = await convertResponse.json() as any;
-          console.log('PDF.co conversion result:', convertResult);
 
           if (convertResult.error) {
             throw new Error(convertResult.message || 'PDF conversion failed');
@@ -104,7 +103,6 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
 
             // Upload thumbnail to Azure
             const thumbnailPath = await uploadThumbnail(thumbnailBuffer, blobPath);
-            console.log('Thumbnail uploaded successfully:', thumbnailPath);
 
             // Update extractedData with thumbnail info
             extractedData = {
@@ -125,7 +123,11 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
         }
       }
     } else {
-      throw new Error(`Unsupported document type: ${documentType}`);
+      extractedData = {
+        documentType,
+        status: 'stored',
+        timestamp: new Date().toISOString()
+      };
     }
 
     // Update document record with analysis information
