@@ -168,7 +168,7 @@ function Documents() {
     const previewStyle = "w-[160px] h-[100px] overflow-hidden border rounded-lg shadow-sm bg-white";
 
     return (
-      <div className="mb-4">
+      <div>
         {isPDF ? (
           <iframe 
             src={urlData.url}
@@ -208,9 +208,13 @@ function Documents() {
         }
         isActive={true}
       >
-        <div className="pl-6 py-2">
-          {latestDoc && <DocumentPreview document={latestDoc} />}
-          <div className="flex items-center gap-4">
+        <div className="pl-6">
+          {latestDoc && (
+            <div className="mb-4">
+              <DocumentPreview document={latestDoc} />
+            </div>
+          )}
+          <div className="flex items-center gap-4 mb-4">
             <div className="w-64">
               <Input
                 id={`${type}-file`}
@@ -260,8 +264,8 @@ function Documents() {
                 description={category.description || undefined}
               >
                 {category.name === "Identification" && (
-                  <div className="mt-4 relative z-10 bg-background">
-                    <div className="space-y-4 [&>*]:relative [&>*]:z-[1]">
+                  <div className="mt-4">
+                    <div className="space-y-6">
                       {renderUploadComponent('license', "Driver's License")}
                       {renderUploadComponent('passport', "Passport")}
                       {renderUploadComponent('state_id', "State ID")}
@@ -270,7 +274,7 @@ function Documents() {
                   </div>
                 )}
                 {category.name === "Professional Experience" && (
-                  <div className="mt-4 relative z-10 bg-background">
+                  <div className="mt-4">
                     {renderUploadComponent('cv', "CV")}
                   </div>
                 )}
