@@ -208,7 +208,7 @@ function Documents() {
         }
         isActive={true}
       >
-        <div className="pl-6">
+        <div className="pl-6 mb-2">
           {latestDoc && (
             <div className="mb-4">
               <DocumentPreview document={latestDoc} />
@@ -264,7 +264,7 @@ function Documents() {
                 description={category.description || undefined}
               >
                 {category.name === "Identification" && (
-                  <div className="mt-4">
+                  <div className="mt-2">
                     <div className="space-y-6">
                       {renderUploadComponent('license', "Driver's License")}
                       {renderUploadComponent('passport', "Passport")}
@@ -274,7 +274,7 @@ function Documents() {
                   </div>
                 )}
                 {category.name === "Professional Experience" && (
-                  <div className="mt-4">
+                  <div className="mt-2">
                     {renderUploadComponent('cv', "CV")}
                   </div>
                 )}
