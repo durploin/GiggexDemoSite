@@ -114,7 +114,7 @@ export const MyCredentialsPage: FC = () => {
     }
 
     setIsUploading(true);
-    setUploadProgress(0); // Initialize progress to 0
+    setUploadProgress(0); 
     setCVData(null);
     setPngUrl(null);
 
@@ -173,7 +173,6 @@ export const MyCredentialsPage: FC = () => {
 
       setCVData(data.metadata.extractedData);
 
-      // Update personal info if available
       if (data.metadata.extractedData.personalInfo) {
         const { name, location } = data.metadata.extractedData.personalInfo;
         const [firstName, ...rest] = name.split(' ');
@@ -307,6 +306,33 @@ export const MyCredentialsPage: FC = () => {
                   </div>
                 </div>
               </div>
+            ) : category.name === 'Professional Experience' ? (
+              <div className="space-y-6">
+                {cvData?.workExperience && cvData.workExperience.length > 0 ? (
+                  <div className="grid gap-4">
+                    {cvData.workExperience.map((exp, index) => (
+                      <Card key={index} className="p-4">
+                        <div className="space-y-2">
+                          <div className="flex justify-between">
+                            <h4 className="font-medium">{exp.title}</h4>
+                            <span className="text-sm text-muted-foreground">{exp.duration}</span>
+                          </div>
+                          <p className="text-sm font-medium">{exp.company}</p>
+                          <ul className="list-disc list-inside text-sm space-y-1">
+                            {exp.responsibilities.map((resp, i) => (
+                              <li key={i}>{resp}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center text-muted-foreground py-8">
+                    No professional experience data available. Upload your CV to populate this section.
+                  </div>
+                )}
+              </div>
             ) : category.name === 'Education' ? (
               <div className="space-y-6">
                 <div className="flex items-center gap-4">
@@ -341,80 +367,45 @@ export const MyCredentialsPage: FC = () => {
                   </Button>
                 </div>
 
-                {cvData?.education && (
-                  <div className="mt-6 space-y-4">
-                    <h3 className="text-lg font-semibold">Education History</h3>
-                    <div className="grid gap-4">
-                      {cvData.education.map((edu, index) => (
-                        <Card key={index} className="p-4">
-                          <div className="space-y-2">
-                            <div className="flex justify-between">
-                              <h4 className="font-medium">{edu.degree}</h4>
-                              <span className="text-sm text-muted-foreground">{edu.year}</span>
-                            </div>
-                            <p className="text-sm">{edu.institution}</p>
+                {cvData?.education && cvData.education.length > 0 ? (
+                  <div className="grid gap-4">
+                    {cvData.education.map((edu, index) => (
+                      <Card key={index} className="p-4">
+                        <div className="space-y-2">
+                          <div className="flex justify-between">
+                            <h4 className="font-medium">{edu.degree}</h4>
+                            <span className="text-sm text-muted-foreground">{edu.year}</span>
                           </div>
-                        </Card>
-                      ))}
-                    </div>
+                          <p className="text-sm">{edu.institution}</p>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center text-muted-foreground py-8">
+                    No education history available. Upload your CV to populate this section.
                   </div>
                 )}
-
-                {cvData?.workExperience && (
-                  <div className="mt-6 space-y-4">
-                    <h3 className="text-lg font-semibold">Work Experience</h3>
-                    <div className="grid gap-4">
-                      {cvData.workExperience.map((exp, index) => (
-                        <Card key={index} className="p-4">
-                          <div className="space-y-2">
-                            <div className="flex justify-between">
-                              <h4 className="font-medium">{exp.title}</h4>
-                              <span className="text-sm text-muted-foreground">{exp.duration}</span>
-                            </div>
-                            <p className="text-sm font-medium">{exp.company}</p>
-                            <ul className="list-disc list-inside text-sm space-y-1">
-                              {exp.responsibilities.map((resp, i) => (
-                                <li key={i}>{resp}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        </Card>
-                      ))}
-                    </div>
+              </div>
+            ) : category.name === 'Certifications' ? (
+              <div className="space-y-6">
+                {cvData?.certifications && cvData.certifications.length > 0 ? (
+                  <div className="grid gap-4">
+                    {cvData.certifications.map((cert, index) => (
+                      <Card key={index} className="p-4">
+                        <p className="text-sm">{cert}</p>
+                      </Card>
+                    ))}
                   </div>
-                )}
-
-                {pngUrl && (
-                  <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                    <DialogContent className="max-w-4xl">
-                      <DialogHeader>
-                        <DialogTitle>Full Page Preview</DialogTitle>
-                      </DialogHeader>
-                      <div className="overflow-y-auto max-h-[80vh]">
-                        <img
-                          src={pngUrl}
-                          alt="Full page preview"
-                          className="w-full h-auto"
-                        />
-                      </div>
-                    </DialogContent>
-                  </Dialog>
+                ) : (
+                  <div className="text-center text-muted-foreground py-8">
+                    No certifications available. Upload your CV to populate this section.
+                  </div>
                 )}
               </div>
             ) : (
-              <div className="space-y-6">
-                {cvData?.certifications && cvData.certifications.length > 0 && (
-                  <div className="mt-6 space-y-4">
-                    <h3 className="text-lg font-semibold">Professional Certifications</h3>
-                    <div className="grid gap-4">
-                      {cvData.certifications.map((cert, index) => (
-                        <Card key={index} className="p-4">
-                          <p className="text-sm">{cert}</p>
-                        </Card>
-                      ))}
-                    </div>
-                  </div>
-                )}
+              <div className="text-center text-muted-foreground py-8">
+                Upload your CV to populate this section with relevant information.
               </div>
             )}
           </TabsContent>
