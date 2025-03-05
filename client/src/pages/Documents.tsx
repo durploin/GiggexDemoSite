@@ -199,7 +199,7 @@ function Documents() {
 
     return (
       <div className="flex-none">
-        <div className="relative group">
+        <div className="flex items-start gap-2">
           {isPDF ? (
             <iframe 
               src={urlData.url}
@@ -218,11 +218,11 @@ function Documents() {
           <Button
             variant="destructive"
             size="icon"
-            className="absolute -top-2 -right-2 h-6 w-6 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+            className="h-8 w-8"
             onClick={() => deleteDocumentMutation.mutate(document.id)}
             disabled={deleteDocumentMutation.isPending}
           >
-            <Trash2 className="h-3 w-3" />
+            <Trash2 className="h-4 w-4" />
           </Button>
         </div>
       </div>
