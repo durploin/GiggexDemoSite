@@ -1,0 +1,73 @@
+Instructions for Processing CV Data:
+
+Please analyze the CV and return a JSON object with the following structure matching our credential management system:
+
+{
+  "personalInfo": {
+    "name": "Full name",
+    "email": "Email address",
+    "phone": "Phone number",
+    "location": "Full address"
+  },
+  "identification": {
+    "dateOfBirth": "YYYY-MM-DD",
+    "licenseNumbers": [{
+      "type": "State License/Medical License/etc",
+      "number": "License number",
+      "state": "State code",
+      "issuedDate": "YYYY-MM-DD",
+      "expiryDate": "YYYY-MM-DD"
+    }],
+    "federalIds": [{
+      "type": "NPI/DEA/etc",
+      "number": "ID number",
+      "issuedDate": "YYYY-MM-DD",
+      "expiryDate": "YYYY-MM-DD"
+    }]
+  },
+  "education": [{
+    "degree": "Degree name",
+    "institution": "Institution name",
+    "location": "City, State",
+    "year": "Completion year or date range",
+    "type": "Medical Education/Residency/Fellowship",
+    "specialization": "Field of study"
+  }],
+  "professionalExperience": [{
+    "title": "Position title",
+    "organization": "Hospital/Institution name",
+    "location": "City, State",
+    "duration": "Start date - End date",
+    "type": "Full-time/Part-time/Locum",
+    "department": "Department name",
+    "responsibilities": ["Key responsibility 1", "Key responsibility 2"],
+    "achievements": ["Achievement 1", "Achievement 2"]
+  }],
+  "certifications": [{
+    "name": "Certification name",
+    "issuingBody": "Issuing organization",
+    "number": "Certification number",
+    "issuedDate": "YYYY-MM-DD",
+    "expiryDate": "YYYY-MM-DD",
+    "status": "Active/Expired"
+  }],
+  "immigration": {
+    "visaStatus": "Visa type if applicable",
+    "workAuthorization": {
+      "type": "Type of work authorization",
+      "number": "Authorization number",
+      "validFrom": "YYYY-MM-DD",
+      "validTo": "YYYY-MM-DD"
+    }
+  }
+}
+
+Important Guidelines:
+1. All dates should be in YYYY-MM-DD format
+2. For missing information, use null instead of omitting the field
+3. Keep original capitalization and formatting of proper nouns
+4. Include all license and certification numbers if available
+5. Maintain chronological order for experience and education (most recent first)
+6. Parse location data consistently as "City, State" format
+7. Extract all professional designations (MD, DO, RN, etc.)
+8. Include both active and expired credentials with appropriate status

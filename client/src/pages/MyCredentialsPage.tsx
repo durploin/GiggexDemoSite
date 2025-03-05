@@ -40,6 +40,9 @@ interface Education {
   degree: string;
   institution: string;
   year: string;
+  location?: string;
+  specialization?: string;
+  type?: string;
 }
 
 interface WorkExperience {
@@ -47,7 +50,21 @@ interface WorkExperience {
   company: string;
   duration: string;
   responsibilities: string[];
+  organization?: string;
+  location?: string;
+  department?: string;
+  achievements?: string[];
 }
+
+interface Certification {
+  name: string;
+  issuingBody: string;
+  number: string;
+  issuedDate: string;
+  expiryDate: string;
+  status: 'Active' | 'Expired';
+}
+
 
 export const MyCredentialsPage: FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -65,7 +82,7 @@ export const MyCredentialsPage: FC = () => {
     education: Education[];
     workExperience: WorkExperience[];
     skills: string[];
-    certifications: string[];
+    certifications: Certification[];
   } | null>(null);
 
   const [personalInfo, setPersonalInfo] = useState({
@@ -171,10 +188,12 @@ export const MyCredentialsPage: FC = () => {
         throw new Error('No CV data extracted');
       }
 
-      setCVData(data.metadata.extractedData);
+      const extractedData = data.metadata.extractedData;
+      setCVData(extractedData);
 
-      if (data.metadata.extractedData.personalInfo) {
-        const { name, location } = data.metadata.extractedData.personalInfo;
+      // Update identification info
+      if (extractedData.personalInfo) {
+        const { name, location } = extractedData.personalInfo;
         const [firstName, ...rest] = name.split(' ');
         const lastName = rest.join(' ');
         const [address, cityStateZip] = location.split(',').map(s => s.trim());
@@ -317,12 +336,27 @@ export const MyCredentialsPage: FC = () => {
                             <h4 className="font-medium">{exp.title}</h4>
                             <span className="text-sm text-muted-foreground">{exp.duration}</span>
                           </div>
-                          <p className="text-sm font-medium">{exp.company}</p>
-                          <ul className="list-disc list-inside text-sm space-y-1">
-                            {exp.responsibilities.map((resp, i) => (
-                              <li key={i}>{resp}</li>
-                            ))}
-                          </ul>
+                          <p className="text-sm font-medium">{exp.organization}</p>
+                          <p className="text-sm text-muted-foreground">{exp.location}</p>
+                          <p className="text-sm">{exp.department}</p>
+                          <div className="space-y-2">
+                            <h5 className="text-sm font-medium">Responsibilities:</h5>
+                            <ul className="list-disc list-inside text-sm space-y-1">
+                              {exp.responsibilities.map((resp, i) => (
+                                <li key={i}>{resp}</li>
+                              ))}
+                            </ul>
+                          </div>
+                          {exp.achievements && exp.achievements.length > 0 && (
+                            <div className="space-y-2">
+                              <h5 className="text-sm font-medium">Achievements:</h5>
+                              <ul className="list-disc list-inside text-sm space-y-1">
+                                {exp.achievements.map((achievement, i) => (
+                                  <li key={i}>{achievement}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
                         </div>
                       </Card>
                     ))}
@@ -366,6 +400,31 @@ export const MyCredentialsPage: FC = () => {
                     )}
                   </Button>
                 </div>
+
+                {cvData?.education && cvData.education.length > 0 ? (
+                  <div className="grid gap-4">
+                    {cvData.education.map((edu, index) => (
+                      <Card key={index} className="p-4">
+                        <div className="space-y-2">
+                          <div className="flex justify-between">
+                            <h4 className="font-medium">{edu.degree}</h4>
+                            <span className="text-sm text-muted-foreground">{edu.year}</span>
+                          </div>
+                          <p className="text-sm">{edu.institution}</p>
+                          <p className="text-sm text-muted-foreground">{edu.location}</p>
+                          {edu.specialization && (
+                            <p className="text-sm">Specialization: {edu.specialization}</p>
+                          )}
+                          <p className="text-sm text-muted-foreground">{edu.type}</p>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center text-muted-foreground py-8">
+                    No education history available. Upload your CV to populate this section.
+                  </div>
+                )}
               </div>
             ) : category.name === 'Certifications' ? (
               <div className="space-y-6">
@@ -373,7 +432,22 @@ export const MyCredentialsPage: FC = () => {
                   <div className="grid gap-4">
                     {cvData.certifications.map((cert, index) => (
                       <Card key={index} className="p-4">
-                        <p className="text-sm">{cert}</p>
+                        <div className="space-y-2">
+                          <div className="flex justify-between">
+                            <h4 className="font-medium">{cert.name}</h4>
+                            <span className={`text-sm ${
+                              cert.status === 'Active' ? 'text-green-600' : 'text-red-600'
+                            }`}>
+                              {cert.status}
+                            </span>
+                          </div>
+                          <p className="text-sm">{cert.issuingBody}</p>
+                          <p className="text-sm">Certificate #{cert.number}</p>
+                          <div className="text-sm text-muted-foreground">
+                            <p>Issued: {new Date(cert.issuedDate).toLocaleDateString()}</p>
+                            <p>Expires: {new Date(cert.expiryDate).toLocaleDateString()}</p>
+                          </div>
+                        </div>
                       </Card>
                     ))}
                   </div>
