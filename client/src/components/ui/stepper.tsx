@@ -81,8 +81,8 @@ export function Step({
       {children && (
         <div
           className={cn(
-            "ml-4 mt-2 border-l pl-8 overflow-hidden transition-all duration-200 ease-in-out",
-            isExpanded ? "opacity-100 max-h-[500px]" : "opacity-0 max-h-0"
+            "ml-4 border-l pl-8 transition-[height,opacity] duration-200 ease-in-out",
+            isExpanded ? "h-auto opacity-100" : "h-0 opacity-0 overflow-hidden"
           )}
         >
           {children}
