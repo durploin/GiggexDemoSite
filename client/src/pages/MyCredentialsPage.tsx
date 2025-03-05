@@ -366,17 +366,7 @@ export const MyCredentialsPage: FC = () => {
                     )}
                   </Button>
                 </div>
-
-                {cvData && (
-                  <div className="mt-6">
-                    <Label className="text-sm mb-2 block">Parsed CV Data</Label>
-                    <pre className="whitespace-pre-wrap break-words text-sm font-mono bg-muted/50 p-4 rounded-md overflow-auto max-h-[600px]">
-                      {JSON.stringify(cvData, null, 2)}
-                    </pre>
-                  </div>
-                )}
               </div>
-
             ) : category.name === 'Certifications' ? (
               <div className="space-y-6">
                 {cvData?.certifications && cvData.certifications.length > 0 ? (
@@ -395,18 +385,12 @@ export const MyCredentialsPage: FC = () => {
               </div>
             ) : category.name === 'Immigration' ? (
               <div className="space-y-6">
-                <h3 className="text-lg font-semibold">Raw CV Data for Verification</h3>
-                {cvData ? (
-                  <Card className="p-4">
-                    <pre className="whitespace-pre-wrap break-words text-sm font-mono bg-muted/50 p-4 rounded-md overflow-auto max-h-[600px]">
-                      {JSON.stringify(cvData, null, 2)}
-                    </pre>
-                  </Card>
-                ) : (
-                  <div className="text-center text-muted-foreground py-8">
-                    No CV data available. Upload your CV to view the extracted data.
-                  </div>
-                )}
+                <div className="mt-6">
+                  <Label className="text-sm mb-2 block">Parsed CV Data</Label>
+                  <pre className="whitespace-pre-wrap break-words text-sm font-mono bg-muted/50 p-4 rounded-md overflow-auto max-h-[600px]">
+                    {JSON.stringify(cvData, null, 2)}
+                  </pre>
+                </div>
               </div>
             ) : (
               <div className="text-center text-muted-foreground py-8">
