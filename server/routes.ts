@@ -22,7 +22,7 @@ import {
   hospitalRatings
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
-import { uploadDocument, generateSasUrl } from "./services/azure-storage";
+import { uploadDocument, generateSasUrl, deleteDocument } from "./services/azure-storage";
 import { processDocument } from "./services/documentProcessing";
 import path from "path";
 import { BlobServiceClient, StorageSharedKeyCredential } from "@azure/storage-blob";
@@ -303,6 +303,47 @@ export function registerRoutes(app: Express): Server {
       console.error('Error in document URL endpoint:', error);
       res.status(500).json({
         error: "Failed to process document request",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add the delete document endpoint after the existing document endpoints
+  app.delete("/api/documents/:documentId", requireAuth, async (req, res) => {
+    try {
+      const { documentId } = req.params;
+      if (!documentId) {
+        return res.status(400).json({ error: "Document ID is required" });
+      }
+
+      // Get document details first
+      const document = await db.query.credentialDocuments.findFirst({
+        where: eq(credentialDocuments.id, parseInt(documentId)),
+      });
+
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      // Delete from blob storage first
+      const blobPath = document.storage_path || document.blob_path;
+      if (blobPath) {
+        const deleteResult = await deleteDocument(blobPath);
+        if (!deleteResult.deleted) {
+          console.error('Error deleting from blob storage:', deleteResult.error);
+        }
+      }
+
+      // Delete from database
+      await db.delete(credentialDocuments)
+        .where(eq(credentialDocuments.id, parseInt(documentId)));
+
+      res.json({ success: true });
+
+    } catch (error) {
+      console.error('Error deleting document:', error);
+      res.status(500).json({
+        error: "Failed to delete document",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -930,7 +971,7 @@ export function registerRoutes(app: Express): Server {
         query = query.where(
           sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326::geography,
             ${radiusInMeters}
           )`
         );
