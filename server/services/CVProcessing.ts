@@ -51,12 +51,10 @@ if (!process.env.OPENAI_API_KEY) {
 const endpoint = process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT.replace(/\/$/, '');
 const apiKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
 
-// the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 export async function processCV(documentBuffer: Buffer): Promise<CVData | null> {
   try {
-    // Call Azure Document Intelligence REST API for layout extraction
     const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-layout:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit`;
 
     console.log('Calling Azure Document Intelligence API...');
@@ -84,7 +82,6 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
       throw new Error('Operation-Location header not found in response');
     }
 
-    // Poll until analysis is complete
     let result;
     while (true) {
       const pollResponse = await fetch(operationLocation, {
@@ -109,19 +106,15 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
       throw new Error(`Analysis failed: ${result.error?.message || 'Unknown error'}`);
     }
 
-    // Initialize array to store text from each page
     let documentText = '';
 
     if (result.analyzeResult) {
-      // Get total number of pages for verification
       const totalPages = result.analyzeResult.pages?.length || 0;
       console.log('Document Analysis Stats:');
       console.log('Total pages found:', totalPages);
 
-      // Get main content and content from each page
       documentText = result.analyzeResult.content || '';
 
-      // Process each page's content sequentially
       if (result.analyzeResult.pages) {
         for (let i = 0; i < totalPages; i++) {
           const page = result.analyzeResult.pages[i];
@@ -145,63 +138,140 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
         messages: [
           {
             role: "system",
-            content: `You are a professional CV parser. Extract and structure the provided CV text into JSON format. Account for variations in headings and unlabeled sections by inferring their content based on context. Use the following exact keys:
-
-{
-  "personalInfo": {
-    "name": "full name",
-    "email": "email address",
-    "phone": "phone number",
-    "location": "complete address"
-  },
-  "education": [
-    {
-      "degree": "degree name",
-      "institution": "institution name",
-      "year": "year or date range"
-    }
-  ],
-  "certifications": ["certification with date"],
-  "publications": ["complete publication citation"],
-  "presentations": ["presentation with date and venue"],
-  "researchExperience": [
-    {
-      "title": "research title",
-      "duration": "time period", 
-      "description": "project description",
-      "supervisor": "supervisor name",
-      "institution": "institution name"
-    }
-  ],
-  "honorsAndDistinctions": [
-    {
-      "title": "honor/award name",
-      "organization": "organization name", 
-      "year": "year received"
-    }
-  ],
-  "otherSections": {
-    "customHeading": ["Extracted text under this heading"]
-  }
-}
-
-Instructions:
-1. Map similar headings or content to the correct key. For example:
-   - "Honors and Distinctions", "Awards", and "Achievements" should all map to honorsAndDistinctions.
-   - Unlabeled sections containing personal contact details should map to personalInfo.
-   - Variations like "Training", "Certifications and Licenses" should map to certifications.
-
-2. Infer content based on context. If the heading is ambiguous or missing, use the content to determine the appropriate category.
-
-3. For unknown headings or sections that don't fit the provided keys, include them under otherSections and preserve the original heading as a key.
-
-4. Preserve the exact text from the document without summarizing or rewriting.
-
-5. If any field is missing, return an empty string or array (e.g., "honorsAndDistinctions": []).`
+            content: "You are a professional CV parser. Your task is to analyze the provided CV text and extract relevant information into the following categories that match our medical staffing platform's credential management system:"
           },
           {
             role: "user",
-            content: `Parse this complete CV:\n\n${documentText}`
+            content: `
+{
+  "Identification": {
+    "firstName": "String",
+    "lastName": "String",
+    "address1": "String",
+    "city": "String",
+    "state": "String",
+    "zipCode": "String",
+    "email": "String",
+    "phone": "String"
+  },
+  "Education": [
+    {
+      "degree": "String",
+      "institution": "String",
+      "location": "City, State",
+      "year": "YYYY",
+      "specialization": "String",
+      "type": "String (e.g., Medical School, Residency, Fellowship)"
+    }
+  ],
+  "Licenses": [
+    {
+      "name": "String",
+      "issuingBody": "String",
+      "number": "String",
+      "issuedDate": "YYYY-MM-DD",
+      "expiryDate": "YYYY-MM-DD",
+      "status": "Active | Expired"
+    }
+  ],
+  "Certifications": [
+    {
+      "name": "String",
+      "issuingBody": "String",
+      "number": "String", 
+      "issuedDate": "YYYY-MM-DD",
+      "expiryDate": "YYYY-MM-DD",
+      "status": "Active | Expired"
+    }
+  ],
+  "Professional Experience": [
+    {
+      "title": "String",
+      "organization": "String",
+      "location": "City, State",
+      "department": "String",
+      "duration": "YYYY-YYYY",
+      "responsibilities": ["String"],
+      "achievements": ["String"]
+    }
+  ],
+  "Screening and Health": {
+    "backgroundCheckStatus": "String",
+    "drugScreenStatus": "String",
+    "healthCheckStatus": "String"
+  },
+  "Insurance": {
+    "malpracticeInsurance": {
+      "provider": "String",
+      "policyNumber": "String",
+      "coverageAmount": "String",
+      "validFrom": "YYYY-MM-DD",
+      "validTo": "YYYY-MM-DD"
+    }
+  },
+  "Payer Credentials": {
+    "NPI": "String",
+    "MedicareID": "String",
+    "MedicaidID": "String",
+    "DEA": "String"
+  },
+  "Compliance": {
+    "HIPAATraining": {
+      "completed": "Boolean",
+      "date": "YYYY-MM-DD"
+    },
+    "OSHACompliance": {
+      "completed": "Boolean",
+      "date": "YYYY-MM-DD"
+    },
+    "StateCompliance": {
+      "type": "String",
+      "status": "Active | Expired",
+      "lastUpdated": "YYYY-MM-DD"
+    }
+  },
+  "Research": [
+    {
+      "title": "String",
+      "journal": "String",
+      "publicationDate": "YYYY-MM-DD",
+      "authors": ["String"],
+      "link": "URL"
+    }
+  ],
+  "Immigration": {
+    "visaStatus": "String",
+    "workAuthorization": {
+      "type": "String",
+      "number": "String",
+      "validFrom": "YYYY-MM-DD",
+      "validTo": "YYYY-MM-DD"
+    }
+  }
+}
+
+### Parsing Guidelines:
+1. **Match the exact field names** shown above for each tab.
+2. **Return null for missing fields** rather than omitting them.
+3. **Maintain proper capitalization** for names, institutions, and proper nouns.
+4. **Sort entries in descending order** (most recent first) for Professional Experience, Education, Licenses, and Certifications.
+5. **Format all dates** as:
+   - Full dates: \`YYYY-MM-DD\`
+   - Years only: \`YYYY\`
+   - Date ranges: \`YYYY-YYYY\`
+6. **Ensure consistent location formatting** as \`"City, State"\`.
+7. **Capture all relevant license numbers, certification numbers, and expiration dates** where available.
+8. **For healthcare professionals, prioritize:**
+   - Board certifications (e.g., ABIM, ABFM).
+   - State medical licenses with numbers and expiration dates.
+   - DEA numbers, NPI, and payer credentials.
+   - Residency and fellowship programs under Education.
+9. **For Compliance, Screening, and Health categories,** include relevant training, background checks, drug screens, and health screenings.
+10. **Ensure all sections are returned, even if empty** (use empty arrays \`[]\` or null values).
+
+Parse this complete CV:
+
+${documentText}`
           }
         ],
         response_format: { type: "json_object" },
@@ -212,13 +282,10 @@ Instructions:
         throw new Error('No content in GPT response');
       }
 
-      // Parse the GPT response
       const parsedCV = JSON.parse(chatResponse.choices[0].message.content);
 
-      // Debug log the raw parsed data
       console.log('Raw GPT Response:', JSON.stringify(parsedCV, null, 2));
 
-      // Direct mapping since we specified the exact structure in the prompt
       return parsedCV as CVData;
 
     } catch (error) {
