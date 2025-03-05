@@ -168,7 +168,7 @@ function Documents() {
     const previewStyle = "w-[160px] h-[100px] overflow-hidden border rounded-lg shadow-sm bg-white";
 
     return (
-      <div>
+      <div className="flex-none">
         {isPDF ? (
           <iframe 
             src={urlData.url}
@@ -208,13 +208,9 @@ function Documents() {
         }
         isActive={true}
       >
-        <div className="pl-6 mb-2">
-          {latestDoc && (
-            <div className="mb-4">
-              <DocumentPreview document={latestDoc} />
-            </div>
-          )}
-          <div className="flex items-center gap-4 mb-4">
+        <div className="pl-6 flex flex-col gap-4">
+          {latestDoc && <DocumentPreview document={latestDoc} />}
+          <div className="flex items-center gap-4">
             <div className="w-64">
               <Input
                 id={`${type}-file`}
@@ -264,13 +260,11 @@ function Documents() {
                 description={category.description || undefined}
               >
                 {category.name === "Identification" && (
-                  <div className="mt-2">
-                    <div className="space-y-6">
-                      {renderUploadComponent('license', "Driver's License")}
-                      {renderUploadComponent('passport', "Passport")}
-                      {renderUploadComponent('state_id', "State ID")}
-                      {renderUploadComponent('military_id', "Military ID")}
-                    </div>
+                  <div className="mt-2 flex flex-col gap-2">
+                    {renderUploadComponent('license', "Driver's License")}
+                    {renderUploadComponent('passport', "Passport")}
+                    {renderUploadComponent('state_id', "State ID")}
+                    {renderUploadComponent('military_id', "Military ID")}
                   </div>
                 )}
                 {category.name === "Professional Experience" && (
