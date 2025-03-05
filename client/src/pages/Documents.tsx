@@ -38,12 +38,10 @@ function Documents() {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
 
-  // Check authentication first
   const { data: user, isLoading: userLoading, error: userError } = useQuery({
     queryKey: ['/api/user'],
   });
 
-  // Only fetch categories and documents if user is authenticated
   const { data: categories, isLoading: categoriesLoading } = useQuery<Category[]>({
     queryKey: ["/api/credential-categories"],
     enabled: !!user,
@@ -55,7 +53,6 @@ function Documents() {
     refetchInterval: false,
   });
 
-  // Redirect to login if not authenticated
   if (userError) {
     setLocation('/auth');
     return null;
@@ -264,10 +261,12 @@ function Documents() {
               >
                 {category.name === "Identification" && (
                   <div className="mt-4 relative z-10 bg-background">
-                    {renderUploadComponent('license', "Driver's License")}
-                    {renderUploadComponent('passport', "Passport")}
-                    {renderUploadComponent('state_id', "State ID")}
-                    {renderUploadComponent('military_id', "Military ID")}
+                    <div className="space-y-4 [&>*]:relative [&>*]:z-[1]">
+                      {renderUploadComponent('license', "Driver's License")}
+                      {renderUploadComponent('passport', "Passport")}
+                      {renderUploadComponent('state_id', "State ID")}
+                      {renderUploadComponent('military_id', "Military ID")}
+                    </div>
                   </div>
                 )}
                 {category.name === "Professional Experience" && (
