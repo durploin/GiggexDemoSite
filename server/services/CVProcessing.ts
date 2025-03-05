@@ -2,41 +2,99 @@ import { DocumentField } from "@azure/ai-form-recognizer";
 import OpenAI from "openai";
 
 export interface CVData {
-  personalInfo: {
-    name: string;
+  Identification: {
+    firstName: string;
+    lastName: string;
+    address1: string;
+    city: string;
+    state: string;
+    zipCode: string;
     email: string;
     phone: string;
-    location: string;
   };
-  education: Array<{
+  Education: Array<{
     degree: string;
     institution: string;
+    location: string;
     year: string;
+    specialization?: string;
+    type?: string;
   }>;
-  workExperience: Array<{
-    title: string;
-    company: string;
-    duration: string;
-    responsibilities: string[];
+  Licenses: Array<{
+    name: string;
+    issuingBody: string;
+    number: string;
+    issuedDate: string;
+    expiryDate: string;
+    status: 'Active' | 'Expired';
   }>;
-  skills: string[];
-  certifications: string[];
-  publications: string[];
-  presentations: string[];
-  researchExperience: Array<{
-    title: string;
-    duration: string;
-    description: string;
-    supervisor: string;
-    institution: string;
+  Certifications: Array<{
+    name: string;
+    issuingBody: string;
+    number: string;
+    issuedDate: string;
+    expiryDate: string;
+    status: 'Active' | 'Expired';
   }>;
-  honorsAndDistinctions: Array<{
+  "Professional Experience": Array<{
     title: string;
     organization: string;
-    year: string;
+    location: string;
+    department?: string;
+    duration: string;
+    responsibilities: string[];
+    achievements?: string[];
   }>;
-  otherSections: {
-    [customHeading: string]: string[];
+  "Screening and Health": {
+    backgroundCheckStatus: string;
+    drugScreenStatus: string;
+    healthCheckStatus: string;
+  };
+  Insurance: {
+    malpracticeInsurance: {
+      provider: string;
+      policyNumber: string;
+      coverageAmount: string;
+      validFrom: string;
+      validTo: string;
+    };
+  };
+  "Payer Credentials": {
+    NPI: string;
+    MedicareID: string;
+    MedicaidID: string;
+    DEA: string;
+  };
+  Compliance: {
+    HIPAATraining: {
+      completed: boolean;
+      date: string;
+    };
+    OSHACompliance: {
+      completed: boolean;
+      date: string;
+    };
+    StateCompliance: {
+      type: string;
+      status: string;
+      lastUpdated: string;
+    };
+  };
+  Research: Array<{
+    title: string;
+    journal: string;
+    publicationDate: string;
+    authors: string[];
+    link?: string;
+  }>;
+  Immigration: {
+    visaStatus: string;
+    workAuthorization?: {
+      type: string;
+      number: string;
+      validFrom: string;
+      validTo: string;
+    };
   };
 }
 
@@ -44,14 +102,12 @@ if (!process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || !process.env.AZURE_DOCU
   throw new Error("Azure Document Intelligence credentials are not configured");
 }
 
-if (!process.env.OPENAI_API_KEY) {
-  throw new Error("OpenAI API key is not configured");
-}
-
 const endpoint = process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT.replace(/\/$/, '');
 const apiKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY
+});
 
 export async function processCV(documentBuffer: Buffer): Promise<CVData | null> {
   try {
@@ -68,13 +124,7 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Document Intelligence API error:', {
-        status: response.status,
-        statusText: response.statusText,
-        error: errorText
-      });
-      throw new Error(`Document Intelligence API error: ${response.status} ${response.statusText} - ${errorText}`);
+      throw new Error(`Document Intelligence API error: ${response.status} ${response.statusText}`);
     }
 
     const operationLocation = response.headers.get('Operation-Location');
@@ -109,40 +159,35 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
     let documentText = '';
 
     if (result.analyzeResult) {
-      const totalPages = result.analyzeResult.pages?.length || 0;
-      console.log('Document Analysis Stats:');
-      console.log('Total pages found:', totalPages);
-
       documentText = result.analyzeResult.content || '';
 
       if (result.analyzeResult.pages) {
-        for (let i = 0; i < totalPages; i++) {
-          const page = result.analyzeResult.pages[i];
+        for (const page of result.analyzeResult.pages) {
           if (page.lines) {
             const pageContent = page.lines
-              .map((line: any) => line.content)
+              .map(line => line.content)
               .join('\n');
             documentText += '\n' + pageContent;
           }
-          console.log(`Processed page ${i + 1} of ${totalPages}`);
         }
       }
 
-      console.log('Total extracted text length:', documentText.length);
-      console.log('Content sample (first 200 chars):', documentText.substring(0, 200));
+      console.log('Document text extracted successfully');
     }
 
     try {
-      const chatResponse = await openai.chat.completions.create({
+      console.log('Sending to ChatGPT for analysis...');
+      const completion = await openai.chat.completions.create({
         model: "gpt-4",
         messages: [
           {
             role: "system",
-            content: "You are a professional CV parser. Your task is to analyze the provided CV text and extract relevant information into JSON format according to the following structure that matches our medical staffing platform's credential management system:"
+            content: "You are a CV parser that extracts information into JSON format. Parse the given CV text into a structured JSON object following the specified format. Ensure all required fields are present, using null for missing values."
           },
           {
             role: "user",
-            content: `
+            content: `Analyze this CV and return a JSON object with the following exact structure:
+
 {
   "Identification": {
     "firstName": "String",
@@ -154,47 +199,39 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
     "email": "String",
     "phone": "String"
   },
-  "Education": [
-    {
-      "degree": "String",
-      "institution": "String",
-      "location": "City, State",
-      "year": "YYYY",
-      "specialization": "String",
-      "type": "String (e.g., Medical School, Residency, Fellowship)"
-    }
-  ],
-  "Licenses": [
-    {
-      "name": "String",
-      "issuingBody": "String",
-      "number": "String",
-      "issuedDate": "YYYY-MM-DD",
-      "expiryDate": "YYYY-MM-DD",
-      "status": "Active | Expired"
-    }
-  ],
-  "Certifications": [
-    {
-      "name": "String",
-      "issuingBody": "String",
-      "number": "String", 
-      "issuedDate": "YYYY-MM-DD",
-      "expiryDate": "YYYY-MM-DD",
-      "status": "Active | Expired"
-    }
-  ],
-  "Professional Experience": [
-    {
-      "title": "String",
-      "organization": "String",
-      "location": "City, State",
-      "department": "String",
-      "duration": "YYYY-YYYY",
-      "responsibilities": ["String"],
-      "achievements": ["String"]
-    }
-  ],
+  "Education": [{
+    "degree": "String",
+    "institution": "String",
+    "location": "City, State",
+    "year": "YYYY",
+    "specialization": "String",
+    "type": "String"
+  }],
+  "Licenses": [{
+    "name": "String",
+    "issuingBody": "String",
+    "number": "String",
+    "issuedDate": "YYYY-MM-DD",
+    "expiryDate": "YYYY-MM-DD",
+    "status": "Active | Expired"
+  }],
+  "Certifications": [{
+    "name": "String",
+    "issuingBody": "String",
+    "number": "String",
+    "issuedDate": "YYYY-MM-DD",
+    "expiryDate": "YYYY-MM-DD",
+    "status": "Active | Expired"
+  }],
+  "Professional Experience": [{
+    "title": "String",
+    "organization": "String",
+    "location": "City, State",
+    "department": "String",
+    "duration": "YYYY-YYYY",
+    "responsibilities": ["String"],
+    "achievements": ["String"]
+  }],
   "Screening and Health": {
     "backgroundCheckStatus": "String",
     "drugScreenStatus": "String",
@@ -230,15 +267,13 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
       "lastUpdated": "YYYY-MM-DD"
     }
   },
-  "Research": [
-    {
-      "title": "String",
-      "journal": "String",
-      "publicationDate": "YYYY-MM-DD",
-      "authors": ["String"],
-      "link": "URL"
-    }
-  ],
+  "Research": [{
+    "title": "String",
+    "journal": "String",
+    "publicationDate": "YYYY-MM-DD",
+    "authors": ["String"],
+    "link": "URL"
+  }],
   "Immigration": {
     "visaStatus": "String",
     "workAuthorization": {
@@ -250,47 +285,24 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
   }
 }
 
-### Parsing Guidelines:
-1. **Match the exact field names** shown above for each tab.
-2. **Return null for missing fields** rather than omitting them.
-3. **Maintain proper capitalization** for names, institutions, and proper nouns.
-4. **Sort entries in descending order** (most recent first) for Professional Experience, Education, Licenses, and Certifications.
-5. **Format all dates** as:
-   - Full dates: \`YYYY-MM-DD\`
-   - Years only: \`YYYY\`
-   - Date ranges: \`YYYY-YYYY\`
-6. **Ensure consistent location formatting** as \`"City, State"\`.
-7. **Capture all relevant license numbers, certification numbers, and expiration dates** where available.
-8. **For healthcare professionals, prioritize:**
-   - Board certifications (e.g., ABIM, ABFM).
-   - State medical licenses with numbers and expiration dates.
-   - DEA numbers, NPI, and payer credentials.
-   - Residency and fellowship programs under Education.
-9. **For Compliance, Screening, and Health categories,** include relevant training, background checks, drug screens, and health screenings.
-10. **Ensure all sections are returned, even if empty** (use empty arrays \`[]\` or null values).
-
-Parse this complete CV text into JSON format following the structure above:
-
+CV Text to analyze:
 ${documentText}`
           }
         ],
-        response_format: { type: "json_object" },
-        max_tokens: 4000
+        response_format: { type: "json_object" }
       });
 
-      if (!chatResponse.choices[0].message.content) {
+      if (!completion.choices[0].message.content) {
         throw new Error('No content in GPT response');
       }
 
-      const parsedCV = JSON.parse(chatResponse.choices[0].message.content);
-
-      console.log('Raw GPT Response:', JSON.stringify(parsedCV, null, 2));
-
-      return parsedCV as CVData;
+      const parsedCV = JSON.parse(completion.choices[0].message.content);
+      console.log('Successfully parsed CV data');
+      return parsedCV;
 
     } catch (error) {
-      console.error('Error processing CV data:', error);
-      throw new Error(`Failed to process CV data: ${error instanceof Error ? error.message : String(error)}`);
+      console.error('Error processing CV with ChatGPT:', error);
+      throw new Error(`Failed to process CV data with ChatGPT: ${error instanceof Error ? error.message : String(error)}`);
     }
   } catch (error) {
     console.error('Error in processCV:', error);
