@@ -211,7 +211,7 @@ function Documents() {
         }
         isActive={true}
       >
-        <div className="space-y-4">
+        <div className="relative z-10 bg-background space-y-4">
           {latestDoc && <DocumentPreview document={latestDoc} />}
           <div className="flex items-center gap-4">
             <div className="w-64">
@@ -253,8 +253,8 @@ function Documents() {
   return (
     <div className="container mx-auto p-8">
       <Card>
-        <CardContent className="pt-4">
-          <Stepper>
+        <CardContent className="pt-6">
+          <Stepper className="relative">
             {categories?.map((category) => (
               <Step
                 key={category.id}
@@ -263,7 +263,7 @@ function Documents() {
                 description={category.description || undefined}
               >
                 {category.name === "Identification" && (
-                  <div className="mt-1 space-y-4">
+                  <div className="mt-1 space-y-4 relative z-10 bg-background">
                     {renderUploadComponent('license', "Driver's License")}
                     {renderUploadComponent('passport', "Passport")}
                     {renderUploadComponent('state_id', "State ID")}
@@ -271,7 +271,7 @@ function Documents() {
                   </div>
                 )}
                 {category.name === "Professional Experience" && (
-                  <div className="mt-1">
+                  <div className="mt-1 relative z-10 bg-background">
                     {renderUploadComponent('cv', "CV")}
                   </div>
                 )}
