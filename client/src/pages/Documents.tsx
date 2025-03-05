@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Upload, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from 'date-fns';
+import { useLocation } from 'wouter';
 
 interface Category {
   id: number;
@@ -35,15 +36,30 @@ function Documents() {
   const [activeUploadType, setActiveUploadType] = useState<DocumentType | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
 
-  const { data: categories, isLoading } = useQuery<Category[]>({
-    queryKey: ["/api/credential-categories"],
+  // Check authentication first
+  const { data: user, isLoading: userLoading, error: userError } = useQuery({
+    queryKey: ['/api/user'],
   });
 
-  const { data: documents = [] } = useQuery<Document[]>({
+  // Only fetch categories and documents if user is authenticated
+  const { data: categories, isLoading: categoriesLoading } = useQuery<Category[]>({
+    queryKey: ["/api/credential-categories"],
+    enabled: !!user,
+  });
+
+  const { data: documents = [], isLoading: documentsLoading } = useQuery<Document[]>({
     queryKey: ["/api/documents"],
+    enabled: !!user,
     refetchInterval: false,
   });
+
+  // Redirect to login if not authenticated
+  if (userError) {
+    setLocation('/auth');
+    return null;
+  }
 
   const getDocumentTypeId = (type: DocumentType): number => {
     switch(type) {
@@ -152,7 +168,7 @@ function Documents() {
     if (!urlData?.url) return null;
 
     const isPDF = document.mime_type.includes('pdf');
-    const previewStyle = "w-[200px] h-[280px] overflow-hidden border rounded-lg";
+    const previewStyle = "w-[120px] h-[160px] overflow-hidden border rounded-lg shadow-sm";
 
     return (
       <div className="mb-4">
@@ -163,11 +179,13 @@ function Documents() {
             title="Document preview"
           />
         ) : (
-          <img 
-            src={urlData.url}
-            alt="Document preview"
-            className={`${previewStyle} object-contain`}
-          />
+          <div className={previewStyle}>
+            <img 
+              src={urlData.url}
+              alt="Document preview"
+              className="w-full h-full object-cover"
+            />
+          </div>
         )}
       </div>
     );
@@ -228,7 +246,7 @@ function Documents() {
     );
   };
 
-  if (isLoading) {
+  if (userLoading || categoriesLoading || documentsLoading) {
     return <div>Loading...</div>;
   }
 
