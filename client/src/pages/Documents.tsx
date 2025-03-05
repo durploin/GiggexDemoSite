@@ -168,7 +168,7 @@ function Documents() {
     if (!urlData?.url) return null;
 
     const isPDF = document.mime_type.includes('pdf');
-    const previewStyle = "w-[120px] h-[160px] overflow-hidden border rounded-lg shadow-sm";
+    const previewStyle = "w-[160px] h-[100px] overflow-hidden border rounded-lg shadow-sm bg-white";
 
     return (
       <div className="mb-4">
@@ -183,7 +183,7 @@ function Documents() {
             <img 
               src={urlData.url}
               alt="Document preview"
-              className="w-full h-full object-cover"
+              className="w-full h-full object-contain"
             />
           </div>
         )}
