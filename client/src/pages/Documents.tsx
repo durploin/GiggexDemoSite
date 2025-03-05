@@ -4,8 +4,9 @@ import { Stepper, Step } from "@/components/ui/stepper";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Upload } from "lucide-react";
+import { Upload, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { format } from 'date-fns';
 
 interface Category {
   id: number;
@@ -22,6 +23,7 @@ interface Document {
   verification_status: string;
   mime_type: string;
   credential_id: number;
+  document_type: string; // Added document_type field
   storage_path: string;
   uploaded_by: number;
 }
@@ -65,6 +67,13 @@ function Documents() {
       case 'cv': return 'cv';
       default: return 'driver_lic';
     }
+  };
+
+  // Get the most recent document of a specific type
+  const getLatestDocument = (type: DocumentType) => {
+    return documents
+      .filter(doc => doc.document_type === getDocumentTypeCode(type))
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
   };
 
   const createUploadMutation = (type: DocumentType) => useMutation({
@@ -136,43 +145,59 @@ function Documents() {
     }
   };
 
-  const renderUploadComponent = (type: DocumentType, title: string) => (
-    <Step
-      title={title}
-      isActive={true}
-    >
-      <div className="space-y-4">
-        <div className="flex items-center gap-4">
-          <div className="w-64">
-            <Input
-              id={`${type}-file`}
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png"
-              onChange={(e) => handleFileSelect(e, type)}
-              disabled={mutations[type].isPending}
-            />
-          </div>
-          <Button
-            variant="outline"
-            onClick={() => handleUpload(type)}
-            disabled={!selectedFile || activeUploadType !== type || mutations[type].isPending}
-          >
-            {mutations[type].isPending ? (
-              <>
-                <Upload className="h-4 w-4 mr-2 animate-spin" />
-                Uploading...
-              </>
-            ) : (
-              <>
-                <Upload className="h-4 w-4 mr-2" />
-                Upload
-              </>
+  const renderUploadComponent = (type: DocumentType, title: string) => {
+    const latestDoc = getLatestDocument(type);
+
+    return (
+      <Step
+        title={
+          <div className="flex items-center justify-between w-full">
+            <div className="flex items-center gap-2">
+              {title}
+              {latestDoc && <CheckCircle2 className="h-4 w-4 text-green-500" />}
+            </div>
+            {latestDoc && (
+              <div className="text-sm text-muted-foreground">
+                Last uploaded: {format(new Date(latestDoc.created_at), 'MMM d, yyyy h:mm a')}
+              </div>
             )}
-          </Button>
+          </div>
+        }
+        isActive={true}
+      >
+        <div className="space-y-4">
+          <div className="flex items-center gap-4">
+            <div className="w-64">
+              <Input
+                id={`${type}-file`}
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png"
+                onChange={(e) => handleFileSelect(e, type)}
+                disabled={mutations[type].isPending}
+              />
+            </div>
+            <Button
+              variant="outline"
+              onClick={() => handleUpload(type)}
+              disabled={!selectedFile || activeUploadType !== type || mutations[type].isPending}
+            >
+              {mutations[type].isPending ? (
+                <>
+                  <Upload className="h-4 w-4 mr-2 animate-spin" />
+                  Uploading...
+                </>
+              ) : (
+                <>
+                  <Upload className="h-4 w-4 mr-2" />
+                  Upload
+                </>
+              )}
+            </Button>
+          </div>
         </div>
-      </div>
-    </Step>
-  );
+      </Step>
+    );
+  };
 
   if (isLoading) {
     return <div>Loading...</div>;
