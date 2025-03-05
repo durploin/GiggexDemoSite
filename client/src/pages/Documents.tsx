@@ -328,49 +328,40 @@ function Documents() {
               <Step
                 key={category.id}
                 title={category.name}
+                isActive={true}
                 description={category.description || undefined}
               >
-                {category.name === "Identification" && (
-                  <div className="mt-2">
-                    <div className="space-y-6">
-                      {renderUploadComponent('license', "Driver's License")}
-                      {renderUploadComponent('passport', "Passport")}
-                      {renderUploadComponent('state_id', "State ID")}
-                      {renderUploadComponent('military_id', "Military ID")}
-                    </div>
+                <div className="mt-2">
+                  <div className="space-y-6">
+                    {category.name === "Identification" && (
+                      <>
+                        {renderUploadComponent('license', "Driver's License")}
+                        {renderUploadComponent('passport', "Passport")}
+                        {renderUploadComponent('state_id', "State ID")}
+                        {renderUploadComponent('military_id', "Military ID")}
+                      </>
+                    )}
+                    {category.name === "Professional Experience" && (
+                      renderUploadComponent('cv', "CV/Resume")
+                    )}
+                    {category.name === "Medical Credentials" && (
+                      <>
+                        {renderUploadComponent('medical_license', "Medical License")}
+                        {renderUploadComponent('board_cert', "Board Certification")}
+                        {renderUploadComponent('cpr_cert', "CPR Certification")}
+                      </>
+                    )}
+                    {category.name === "Professional References" && (
+                      renderUploadComponent('reference_letter', "Reference Letters")
+                    )}
+                    {category.name === "Health Records" && (
+                      <>
+                        {renderUploadComponent('health_record', "Health Records")}
+                        {renderUploadComponent('vaccination', "Vaccination Records")}
+                      </>
+                    )}
                   </div>
-                )}
-                {category.name === "Professional Experience" && (
-                  <div className="mt-2">
-                    <div className="space-y-6">
-                      {renderUploadComponent('cv', "CV/Resume")}
-                    </div>
-                  </div>
-                )}
-                {category.name === "Medical Credentials" && (
-                  <div className="mt-2">
-                    <div className="space-y-6">
-                      {renderUploadComponent('medical_license', "Medical License")}
-                      {renderUploadComponent('board_cert', "Board Certification")}
-                      {renderUploadComponent('cpr_cert', "CPR Certification")}
-                    </div>
-                  </div>
-                )}
-                {category.name === "Professional References" && (
-                  <div className="mt-2">
-                    <div className="space-y-6">
-                      {renderUploadComponent('reference_letter', "Reference Letters")}
-                    </div>
-                  </div>
-                )}
-                {category.name === "Health Records" && (
-                  <div className="mt-2">
-                    <div className="space-y-6">
-                      {renderUploadComponent('health_record', "Health Records")}
-                      {renderUploadComponent('vaccination', "Vaccination Records")}
-                    </div>
-                  </div>
-                )}
+                </div>
               </Step>
             ))}
           </Stepper>
