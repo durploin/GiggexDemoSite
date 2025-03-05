@@ -35,6 +35,7 @@ type DocumentType = 'license' | 'passport' | 'state_id' | 'military_id' | 'cv' |
 function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [activeUploadType, setActiveUploadType] = useState<DocumentType | null>(null);
+  const [expandedSteps, setExpandedSteps] = useState<number[]>([]);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
@@ -358,6 +359,14 @@ function Documents() {
     }
   };
 
+  const toggleStep = (stepId: number) => {
+    setExpandedSteps(prev => 
+      prev.includes(stepId) 
+        ? prev.filter(id => id !== stepId)
+        : [...prev, stepId]
+    );
+  };
+
   if (userLoading || categoriesLoading || documentsLoading) {
     return <div>Loading...</div>;
   }
@@ -371,12 +380,15 @@ function Documents() {
               <Step
                 key={category.id}
                 title={category.name}
-                isActive={true}
+                isActive={expandedSteps.includes(category.id)}
+                onClick={() => toggleStep(category.id)}
                 description={category.description || undefined}
               >
-                <div className="mt-2">
-                  {renderCategoryContent(category.name)}
-                </div>
+                {expandedSteps.includes(category.id) && (
+                  <div className="mt-2">
+                    {renderCategoryContent(category.name)}
+                  </div>
+                )}
               </Step>
             ))}
           </Stepper>
