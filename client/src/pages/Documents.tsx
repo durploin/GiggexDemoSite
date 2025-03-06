@@ -288,8 +288,9 @@ function Documents() {
 
   const renderUploadComponent = (type: DocumentType, title: string) => {
     const docs = getDocumentsOfType(type);
-    const showForm = showUploadForm[type] || docs.length === 0;
     const canAddMore = allowsMultiple(type);
+    // For multiple-document types, show form only when explicitly requested or no documents exist
+    const showForm = canAddMore ? (showUploadForm[type] || docs.length === 0) : true;
 
     return (
       <Step
@@ -339,7 +340,7 @@ function Documents() {
                 ) : (
                   <>
                     <Upload className="h-4 w-4 mr-2" />
-                    Upload
+                    Upload {!canAddMore && docs.length > 0 ? "New Version" : ""}
                   </>
                 )}
               </Button>
