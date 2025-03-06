@@ -31,7 +31,8 @@ interface Document {
 }
 
 type DocumentType = 'license' | 'passport' | 'state_id' | 'military_id' | 'cv' | 
-                   'medical_license' | 'board_cert' | 'cpr_cert' | 'reference_letter' | 
+                   'medical_license' | 'compact_license' | 'board_verification' | 'controlled_substance' |
+                   'board_cert' | 'cpr_cert' | 'reference_letter' | 
                    'health_record' | 'vaccination' | 'diploma' | 'transcript' | 'specialty_cert';
 
 function Documents() {
@@ -59,6 +60,9 @@ function Documents() {
       case 'military_id': return 53;
       case 'cv': return 50;
       case 'medical_license': return 54;
+      case 'compact_license': return 63;
+      case 'board_verification': return 64;
+      case 'controlled_substance': return 65;
       case 'board_cert': return 55;
       case 'cpr_cert': return 56;
       case 'reference_letter': return 57;
@@ -79,6 +83,9 @@ function Documents() {
       case 'military_id': return 'military_id';
       case 'cv': return 'cv';
       case 'medical_license': return 'medical_license';
+      case 'compact_license': return 'compact_license';
+      case 'board_verification': return 'board_verification';
+      case 'controlled_substance': return 'controlled_substance';
       case 'board_cert': return 'board_cert';
       case 'cpr_cert': return 'cpr_cert';
       case 'reference_letter': return 'reference';
@@ -173,6 +180,9 @@ function Documents() {
     military_id: createUploadMutation('military_id'),
     cv: createUploadMutation('cv'),
     medical_license: createUploadMutation('medical_license'),
+    compact_license: createUploadMutation('compact_license'),
+    board_verification: createUploadMutation('board_verification'),
+    controlled_substance: createUploadMutation('controlled_substance'),
     board_cert: createUploadMutation('board_cert'),
     cpr_cert: createUploadMutation('cpr_cert'),
     reference_letter: createUploadMutation('reference_letter'),
@@ -402,7 +412,10 @@ function Documents() {
                     )}
                     {category.name === "Medical Credentials" && (
                       <>
-                        {renderUploadComponent('medical_license', "Medical License")}
+                        {renderUploadComponent('medical_license', "State Nursing/Medical License")}
+                        {renderUploadComponent('compact_license', "Compact Nursing License (eNLC verification)")}
+                        {renderUploadComponent('board_verification', "State Board License Verification")}
+                        {renderUploadComponent('controlled_substance', "Controlled Substance Registration")}
                         {renderUploadComponent('board_cert', "Board Certification")}
                         {renderUploadComponent('cpr_cert', "CPR Certification")}
                       </>
