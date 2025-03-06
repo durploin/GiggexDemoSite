@@ -205,19 +205,23 @@ function Documents() {
   };
 
   const getDocumentsOfType = (type: DocumentType) => {
-    return documents
+    const docs = documents
       .filter(doc => doc.document_type === getDocumentTypeCode(type))
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+    // If this document type doesn't allow multiple, only return the most recent
+    if (!allowsMultiple(type)) {
+      return docs.slice(0, 1);
+    }
+
+    return docs;
   };
 
   const allowsMultiple = (type: DocumentType): boolean => {
     return [
-      'reference_letter', 
-      'health_record', 
-      'vaccination', 
-      'specialty_cert',
       'diploma',
-      'transcript'
+      'transcript',
+      'specialty_cert'
     ].includes(type);
   };
 
