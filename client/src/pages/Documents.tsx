@@ -410,12 +410,16 @@ function Documents() {
                         {renderUploadComponent('specialty_cert', "Specialty Training Certificates")}
                       </>
                     )}
-                    {category.name === "Medical Credentials" && (
+                    {category.name === "Licenses" && (
                       <>
                         {renderUploadComponent('medical_license', "State Nursing/Medical License")}
                         {renderUploadComponent('compact_license', "Compact Nursing License (eNLC verification)")}
                         {renderUploadComponent('board_verification', "State Board License Verification")}
                         {renderUploadComponent('controlled_substance', "Controlled Substance Registration")}
+                      </>
+                    )}
+                    {category.name === "Certifications" && (
+                      <>
                         {renderUploadComponent('board_cert', "Board Certification")}
                         {renderUploadComponent('cpr_cert', "CPR Certification")}
                       </>
