@@ -328,6 +328,7 @@ function Documents() {
                   <div className="space-y-6">
                     {category.name === "Identification" && (
                       <>
+                        {renderUploadComponent('license', "Driver's License")}
                         {renderUploadComponent('passport', "Passport")}
                         {renderUploadComponent('state_id', "State ID")}
                         {renderUploadComponent('military_id', "Military ID")}

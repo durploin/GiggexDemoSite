@@ -2,7 +2,7 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 interface StepProps {
-  title: string
+  title: string | React.ReactNode
   description?: string
   isCompleted?: boolean
   isActive?: boolean
@@ -20,7 +20,7 @@ export function Step({
   children,
   className,
 }: StepProps) {
-  const [isExpanded, setIsExpanded] = React.useState(isActive);
+  const [isExpanded, setIsExpanded] = React.useState(false);
   const hasChildren = React.Children.count(children) > 0;
 
   return (
