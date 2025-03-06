@@ -30,7 +30,9 @@ interface Document {
   metadata?: {thumbnailPath?: string}
 }
 
-type DocumentType = 'license' | 'passport' | 'state_id' | 'military_id' | 'cv' | 'medical_license' | 'board_cert' | 'cpr_cert' | 'reference_letter' | 'health_record' | 'vaccination';
+type DocumentType = 'license' | 'passport' | 'state_id' | 'military_id' | 'cv' | 
+                   'medical_license' | 'board_cert' | 'cpr_cert' | 'reference_letter' | 
+                   'health_record' | 'vaccination' | 'diploma' | 'transcript' | 'specialty_cert';
 
 function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -61,6 +63,9 @@ function Documents() {
       case 'reference_letter': return 57;
       case 'health_record': return 58;
       case 'vaccination': return 59;
+      case 'diploma': return 60;
+      case 'transcript': return 61;
+      case 'specialty_cert': return 62;
       default: return 49;
     }
   };
@@ -78,6 +83,9 @@ function Documents() {
       case 'reference_letter': return 'reference';
       case 'health_record': return 'health_record';
       case 'vaccination': return 'vaccination';
+      case 'diploma': return 'diploma';
+      case 'transcript': return 'transcript';
+      case 'specialty_cert': return 'specialty_cert';
       default: return 'driver_lic';
     }
   };
@@ -168,7 +176,10 @@ function Documents() {
     cpr_cert: createUploadMutation('cpr_cert'),
     reference_letter: createUploadMutation('reference_letter'),
     health_record: createUploadMutation('health_record'),
-    vaccination: createUploadMutation('vaccination')
+    vaccination: createUploadMutation('vaccination'),
+    diploma: createUploadMutation('diploma'),
+    transcript: createUploadMutation('transcript'),
+    specialty_cert: createUploadMutation('specialty_cert')
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: DocumentType) => {
@@ -337,6 +348,13 @@ function Documents() {
                     {category.name === "Professional Experience" && (
                       <>
                         {renderUploadComponent('cv', "CV/Resume")}
+                      </>
+                    )}
+                    {category.name === "Education" && (
+                      <>
+                        {renderUploadComponent('diploma', "Diploma or Degree Certificate")}
+                        {renderUploadComponent('transcript', "Official Transcripts")}
+                        {renderUploadComponent('specialty_cert', "Specialty Training Certificates")}
                       </>
                     )}
                     {category.name === "Medical Credentials" && (
