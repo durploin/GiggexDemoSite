@@ -211,7 +211,14 @@ function Documents() {
   };
 
   const allowsMultiple = (type: DocumentType): boolean => {
-    return ['reference_letter', 'health_record', 'vaccination', 'specialty_cert'].includes(type);
+    return [
+      'reference_letter', 
+      'health_record', 
+      'vaccination', 
+      'specialty_cert',
+      'diploma',
+      'transcript'
+    ].includes(type);
   };
 
   const DocumentPreview: FC<{ document: Document }> = ({ document }) => {
