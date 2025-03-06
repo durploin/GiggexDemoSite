@@ -39,25 +39,14 @@ function Documents() {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
 
-  const { data: user, isLoading: userLoading, error: userError } = useQuery({
-    queryKey: ['/api/user'],
-  });
-
   const { data: categories, isLoading: categoriesLoading } = useQuery<Category[]>({
     queryKey: ["/api/credential-categories"],
-    enabled: !!user,
   });
 
   const { data: documents = [], isLoading: documentsLoading } = useQuery<Document[]>({
     queryKey: ["/api/documents"],
-    enabled: !!user,
     refetchInterval: false,
   });
-
-  if (userError) {
-    setLocation('/auth');
-    return null;
-  }
 
   const getDocumentTypeId = (type: DocumentType): number => {
     switch(type) {
@@ -319,7 +308,7 @@ function Documents() {
     );
   };
 
-  if (userLoading || categoriesLoading || documentsLoading) {
+  if (categoriesLoading || documentsLoading) {
     return <div>Loading...</div>;
   }
 
@@ -337,17 +326,36 @@ function Documents() {
               >
                 <div className="mt-2">
                   <div className="space-y-6">
-                    {renderUploadComponent('license', "Driver's License")}
-                    {renderUploadComponent('passport', "Passport")}
-                    {renderUploadComponent('state_id', "State ID")}
-                    {renderUploadComponent('military_id', "Military ID")}
-                    {renderUploadComponent('cv', "CV/Resume")}
-                    {renderUploadComponent('medical_license', "Medical License")}
-                    {renderUploadComponent('board_cert', "Board Certification")}
-                    {renderUploadComponent('cpr_cert', "CPR Certification")}
-                    {renderUploadComponent('reference_letter', "Reference Letters")}
-                    {renderUploadComponent('health_record', "Health Records")}
-                    {renderUploadComponent('vaccination', "Vaccination Records")}
+                    {category.name === "Identification" && (
+                      <>
+                        {renderUploadComponent('passport', "Passport")}
+                        {renderUploadComponent('state_id', "State ID")}
+                        {renderUploadComponent('military_id', "Military ID")}
+                      </>
+                    )}
+                    {category.name === "Professional Experience" && (
+                      <>
+                        {renderUploadComponent('cv', "CV/Resume")}
+                      </>
+                    )}
+                    {category.name === "Medical Credentials" && (
+                      <>
+                        {renderUploadComponent('medical_license', "Medical License")}
+                        {renderUploadComponent('board_cert', "Board Certification")}
+                        {renderUploadComponent('cpr_cert', "CPR Certification")}
+                      </>
+                    )}
+                    {category.name === "Professional References" && (
+                      <>
+                        {renderUploadComponent('reference_letter', "Reference Letters")}
+                      </>
+                    )}
+                    {category.name === "Health Records" && (
+                      <>
+                        {renderUploadComponent('health_record', "Health Records")}
+                        {renderUploadComponent('vaccination', "Vaccination Records")}
+                      </>
+                    )}
                   </div>
                 </div>
               </Step>
