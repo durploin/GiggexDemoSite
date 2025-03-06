@@ -70,6 +70,8 @@ export function Step({
               "text-sm font-medium leading-6",
               isActive ? "text-foreground" : "text-muted-foreground"
             )}
+            onClick={() => hasChildren && setIsExpanded(!isExpanded)}
+            style={{ cursor: hasChildren ? 'pointer' : 'default' }}
           >
             {title}
           </h3>
@@ -81,9 +83,12 @@ export function Step({
       {children && (
         <div
           className={cn(
-            "ml-4 border-l pl-8 transition-[height,opacity] duration-200 ease-in-out",
-            isExpanded ? "h-auto opacity-100" : "h-0 opacity-0 overflow-hidden"
+            "ml-4 border-l pl-8",
+            isExpanded ? "opacity-100 h-auto pt-4" : "opacity-0 h-0 overflow-hidden"
           )}
+          style={{
+            transition: "opacity 0.2s ease-in-out, height 0.2s ease-in-out, padding-top 0.2s ease-in-out"
+          }}
         >
           {children}
         </div>
