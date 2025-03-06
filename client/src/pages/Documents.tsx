@@ -4,7 +4,7 @@ import { Stepper, Step } from "@/components/ui/stepper";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Upload, CheckCircle2, Trash2, FileText } from "lucide-react";
+import { Upload, CheckCircle2, Trash2, FileText, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from 'date-fns';
 import { useLocation } from 'wouter';
@@ -37,6 +37,7 @@ type DocumentType = 'license' | 'passport' | 'state_id' | 'military_id' | 'cv' |
 function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [activeUploadType, setActiveUploadType] = useState<DocumentType | null>(null);
+  const [showUploadForm, setShowUploadForm] = useState<Record<DocumentType, boolean>>({});
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
@@ -203,6 +204,16 @@ function Documents() {
     }
   };
 
+  const getDocumentsOfType = (type: DocumentType) => {
+    return documents
+      .filter(doc => doc.document_type === getDocumentTypeCode(type))
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  };
+
+  const allowsMultiple = (type: DocumentType): boolean => {
+    return ['reference_letter', 'health_record', 'vaccination', 'specialty_cert'].includes(type);
+  };
+
   const DocumentPreview: FC<{ document: Document }> = ({ document }) => {
     const { data: urlData } = useQuery({
       queryKey: [`/api/documents/${document.id}/url`],
@@ -265,18 +276,20 @@ function Documents() {
   };
 
   const renderUploadComponent = (type: DocumentType, title: string) => {
-    const latestDoc = getLatestDocument(type);
+    const docs = getDocumentsOfType(type);
+    const showForm = showUploadForm[type] || docs.length === 0;
+    const canAddMore = allowsMultiple(type);
 
     return (
       <Step
         title={
           <div className="flex items-center gap-2">
             <span>{title}</span>
-            {latestDoc && (
+            {docs.length > 0 && (
               <>
                 <CheckCircle2 className="h-4 w-4 text-green-500" />
                 <span className="text-sm text-muted-foreground font-normal">
-                  {format(new Date(latestDoc.created_at), 'MMM d, yyyy h:mm a')}
+                  Last updated: {format(new Date(docs[0].created_at), 'MMM d, yyyy h:mm a')}
                 </span>
               </>
             )}
@@ -285,35 +298,53 @@ function Documents() {
         isActive={true}
       >
         <div className="pl-6 flex flex-col gap-4">
-          {latestDoc && <DocumentPreview document={latestDoc} />}
-          <div className="flex items-center gap-4">
-            <div className="w-64">
-              <Input
-                id={`${type}-file`}
-                type="file"
-                accept=".pdf,.jpg,.jpeg,.png"
-                onChange={(e) => handleFileSelect(e, type)}
-                disabled={mutations[type].isPending}
-              />
-            </div>
-            <Button
-              variant="outline"
-              onClick={() => handleUpload(type)}
-              disabled={!selectedFile || activeUploadType !== type || mutations[type].isPending}
-            >
-              {mutations[type].isPending ? (
-                <>
-                  <Upload className="h-4 w-4 mr-2 animate-spin" />
-                  Uploading...
-                </>
-              ) : (
-                <>
-                  <Upload className="h-4 w-4 mr-2" />
-                  Upload
-                </>
-              )}
-            </Button>
+          <div className="space-y-4">
+            {docs.map((doc) => (
+              <DocumentPreview key={doc.id} document={doc} />
+            ))}
           </div>
+
+          {showForm && (
+            <div className="flex items-center gap-4">
+              <div className="w-64">
+                <Input
+                  id={`${type}-file`}
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  onChange={(e) => handleFileSelect(e, type)}
+                  disabled={mutations[type].isPending}
+                />
+              </div>
+              <Button
+                variant="outline"
+                onClick={() => handleUpload(type)}
+                disabled={!selectedFile || activeUploadType !== type || mutations[type].isPending}
+              >
+                {mutations[type].isPending ? (
+                  <>
+                    <Upload className="h-4 w-4 mr-2 animate-spin" />
+                    Uploading...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
+
+          {!showForm && canAddMore && docs.length > 0 && (
+            <Button
+              variant="ghost"
+              onClick={() => setShowUploadForm(prev => ({ ...prev, [type]: true }))}
+              className="w-fit"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Another {title}
+            </Button>
+          )}
         </div>
       </Step>
     );
