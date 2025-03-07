@@ -4,7 +4,7 @@ import { Stepper, Step } from "@/components/ui/stepper";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Upload, CheckCircle2, Trash2, FileText, Plus } from "lucide-react";
+import { Upload, Trash2, FileText, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from 'date-fns';
 import { useLocation } from 'wouter';
@@ -389,12 +389,9 @@ function Documents() {
           <div className="flex items-center gap-2">
             <span>{title}</span>
             {docs.length > 0 && (
-              <>
-                <CheckCircle2 className="h-4 w-4 text-green-500" />
-                <span className="text-sm text-muted-foreground font-normal">
-                  Last updated: {format(new Date(docs[0].created_at), 'MMM d, yyyy h:mm a')}
-                </span>
-              </>
+              <span className="text-sm text-muted-foreground font-normal">
+                {format(new Date(docs[0].created_at), 'MMM d, yyyy h:mm a')}
+              </span>
             )}
           </div>
         }
