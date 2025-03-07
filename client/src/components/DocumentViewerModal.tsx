@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { ZoomIn, ZoomOut, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface DocumentViewerModalProps {
@@ -16,34 +16,30 @@ function DocumentViewerModal({
   documentUrl,
   mimeType,
 }: DocumentViewerModalProps) {
-  const [scale, setScale] = React.useState(1);
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     if (!isOpen) {
       setError(null);
-      setScale(1);
+      return;
     }
-  }, [isOpen]);
 
-  const handleZoomIn = () => {
-    setScale(prev => Math.min(prev + 0.2, 3));
-  };
-
-  const handleZoomOut = () => {
-    setScale(prev => Math.max(prev - 0.2, 0.5));
-  };
+    // Verify URL is accessible when modal opens
+    fetch(documentUrl, { method: 'HEAD' })
+      .then(response => {
+        if (!response.ok) {
+          setError('Unable to access document. Please try again.');
+        }
+      })
+      .catch(() => {
+        setError('Failed to access document URL.');
+      });
+  }, [isOpen, documentUrl]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-[90vw] max-h-[90vh] p-0">
-        <div className="fixed top-4 right-4 z-50 flex gap-2">
-          <Button variant="outline" size="icon" onClick={handleZoomIn}>
-            <ZoomIn className="h-4 w-4" />
-          </Button>
-          <Button variant="outline" size="icon" onClick={handleZoomOut}>
-            <ZoomOut className="h-4 w-4" />
-          </Button>
+        <div className="fixed top-4 right-4 z-50">
           <Button variant="outline" size="icon" onClick={onClose}>
             <X className="h-4 w-4" />
           </Button>
@@ -55,21 +51,19 @@ function DocumentViewerModal({
               {error}
             </div>
           ) : mimeType.includes('pdf') ? (
-            <div style={{ transform: `scale(${scale})`, transformOrigin: 'top center', height: '100%' }}>
-              <embed
-                src={documentUrl}
-                type="application/pdf"
-                style={{ width: '100%', height: '100vh' }}
-                className="border-0"
-              />
-            </div>
+            <embed
+              src={documentUrl}
+              type="application/pdf"
+              width="100%"
+              height="100%"
+              className="border-0"
+            />
           ) : (
             <div className="flex items-center justify-center h-full">
               <img 
                 src={documentUrl} 
                 alt="Document preview"
-                className="max-w-none"
-                style={{ transform: `scale(${scale})`, transformOrigin: 'center' }}
+                className="max-w-none max-h-full"
                 onError={() => setError('Failed to load image.')}
               />
             </div>
