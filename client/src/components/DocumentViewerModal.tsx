@@ -1,8 +1,7 @@
 import * as React from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { ZoomIn, ZoomOut, X, FileText } from "lucide-react";
+import { ZoomIn, ZoomOut, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 interface DocumentViewerModalProps {
   isOpen: boolean;
@@ -25,20 +24,7 @@ function DocumentViewerModal({
       setError(null);
       setScale(1);
     }
-
-    // Verify the URL is valid when modal opens
-    if (isOpen && documentUrl) {
-      fetch(documentUrl, { method: 'HEAD' })
-        .then(response => {
-          if (!response.ok) {
-            throw new Error('Failed to access document URL');
-          }
-        })
-        .catch(() => {
-          setError('Failed to load document. The URL might have expired.');
-        });
-    }
-  }, [isOpen, documentUrl]);
+  }, [isOpen]);
 
   const handleZoomIn = () => {
     setScale(prev => Math.min(prev + 0.2, 3));
@@ -63,29 +49,33 @@ function DocumentViewerModal({
           </Button>
         </div>
 
-        <div className="w-full h-[90vh] overflow-hidden relative bg-background">
+        <div className="w-full h-[90vh] overflow-auto bg-background">
           {error ? (
             <div className="flex items-center justify-center h-full text-destructive">
               {error}
             </div>
           ) : mimeType.includes('pdf') ? (
-            <div style={{ transform: `scale(${scale})`, transformOrigin: 'center', height: '100%' }}>
+            <div style={{ transform: `scale(${scale})`, transformOrigin: 'top center', height: '100%' }}>
               <iframe
                 src={documentUrl}
-                className="w-full h-full border-0"
+                style={{ width: '100%', height: '100vh' }}
+                className="border-0"
                 title="PDF Viewer"
                 onError={() => setError('Failed to load PDF file.')}
-                sandbox="allow-same-origin allow-scripts allow-forms"
+                allow="fullscreen"
+                sandbox="allow-same-origin allow-scripts allow-downloads allow-forms"
               />
             </div>
           ) : (
-            <img 
-              src={documentUrl} 
-              alt="Document preview"
-              className="max-w-none"
-              style={{ transform: `scale(${scale})`, transformOrigin: 'center' }}
-              onError={() => setError('Failed to load image.')}
-            />
+            <div className="flex items-center justify-center h-full">
+              <img 
+                src={documentUrl} 
+                alt="Document preview"
+                className="max-w-none"
+                style={{ transform: `scale(${scale})`, transformOrigin: 'center' }}
+                onError={() => setError('Failed to load image.')}
+              />
+            </div>
           )}
         </div>
       </DialogContent>
