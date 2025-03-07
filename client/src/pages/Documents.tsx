@@ -34,7 +34,8 @@ type DocumentType = 'license' | 'passport' | 'state_id' | 'military_id' | 'cv' |
                    'medical_license' | 'compact_license' | 'board_verification' | 'controlled_substance' |
                    'board_cert' | 'cpr_cert' | 'bls_cert' | 'acls_cert' | 'pals_cert' | 
                    'nrp_cert' | 'tncc_cert' | 'specialty_cert' |
-                   'reference_letter' | 'health_record' | 'vaccination' | 'diploma' | 'transcript';
+                   'employment_verification' | 'reference_letter' | 'case_logs' |
+                   'health_record' | 'vaccination' | 'diploma' | 'transcript';
 
 function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -72,7 +73,9 @@ function Documents() {
       case 'nrp_cert': return 69;
       case 'tncc_cert': return 70;
       case 'specialty_cert': return 62;
+      case 'employment_verification': return 71;
       case 'reference_letter': return 57;
+      case 'case_logs': return 72;
       case 'health_record': return 58;
       case 'vaccination': return 59;
       case 'diploma': return 60;
@@ -100,7 +103,9 @@ function Documents() {
       case 'nrp_cert': return 'nrp_cert';
       case 'tncc_cert': return 'tncc_cert';
       case 'specialty_cert': return 'specialty_cert';
+      case 'employment_verification': return 'employment_verification';
       case 'reference_letter': return 'reference';
+      case 'case_logs': return 'case_logs';
       case 'health_record': return 'health_record';
       case 'vaccination': return 'vaccination';
       case 'diploma': return 'diploma';
@@ -202,7 +207,9 @@ function Documents() {
     nrp_cert: createUploadMutation('nrp_cert'),
     tncc_cert: createUploadMutation('tncc_cert'),
     specialty_cert: createUploadMutation('specialty_cert'),
+    employment_verification: createUploadMutation('employment_verification'),
     reference_letter: createUploadMutation('reference_letter'),
+    case_logs: createUploadMutation('case_logs'),
     health_record: createUploadMutation('health_record'),
     vaccination: createUploadMutation('vaccination'),
     diploma: createUploadMutation('diploma'),
@@ -247,7 +254,10 @@ function Documents() {
     return [
       'diploma',
       'transcript',
-      'specialty_cert'
+      'specialty_cert',
+      'employment_verification',
+      'reference_letter',
+      'case_logs'
     ].includes(type);
   };
 
@@ -417,6 +427,9 @@ function Documents() {
                     {category.name === "Professional Experience" && (
                       <>
                         {renderUploadComponent('cv', "CV/Resume")}
+                        {renderUploadComponent('employment_verification', "Employment Verification Letter")}
+                        {renderUploadComponent('reference_letter', "Letter of Reference")}
+                        {renderUploadComponent('case_logs', "Case Logs")}
                       </>
                     )}
                     {category.name === "Education" && (
