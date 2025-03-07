@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { ZoomIn, ZoomOut, X } from "lucide-react";
+import { ZoomIn, ZoomOut, X, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,6 @@ function DocumentViewerModal({
   const isPDF = mimeType.includes('pdf');
 
   const handleMouseDown = (e: React.MouseEvent) => {
-    if (isPDF) return; // No dragging for PDFs
     setIsDragging(true);
     setStartPosition({
       x: e.clientX - position.x,
@@ -35,7 +34,7 @@ function DocumentViewerModal({
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging || isPDF) return;
+    if (!isDragging) return;
 
     setPosition({
       x: e.clientX - startPosition.x,
@@ -48,12 +47,10 @@ function DocumentViewerModal({
   };
 
   const handleZoomIn = () => {
-    if (isPDF) return; // No zoom for PDFs
     setScale(prev => Math.min(prev + 0.2, 3));
   };
 
   const handleZoomOut = () => {
-    if (isPDF) return; // No zoom for PDFs
     setScale(prev => Math.max(prev - 0.2, 0.5));
   };
 
@@ -82,16 +79,12 @@ function DocumentViewerModal({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-[90vw] max-h-[90vh] p-0">
         <div className="fixed top-4 right-4 z-50 flex gap-2">
-          {!isPDF && (
-            <>
-              <Button variant="outline" size="icon" onClick={handleZoomIn}>
-                <ZoomIn className="h-4 w-4" />
-              </Button>
-              <Button variant="outline" size="icon" onClick={handleZoomOut}>
-                <ZoomOut className="h-4 w-4" />
-              </Button>
-            </>
-          )}
+          <Button variant="outline" size="icon" onClick={handleZoomIn}>
+            <ZoomIn className="h-4 w-4" />
+          </Button>
+          <Button variant="outline" size="icon" onClick={handleZoomOut}>
+            <ZoomOut className="h-4 w-4" />
+          </Button>
           <Button variant="outline" size="icon" onClick={onClose}>
             <X className="h-4 w-4" />
           </Button>
@@ -108,31 +101,33 @@ function DocumentViewerModal({
             <div className="flex items-center justify-center h-full text-destructive">
               {error}
             </div>
-          ) : isPDF ? (
-            <iframe
-              src={documentUrl}
-              className="w-full h-full border-0"
-              title="PDF Viewer"
-              onError={() => setError('Failed to load PDF file.')}
-              sandbox="allow-same-origin allow-scripts allow-forms"
-            />
           ) : (
             <div 
               className={cn(
-                "absolute transition-transform duration-0",
+                "absolute w-full h-full transition-transform duration-0",
                 isDragging ? "cursor-grabbing" : "cursor-grab"
               )}
               style={{
                 transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`
               }}
             >
-              <img 
-                src={documentUrl} 
-                alt="Document preview"
-                className="max-w-none"
-                draggable={false}
-                onError={() => setError('Failed to load image.')}
-              />
+              {isPDF ? (
+                <iframe
+                  src={documentUrl}
+                  className="w-full h-full border-0"
+                  title="PDF Viewer"
+                  onError={() => setError('Failed to load PDF file.')}
+                  sandbox="allow-same-origin allow-scripts allow-forms"
+                />
+              ) : (
+                <img 
+                  src={documentUrl} 
+                  alt="Document preview"
+                  className="max-w-none"
+                  draggable={false}
+                  onError={() => setError('Failed to load image.')}
+                />
+              )}
             </div>
           )}
         </div>
