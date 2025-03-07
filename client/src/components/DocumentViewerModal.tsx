@@ -56,15 +56,16 @@ function DocumentViewerModal({
             </div>
           ) : mimeType.includes('pdf') ? (
             <div style={{ transform: `scale(${scale})`, transformOrigin: 'top center', height: '100%' }}>
-              <iframe
-                src={documentUrl}
+              <object
+                data={documentUrl}
+                type="application/pdf"
                 style={{ width: '100%', height: '100vh' }}
                 className="border-0"
-                title="PDF Viewer"
-                onError={() => setError('Failed to load PDF file.')}
-                allow="fullscreen"
-                sandbox="allow-same-origin allow-scripts allow-downloads allow-forms"
-              />
+              >
+                <p>Your browser does not support PDFs. 
+                  <a href={documentUrl} target="_blank" rel="noopener noreferrer">Click here to download the PDF</a>
+                </p>
+              </object>
             </div>
           ) : (
             <div className="flex items-center justify-center h-full">
