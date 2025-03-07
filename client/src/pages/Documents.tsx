@@ -37,6 +37,7 @@ type DocumentType = 'license' | 'passport' | 'state_id' | 'military_id' | 'cv' |
                    'employment_verification' | 'reference_letter' | 'case_logs' |
                    'tb_test' | 'chest_xray' | 'hep_b' | 'mmr' | 'varicella' | 
                    'tdap' | 'flu' | 'covid19' | 'drug_screen' | 'n95_fit' | 'physical_exam' |
+                   'malpractice_insurance' | 'certificate_of_insurance' |
                    'health_record' | 'vaccination' | 'diploma' | 'transcript';
 
 function Documents() {
@@ -93,6 +94,8 @@ function Documents() {
       case 'drug_screen': return 81;
       case 'n95_fit': return 82;
       case 'physical_exam': return 83;
+      case 'malpractice_insurance': return 84;
+      case 'certificate_of_insurance': return 85;
       default: return 49;
     }
   };
@@ -134,6 +137,8 @@ function Documents() {
       case 'drug_screen': return 'drug_screen';
       case 'n95_fit': return 'n95_fit';
       case 'physical_exam': return 'physical_exam';
+      case 'malpractice_insurance': return 'malpractice_insurance';
+      case 'certificate_of_insurance': return 'certificate_of_insurance';
       default: return 'driver_lic';
     }
   };
@@ -249,6 +254,8 @@ function Documents() {
     drug_screen: createUploadMutation('drug_screen'),
     n95_fit: createUploadMutation('n95_fit'),
     physical_exam: createUploadMutation('physical_exam'),
+    malpractice_insurance: createUploadMutation('malpractice_insurance'),
+    certificate_of_insurance: createUploadMutation('certificate_of_insurance'),
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: DocumentType) => {
@@ -303,7 +310,9 @@ function Documents() {
       'covid19',
       'drug_screen',
       'n95_fit',
-      'physical_exam'
+      'physical_exam',
+      'malpractice_insurance',
+      'certificate_of_insurance'
     ].includes(type);
   };
 
@@ -529,6 +538,12 @@ function Documents() {
                         {renderUploadComponent('covid19', "COVID-19 Vaccine Record or Declination Form")}
                         {renderUploadComponent('drug_screen', "Drug Screening Results")}
                         {renderUploadComponent('n95_fit', "N95 Mask Fit Test Record")}
+                      </>
+                    )}
+                    {category.name === "Insurance" && (
+                      <>
+                        {renderUploadComponent('malpractice_insurance', "Malpractice Insurance Certificate (Proof of coverage)")}
+                        {renderUploadComponent('certificate_of_insurance', "Certificate of Insurance (COI)")}
                       </>
                     )}
                   </div>
