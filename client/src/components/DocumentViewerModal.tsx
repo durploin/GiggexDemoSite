@@ -18,47 +18,12 @@ function DocumentViewerModal({
   mimeType,
 }: DocumentViewerModalProps) {
   const [scale, setScale] = React.useState(1);
-  const [isDragging, setIsDragging] = React.useState(false);
-  const [position, setPosition] = React.useState({ x: 0, y: 0 });
-  const [startPosition, setStartPosition] = React.useState({ x: 0, y: 0 });
   const [error, setError] = React.useState<string | null>(null);
-
-  const isPDF = mimeType.includes('pdf');
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    setIsDragging(true);
-    setStartPosition({
-      x: e.clientX - position.x,
-      y: e.clientY - position.y
-    });
-  };
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging) return;
-
-    setPosition({
-      x: e.clientX - startPosition.x,
-      y: e.clientY - startPosition.y
-    });
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
-
-  const handleZoomIn = () => {
-    setScale(prev => Math.min(prev + 0.2, 3));
-  };
-
-  const handleZoomOut = () => {
-    setScale(prev => Math.max(prev - 0.2, 0.5));
-  };
 
   React.useEffect(() => {
     if (!isOpen) {
       setError(null);
       setScale(1);
-      setPosition({ x: 0, y: 0 });
     }
 
     // Verify the URL is valid when modal opens
@@ -75,6 +40,14 @@ function DocumentViewerModal({
     }
   }, [isOpen, documentUrl]);
 
+  const handleZoomIn = () => {
+    setScale(prev => Math.min(prev + 0.2, 3));
+  };
+
+  const handleZoomOut = () => {
+    setScale(prev => Math.max(prev - 0.2, 0.5));
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-[90vw] max-h-[90vh] p-0">
@@ -90,45 +63,29 @@ function DocumentViewerModal({
           </Button>
         </div>
 
-        <div 
-          className="w-full h-[90vh] overflow-hidden relative bg-background"
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUp}
-          onMouseLeave={handleMouseUp}
-        >
+        <div className="w-full h-[90vh] overflow-hidden relative bg-background">
           {error ? (
             <div className="flex items-center justify-center h-full text-destructive">
               {error}
             </div>
-          ) : (
-            <div 
-              className={cn(
-                "absolute w-full h-full transition-transform duration-0",
-                isDragging ? "cursor-grabbing" : "cursor-grab"
-              )}
-              style={{
-                transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`
-              }}
-            >
-              {isPDF ? (
-                <iframe
-                  src={documentUrl}
-                  className="w-full h-full border-0"
-                  title="PDF Viewer"
-                  onError={() => setError('Failed to load PDF file.')}
-                  sandbox="allow-same-origin allow-scripts allow-forms"
-                />
-              ) : (
-                <img 
-                  src={documentUrl} 
-                  alt="Document preview"
-                  className="max-w-none"
-                  draggable={false}
-                  onError={() => setError('Failed to load image.')}
-                />
-              )}
+          ) : mimeType.includes('pdf') ? (
+            <div style={{ transform: `scale(${scale})`, transformOrigin: 'center', height: '100%' }}>
+              <iframe
+                src={documentUrl}
+                className="w-full h-full border-0"
+                title="PDF Viewer"
+                onError={() => setError('Failed to load PDF file.')}
+                sandbox="allow-same-origin allow-scripts allow-forms"
+              />
             </div>
+          ) : (
+            <img 
+              src={documentUrl} 
+              alt="Document preview"
+              className="max-w-none"
+              style={{ transform: `scale(${scale})`, transformOrigin: 'center' }}
+              onError={() => setError('Failed to load image.')}
+            />
           )}
         </div>
       </DialogContent>
