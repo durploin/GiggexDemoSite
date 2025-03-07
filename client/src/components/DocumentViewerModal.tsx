@@ -6,10 +6,12 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 // Initialize PDF.js worker
-pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-  'node_modules/pdfjs-dist/build/pdf.worker.min.js',
+const workerSrc = new URL(
+  '../../node_modules/pdfjs-dist/build/pdf.worker.min.js',
   import.meta.url,
 ).toString();
+console.log('PDF Worker URL:', workerSrc);
+pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 
 interface DocumentViewerModalProps {
   isOpen: boolean;
@@ -34,6 +36,8 @@ function DocumentViewerModal({
   const [currentPage, setCurrentPage] = React.useState(1);
 
   const isPDF = mimeType.includes('pdf');
+
+  console.log('Document props:', { documentUrl, mimeType, isPDF });
 
   const handleMouseDown = (e: React.MouseEvent) => {
     setIsDragging(true);
@@ -65,6 +69,7 @@ function DocumentViewerModal({
   };
 
   const handleDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
+    console.log('PDF loaded successfully:', { numPages });
     setNumPages(numPages);
     setIsLoading(false);
     setError(null);
@@ -148,7 +153,7 @@ function DocumentViewerModal({
             ) : (
               <img 
                 src={documentUrl} 
-                alt="Document preview"
+                alt="Document preview" 
                 className="max-w-none"
                 draggable={false}
                 onLoad={() => setIsLoading(false)}
