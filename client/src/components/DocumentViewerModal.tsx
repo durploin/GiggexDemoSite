@@ -23,6 +23,7 @@ function DocumentViewerModal({
   const [isDragging, setIsDragging] = React.useState(false);
   const [position, setPosition] = React.useState({ x: 0, y: 0 });
   const [startPosition, setStartPosition] = React.useState({ x: 0, y: 0 });
+  const [error, setError] = React.useState<string | null>(null);
 
   const isPDF = mimeType.includes('pdf');
 
@@ -55,12 +56,21 @@ function DocumentViewerModal({
     setScale(prev => Math.max(prev - 0.2, 0.5));
   };
 
-  return (
-    <Dialog open={isOpen} onOpenChange={() => {
-      onClose();
+  React.useEffect(() => {
+    if (!isOpen) {
+      setError(null);
       setScale(1);
       setPosition({ x: 0, y: 0 });
-    }}>
+    }
+  }, [isOpen]);
+
+  const handleError = (error: Error) => {
+    console.error('PDF loading error:', error);
+    setError('Failed to load PDF file. Please try again.');
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-[90vw] max-h-[90vh] p-0">
         <div className="fixed top-4 right-4 z-50 flex gap-2">
           <Button variant="outline" size="icon" onClick={handleZoomIn}>
@@ -90,12 +100,31 @@ function DocumentViewerModal({
               transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`
             }}
           >
-            {isPDF ? (
+            {error ? (
+              <div className="flex items-center justify-center h-full text-destructive">
+                {error}
+              </div>
+            ) : isPDF ? (
               <Document
                 file={documentUrl}
-                loading={<div className="flex items-center justify-center h-full">Loading PDF...</div>}
+                loading={
+                  <div className="flex items-center justify-center h-full">
+                    Loading PDF...
+                  </div>
+                }
+                error={handleError}
               >
-                <Page pageNumber={1} scale={1} />
+                <Page 
+                  pageNumber={1} 
+                  scale={1}
+                  renderTextLayer={false}
+                  renderAnnotationLayer={false}
+                  loading={
+                    <div className="flex items-center justify-center h-full">
+                      Loading page...
+                    </div>
+                  }
+                />
               </Document>
             ) : (
               <img 
@@ -103,6 +132,7 @@ function DocumentViewerModal({
                 alt="Document preview"
                 className="max-w-none"
                 draggable={false}
+                onError={() => setError('Failed to load image.')}
               />
             )}
           </div>
