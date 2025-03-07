@@ -35,7 +35,7 @@ export function Step({
             isCompleted
               ? "border-primary bg-primary text-primary-foreground"
               : hasDocument
-              ? "border-green-200 bg-green-50 text-green-500"
+              ? "border-green-300 bg-green-100 text-green-600"
               : isActive
               ? "border-primary"
               : "border-muted"
@@ -61,7 +61,7 @@ export function Step({
             <span
               className={cn(
                 "text-sm font-medium",
-                hasDocument ? "text-green-500" : isActive ? "text-primary" : "text-muted-foreground"
+                hasDocument ? "text-green-600" : isActive ? "text-primary" : "text-muted-foreground"
               )}
             >
               •

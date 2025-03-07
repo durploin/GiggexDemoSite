@@ -38,7 +38,10 @@ type DocumentType = 'license' | 'passport' | 'state_id' | 'military_id' | 'cv' |
                    'tb_test' | 'chest_xray' | 'hep_b' | 'mmr' | 'varicella' | 
                    'tdap' | 'flu' | 'covid19' | 'drug_screen' | 'n95_fit' | 'physical_exam' |
                    'malpractice_insurance' | 'certificate_of_insurance' |
-                   'health_record' | 'vaccination' | 'diploma' | 'transcript';
+                   'npi' | 'medicare_medicaid' | 'dea_cert' | 'state_medicaid' |
+                   'hipaa' | 'osha' | 'fraud_waste_abuse' | 'workplace_safety' | 'sexual_harassment' |
+                   'published_articles' | 'clinical_trials' | 'irb_approvals' |
+                   'visa' | 'ead' | 'green_card' | 'ssn' | 'credential_eval';
 
 function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -96,6 +99,23 @@ function Documents() {
       case 'physical_exam': return 83;
       case 'malpractice_insurance': return 84;
       case 'certificate_of_insurance': return 85;
+      case 'npi': return 86;
+      case 'medicare_medicaid': return 87;
+      case 'dea_cert': return 88;
+      case 'state_medicaid': return 89;
+      case 'hipaa': return 90;
+      case 'osha': return 91;
+      case 'fraud_waste_abuse': return 92;
+      case 'workplace_safety': return 93;
+      case 'sexual_harassment': return 94;
+      case 'published_articles': return 95;
+      case 'clinical_trials': return 96;
+      case 'irb_approvals': return 97;
+      case 'visa': return 98;
+      case 'ead': return 99;
+      case 'green_card': return 100;
+      case 'ssn': return 101;
+      case 'credential_eval': return 102;
       default: return 49;
     }
   };
@@ -139,6 +159,23 @@ function Documents() {
       case 'physical_exam': return 'physical_exam';
       case 'malpractice_insurance': return 'malpractice_insurance';
       case 'certificate_of_insurance': return 'certificate_of_insurance';
+      case 'npi': return 'npi';
+      case 'medicare_medicaid': return 'medicare_medicaid';
+      case 'dea_cert': return 'dea_cert';
+      case 'state_medicaid': return 'state_medicaid';
+      case 'hipaa': return 'hipaa';
+      case 'osha': return 'osha';
+      case 'fraud_waste_abuse': return 'fraud_waste_abuse';
+      case 'workplace_safety': return 'workplace_safety';
+      case 'sexual_harassment': return 'sexual_harassment';
+      case 'published_articles': return 'published_articles';
+      case 'clinical_trials': return 'clinical_trials';
+      case 'irb_approvals': return 'irb_approvals';
+      case 'visa': return 'visa';
+      case 'ead': return 'ead';
+      case 'green_card': return 'green_card';
+      case 'ssn': return 'ssn';
+      case 'credential_eval': return 'credential_eval';
       default: return 'driver_lic';
     }
   };
@@ -256,6 +293,23 @@ function Documents() {
     physical_exam: createUploadMutation('physical_exam'),
     malpractice_insurance: createUploadMutation('malpractice_insurance'),
     certificate_of_insurance: createUploadMutation('certificate_of_insurance'),
+    npi: createUploadMutation('npi'),
+    medicare_medicaid: createUploadMutation('medicare_medicaid'),
+    dea_cert: createUploadMutation('dea_cert'),
+    state_medicaid: createUploadMutation('state_medicaid'),
+    hipaa: createUploadMutation('hipaa'),
+    osha: createUploadMutation('osha'),
+    fraud_waste_abuse: createUploadMutation('fraud_waste_abuse'),
+    workplace_safety: createUploadMutation('workplace_safety'),
+    sexual_harassment: createUploadMutation('sexual_harassment'),
+    published_articles: createUploadMutation('published_articles'),
+    clinical_trials: createUploadMutation('clinical_trials'),
+    irb_approvals: createUploadMutation('irb_approvals'),
+    visa: createUploadMutation('visa'),
+    ead: createUploadMutation('ead'),
+    green_card: createUploadMutation('green_card'),
+    ssn: createUploadMutation('ssn'),
+    credential_eval: createUploadMutation('credential_eval'),
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: DocumentType) => {
@@ -312,7 +366,10 @@ function Documents() {
       'n95_fit',
       'physical_exam',
       'malpractice_insurance',
-      'certificate_of_insurance'
+      'certificate_of_insurance',
+      'published_articles',
+      'clinical_trials',
+      'irb_approvals'
     ].includes(type);
   };
 
@@ -542,6 +599,39 @@ function Documents() {
                       <>
                         {renderUploadComponent('malpractice_insurance', "Malpractice Insurance Certificate (Proof of coverage)")}
                         {renderUploadComponent('certificate_of_insurance', "Certificate of Insurance (COI)")}
+                      </>
+                    )}
+                    {category.name === "Payer Credentials" && (
+                      <>
+                        {renderUploadComponent('npi', "National Provider Identifier (NPI) Confirmation")}
+                        {renderUploadComponent('medicare_medicaid', "Medicare/Medicaid Enrollment Verification")}
+                        {renderUploadComponent('dea_cert', "DEA Certificate")}
+                        {renderUploadComponent('state_medicaid', "State Medicaid Provider Number Verification")}
+                      </>
+                    )}
+                    {category.name === "Compliance" && (
+                      <>
+                        {renderUploadComponent('hipaa', "HIPAA Training Certificate")}
+                        {renderUploadComponent('osha', "OSHA Compliance Certificate")}
+                        {renderUploadComponent('fraud_waste_abuse', "Fraud, Waste & Abuse Training Certificate")}
+                        {renderUploadComponent('workplace_safety', "Workplace Safety Training Certificate")}
+                        {renderUploadComponent('sexual_harassment', "Sexual Harassment Prevention Training Certificate")}
+                      </>
+                    )}
+                    {category.name === "Research" && (
+                      <>
+                        {renderUploadComponent('published_articles', "Published Articles / Research Papers")}
+                        {renderUploadComponent('clinical_trials', "Clinical Trials Participation Documentation")}
+                        {renderUploadComponent('irb_approvals', "Institutional Review Board (IRB) Approvals")}
+                      </>
+                    )}
+                    {category.name === "Immigration" && (
+                      <>
+                        {renderUploadComponent('visa', "Visa (H-1B, TN Visa, J-1, or Other Work Authorization)")}
+                        {renderUploadComponent('ead', "Employment Authorization Document (EAD)")}
+                        {renderUploadComponent('green_card', "Green Card")}
+                        {renderUploadComponent('ssn', "Social Security Verification Letter")}
+                        {renderUploadComponent('credential_eval', "Credential Evaluation Report")}
                       </>
                     )}
                   </div>
