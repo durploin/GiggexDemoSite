@@ -64,8 +64,7 @@ function DocumentViewerModal({
     }
   }, [isOpen]);
 
-  const handleError = (error: Error) => {
-    console.error('PDF loading error:', error);
+  const handleError = () => {
     setError('Failed to load PDF file. Please try again.');
   };
 
@@ -112,7 +111,7 @@ function DocumentViewerModal({
                     Loading PDF...
                   </div>
                 }
-                error={handleError}
+                onLoadError={handleError}
               >
                 <Page 
                   pageNumber={1} 
