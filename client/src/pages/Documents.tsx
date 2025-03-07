@@ -32,8 +32,9 @@ interface Document {
 
 type DocumentType = 'license' | 'passport' | 'state_id' | 'military_id' | 'cv' | 
                    'medical_license' | 'compact_license' | 'board_verification' | 'controlled_substance' |
-                   'board_cert' | 'cpr_cert' | 'reference_letter' | 
-                   'health_record' | 'vaccination' | 'diploma' | 'transcript' | 'specialty_cert';
+                   'board_cert' | 'cpr_cert' | 'bls_cert' | 'acls_cert' | 'pals_cert' | 
+                   'nrp_cert' | 'tncc_cert' | 'specialty_cert' |
+                   'reference_letter' | 'health_record' | 'vaccination' | 'diploma' | 'transcript';
 
 function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -65,12 +66,17 @@ function Documents() {
       case 'controlled_substance': return 65;
       case 'board_cert': return 55;
       case 'cpr_cert': return 56;
+      case 'bls_cert': return 66;
+      case 'acls_cert': return 67;
+      case 'pals_cert': return 68;
+      case 'nrp_cert': return 69;
+      case 'tncc_cert': return 70;
+      case 'specialty_cert': return 62;
       case 'reference_letter': return 57;
       case 'health_record': return 58;
       case 'vaccination': return 59;
       case 'diploma': return 60;
       case 'transcript': return 61;
-      case 'specialty_cert': return 62;
       default: return 49;
     }
   };
@@ -88,12 +94,17 @@ function Documents() {
       case 'controlled_substance': return 'controlled_substance';
       case 'board_cert': return 'board_cert';
       case 'cpr_cert': return 'cpr_cert';
+      case 'bls_cert': return 'bls_cert';
+      case 'acls_cert': return 'acls_cert';
+      case 'pals_cert': return 'pals_cert';
+      case 'nrp_cert': return 'nrp_cert';
+      case 'tncc_cert': return 'tncc_cert';
+      case 'specialty_cert': return 'specialty_cert';
       case 'reference_letter': return 'reference';
       case 'health_record': return 'health_record';
       case 'vaccination': return 'vaccination';
       case 'diploma': return 'diploma';
       case 'transcript': return 'transcript';
-      case 'specialty_cert': return 'specialty_cert';
       default: return 'driver_lic';
     }
   };
@@ -185,12 +196,17 @@ function Documents() {
     controlled_substance: createUploadMutation('controlled_substance'),
     board_cert: createUploadMutation('board_cert'),
     cpr_cert: createUploadMutation('cpr_cert'),
+    bls_cert: createUploadMutation('bls_cert'),
+    acls_cert: createUploadMutation('acls_cert'),
+    pals_cert: createUploadMutation('pals_cert'),
+    nrp_cert: createUploadMutation('nrp_cert'),
+    tncc_cert: createUploadMutation('tncc_cert'),
+    specialty_cert: createUploadMutation('specialty_cert'),
     reference_letter: createUploadMutation('reference_letter'),
     health_record: createUploadMutation('health_record'),
     vaccination: createUploadMutation('vaccination'),
     diploma: createUploadMutation('diploma'),
-    transcript: createUploadMutation('transcript'),
-    specialty_cert: createUploadMutation('specialty_cert')
+    transcript: createUploadMutation('transcript')
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: DocumentType) => {
@@ -420,6 +436,12 @@ function Documents() {
                     )}
                     {category.name === "Certifications" && (
                       <>
+                        {renderUploadComponent('bls_cert', "Basic Life Support (BLS) Certification")}
+                        {renderUploadComponent('acls_cert', "Advanced Cardiac Life Support (ACLS) Certification")}
+                        {renderUploadComponent('pals_cert', "Pediatric Advanced Life Support (PALS) Certification")}
+                        {renderUploadComponent('nrp_cert', "Neonatal Resuscitation Program (NRP) Certification")}
+                        {renderUploadComponent('tncc_cert', "Trauma Nursing Core Course (TNCC) Certification")}
+                        {renderUploadComponent('specialty_cert', "Specialty Certification (e.g., CCRN, CNOR, CEN)")}
                         {renderUploadComponent('board_cert', "Board Certification")}
                         {renderUploadComponent('cpr_cert', "CPR Certification")}
                       </>
