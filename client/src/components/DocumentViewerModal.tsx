@@ -6,12 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 // Initialize PDF.js worker
-const workerSrc = new URL(
-  '../../node_modules/pdfjs-dist/build/pdf.worker.min.js',
-  import.meta.url,
-).toString();
-console.log('PDF Worker URL:', workerSrc);
-pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
+pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
 
 interface DocumentViewerModalProps {
   isOpen: boolean;
@@ -36,8 +31,6 @@ function DocumentViewerModal({
   const [currentPage, setCurrentPage] = React.useState(1);
 
   const isPDF = mimeType.includes('pdf');
-
-  console.log('Document props:', { documentUrl, mimeType, isPDF });
 
   const handleMouseDown = (e: React.MouseEvent) => {
     setIsDragging(true);
