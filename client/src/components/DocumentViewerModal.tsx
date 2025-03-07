@@ -1,7 +1,12 @@
 import * as React from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { X } from "lucide-react";
+import { Document, Page, pdfjs } from "react-pdf";
+import { ZoomIn, ZoomOut, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+// Initialize PDF.js worker
+pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
 
 interface DocumentViewerModalProps {
   isOpen: boolean;
@@ -16,58 +21,93 @@ function DocumentViewerModal({
   documentUrl,
   mimeType,
 }: DocumentViewerModalProps) {
-  const [error, setError] = React.useState<string | null>(null);
+  const [scale, setScale] = React.useState(1);
+  const [isDragging, setIsDragging] = React.useState(false);
+  const [position, setPosition] = React.useState({ x: 0, y: 0 });
+  const [startPosition, setStartPosition] = React.useState({ x: 0, y: 0 });
 
-  React.useEffect(() => {
-    if (!isOpen) {
-      setError(null);
-      return;
-    }
+  const isPDF = mimeType.includes('pdf');
 
-    // Verify URL is accessible when modal opens
-    fetch(documentUrl, { method: 'HEAD' })
-      .then(response => {
-        if (!response.ok) {
-          setError('Unable to access document. Please try again.');
-        }
-      })
-      .catch(() => {
-        setError('Failed to access document URL.');
-      });
-  }, [isOpen, documentUrl]);
+  const handleMouseDown = (e: React.MouseEvent) => {
+    setIsDragging(true);
+    setStartPosition({
+      x: e.clientX - position.x,
+      y: e.clientY - position.y
+    });
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging) return;
+
+    setPosition({
+      x: e.clientX - startPosition.x,
+      y: e.clientY - startPosition.y
+    });
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  const handleZoomIn = () => {
+    setScale(prev => Math.min(prev + 0.2, 3));
+  };
+
+  const handleZoomOut = () => {
+    setScale(prev => Math.max(prev - 0.2, 0.5));
+  };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={() => {
+      onClose();
+      setScale(1);
+      setPosition({ x: 0, y: 0 });
+    }}>
       <DialogContent className="max-w-[90vw] max-h-[90vh] p-0">
-        <div className="fixed top-4 right-4 z-50">
+        <div className="fixed top-4 right-4 z-50 flex gap-2">
+          <Button variant="outline" size="icon" onClick={handleZoomIn}>
+            <ZoomIn className="h-4 w-4" />
+          </Button>
+          <Button variant="outline" size="icon" onClick={handleZoomOut}>
+            <ZoomOut className="h-4 w-4" />
+          </Button>
           <Button variant="outline" size="icon" onClick={onClose}>
             <X className="h-4 w-4" />
           </Button>
         </div>
 
-        <div className="w-full h-[90vh] overflow-auto bg-background">
-          {error ? (
-            <div className="flex items-center justify-center h-full text-destructive">
-              {error}
-            </div>
-          ) : mimeType.includes('pdf') ? (
-            <embed
-              src={documentUrl}
-              type="application/pdf"
-              width="100%"
-              height="100%"
-              className="border-0"
-            />
-          ) : (
-            <div className="flex items-center justify-center h-full">
+        <div 
+          className="w-full h-[90vh] overflow-hidden relative bg-background"
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseUp}
+        >
+          <div 
+            className={cn(
+              "absolute transition-transform duration-0",
+              isDragging ? "cursor-grabbing" : "cursor-grab"
+            )}
+            style={{
+              transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`
+            }}
+          >
+            {isPDF ? (
+              <Document
+                file={documentUrl}
+                loading={<div className="flex items-center justify-center h-full">Loading PDF...</div>}
+              >
+                <Page pageNumber={1} scale={1} />
+              </Document>
+            ) : (
               <img 
                 src={documentUrl} 
                 alt="Document preview"
-                className="max-w-none max-h-full"
-                onError={() => setError('Failed to load image.')}
+                className="max-w-none"
+                draggable={false}
               />
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>
