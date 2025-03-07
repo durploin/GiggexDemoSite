@@ -8,6 +8,9 @@ import { Upload, Trash2, FileText, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from 'date-fns';
 import { useLocation } from 'wouter';
+import React from 'react';
+import DocumentViewerModal from "@/components/DocumentViewerModal"; //Import the modal component
+
 
 interface Category {
   id: number;
@@ -374,6 +377,7 @@ function Documents() {
   };
 
   const DocumentPreview: FC<{ document: Document }> = ({ document }) => {
+    const [isViewerOpen, setIsViewerOpen] = React.useState(false);
     const { data: urlData } = useQuery({
       queryKey: [`/api/documents/${document.id}/url`],
       enabled: true,
@@ -383,9 +387,9 @@ function Documents() {
     const { data: thumbnailUrl } = useQuery({
       queryKey: [`/api/documents/${document.id}/thumbnail`],
       enabled: document.mime_type === 'application/pdf' && 
-              document.metadata?.thumbnailPath,
+              document.metadata?.thumbnailPath !== undefined,
       queryFn: async () => {
-        const response = await fetch(`/api/documents/thumbnail/${document.metadata.thumbnailPath}`);
+        const response = await fetch(`/api/documents/thumbnail/${document.metadata?.thumbnailPath}`);
         if (!response.ok) throw new Error('Failed to fetch thumbnail');
         return response.url;
       }
@@ -394,12 +398,15 @@ function Documents() {
     if (!urlData?.url) return null;
 
     const isPDF = document.mime_type.includes('pdf');
-    const previewStyle = "w-[160px] h-[100px] overflow-hidden border rounded-lg shadow-sm bg-white";
+    const previewStyle = "w-[160px] h-[100px] overflow-hidden border rounded-lg shadow-sm bg-white cursor-pointer";
 
     return (
       <div className="flex-none">
         <div className="flex items-start gap-2">
-          <div className={previewStyle}>
+          <div 
+            className={previewStyle}
+            onClick={() => setIsViewerOpen(true)}
+          >
             {isPDF ? (
               thumbnailUrl ? (
                 <img 
@@ -430,6 +437,13 @@ function Documents() {
             <Trash2 className="h-4 w-4" />
           </Button>
         </div>
+
+        <DocumentViewerModal
+          isOpen={isViewerOpen}
+          onClose={() => setIsViewerOpen(false)}
+          documentUrl={urlData.url}
+          mimeType={document.mime_type}
+        />
       </div>
     );
   };
