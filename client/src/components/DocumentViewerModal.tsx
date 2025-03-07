@@ -63,7 +63,20 @@ function DocumentViewerModal({
       setScale(1);
       setPosition({ x: 0, y: 0 });
     }
-  }, [isOpen]);
+
+    // Verify the URL is valid when modal opens
+    if (isOpen && documentUrl) {
+      fetch(documentUrl, { method: 'HEAD' })
+        .then(response => {
+          if (!response.ok) {
+            throw new Error('Failed to access document URL');
+          }
+        })
+        .catch(() => {
+          setError('Failed to load document. The URL might have expired.');
+        });
+    }
+  }, [isOpen, documentUrl]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -100,6 +113,8 @@ function DocumentViewerModal({
               src={documentUrl}
               className="w-full h-full border-0"
               title="PDF Viewer"
+              onError={() => setError('Failed to load PDF file.')}
+              sandbox="allow-same-origin allow-scripts allow-forms"
             />
           ) : (
             <div 
