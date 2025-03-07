@@ -36,7 +36,7 @@ type DocumentType = 'license' | 'passport' | 'state_id' | 'military_id' | 'cv' |
                    'nrp_cert' | 'tncc_cert' | 'specialty_cert' |
                    'employment_verification' | 'reference_letter' | 'case_logs' |
                    'tb_test' | 'chest_xray' | 'hep_b' | 'mmr' | 'varicella' | 
-                   'tdap' | 'flu' | 'covid19' | 'drug_screen' | 'n95_fit' |
+                   'tdap' | 'flu' | 'covid19' | 'drug_screen' | 'n95_fit' | 'physical_exam' |
                    'health_record' | 'vaccination' | 'diploma' | 'transcript';
 
 function Documents() {
@@ -92,6 +92,7 @@ function Documents() {
       case 'covid19': return 80;
       case 'drug_screen': return 81;
       case 'n95_fit': return 82;
+      case 'physical_exam': return 83;
       default: return 49;
     }
   };
@@ -132,6 +133,7 @@ function Documents() {
       case 'covid19': return 'covid19';
       case 'drug_screen': return 'drug_screen';
       case 'n95_fit': return 'n95_fit';
+      case 'physical_exam': return 'physical_exam';
       default: return 'driver_lic';
     }
   };
@@ -245,7 +247,8 @@ function Documents() {
     flu: createUploadMutation('flu'),
     covid19: createUploadMutation('covid19'),
     drug_screen: createUploadMutation('drug_screen'),
-    n95_fit: createUploadMutation('n95_fit')
+    n95_fit: createUploadMutation('n95_fit'),
+    physical_exam: createUploadMutation('physical_exam'),
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: DocumentType) => {
@@ -299,7 +302,8 @@ function Documents() {
       'flu',
       'covid19',
       'drug_screen',
-      'n95_fit'
+      'n95_fit',
+      'physical_exam'
     ].includes(type);
   };
 
@@ -514,6 +518,7 @@ function Documents() {
                     )}
                     {category.name === "Screening and Health" && (
                       <>
+                        {renderUploadComponent('physical_exam', "Physical Exam Form (within the past 12 months)")}
                         {renderUploadComponent('tb_test', "TB Test Results (PPD or QuantiFERON)")}
                         {renderUploadComponent('chest_xray', "Chest X-Ray (if PPD positive)")}
                         {renderUploadComponent('hep_b', "Hepatitis B Vaccination Record or Declination Form")}
