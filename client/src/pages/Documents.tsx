@@ -35,6 +35,8 @@ type DocumentType = 'license' | 'passport' | 'state_id' | 'military_id' | 'cv' |
                    'board_cert' | 'cpr_cert' | 'bls_cert' | 'acls_cert' | 'pals_cert' | 
                    'nrp_cert' | 'tncc_cert' | 'specialty_cert' |
                    'employment_verification' | 'reference_letter' | 'case_logs' |
+                   'tb_test' | 'chest_xray' | 'hep_b' | 'mmr' | 'varicella' | 
+                   'tdap' | 'flu' | 'covid19' | 'drug_screen' | 'n95_fit' |
                    'health_record' | 'vaccination' | 'diploma' | 'transcript';
 
 function Documents() {
@@ -80,6 +82,16 @@ function Documents() {
       case 'vaccination': return 59;
       case 'diploma': return 60;
       case 'transcript': return 61;
+      case 'tb_test': return 73;
+      case 'chest_xray': return 74;
+      case 'hep_b': return 75;
+      case 'mmr': return 76;
+      case 'varicella': return 77;
+      case 'tdap': return 78;
+      case 'flu': return 79;
+      case 'covid19': return 80;
+      case 'drug_screen': return 81;
+      case 'n95_fit': return 82;
       default: return 49;
     }
   };
@@ -110,6 +122,16 @@ function Documents() {
       case 'vaccination': return 'vaccination';
       case 'diploma': return 'diploma';
       case 'transcript': return 'transcript';
+      case 'tb_test': return 'tb_test';
+      case 'chest_xray': return 'chest_xray';
+      case 'hep_b': return 'hep_b';
+      case 'mmr': return 'mmr';
+      case 'varicella': return 'varicella';
+      case 'tdap': return 'tdap';
+      case 'flu': return 'flu';
+      case 'covid19': return 'covid19';
+      case 'drug_screen': return 'drug_screen';
+      case 'n95_fit': return 'n95_fit';
       default: return 'driver_lic';
     }
   };
@@ -213,7 +235,17 @@ function Documents() {
     health_record: createUploadMutation('health_record'),
     vaccination: createUploadMutation('vaccination'),
     diploma: createUploadMutation('diploma'),
-    transcript: createUploadMutation('transcript')
+    transcript: createUploadMutation('transcript'),
+    tb_test: createUploadMutation('tb_test'),
+    chest_xray: createUploadMutation('chest_xray'),
+    hep_b: createUploadMutation('hep_b'),
+    mmr: createUploadMutation('mmr'),
+    varicella: createUploadMutation('varicella'),
+    tdap: createUploadMutation('tdap'),
+    flu: createUploadMutation('flu'),
+    covid19: createUploadMutation('covid19'),
+    drug_screen: createUploadMutation('drug_screen'),
+    n95_fit: createUploadMutation('n95_fit')
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: DocumentType) => {
@@ -257,7 +289,17 @@ function Documents() {
       'specialty_cert',
       'employment_verification',
       'reference_letter',
-      'case_logs'
+      'case_logs',
+      'tb_test',
+      'chest_xray',
+      'hep_b',
+      'mmr',
+      'varicella',
+      'tdap',
+      'flu',
+      'covid19',
+      'drug_screen',
+      'n95_fit'
     ].includes(type);
   };
 
@@ -468,6 +510,20 @@ function Documents() {
                       <>
                         {renderUploadComponent('health_record', "Health Records")}
                         {renderUploadComponent('vaccination', "Vaccination Records")}
+                      </>
+                    )}
+                    {category.name === "Screening and Health" && (
+                      <>
+                        {renderUploadComponent('tb_test', "TB Test Results (PPD or QuantiFERON)")}
+                        {renderUploadComponent('chest_xray', "Chest X-Ray (if PPD positive)")}
+                        {renderUploadComponent('hep_b', "Hepatitis B Vaccination Record or Declination Form")}
+                        {renderUploadComponent('mmr', "MMR (Measles, Mumps, Rubella) Vaccination Record")}
+                        {renderUploadComponent('varicella', "Varicella (Chickenpox) Immunization Record or Titer")}
+                        {renderUploadComponent('tdap', "Tdap (Tetanus, Diphtheria, Pertussis) Vaccination Record")}
+                        {renderUploadComponent('flu', "Influenza Vaccine Record")}
+                        {renderUploadComponent('covid19', "COVID-19 Vaccine Record or Declination Form")}
+                        {renderUploadComponent('drug_screen', "Drug Screening Results")}
+                        {renderUploadComponent('n95_fit', "N95 Mask Fit Test Record")}
                       </>
                     )}
                   </div>
