@@ -5,8 +5,11 @@ import { ZoomIn, ZoomOut, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-// Initialize PDF.js worker
-pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
+// Initialize PDF.js worker with local worker file
+pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+  'pdfjs-dist/build/pdf.worker.min.js',
+  import.meta.url,
+).toString();
 
 interface DocumentViewerModalProps {
   isOpen: boolean;
@@ -133,7 +136,7 @@ function DocumentViewerModal({
               >
                 <Page 
                   pageNumber={currentPage} 
-                  scale={1} 
+                  scale={scale} 
                   loading={
                     <div className="flex items-center justify-center h-full">
                       <Loader2 className="h-8 w-8 animate-spin text-primary" />
