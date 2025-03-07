@@ -7,6 +7,7 @@ interface StepProps {
   isCompleted?: boolean
   isActive?: boolean
   hasSubSteps?: boolean
+  hasDocument?: boolean
   children?: React.ReactNode
   className?: string
 }
@@ -17,6 +18,7 @@ export function Step({
   isCompleted = false,
   isActive = false,
   hasSubSteps = false,
+  hasDocument = false,
   children,
   className,
 }: StepProps) {
@@ -32,6 +34,8 @@ export function Step({
             hasChildren && "cursor-pointer hover:bg-accent/10",
             isCompleted
               ? "border-primary bg-primary text-primary-foreground"
+              : hasDocument
+              ? "border-green-200 bg-green-50 text-green-500"
               : isActive
               ? "border-primary"
               : "border-muted"
@@ -57,7 +61,7 @@ export function Step({
             <span
               className={cn(
                 "text-sm font-medium",
-                isActive ? "text-primary" : "text-muted-foreground"
+                hasDocument ? "text-green-500" : isActive ? "text-primary" : "text-muted-foreground"
               )}
             >
               •

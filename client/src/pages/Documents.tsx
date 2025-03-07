@@ -399,6 +399,7 @@ function Documents() {
           </div>
         }
         isActive={true}
+        hasDocument={docs.length > 0}
       >
         <div className="pl-6 flex flex-col gap-4">
           <div className="space-y-4">
