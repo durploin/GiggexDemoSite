@@ -62,7 +62,6 @@ function DocumentViewerModal({
   };
 
   const handleDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
-    console.log('PDF loaded successfully:', { numPages });
     setNumPages(numPages);
     setIsLoading(false);
     setError(null);
@@ -121,25 +120,15 @@ function DocumentViewerModal({
                 file={documentUrl}
                 onLoadSuccess={handleDocumentLoadSuccess}
                 onLoadError={handleDocumentLoadError}
-                loading={
-                  <div className="flex items-center justify-center h-[90vh]">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                  </div>
-                }
                 error={
                   <div className="flex items-center justify-center h-[90vh] text-destructive">
-                    {error || 'Failed to load PDF'}
+                    Failed to load PDF
                   </div>
                 }
               >
                 <Page 
-                  pageNumber={currentPage} 
+                  pageNumber={currentPage}
                   scale={scale}
-                  loading={
-                    <div className="flex items-center justify-center h-full">
-                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                    </div>
-                  }
                   className="shadow-lg"
                 />
               </Document>
