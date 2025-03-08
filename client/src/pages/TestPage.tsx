@@ -4,6 +4,8 @@ function TestPage() {
   const [error, setError] = useState<string | null>(null);
   const documentPath = "3/cv_2025-03-08/271_v38_CV.pdf";
 
+  console.log('Attempting to load PDF at path:', documentPath);
+
   return (
     <div className="container mx-auto p-8">
       <h1 className="text-2xl font-bold mb-4">PDF Viewer Test</h1>
@@ -19,8 +21,19 @@ function TestPage() {
                 data={`/api/documents/view?path=${encodeURIComponent(documentPath)}`}
                 type="application/pdf"
                 className="w-full h-full"
+                onError={(e) => {
+                  console.error('PDF loading error:', e);
+                  setError('Failed to load PDF');
+                }}
               >
-                <p>PDF cannot be displayed</p>
+                <iframe 
+                  src={`/api/documents/view?path=${encodeURIComponent(documentPath)}`}
+                  width="100%"
+                  height="100%"
+                  style={{ border: 'none' }}
+                >
+                  <p>PDF cannot be displayed</p>
+                </iframe>
               </object>
             </div>
           </div>

@@ -275,90 +275,25 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Document viewing endpoint (Streaming version)
-  app.get("/api/documents/:documentId/view", requireAuth, async (req, res) => {
-    try {
-      const { documentId } = req.params;
-      const docId = parseInt(documentId);
-
-      if (isNaN(docId)) {
-        return res.status(400).json({ error: "Invalid document ID format" });
-      }
-
-      const document = await db.query.credentialDocuments.findFirst({
-        where: eq(credentialDocuments.id, docId),
-      });
-
-      if (!document) {
-        return res.status(404).json({ error: "Document not found" });
-      }
-
-      // Verify document ownership
-      if (document.uploaded_by !== req.user?.id) {
-        return res.status(403).json({ error: "Unauthorized" });
-      }
-
-      const blobPath = document.storage_path || document.blob_path;
-      if (!blobPath) {
-        return res.status(404).json({ error: "Document blob path not found" });
-      }
-
-      try {
-        // Get container client using the correct container name
-        const containerClient = blobServiceClient.getContainerClient("credential-documents");
-        const blobClient = containerClient.getBlobClient(blobPath);
-
-        // Get blob properties to set correct headers
-        const properties = await blobClient.getProperties();
-
-        // Set response headers
-        res.setHeader('Content-Type', properties.contentType || 'application/pdf');
-        res.setHeader('Content-Length', properties.contentLength || '');
-        res.setHeader('Content-Disposition', 'inline');
-        res.setHeader('Cache-Control', 'no-cache');
-        res.setHeader('Accept-Ranges', 'bytes');
-
-        // Stream the blob directly to response
-        const downloadResponse = await blobClient.download();
-        if (!downloadResponse.readableStreamBody) {
-          throw new Error('No readable stream available');
-        }
-
-        downloadResponse.readableStreamBody.pipe(res);
-
-      } catch (error) {
-        console.error('Error streaming document:', error);
-        res.status(500).json({
-          error: "Failed to stream document",
-          details: error instanceof Error ? error.message : String(error)
-        });
-      }
-
-    } catch (error) {
-      console.error('Error in document view endpoint:', error);
-      res.status(500).json({
-        error: "Failed to process document request",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
   // Add new path-based document viewing endpoint
   app.get("/api/documents/view", requireAuth, async (req, res) => {
     try {
       const { path } = req.query;
+      console.log('Document view request received for path:', path);
 
       if (!path) {
         return res.status(400).json({ error: "Document path is required" });
       }
 
       try {
+        console.log('Attempting to access blob container for path:', path);
         // Get container client using the correct container name
         const containerClient = blobServiceClient.getContainerClient("credential-documents");
         const blobClient = containerClient.getBlobClient(path as string);
 
         // Get blob properties to set correct headers
         const properties = await blobClient.getProperties();
+        console.log('Blob properties:', properties);
 
         // Set response headers for direct viewing
         res.setHeader('Content-Type', properties.contentType || 'application/pdf');
@@ -373,6 +308,7 @@ export function registerRoutes(app: Express): Server {
           throw new Error('No readable stream available');
         }
 
+        console.log('Starting to stream PDF response');
         downloadResponse.readableStreamBody.pipe(res);
 
       } catch (error) {
@@ -392,7 +328,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add the delete document endpoint after the existing document endpoints
+  // Delete document endpoint
   app.delete("/api/documents/:documentId", requireAuth, async (req, res) => {
     try {
       const { documentId } = req.params;
@@ -1038,8 +974,7 @@ export function registerRoutes(app: Express): Server {
       const response = {
         ...hospital,
         rating: hospital.average_rating ? {
-          average: hospital.average_rating,
-          total: hospital.total_reviews || 0,
+          average: hospital.average_rating,          total: hospital.total_reviews || 0,
           lastReviewDate: hospital.last_review_date
         } : null
       };
