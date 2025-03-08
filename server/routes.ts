@@ -74,7 +74,7 @@ export function registerRoutes(app: Express): Server {
     }
 
     try {
-      // Get Azure storage credentials
+      // Get Azure storage credentials from environment
       const storageAccount = process.env.AZURE_STORAGE_ACCOUNT;
       const accountKey = process.env.AZURE_STORAGE_KEY;
 
@@ -89,7 +89,7 @@ export function registerRoutes(app: Express): Server {
         sharedKeyCredential
       );
 
-      // Get container client
+      // Get container client - using the same container name as other routes
       const containerClient = blobServiceClient.getContainerClient("credential-documents");
       const blobClient = containerClient.getBlobClient(path as string);
 
@@ -993,7 +993,7 @@ export function registerRoutes(app: Express): Server {
     try {
       const professionId = parseInt(req.params.professionId);
       if (isNaN(professionId)) {
-        return res.status(400).json({ error: "Invalid profession ID" });
+        return res.status.json({ error: "Invalid profession ID" });
       }
 
       const specialtiesList = await db
