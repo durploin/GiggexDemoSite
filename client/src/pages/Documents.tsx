@@ -443,7 +443,6 @@ function Documents() {
           onClose={() => setIsViewerOpen(false)}
           documentUrl={urlData.url}
           mimeType={document.mime_type}
-          blobPath={document.storage_path}  // Add the storage_path as blobPath
         />
       </div>
     );

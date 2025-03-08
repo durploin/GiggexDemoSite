@@ -1,15 +1,18 @@
 import * as React from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Document, Page, pdfjs } from "react-pdf";
 import { ZoomIn, ZoomOut, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+
+// Initialize PDF.js worker
+pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
 
 interface DocumentViewerModalProps {
   isOpen: boolean;
   onClose: () => void;
   documentUrl: string;
   mimeType: string;
-  blobPath?: string;  // Add blobPath prop
 }
 
 function DocumentViewerModal({
@@ -17,38 +20,13 @@ function DocumentViewerModal({
   onClose,
   documentUrl,
   mimeType,
-  blobPath,
 }: DocumentViewerModalProps) {
   const [scale, setScale] = React.useState(1);
   const [isDragging, setIsDragging] = React.useState(false);
   const [position, setPosition] = React.useState({ x: 0, y: 0 });
   const [startPosition, setStartPosition] = React.useState({ x: 0, y: 0 });
-  const [pdfImage, setPdfImage] = React.useState<string | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
-  const [isLoading, setIsLoading] = React.useState(false);
 
   const isPDF = mimeType.includes('pdf');
-
-  React.useEffect(() => {
-    if (isPDF && isOpen && blobPath) {
-      setIsLoading(true);
-      // Pass the blobPath as a query parameter
-      fetch(`/api/pdf/first-page?blobPath=${encodeURIComponent(blobPath)}`)
-        .then(res => res.json())
-        .then(data => {
-          if (data.error) {
-            setError(data.error);
-          } else if (data.url || (data.urls && data.urls[0])) {
-            // Handle both response formats
-            setPdfImage(data.url || data.urls[0]);
-          } else {
-            setError('No PNG URL returned from conversion');
-          }
-        })
-        .catch(err => setError(String(err)))
-        .finally(() => setIsLoading(false));
-    }
-  }, [isPDF, isOpen, blobPath]);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     setIsDragging(true);
@@ -60,6 +38,7 @@ function DocumentViewerModal({
 
   const handleMouseMove = (e: React.MouseEvent) => {
     if (!isDragging) return;
+
     setPosition({
       x: e.clientX - startPosition.x,
       y: e.clientY - startPosition.y
@@ -83,8 +62,6 @@ function DocumentViewerModal({
       onClose();
       setScale(1);
       setPosition({ x: 0, y: 0 });
-      setPdfImage(null);
-      setError(null);
     }}>
       <DialogContent className="max-w-[90vw] max-h-[90vh] p-0">
         <div className="fixed top-4 right-4 z-50 flex gap-2">
@@ -116,22 +93,12 @@ function DocumentViewerModal({
             }}
           >
             {isPDF ? (
-              isLoading ? (
-                <div className="flex items-center justify-center h-full">
-                  Loading PDF...
-                </div>
-              ) : error ? (
-                <div className="flex items-center justify-center h-full text-red-500">
-                  Error loading PDF: {error}
-                </div>
-              ) : pdfImage ? (
-                <img 
-                  src={pdfImage}
-                  alt="PDF preview"
-                  className="max-w-none"
-                  draggable={false}
-                />
-              ) : null
+              <Document
+                file={documentUrl}
+                loading={<div className="flex items-center justify-center h-full">Loading PDF...</div>}
+              >
+                <Page pageNumber={1} scale={1} />
+              </Document>
             ) : (
               <img 
                 src={documentUrl} 

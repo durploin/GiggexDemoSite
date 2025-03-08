@@ -504,19 +504,14 @@ export function registerRoutes(app: Express): Server {
   // Update the PDF first page endpoint
   app.get("/api/pdf/first-page", async (req, res) => {
     try {
-      const { blobPath } = req.query;
-
-      if (!blobPath) {
-        throw new Error("Blob path is required");
-      }
-
       const pdfcoApiKey = process.env.PDFCO_API_KEY;
       if (!pdfcoApiKey) {
         throw new Error("PDF.co API key not configured");
       }
 
-      // Generate SAS URL for the PDF file
-      const sasUrl = await generateSasUrl(blobPath as string, {
+      // Generate SAS URL for the specific PDF file
+      const blobPath = "3/cv_2025-02-02/186_Resume - Elizabeth Glynn.pdf";
+      const sasUrl = await generateSasUrl(blobPath, {
         permissions: 'read',
         expiresInMinutes: 60
       });
@@ -542,14 +537,11 @@ export function registerRoutes(app: Express): Server {
       console.log('PDF.co conversion result:', convertResult);
 
       if (convertResult.error) {
-        throw new Error(convertResult.message || 'PDF conversion failed');
+        throw new Error(convertResult.message);
       }
 
-      // Return in the format expected by the client
-      res.json({
-        urls: [convertResult.url],
-        url: convertResult.url
-      });
+      // Return the full conversion result
+      res.json(convertResult);
 
     } catch (error) {
       console.error('PDF.co API error:', error);
@@ -990,9 +982,9 @@ export function registerRoutes(app: Express): Server {
       const professionId = parseInt(req.params.professionId);
       if (isNaN(professionId)) {
         return res.status(400).json({ error: "Invalid profession ID" });
-      }      }
+      }
 
-      const specialtiesList =await db
+      const specialtiesList = await db
         .select({
           id: specialties.id,
           name: specialties.name
@@ -1005,7 +997,7 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching specialties:', error);
       res.status(500).json({
         error: "Failed to fetch specialties",
-        details: error instanceof Error ? error.message : String(error)
+details: error instanceof Error ? error.message : String(error)
       });
     }
   });
