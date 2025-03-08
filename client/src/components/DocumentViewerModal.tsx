@@ -1,12 +1,9 @@
 import * as React from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Document, Page, pdfjs } from "react-pdf";
+import { Document, Page } from "react-pdf";
 import { ZoomIn, ZoomOut, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-
-// Initialize PDF.js worker
-pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
 
 interface DocumentViewerModalProps {
   isOpen: boolean;
@@ -25,9 +22,6 @@ function DocumentViewerModal({
   const [isDragging, setIsDragging] = React.useState(false);
   const [position, setPosition] = React.useState({ x: 0, y: 0 });
   const [startPosition, setStartPosition] = React.useState({ x: 0, y: 0 });
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
-  const [numPages, setNumPages] = React.useState<number | null>(null);
   const [currentPage, setCurrentPage] = React.useState(1);
 
   const isPDF = mimeType.includes('pdf');
@@ -61,23 +55,9 @@ function DocumentViewerModal({
     setScale(prev => Math.max(prev - 0.2, 0.5));
   };
 
-  const handleDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
-    setNumPages(numPages);
-    setIsLoading(false);
-    setError(null);
-  };
-
-  const handleDocumentLoadError = (error: Error) => {
-    console.error('Error loading PDF:', error);
-    setError('Failed to load PDF document');
-    setIsLoading(false);
-  };
-
   const resetView = () => {
     setScale(1);
     setPosition({ x: 0, y: 0 });
-    setIsLoading(true);
-    setError(null);
     setCurrentPage(1);
   };
 
@@ -118,19 +98,10 @@ function DocumentViewerModal({
             {isPDF ? (
               <Document
                 file={documentUrl}
-                onLoadSuccess={handleDocumentLoadSuccess}
-                onLoadError={handleDocumentLoadError}
-                error={
-                  <div className="flex items-center justify-center h-[90vh] text-destructive">
-                    Failed to load PDF
-                  </div>
-                }
+                loading={<div className="flex items-center justify-center h-[90vh]"><Loader2 className="h-8 w-8 animate-spin" /></div>}
+                error={<div className="flex items-center justify-center h-[90vh] text-destructive">Failed to load PDF</div>}
               >
-                <Page 
-                  pageNumber={currentPage}
-                  scale={scale}
-                  className="shadow-lg"
-                />
+                <Page pageNumber={1} scale={scale} />
               </Document>
             ) : (
               <img 
@@ -138,7 +109,6 @@ function DocumentViewerModal({
                 alt="Document preview" 
                 className="max-w-none"
                 draggable={false}
-                onLoad={() => setIsLoading(false)}
               />
             )}
           </div>
