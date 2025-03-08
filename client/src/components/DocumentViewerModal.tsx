@@ -105,11 +105,17 @@ function DocumentViewerModal({
           )}
 
           {isPDF ? (
-            <iframe
-              src={urlData.url}
-              className="w-full h-full border-0"
-              title="PDF Viewer"
-            />
+            <object
+              data={urlData.url}
+              type="application/pdf"
+              className="w-full h-full"
+            >
+              <embed
+                src={urlData.url}
+                type="application/pdf"
+                className="w-full h-full"
+              />
+            </object>
           ) : (
             <div 
               className={cn(
