@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ZoomIn, ZoomOut, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -77,6 +77,9 @@ function DocumentViewerModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogTitle className="sr-only">
+        Document Viewer
+      </DialogTitle>
       <DialogContent className="max-w-[90vw] max-h-[90vh] p-0">
         <div className="fixed top-4 right-4 z-50 flex gap-2">
           {!isPDF && (
@@ -114,15 +117,17 @@ function DocumentViewerModal({
           )}
 
           {isPDF ? (
-            <iframe
-              src={urlData.url}
-              className="w-full h-full border-0"
-              onLoad={() => setIsLoading(false)}
-              onError={() => {
-                setError("Failed to load PDF. Please try downloading it instead.");
-                setIsLoading(false);
-              }}
-            />
+            <div className="flex flex-col items-center justify-center h-full">
+              <p className="text-center mb-4">
+                PDF viewing is currently not supported in the browser.
+              </p>
+              <Button 
+                variant="outline"
+                onClick={() => window.open(urlData.url, '_blank')}
+              >
+                Download PDF
+              </Button>
+            </div>
           ) : (
             <div 
               className={cn(
