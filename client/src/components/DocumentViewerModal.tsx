@@ -4,6 +4,10 @@ import { ZoomIn, ZoomOut, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
+import { Document, Page, pdfjs } from 'react-pdf';
+
+// Set the worker source for react-pdf
+pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.js`;
 
 interface DocumentViewerModalProps {
   isOpen: boolean;
@@ -24,6 +28,8 @@ function DocumentViewerModal({
   const [startPosition, setStartPosition] = React.useState({ x: 0, y: 0 });
   const [error, setError] = React.useState<string | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [numPages, setNumPages] = React.useState<number | null>(null);
+  const [pageNumber, setPageNumber] = React.useState(1);
 
   const isPDF = mimeType.includes('pdf');
 
@@ -64,12 +70,18 @@ function DocumentViewerModal({
     setScale(prev => Math.max(prev - 0.2, 0.5));
   };
 
+  const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
+    setNumPages(numPages);
+    setIsLoading(false);
+  };
+
   React.useEffect(() => {
     if (!isOpen) {
       setScale(1);
       setPosition({ x: 0, y: 0 });
       setError(null);
       setIsLoading(true);
+      setPageNumber(1);
     }
   }, [isOpen]);
 
@@ -79,23 +91,19 @@ function DocumentViewerModal({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-[90vw] max-h-[90vh] p-0">
         <div className="fixed top-4 right-4 z-50 flex gap-2">
-          {!isPDF && (
-            <>
-              <Button variant="outline" size="icon" onClick={handleZoomIn}>
-                <ZoomIn className="h-4 w-4" />
-              </Button>
-              <Button variant="outline" size="icon" onClick={handleZoomOut}>
-                <ZoomOut className="h-4 w-4" />
-              </Button>
-            </>
-          )}
+          <Button variant="outline" size="icon" onClick={handleZoomIn}>
+            <ZoomIn className="h-4 w-4" />
+          </Button>
+          <Button variant="outline" size="icon" onClick={handleZoomOut}>
+            <ZoomOut className="h-4 w-4" />
+          </Button>
           <Button variant="outline" size="icon" onClick={onClose}>
             <X className="h-4 w-4" />
           </Button>
         </div>
 
         <div 
-          className="w-full h-[90vh] overflow-hidden relative bg-background"
+          className="w-full h-[90vh] overflow-auto relative bg-background"
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
@@ -114,15 +122,21 @@ function DocumentViewerModal({
           )}
 
           {isPDF ? (
-            <iframe
-              src={urlData.url}
-              className="w-full h-full border-0"
-              onLoad={() => setIsLoading(false)}
-              onError={() => {
+            <Document
+              file={urlData.url}
+              onLoadSuccess={onDocumentLoadSuccess}
+              onLoadError={() => {
                 setError("Failed to load PDF");
                 setIsLoading(false);
               }}
-            />
+              className="flex justify-center"
+            >
+              <Page 
+                pageNumber={pageNumber} 
+                scale={scale}
+                className="shadow-lg"
+              />
+            </Document>
           ) : (
             <div 
               className={cn(
