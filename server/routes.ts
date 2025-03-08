@@ -343,6 +343,55 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add new path-based document viewing endpoint
+  app.get("/api/documents/view", requireAuth, async (req, res) => {
+    try {
+      const { path } = req.query;
+
+      if (!path) {
+        return res.status(400).json({ error: "Document path is required" });
+      }
+
+      try {
+        // Get container client using the correct container name
+        const containerClient = blobServiceClient.getContainerClient("credential-documents");
+        const blobClient = containerClient.getBlobClient(path as string);
+
+        // Get blob properties to set correct headers
+        const properties = await blobClient.getProperties();
+
+        // Set response headers for direct viewing
+        res.setHeader('Content-Type', properties.contentType || 'application/pdf');
+        res.setHeader('Content-Length', properties.contentLength || '');
+        res.setHeader('Content-Disposition', 'inline');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.setHeader('Accept-Ranges', 'bytes');
+
+        // Stream the blob directly to response
+        const downloadResponse = await blobClient.download();
+        if (!downloadResponse.readableStreamBody) {
+          throw new Error('No readable stream available');
+        }
+
+        downloadResponse.readableStreamBody.pipe(res);
+
+      } catch (error) {
+        console.error('Error streaming document:', error);
+        res.status(500).json({
+          error: "Failed to stream document",
+          details: error instanceof Error ? error.message : String(error)
+        });
+      }
+
+    } catch (error) {
+      console.error('Error in document view endpoint:', error);
+      res.status(500).json({
+        error: "Failed to process document request",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Add the delete document endpoint after the existing document endpoints
   app.delete("/api/documents/:documentId", requireAuth, async (req, res) => {
     try {

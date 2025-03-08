@@ -1,13 +1,8 @@
-import { useState, useEffect } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { useState } from 'react';
 
 function TestPage() {
   const [error, setError] = useState<string | null>(null);
+  const documentPath = "3/cv_2025-03-08/271_v38_CV.pdf";
 
   return (
     <div className="container mx-auto p-8">
@@ -21,7 +16,7 @@ function TestPage() {
           <div className="border rounded-lg p-4 bg-white">
             <div className="w-full h-[600px] overflow-hidden">
               <object
-                data="/api/documents/273/view"
+                data={`/api/documents/view?path=${encodeURIComponent(documentPath)}`}
                 type="application/pdf"
                 className="w-full h-full"
               >
