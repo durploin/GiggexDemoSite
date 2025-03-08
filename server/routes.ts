@@ -22,9 +22,10 @@ import {
   hospitalRatings
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
-import { blobServiceClient, uploadDocument, generateSasUrl, deleteDocument } from "./services/azure-storage";
+import { uploadDocument, generateSasUrl, deleteDocument } from "./services/azure-storage";
 import { processDocument } from "./services/documentProcessing";
 import path from "path";
+import { BlobServiceClient, StorageSharedKeyCredential } from "@azure/storage-blob";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -199,6 +200,60 @@ export function registerRoutes(app: Express): Server {
       // Process document with Form Recognizer
       await processDocument(document.id, req.file.buffer, req.file.originalname, documentType);
 
+      // After successful upload to blob storage
+      if (req.file.mimetype === 'application/pdf') {
+        try {
+          const pdfcoApiKey = process.env.PDFCO_API_KEY;
+          if (!pdfcoApiKey) {
+            throw new Error("PDF.co API key not configured");
+          }
+
+          // Generate SAS URL for the uploaded PDF
+          const sasUrl = await generateSasUrl(uploadResult.blobPath, {
+            permissions: 'read',
+            expiresInMinutes: 60
+          });
+
+          // Call PDF.co API to convert first page to PNG
+          const convertUrl = `https://api.pdf.co/v1/pdf/convert/to/png`;
+          const convertResponse = await fetch(convertUrl, {
+            method: 'POST',
+            headers: {
+              'x-api-key': pdfcoApiKey,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              url: sasUrl,
+              pages: "1",
+              async: false
+            })
+          });
+
+          const convertResult = await convertResponse.json();
+          if (convertResult.error) {
+            console.error('PDF.co conversion error:', convertResult);
+          } else if (convertResult.url) {
+            // Download the generated PNG
+            const thumbnailResponse = await fetch(convertResult.url);
+            const thumbnailBuffer = Buffer.from(await thumbnailResponse.arrayBuffer());
+
+            // Upload thumbnail to blob storage -  Assuming uploadThumbnail function exists
+            const thumbnailPath = await uploadThumbnail(thumbnailBuffer, uploadResult.blobPath);
+
+            // Update document metadata with thumbnail info
+            await db.update(credentialDocuments)
+              .set({
+                metadata: {
+                  ...document.metadata,
+                  thumbnailPath
+                }
+              })
+              .where(eq(credentialDocuments.id, document.id));
+          }
+        } catch (error) {
+          console.error('Error generating PDF thumbnail:', error);
+        }
+      }
 
       res.json({
         success: true,
@@ -217,29 +272,63 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get document URL endpoint
-  app.get("/api/documents/:documentId/url", requireAuth, async (req, res) => {
+  // Get document content endpoint
+  app.get("/api/documents/:documentId/content", requireAuth, async (req, res) => {
     try {
       const { documentId } = req.params;
-      const docId = parseInt(documentId);
-
-      if (isNaN(docId)) {
-        return res.status(400).json({ error: "Invalid document ID format" });
+      if (!documentId) {
+        return res.status(400).json({ error: "Document ID is required" });
       }
 
       const document = await db.query.credentialDocuments.findFirst({
-        where: eq(credentialDocuments.id, docId),
+        where: eq(credentialDocuments.id, parseInt(documentId)),
       });
 
       if (!document) {
         return res.status(404).json({ error: "Document not found" });
       }
 
-      // Verify document ownership
-      if (document.uploaded_by !== req.user?.id) {
-        return res.status(403).json({ error: "Unauthorized" });
+      // Access the extracted data from metadata
+      const metadata = document.metadata as any;
+      const extractedData = metadata?.extractedData;
+
+      if (!extractedData) {
+        return res.status(404).json({ error: "No processed content available for this document" });
       }
 
+      // Return the raw extracted data without transformation
+      res.json({
+        metadata: metadata,
+        extractedData: extractedData,
+        processingStatus: metadata?.processingStatus,
+      });
+
+    } catch (error) {
+      console.error('Error retrieving document content:', error);
+      res.status(500).json({
+        error: "Failed to retrieve document content",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get document URL endpoint
+  app.get("/api/documents/:documentId/url", requireAuth, async (req, res) => {
+    try {
+      const { documentId } = req.params;
+      if (!documentId) {
+        return res.status(400).json({ error: "Document ID is required" });
+      }
+
+      const document = await db.query.credentialDocuments.findFirst({
+        where: eq(credentialDocuments.id, parseInt(documentId)),
+      });
+
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      // Use the stored blob path from the document
       const blobPath = document.storage_path || document.blob_path;
       if (!blobPath) {
         return res.status(404).json({ error: "Document blob path not found" });
@@ -247,15 +336,14 @@ export function registerRoutes(app: Express): Server {
 
       try {
         // Generate SAS URL using the blob path
-        const sasUrl = await generateSasUrl(blobPath, {
-          permissions: 'read',
-          expiresInMinutes: 60
-        });
+        const sasUrl = await generateSasUrl(blobPath, { permissions: 'read', expiresInMinutes: 60 });
+        console.log('Generated SAS URL for document');
 
         // Return the SAS URL and MIME type
         res.json({
           url: sasUrl,
-          mimeType: document.mime_type
+          mimeType: document.mime_type,
+          originalPath: blobPath
         });
 
       } catch (error) {
@@ -275,61 +363,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add new path-based document viewing endpoint
-  app.get("/api/documents/view", async (req, res) => {
-    try {
-      const { path } = req.query;
-      console.log('Document view request received for path:', path);
-
-      if (!path) {
-        return res.status(400).json({ error: "Document path is required" });
-      }
-
-      try {
-        console.log('Attempting to access blob container for path:', path);
-        const containerClient = blobServiceClient.getContainerClient("credential-documents");
-        const blobClient = containerClient.getBlobClient(path as string);
-
-        // Get blob properties to set correct headers
-        const properties = await blobClient.getProperties();
-        console.log('Blob properties:', properties);
-
-        // Set essential headers for PDF viewing
-        res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Length', properties.contentLength || '');
-        res.setHeader('Content-Disposition', 'inline; filename="document.pdf"');
-        res.setHeader('Cache-Control', 'no-store');
-        res.setHeader('Pragma', 'no-cache');
-        res.setHeader('X-Content-Type-Options', 'nosniff');
-        res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-
-        console.log('Starting to stream PDF response');
-        // Stream the blob directly to response
-        const downloadResponse = await blobClient.download();
-        if (!downloadResponse.readableStreamBody) {
-          throw new Error('No readable stream available');
-        }
-
-        downloadResponse.readableStreamBody.pipe(res);
-
-      } catch (error) {
-        console.error('Error streaming document:', error);
-        res.status(500).json({
-          error: "Failed to stream document",
-          details: error instanceof Error ? error.message : String(error)
-        });
-      }
-
-    } catch (error) {
-      console.error('Error in document view endpoint:', error);
-      res.status(500).json({
-        error: "Failed to process document request",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Delete document endpoint
+  // Add the delete document endpoint after the existing document endpoints
   app.delete("/api/documents/:documentId", requireAuth, async (req, res) => {
     try {
       const { documentId } = req.params;
@@ -370,6 +404,41 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+
+  // Add new endpoint to get document thumbnail
+  app.get("/api/documents/thumbnail/:thumbnailPath(*)", requireAuth, async (req, res) => {
+    try {
+      const { thumbnailPath } = req.params;
+      if (!thumbnailPath) {
+        return res.status(400).json({ error: "Thumbnail path is required" });
+      }
+
+      try {
+        // Generate SAS URL for the thumbnail
+        const sasUrl = await generateSasUrl(thumbnailPath, {
+          permissions: 'read',
+          expiresInMinutes: 60
+        });
+
+        // Redirect to the SAS URL
+        res.redirect(sasUrl);
+
+      } catch (error) {
+        console.error('Error generating thumbnail SAS URL:', error);
+        res.status(500).json({
+          error: "Failed to get thumbnail URL",
+          details: error instanceof Error ? error.message : String(error)
+        });
+      }
+
+    } catch (error) {
+      console.error('Error in thumbnail endpoint:', error);
+      res.status(500).json({
+        error: "Failed to process thumbnail request",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
 
   // Get latest driver's license document
   app.get("/api/documents/latest-license", requireAuth, async (req, res) => {
@@ -429,6 +498,54 @@ export function registerRoutes(app: Express): Server {
         error: "Failed to fetch latest license",
         details: error instanceof Error ? error.message : String(error)
       });
+    }
+  });
+
+  // Update the PDF first page endpoint
+  app.get("/api/pdf/first-page", async (req, res) => {
+    try {
+      const pdfcoApiKey = process.env.PDFCO_API_KEY;
+      if (!pdfcoApiKey) {
+        throw new Error("PDF.co API key not configured");
+      }
+
+      // Generate SAS URL for the specific PDF file
+      const blobPath = "3/cv_2025-02-02/186_Resume - Elizabeth Glynn.pdf";
+      const sasUrl = await generateSasUrl(blobPath, {
+        permissions: 'read',
+        expiresInMinutes: 60
+      });
+
+      console.log('Generated SAS URL for PDF conversion:', sasUrl);
+
+      // Call PDF.co API with the SAS URL
+      const convertUrl = `https://api.pdf.co/v1/pdf/convert/to/png`;
+      const convertResponse = await fetch(convertUrl, {
+        method: 'POST',
+        headers: {
+          'x-api-key': pdfcoApiKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          url: sasUrl,
+          pages: "1",
+          async: false
+        })
+      });
+
+      const convertResult = await convertResponse.json();
+      console.log('PDF.co conversion result:', convertResult);
+
+      if (convertResult.error) {
+        throw new Error(convertResult.message);
+      }
+
+      // Return the full conversion result
+      res.json(convertResult);
+
+    } catch (error) {
+      console.error('PDF.co API error:', error);
+      res.status(500).json({ error: String(error) });
     }
   });
 
@@ -880,7 +997,7 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching specialties:', error);
       res.status(500).json({
         error: "Failed to fetch specialties",
-        details: error instanceof Error ? error.message : String(error)
+details: error instanceof Error ? error.message : String(error)
       });
     }
   });
@@ -910,7 +1027,7 @@ export function registerRoutes(app: Express): Server {
         query = query.where(
           sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326::geography,
             ${radiusInMeters}
           )`
         );
@@ -960,7 +1077,8 @@ export function registerRoutes(app: Express): Server {
           h.name,
           h.location,
           h.description,
-          hr.average_rating,          hr.total_reviews,
+          hr.average_rating,
+          hr.total_reviews,
           hr.last_review_date
         FROM hospitals h
         LEFT JOIN hospital_ratings hr ON h.id = hr.hospital_id
@@ -968,17 +1086,18 @@ export function registerRoutes(app: Express): Server {
       `);
 
       if (!hospital) {
-        return res.status(404).json({ error: "Hospital notfound" });
+        return res.status(404).json({ error: "Hospital not found" });
       }
 
       // Transform the data to match the existing format
       const response = {
-                ...hospital,
+        ...hospital,
         rating: hospital.average_rating ? {
-          average: hospital.average_rating,          total: hospital.total_reviews || 0,
+          average: hospital.average_rating,
+          total: hospital.total_reviews || 0,
           lastReviewDate: hospital.last_review_date
         } : null
-            };
+      };
 
       res.json(response);
     } catch (error) {

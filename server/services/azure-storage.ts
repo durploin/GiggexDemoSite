@@ -1,45 +1,16 @@
-import { BlobServiceClient, BlobSASPermissions, StorageSharedKeyCredential, BlobSASSignatureValues } from "@azure/storage-blob";
+import { BlobServiceClient, BlobSASPermissions, StorageSharedKeyCredential } from "@azure/storage-blob";
 import { randomUUID } from "crypto";
 
 if (!process.env.AZURE_STORAGE_CONNECTION_STRING) {
   throw new Error("Azure Storage connection string not configured");
 }
 
-export const blobServiceClient = BlobServiceClient.fromConnectionString(
+const blobServiceClient = BlobServiceClient.fromConnectionString(
   process.env.AZURE_STORAGE_CONNECTION_STRING
 );
 
 // Default container for storing credential documents
 const DEFAULT_CONTAINER = "credential-documents";
-
-// Add CORS setup function
-export async function setupBlobServiceCORS() {
-  try {
-    const serviceProperties = await blobServiceClient.getProperties();
-
-    // Configure CORS
-    const corsRules = {
-      corsRules: [{
-        allowedOrigins: ["*"],  // In production, replace with specific domain
-        allowedMethods: ["GET", "HEAD", "POST", "OPTIONS", "PUT"],
-        allowedHeaders: ["*"],
-        exposedHeaders: ["*"],
-        maxAgeInSeconds: 3600
-      }]
-    };
-
-    await blobServiceClient.setProperties({
-      ...serviceProperties,
-      ...corsRules
-    });
-
-    console.log('Successfully configured CORS for blob service');
-    return true;
-  } catch (error) {
-    console.error('Error configuring CORS:', error);
-    throw new Error(`Failed to configure CORS: ${error instanceof Error ? error.message : String(error)}`);
-  }
-}
 
 export async function ensureContainer() {
   try {
@@ -132,6 +103,12 @@ interface GenerateSasUrlOptions {
 
 export async function generateSasUrl(blobPath: string, options: GenerateSasUrlOptions) {
   try {
+    console.log('Generating SAS URL for blob:', {
+      blobPath,
+      permissions: options.permissions,
+      expiresInMinutes: options.expiresInMinutes
+    });
+
     const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
     const blobClient = containerClient.getBlobClient(blobPath);
 
@@ -157,22 +134,17 @@ export async function generateSasUrl(blobPath: string, options: GenerateSasUrlOp
     const expiresOn = new Date(startsOn);
     expiresOn.setMinutes(startsOn.getMinutes() + (options.expiresInMinutes || 60));
 
-    // Get blob properties to check content type
-    const properties = await blobClient.getProperties();
-    const contentType = properties.contentType || 'application/octet-stream';
-    const isPDF = contentType.includes('pdf') || blobPath.toLowerCase().endsWith('.pdf');
-
-    // Generate SAS token with proper content disposition
-    const sasOptions: BlobSASSignatureValues = {
-      containerName: DEFAULT_CONTAINER,
+    // Generate SAS URL
+    const sasUrl = await blobClient.generateSasUrl({
       permissions: permissions,
       expiresOn: expiresOn,
-      contentDisposition: isPDF ? 'inline' : 'attachment',
-      contentType: contentType
-    };
+    });
 
-    // Generate SAS URL
-    const sasUrl = await blobClient.generateSasUrl(sasOptions);
+    console.log('Generated SAS URL successfully:', {
+      blobPath,
+      urlGenerated: true,
+      expiresAt: expiresOn
+    });
 
     return sasUrl;
   } catch (error) {
@@ -291,9 +263,9 @@ export async function getBlobAsBase64(blobPath: string): Promise<{ base64: strin
       stream.on('end', () => {
         const buffer = Buffer.concat(chunks);
         const base64 = buffer.toString('base64');
-        resolve({
+        resolve({ 
           base64,
-          mimeType
+          mimeType 
         });
       });
 
@@ -310,6 +282,6 @@ export async function getBlobAsBase64(blobPath: string): Promise<{ base64: strin
 }
 
 // Add new function for base64 to buffer conversion
-export function base64ToBuffer(base64: string): Buffer {
-  return Buffer.from(base64, 'base64');
+function base64ToBuffer(base64: string): Buffer {
+  return Buffer.from(base64.split(',')[1], 'base64');
 }
