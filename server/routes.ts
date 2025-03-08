@@ -65,40 +65,53 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get user's documents
+  // Add new route for serving documents
   app.get("/api/documents", requireAuth, async (req, res) => {
+    const { path } = req.query;
+
+    if (!path) {
+      return res.status(400).json({ error: "Missing file path" });
+    }
+
     try {
-      const userId = req.user?.id;
-      if (!userId) {
-        return res.status(401).json({ error: "User ID not found" });
+      // Get Azure storage credentials
+      const storageAccount = process.env.AZURE_STORAGE_ACCOUNT;
+      const accountKey = process.env.AZURE_STORAGE_KEY;
+
+      if (!storageAccount || !accountKey) {
+        throw new Error("Azure storage credentials not configured");
       }
 
-      const documents = await db
-        .select({
-          id: credentialDocuments.id,
-          credential_id: credentialDocuments.credential_id,
-          document_type: credentialDocuments.document_type,
-          file_name: credentialDocuments.file_name,
-          file_url: credentialDocuments.file_url,
-          mime_type: credentialDocuments.mime_type,
-          file_size: credentialDocuments.file_size,
-          verification_status: credentialDocuments.verification_status,
-          created_at: credentialDocuments.created_at,
-          updated_at: credentialDocuments.updated_at,
-        })
-        .from(credentialDocuments)
-        .where(eq(credentialDocuments.uploaded_by, userId))
-        .orderBy(desc(credentialDocuments.created_at));
+      // Create blob service client
+      const sharedKeyCredential = new StorageSharedKeyCredential(storageAccount, accountKey);
+      const blobServiceClient = new BlobServiceClient(
+        `https://${storageAccount}.blob.core.windows.net`,
+        sharedKeyCredential
+      );
 
-      res.json(documents);
+      // Get container client
+      const containerClient = blobServiceClient.getContainerClient("credential-documents");
+      const blobClient = containerClient.getBlobClient(path as string);
+
+      // Stream the file directly
+      const downloadResponse = await blobClient.download();
+
+      // Set headers
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", "inline");
+
+      // Pipe the response
+      downloadResponse.readableStreamBody?.pipe(res);
+
     } catch (error) {
-      console.error('Error fetching documents:', error);
+      console.error("Error serving document:", error);
       res.status(500).json({
-        error: "Failed to fetch documents",
+        error: "Failed to fetch PDF",
         details: error instanceof Error ? error.message : String(error)
       });
     }
   });
+
 
   // Document upload endpoint
   app.post("/api/documents/upload", requireAuth, upload.single('file'), async (req, res) => {
@@ -403,7 +416,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
 
   // Add new endpoint to get document thumbnail
   app.get("/api/documents/thumbnail/:thumbnailPath(*)", requireAuth, async (req, res) => {
@@ -1072,7 +1084,7 @@ export function registerRoutes(app: Express): Server {
 
       // Get hospital details with direct SQL for ratings
       const [hospital] = await db.execute(sql`
-        SELECT 
+        SELECT
           h.id,
           h.name,
           h.location,
@@ -1115,7 +1127,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       const result = await db.execute(sql`
-        SELECT 
+        SELECT
           id,
           rating,
           comment,
@@ -1330,7 +1342,7 @@ export function registerRoutes(app: Express): Server {
       // Insert test jobs
       const result = await db.insert(jobListings).values(jobs).returning();
 
-      res.json({ 
+      res.json({
         message: "Test jobs created successfully",
         jobsCreated: result.length,
         jobs: result
