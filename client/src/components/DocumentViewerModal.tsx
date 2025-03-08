@@ -23,6 +23,7 @@ function DocumentViewerModal({
   const [position, setPosition] = React.useState({ x: 0, y: 0 });
   const [startPosition, setStartPosition] = React.useState({ x: 0, y: 0 });
   const [error, setError] = React.useState<string | null>(null);
+  const [isLoading, setIsLoading] = React.useState(true);
 
   const { data: urlData } = useQuery({
     queryKey: [`/api/documents/${documentId}/url`],
@@ -67,8 +68,15 @@ function DocumentViewerModal({
       setScale(1);
       setPosition({ x: 0, y: 0 });
       setError(null);
+      setIsLoading(true);
     }
   }, [isOpen]);
+
+  React.useEffect(() => {
+    if (urlData?.url) {
+      setIsLoading(false);
+    }
+  }, [urlData?.url]);
 
   if (!urlData?.url) return null;
 
@@ -98,6 +106,12 @@ function DocumentViewerModal({
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
         >
+          {isLoading && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              Loading...
+            </div>
+          )}
+
           {error && (
             <div className="absolute inset-0 flex items-center justify-center text-destructive">
               {error}
@@ -109,12 +123,9 @@ function DocumentViewerModal({
               data={urlData.url}
               type="application/pdf"
               className="w-full h-full"
+              onError={() => setError("Failed to load PDF")}
             >
-              <embed
-                src={urlData.url}
-                type="application/pdf"
-                className="w-full h-full"
-              />
+              <p>Unable to display PDF. <a href={urlData.url} target="_blank" rel="noopener noreferrer">Download Instead</a></p>
             </object>
           ) : (
             <div 
@@ -131,6 +142,7 @@ function DocumentViewerModal({
                 alt="Document preview"
                 className="max-w-none"
                 draggable={false}
+                onError={() => setError("Failed to load image")}
               />
             </div>
           )}
