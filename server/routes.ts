@@ -504,14 +504,19 @@ export function registerRoutes(app: Express): Server {
   // Update the PDF first page endpoint
   app.get("/api/pdf/first-page", async (req, res) => {
     try {
+      const { blobPath } = req.query;
+
+      if (!blobPath) {
+        throw new Error("Blob path is required");
+      }
+
       const pdfcoApiKey = process.env.PDFCO_API_KEY;
       if (!pdfcoApiKey) {
         throw new Error("PDF.co API key not configured");
       }
 
-      // Generate SAS URL for the specific PDF file
-      const blobPath = "3/cv_2025-02-02/186_Resume - Elizabeth Glynn.pdf";
-      const sasUrl = await generateSasUrl(blobPath, {
+      // Generate SAS URL for the PDF file
+      const sasUrl = await generateSasUrl(blobPath as string, {
         permissions: 'read',
         expiresInMinutes: 60
       });
@@ -982,7 +987,7 @@ export function registerRoutes(app: Express): Server {
       const professionId = parseInt(req.params.professionId);
       if (isNaN(professionId)) {
         return res.status(400).json({ error: "Invalid profession ID" });
-      }
+      }      }
 
       const specialtiesList = await db
         .select({
@@ -997,7 +1002,7 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching specialties:', error);
       res.status(500).json({
         error: "Failed to fetch specialties",
-details: error instanceof Error ? error.message : String(error)
+        details: error instanceof Error ? error.message : String(error)
       });
     }
   });

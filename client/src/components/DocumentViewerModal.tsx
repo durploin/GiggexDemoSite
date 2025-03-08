@@ -9,6 +9,7 @@ interface DocumentViewerModalProps {
   onClose: () => void;
   documentUrl: string;
   mimeType: string;
+  blobPath?: string;  // Add blobPath prop
 }
 
 function DocumentViewerModal({
@@ -16,6 +17,7 @@ function DocumentViewerModal({
   onClose,
   documentUrl,
   mimeType,
+  blobPath,
 }: DocumentViewerModalProps) {
   const [scale, setScale] = React.useState(1);
   const [isDragging, setIsDragging] = React.useState(false);
@@ -28,16 +30,16 @@ function DocumentViewerModal({
   const isPDF = mimeType.includes('pdf');
 
   React.useEffect(() => {
-    if (isPDF && isOpen) {
+    if (isPDF && isOpen && blobPath) {
       setIsLoading(true);
-      // Using GET request as shown in TestPage.tsx
-      fetch('/api/pdf/first-page')
+      // Pass the blobPath as a query parameter
+      fetch(`/api/pdf/first-page?blobPath=${encodeURIComponent(blobPath)}`)
         .then(res => res.json())
         .then(data => {
           if (data.error) {
             setError(data.error);
-          } else if (data.urls && data.urls[0]) {
-            setPdfImage(data.urls[0]);
+          } else if (data.url) {
+            setPdfImage(data.url);
           } else {
             setError('No PNG URL returned from conversion');
           }
@@ -45,7 +47,7 @@ function DocumentViewerModal({
         .catch(err => setError(String(err)))
         .finally(() => setIsLoading(false));
     }
-  }, [isPDF, isOpen, documentUrl]);
+  }, [isPDF, isOpen, blobPath]);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     setIsDragging(true);
