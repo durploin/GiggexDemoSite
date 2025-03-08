@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Document, Page, pdfjs } from "react-pdf";
-import { ZoomIn, ZoomOut, X } from "lucide-react";
+import { ZoomIn, ZoomOut, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +21,8 @@ function DocumentViewerModal({
   documentUrl,
   mimeType,
 }: DocumentViewerModalProps) {
+  const [numPages, setNumPages] = React.useState<number | null>(null);
+  const [pageNumber, setPageNumber] = React.useState(1);
   const [scale, setScale] = React.useState(1);
   const [isDragging, setIsDragging] = React.useState(false);
   const [position, setPosition] = React.useState({ x: 0, y: 0 });
@@ -57,14 +59,41 @@ function DocumentViewerModal({
     setScale(prev => Math.max(prev - 0.2, 0.5));
   };
 
+  const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
+    setNumPages(numPages);
+    setPageNumber(1);
+  };
+
+  const changePage = (offset: number) => {
+    if (!numPages) return;
+    setPageNumber(prevPageNumber => {
+      const newPageNumber = prevPageNumber + offset;
+      return Math.max(1, Math.min(newPageNumber, numPages));
+    });
+  };
+
+  const previousPage = () => changePage(-1);
+  const nextPage = () => changePage(1);
+
   return (
     <Dialog open={isOpen} onOpenChange={() => {
       onClose();
       setScale(1);
       setPosition({ x: 0, y: 0 });
+      setPageNumber(1);
     }}>
       <DialogContent className="max-w-[90vw] max-h-[90vh] p-0">
         <div className="fixed top-4 right-4 z-50 flex gap-2">
+          {isPDF && numPages && numPages > 1 && (
+            <>
+              <Button variant="outline" size="icon" onClick={previousPage} disabled={pageNumber <= 1}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="icon" onClick={nextPage} disabled={pageNumber >= numPages}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </>
+          )}
           <Button variant="outline" size="icon" onClick={handleZoomIn}>
             <ZoomIn className="h-4 w-4" />
           </Button>
@@ -95,9 +124,19 @@ function DocumentViewerModal({
             {isPDF ? (
               <Document
                 file={documentUrl}
-                loading={<div className="flex items-center justify-center h-full">Loading PDF...</div>}
+                onLoadSuccess={onDocumentLoadSuccess}
+                loading={
+                  <div className="flex items-center justify-center h-full text-muted-foreground">
+                    Loading PDF...
+                  </div>
+                }
               >
-                <Page pageNumber={1} scale={1} />
+                <Page 
+                  pageNumber={pageNumber} 
+                  scale={1}
+                  renderAnnotationLayer={false}
+                  renderTextLayer={false}
+                />
               </Document>
             ) : (
               <img 
