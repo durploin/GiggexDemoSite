@@ -997,7 +997,7 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching specialties:', error);
       res.status(500).json({
         error: "Failed to fetch specialties",
-details: error instanceof Error ? error.message : String(error)
+        details: error instanceof Error ? error.message : String(error)
       });
     }
   });
@@ -1466,6 +1466,62 @@ details: error instanceof Error ? error.message : String(error)
       console.error('Error withdrawing application:', error);
       res.status(500).json({
         error: "Failed to withdraw application",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Add this new route after the existing document routes
+  // Document view endpoint
+  app.get("/api/documents/view", requireAuth, async (req, res) => {
+    try {
+      const { path } = req.query;
+      if (!path) {
+        return res.status(400).json({ error: "Document path is required" });
+      }
+
+      // Access the blob container
+      console.log('Document view request received for path:', path);
+
+      const storageAccount = "cloudburstdev";
+      const containerName = "credential-documents";
+      const accountKey = process.env.AZURE_STORAGE_KEY;
+
+      if (!accountKey) {
+        throw new Error("Azure storage key not configured");
+      }
+
+      const sharedKeyCredential = new StorageSharedKeyCredential(storageAccount, accountKey);
+      const blobServiceClient = new BlobServiceClient(
+        `https://${storageAccount}.blob.core.windows.net`,
+        sharedKeyCredential
+      );
+
+      const containerClient = blobServiceClient.getContainerClient(containerName);
+      const blobClient = containerClient.getBlobClient(path as string);
+
+      console.log('Attempting to access blob container for path:', path);
+
+      // Get blob properties to verify existence and content type
+      const properties = await blobClient.getProperties();
+      console.log('Blob properties:', properties);
+
+      // Set appropriate headers
+      res.setHeader('Content-Type', properties.contentType || 'application/pdf');
+      res.setHeader('Content-Length', properties.contentLength || 0);
+      if (properties.contentDisposition) {
+        res.setHeader('Content-Disposition', properties.contentDisposition);
+      }
+
+      // Stream the PDF
+      console.log('Starting to stream PDF response');
+      const downloadResponse = await blobClient.download();
+      downloadResponse.readableStreamBody?.pipe(res);
+
+    } catch (error) {
+      console.error('Error serving document:', error);
+      res.status(500).json({
+        error: "Failed to serve document",
         details: error instanceof Error ? error.message : String(error)
       });
     }
