@@ -286,23 +286,35 @@ export function registerRoutes(app: Express): Server {
       }
 
       try {
-        console.log('Generating SAS URL for path:', path);
-        // Generate SAS URL using the blob path
-        const sasUrl = await generateSasUrl(path as string, {
-          permissions: 'read',
-          expiresInMinutes: 60
-        });
+        console.log('Attempting to access blob container for path:', path);
+        // Get container client using the correct container name
+        const containerClient = blobServiceClient.getContainerClient("credential-documents");
+        const blobClient = containerClient.getBlobClient(path as string);
 
-        // Return the URL and content type
-        res.json({
-          url: sasUrl,
-          contentType: 'application/pdf'
-        });
+        // Get blob properties to set correct headers
+        const properties = await blobClient.getProperties();
+        console.log('Blob properties:', properties);
+
+        // Set essential headers for PDF viewing
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Length', properties.contentLength || '');
+        res.setHeader('Content-Disposition', 'inline; filename="document.pdf"');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.setHeader('Accept-Ranges', 'bytes');
+
+        console.log('Starting to stream PDF response');
+        // Stream the blob directly to response
+        const downloadResponse = await blobClient.download();
+        if (!downloadResponse.readableStreamBody) {
+          throw new Error('No readable stream available');
+        }
+
+        downloadResponse.readableStreamBody.pipe(res);
 
       } catch (error) {
-        console.error('Error generating SAS URL:', error);
+        console.error('Error streaming document:', error);
         res.status(500).json({
-          error: "Failed to generate document URL",
+          error: "Failed to stream document",
           details: error instanceof Error ? error.message : String(error)
         });
       }
