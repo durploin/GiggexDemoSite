@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Document, Page } from "react-pdf";
-import { ZoomIn, ZoomOut, X, Loader2 } from "lucide-react";
+import { ZoomIn, ZoomOut, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +22,6 @@ function DocumentViewerModal({
   const [isDragging, setIsDragging] = React.useState(false);
   const [position, setPosition] = React.useState({ x: 0, y: 0 });
   const [startPosition, setStartPosition] = React.useState({ x: 0, y: 0 });
-  const [currentPage, setCurrentPage] = React.useState(1);
 
   const isPDF = mimeType.includes('pdf');
 
@@ -58,7 +57,6 @@ function DocumentViewerModal({
   const resetView = () => {
     setScale(1);
     setPosition({ x: 0, y: 0 });
-    setCurrentPage(1);
   };
 
   return (
@@ -98,8 +96,8 @@ function DocumentViewerModal({
             {isPDF ? (
               <Document
                 file={documentUrl}
-                loading={<div className="flex items-center justify-center h-[90vh]"><Loader2 className="h-8 w-8 animate-spin" /></div>}
-                error={<div className="flex items-center justify-center h-[90vh] text-destructive">Failed to load PDF</div>}
+                loading={<div>Loading...</div>}
+                error={<div>Failed to load PDF</div>}
               >
                 <Page pageNumber={1} scale={scale} />
               </Document>
