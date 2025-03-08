@@ -367,12 +367,14 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/documents/:documentId/view", requireAuth, async (req, res) => {
     try {
       const { documentId } = req.params;
-      if (!documentId) {
-        return res.status(400).json({ error: "Document ID is required" });
+      const docId = parseInt(documentId);
+
+      if (isNaN(docId)) {
+        return res.status(400).json({ error: "Invalid document ID format" });
       }
 
       const document = await db.query.credentialDocuments.findFirst({
-        where: eq(credentialDocuments.id, parseInt(documentId)),
+        where: eq(credentialDocuments.id, docId),
       });
 
       if (!document) {
@@ -386,21 +388,30 @@ export function registerRoutes(app: Express): Server {
       }
 
       try {
-        // Get the blob content - Placeholder implementation
-        const { base64, mimeType } = await getBlobAsBase64(blobPath);
+        const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
+        const blobClient = containerClient.getBlobClient(blobPath);
 
-        // Set appropriate headers for viewing
+        // Get blob properties for mime type
+        const properties = await blobClient.getProperties();
+        const mimeType = properties.contentType || 'application/octet-stream';
+
+        // Download the blob
+        const downloadResponse = await blobClient.download();
+
+        // Stream the blob content directly to the response
         res.setHeader('Content-Type', mimeType);
         res.setHeader('Content-Disposition', 'inline');
 
-        // Send the decoded content
-        const buffer = Buffer.from(base64, 'base64');
-        res.send(buffer);
+        if (downloadResponse.readableStreamBody) {
+          downloadResponse.readableStreamBody.pipe(res);
+        } else {
+          throw new Error('No readable stream available');
+        }
 
       } catch (error) {
-        console.error('Error proxying document:', error);
+        console.error('Error streaming document:', error);
         res.status(500).json({
-          error: "Failed to proxy document",
+          error: "Failed to stream document",
           details: error instanceof Error ? error.message : String(error)
         });
       }
@@ -413,7 +424,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
 
   // Add the delete document endpoint after the existing document endpoints
   app.delete("/api/documents/:documentId", requireAuth, async (req, res) => {
@@ -976,7 +986,7 @@ export function registerRoutes(app: Express): Server {
           professionId: users.professionId,
           yearsOfExperience: users.yearsOfExperience,
           certifications: users.certifications,
-          defaultLocationName: users.defaultLocationName,
+defaultLocationName: users.defaultLocationName,
           defaultRadius: users.defaultRadius,
           preferred_city_id: users.preferred_city_id,
           role: users.role,
