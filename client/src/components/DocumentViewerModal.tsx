@@ -7,14 +7,14 @@ import { cn } from "@/lib/utils";
 interface DocumentViewerModalProps {
   isOpen: boolean;
   onClose: () => void;
-  documentUrl: string;
+  documentId: string;
   mimeType: string;
 }
 
 function DocumentViewerModal({
   isOpen,
   onClose,
-  documentUrl,
+  documentId,
   mimeType,
 }: DocumentViewerModalProps) {
   const [scale, setScale] = React.useState(1);
@@ -23,6 +23,7 @@ function DocumentViewerModal({
   const [startPosition, setStartPosition] = React.useState({ x: 0, y: 0 });
 
   const isPDF = mimeType.includes('pdf');
+  const viewUrl = `/api/documents/${documentId}/view`;
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (!isPDF) {
@@ -90,7 +91,7 @@ function DocumentViewerModal({
         >
           {isPDF ? (
             <iframe
-              src={documentUrl}
+              src={viewUrl}
               className="w-full h-full border-0"
               title="PDF Viewer"
             />
@@ -105,7 +106,7 @@ function DocumentViewerModal({
               }}
             >
               <img 
-                src={documentUrl} 
+                src={viewUrl} 
                 alt="Document preview"
                 className="max-w-none"
                 draggable={false}

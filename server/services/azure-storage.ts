@@ -267,9 +267,9 @@ export async function getBlobAsBase64(blobPath: string): Promise<{ base64: strin
       stream.on('end', () => {
         const buffer = Buffer.concat(chunks);
         const base64 = buffer.toString('base64');
-        resolve({ 
+        resolve({
           base64,
-          mimeType 
+          mimeType
         });
       });
 
@@ -286,6 +286,6 @@ export async function getBlobAsBase64(blobPath: string): Promise<{ base64: strin
 }
 
 // Add new function for base64 to buffer conversion
-function base64ToBuffer(base64: string): Buffer {
-  return Buffer.from(base64.split(',')[1], 'base64');
+export function base64ToBuffer(base64: string): Buffer {
+  return Buffer.from(base64, 'base64');
 }

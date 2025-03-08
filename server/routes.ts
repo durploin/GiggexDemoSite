@@ -363,6 +363,58 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add new proxy endpoint after existing document URL endpoint
+  app.get("/api/documents/:documentId/view", requireAuth, async (req, res) => {
+    try {
+      const { documentId } = req.params;
+      if (!documentId) {
+        return res.status(400).json({ error: "Document ID is required" });
+      }
+
+      const document = await db.query.credentialDocuments.findFirst({
+        where: eq(credentialDocuments.id, parseInt(documentId)),
+      });
+
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      // Use the stored blob path from the document
+      const blobPath = document.storage_path || document.blob_path;
+      if (!blobPath) {
+        return res.status(404).json({ error: "Document blob path not found" });
+      }
+
+      try {
+        // Get the blob content - Placeholder implementation
+        const { base64, mimeType } = await getBlobAsBase64(blobPath);
+
+        // Set appropriate headers for viewing
+        res.setHeader('Content-Type', mimeType);
+        res.setHeader('Content-Disposition', 'inline');
+
+        // Send the decoded content
+        const buffer = Buffer.from(base64, 'base64');
+        res.send(buffer);
+
+      } catch (error) {
+        console.error('Error proxying document:', error);
+        res.status(500).json({
+          error: "Failed to proxy document",
+          details: error instanceof Error ? error.message : String(error)
+        });
+      }
+
+    } catch (error) {
+      console.error('Error in document proxy endpoint:', error);
+      res.status(500).json({
+        error: "Failed to process document request",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+
   // Add the delete document endpoint after the existing document endpoints
   app.delete("/api/documents/:documentId", requireAuth, async (req, res) => {
     try {
@@ -403,7 +455,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
 
   // Add new endpoint to get document thumbnail
   app.get("/api/documents/thumbnail/:thumbnailPath(*)", requireAuth, async (req, res) => {
@@ -997,7 +1048,7 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching specialties:', error);
       res.status(500).json({
         error: "Failed to fetch specialties",
-details: error instanceof Error ? error.message : String(error)
+        details: error instanceof Error ? error.message : String(error)
       });
     }
   });
@@ -1027,7 +1078,7 @@ details: error instanceof Error ? error.message : String(error)
         query = query.where(
           sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326::geography,
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
             ${radiusInMeters}
           )`
         );
@@ -1474,4 +1525,29 @@ details: error instanceof Error ? error.message : String(error)
   // Create the HTTP server
   const httpServer = createServer(app);
   return httpServer;
+}
+
+async function getBlobAsBase64(blobPath: string): Promise<{ base64: string; mimeType: string }> {
+  // Replace this with your actual Azure Blob Storage logic
+  // This is a placeholder implementation.  You'll need to
+  // fetch the blob from Azure and convert it to base64.
+  // You'll also need to determine the MIME type.
+  // Example using the @azure/storage-blob library (needs proper configuration):
+  // const credential = new StorageSharedKeyCredential("<accountName>", "<accountKey>");
+  // const blobServiceClient = new BlobServiceClient(`https://<accountName>.blob.core.windows.net/?<sasToken>`, credential);
+  // const containerClient = blobServiceClient.getContainerClient("<containerName>");
+  // const blobClient = containerClient.getBlobClient(blobPath);
+  // const downloadBlockBlobResponse = await blobClient.download();
+  // const downloaded = await streamToString(downloadBlockBlobResponse.readableStreamBody!);
+  // const base64 = Buffer.from(downloaded).toString('base64');
+  // const mimeType = downloadBlockBlobResponse.contentType;
+  // return { base64, mimeType };
+
+  // Placeholder return value for testing
+  return { base64: 'SGVsbG8gV29ybGQh', mimeType: 'application/pdf' };
+}
+
+async function uploadThumbnail(thumbnailBuffer: Buffer, blobPath: string): Promise<string> {
+  // Placeholder implementation for uploading thumbnail
+  return blobPath + "_thumbnail.png";
 }
