@@ -14,6 +14,8 @@ function DocumentViewerModal({
   documentUrl,
   mimeType,
 }: DocumentViewerModalProps) {
+  if (!documentUrl) return null;
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl">
