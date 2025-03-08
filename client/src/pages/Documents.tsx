@@ -9,8 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from 'date-fns';
 import { useLocation } from 'wouter';
 import React from 'react';
-import DocumentViewerModal from "@/components/DocumentViewerModal"; //Import the modal component
-
+import DocumentViewerModal from "@/components/DocumentViewerModal";
 
 interface Category {
   id: number;
@@ -341,7 +340,6 @@ function Documents() {
       .filter(doc => doc.document_type === getDocumentTypeCode(type))
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
-    // If this document type doesn't allow multiple, only return the most recent
     if (!allowsMultiple(type)) {
       return docs.slice(0, 1);
     }
@@ -377,7 +375,7 @@ function Documents() {
   };
 
   const DocumentPreview: FC<{ document: Document }> = ({ document }) => {
-    const [isViewerOpen, setIsViewerOpen] = React.useState(false);
+    const [isViewerOpen, setIsViewerOpen] = useState(false);
     const { data: urlData } = useQuery({
       queryKey: [`/api/documents/${document.id}/url`],
       enabled: true,
@@ -451,7 +449,6 @@ function Documents() {
   const renderUploadComponent = (type: DocumentType, title: string) => {
     const docs = getDocumentsOfType(type);
     const canAddMore = allowsMultiple(type);
-    // For multiple-document types, show form only when explicitly requested or no documents exist
     const showForm = canAddMore ? (showUploadForm[type] || docs.length === 0) : true;
 
     return (
