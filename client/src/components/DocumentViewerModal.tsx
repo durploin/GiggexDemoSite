@@ -1,12 +1,12 @@
 import * as React from "react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Document, Page, pdfjs } from "react-pdf";
 import { ZoomIn, ZoomOut, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-// Initialize PDF.js worker
-pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
+// Initialize PDF.js worker from the public directory
+pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
 
 interface DocumentViewerModalProps {
   isOpen: boolean;
@@ -83,6 +83,10 @@ function DocumentViewerModal({
       setPageNumber(1);
     }}>
       <DialogContent className="max-w-[90vw] max-h-[90vh] p-0">
+        <DialogHeader className="absolute top-2 right-2 z-50">
+          <DialogTitle className="sr-only">Document Preview</DialogTitle>
+        </DialogHeader>
+
         <div className="fixed top-4 right-4 z-50 flex gap-2">
           {isPDF && numPages && numPages > 1 && (
             <>
@@ -128,6 +132,11 @@ function DocumentViewerModal({
                 loading={
                   <div className="flex items-center justify-center h-full text-muted-foreground">
                     Loading PDF...
+                  </div>
+                }
+                error={
+                  <div className="flex items-center justify-center h-full text-destructive">
+                    Error loading PDF. Please try again.
                   </div>
                 }
               >
