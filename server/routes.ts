@@ -304,8 +304,8 @@ export function registerRoutes(app: Express): Server {
       }
 
       try {
-        // Get container client
-        const containerClient = blobServiceClient.getContainerClient("documents"); // Assumed container name
+        // Get container client using the correct container name
+        const containerClient = blobServiceClient.getContainerClient("credential-documents");
         const blobClient = containerClient.getBlobClient(blobPath);
 
         // Get blob properties to set correct headers
