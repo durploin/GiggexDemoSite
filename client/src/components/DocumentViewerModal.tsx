@@ -3,6 +3,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { ZoomIn, ZoomOut, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 
 interface DocumentViewerModalProps {
   isOpen: boolean;
@@ -23,8 +24,12 @@ function DocumentViewerModal({
   const [startPosition, setStartPosition] = React.useState({ x: 0, y: 0 });
   const [error, setError] = React.useState<string | null>(null);
 
+  const { data: urlData } = useQuery({
+    queryKey: [`/api/documents/${documentId}/url`],
+    enabled: isOpen,
+  });
+
   const isPDF = mimeType.includes('pdf');
-  const viewUrl = `/api/documents/${documentId}/view`;
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (!isPDF) {
@@ -65,6 +70,8 @@ function DocumentViewerModal({
     }
   }, [isOpen]);
 
+  if (!urlData?.url) return null;
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-[90vw] max-h-[90vh] p-0">
@@ -99,7 +106,7 @@ function DocumentViewerModal({
 
           {isPDF ? (
             <iframe
-              src={viewUrl}
+              src={urlData.url}
               className="w-full h-full border-0"
               title="PDF Viewer"
             />
@@ -114,7 +121,7 @@ function DocumentViewerModal({
               }}
             >
               <img 
-                src={viewUrl}
+                src={urlData.url}
                 alt="Document preview"
                 className="max-w-none"
                 draggable={false}

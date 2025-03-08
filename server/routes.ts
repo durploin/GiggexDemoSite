@@ -315,19 +315,25 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/documents/:documentId/url", requireAuth, async (req, res) => {
     try {
       const { documentId } = req.params;
-      if (!documentId) {
-        return res.status(400).json({ error: "Document ID is required" });
+      const docId = parseInt(documentId);
+
+      if (isNaN(docId)) {
+        return res.status(400).json({ error: "Invalid document ID format" });
       }
 
       const document = await db.query.credentialDocuments.findFirst({
-        where: eq(credentialDocuments.id, parseInt(documentId)),
+        where: eq(credentialDocuments.id, docId),
       });
 
       if (!document) {
         return res.status(404).json({ error: "Document not found" });
       }
 
-      // Use the stored blob path from the document
+      // Verify document ownership
+      if (document.uploaded_by !== req.user?.id) {
+        return res.status(403).json({ error: "Unauthorized" });
+      }
+
       const blobPath = document.storage_path || document.blob_path;
       if (!blobPath) {
         return res.status(404).json({ error: "Document blob path not found" });
@@ -335,14 +341,15 @@ export function registerRoutes(app: Express): Server {
 
       try {
         // Generate SAS URL using the blob path
-        const sasUrl = await generateSasUrl(blobPath, { permissions: 'read', expiresInMinutes: 60 });
-        console.log('Generated SAS URL for document');
+        const sasUrl = await generateSasUrl(blobPath, {
+          permissions: 'read',
+          expiresInMinutes: 60
+        });
 
         // Return the SAS URL and MIME type
         res.json({
           url: sasUrl,
-          mimeType: document.mime_type,
-          originalPath: blobPath
+          mimeType: document.mime_type
         });
 
       } catch (error) {
@@ -369,7 +376,6 @@ export function registerRoutes(app: Express): Server {
       const docId = parseInt(documentId);
 
       if (isNaN(docId)) {
-        console.error('Invalid document ID format:', documentId);
         return res.status(400).json({ error: "Invalid document ID format" });
       }
 
@@ -392,33 +398,25 @@ export function registerRoutes(app: Express): Server {
       }
 
       try {
-        // Use the existing blob service client from azure-storage.ts
-        const containerClient = blobServiceClient.getContainerClient("credential-documents");
-        const blobClient = containerClient.getBlobClient(blobPath);
+        // Generate SAS URL for the blob
+        const sasUrl = await generateSasUrl(blobPath, {
+          permissions: 'read',
+          expiresInMinutes: 60
+        });
 
-        // Get blob properties for mime type
-        const properties = await blobClient.getProperties();
-        const mimeType = properties.contentType || document.mime_type || 'application/octet-stream';
-
-        // Stream setup
-        res.setHeader('Content-Type', mimeType);
-        res.setHeader('Content-Disposition', 'inline');
-
-        // Download and stream
-        const downloadResponse = await blobClient.download();
-        if (!downloadResponse.readableStreamBody) {
-          throw new Error('No readable stream available');
+        // For PDFs, redirect with proper content type
+        if (document.mime_type.includes('pdf')) {
+          res.setHeader('Content-Type', 'application/pdf');
+          res.setHeader('Content-Disposition', 'inline');
         }
 
-        downloadResponse.readableStreamBody.pipe(res);
+        // Redirect to the signed URL
+        res.redirect(sasUrl);
 
       } catch (error) {
-        console.error('Error streaming document:', {
-          docId,
-          error: error instanceof Error ? error.message : String(error)
-        });
+        console.error('Error generating document URL:', error);
         res.status(500).json({
-          error: "Failed to stream document",
+          error: "Failed to generate document URL",
           details: error instanceof Error ? error.message : String(error)
         });
       }
@@ -432,7 +430,9 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+
   // Add new proxy endpoint after existing document URL endpoint
+
 
   // Add the delete document endpoint after the existing document endpoints
   app.delete("/api/documents/:documentId", requireAuth, async (req, res) => {

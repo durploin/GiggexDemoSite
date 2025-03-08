@@ -103,12 +103,6 @@ interface GenerateSasUrlOptions {
 
 export async function generateSasUrl(blobPath: string, options: GenerateSasUrlOptions) {
   try {
-    console.log('Generating SAS URL for blob:', {
-      blobPath,
-      permissions: options.permissions,
-      expiresInMinutes: options.expiresInMinutes
-    });
-
     const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
     const blobClient = containerClient.getBlobClient(blobPath);
 
@@ -134,21 +128,22 @@ export async function generateSasUrl(blobPath: string, options: GenerateSasUrlOp
     const expiresOn = new Date(startsOn);
     expiresOn.setMinutes(startsOn.getMinutes() + (options.expiresInMinutes || 60));
 
-    // Generate SAS URL with content disposition set to inline for PDFs
+    // Get blob properties to check content type
+    const properties = await blobClient.getProperties();
+    const contentType = properties.contentType || 'application/octet-stream';
+    const isPDF = contentType.includes('pdf') || blobPath.toLowerCase().endsWith('.pdf');
+
+    // Generate SAS token with proper content disposition
     const sasOptions: BlobSASSignatureValues = {
+      containerName: DEFAULT_CONTAINER,
       permissions: permissions,
       expiresOn: expiresOn,
-      contentDisposition: blobPath.toLowerCase().endsWith('.pdf') ? 'inline' : 'attachment'
+      contentDisposition: isPDF ? 'inline' : 'attachment',
+      contentType: contentType
     };
 
     // Generate SAS URL
     const sasUrl = await blobClient.generateSasUrl(sasOptions);
-
-    console.log('Generated SAS URL successfully:', {
-      blobPath,
-      urlGenerated: true,
-      expiresAt: expiresOn
-    });
 
     return sasUrl;
   } catch (error) {
