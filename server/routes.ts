@@ -370,25 +370,30 @@ export function registerRoutes(app: Express): Server {
       const docId = parseInt(documentId);
 
       if (isNaN(docId)) {
+        console.error('Invalid document ID:', documentId);
         return res.status(400).json({ error: "Invalid document ID format" });
       }
+
+      console.log('Fetching document:', docId);
 
       const document = await db.query.credentialDocuments.findFirst({
         where: eq(credentialDocuments.id, docId),
       });
 
       if (!document) {
+        console.error('Document not found:', docId);
         return res.status(404).json({ error: "Document not found" });
       }
 
       // Use the stored blob path from the document
       const blobPath = document.storage_path || document.blob_path;
       if (!blobPath) {
+        console.error('Document blob path not found:', docId);
         return res.status(404).json({ error: "Document blob path not found" });
       }
 
       try {
-        const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
+        const containerClient = blobServiceClient.getContainerClient("credential-documents");
         const blobClient = containerClient.getBlobClient(blobPath);
 
         // Get blob properties for mime type
@@ -398,15 +403,14 @@ export function registerRoutes(app: Express): Server {
         // Download the blob
         const downloadResponse = await blobClient.download();
 
+        if (!downloadResponse.readableStreamBody) {
+          throw new Error('No readable stream available');
+        }
+
         // Stream the blob content directly to the response
         res.setHeader('Content-Type', mimeType);
         res.setHeader('Content-Disposition', 'inline');
-
-        if (downloadResponse.readableStreamBody) {
-          downloadResponse.readableStreamBody.pipe(res);
-        } else {
-          throw new Error('No readable stream available');
-        }
+        downloadResponse.readableStreamBody.pipe(res);
 
       } catch (error) {
         console.error('Error streaming document:', error);
@@ -986,7 +990,7 @@ export function registerRoutes(app: Express): Server {
           professionId: users.professionId,
           yearsOfExperience: users.yearsOfExperience,
           certifications: users.certifications,
-defaultLocationName: users.defaultLocationName,
+          defaultLocationName: users.defaultLocationName,
           defaultRadius: users.defaultRadius,
           preferred_city_id: users.preferred_city_id,
           role: users.role,

@@ -21,6 +21,7 @@ function DocumentViewerModal({
   const [isDragging, setIsDragging] = React.useState(false);
   const [position, setPosition] = React.useState({ x: 0, y: 0 });
   const [startPosition, setStartPosition] = React.useState({ x: 0, y: 0 });
+  const [error, setError] = React.useState<string | null>(null);
 
   const isPDF = mimeType.includes('pdf');
   const viewUrl = `/api/documents/${documentId}/view`;
@@ -60,6 +61,7 @@ function DocumentViewerModal({
     if (!isOpen) {
       setScale(1);
       setPosition({ x: 0, y: 0 });
+      setError(null);
     }
   }, [isOpen]);
 
@@ -89,6 +91,12 @@ function DocumentViewerModal({
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
         >
+          {error && (
+            <div className="absolute inset-0 flex items-center justify-center text-destructive">
+              {error}
+            </div>
+          )}
+
           {isPDF ? (
             <iframe
               src={viewUrl}
@@ -106,7 +114,7 @@ function DocumentViewerModal({
               }}
             >
               <img 
-                src={viewUrl} 
+                src={viewUrl}
                 alt="Document preview"
                 className="max-w-none"
                 draggable={false}
