@@ -44,16 +44,12 @@ type DocumentType = 'license' | 'passport' | 'state_id' | 'military_id' | 'cv' |
                    'npi' | 'medicare_medicaid' | 'dea_cert' | 'state_medicaid' |
                    'hipaa' | 'osha' | 'fraud_waste_abuse' | 'workplace_safety' | 'sexual_harassment' |
                    'published_articles' | 'clinical_trials' | 'irb_approvals' |
-                   'visa' | 'ead' | 'green_card' | 'ssn' | 'credential_eval' |
-                   'health_record' | 'vaccination' | 'diploma' | 'transcript';
+                   'visa' | 'ead' | 'green_card' | 'ssn' | 'credential_eval';
 
 function Documents() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [activeUploadType, setActiveUploadType] = useState<DocumentType | null>(null);
-  const [showUploadForm, setShowUploadForm] = useState<Record<DocumentType, boolean>>(() => {
-    const types: Record<DocumentType, boolean> = {} as Record<DocumentType, boolean>;
-    return types;
-  });
+  const [showUploadForm, setShowUploadForm] = useState<Record<DocumentType, boolean>>({});
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
@@ -382,13 +378,13 @@ function Documents() {
 
   const DocumentPreview: FC<{ document: Document }> = ({ document }) => {
     const [isViewerOpen, setIsViewerOpen] = React.useState(false);
-    const { data: urlData } = useQuery<{ url: string }>({
+    const { data: urlData } = useQuery({
       queryKey: [`/api/documents/${document.id}/url`],
       enabled: true,
       refetchInterval: false
     });
 
-    const { data: thumbnailUrl } = useQuery<string>({
+    const { data: thumbnailUrl } = useQuery({
       queryKey: [`/api/documents/${document.id}/thumbnail`],
       enabled: document.mime_type === 'application/pdf' && 
               document.metadata?.thumbnailPath !== undefined,
