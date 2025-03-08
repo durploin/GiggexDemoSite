@@ -22,10 +22,9 @@ import {
   hospitalRatings
 } from "@db/schema";
 import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
-import { uploadDocument, generateSasUrl, deleteDocument } from "./services/azure-storage";
+import { blobServiceClient, uploadDocument, generateSasUrl, deleteDocument } from "./services/azure-storage";
 import { processDocument } from "./services/documentProcessing";
 import path from "path";
-import { BlobServiceClient, StorageSharedKeyCredential } from "@azure/storage-blob";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -363,17 +362,11 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add new proxy endpoint after existing document URL endpoint
+  // Document viewing endpoint
   app.get("/api/documents/:documentId/view", requireAuth, async (req, res) => {
     try {
       const { documentId } = req.params;
       const docId = parseInt(documentId);
-
-      console.log('Document view request:', {
-        documentId,
-        parsedId: docId,
-        userId: req.user?.id
-      });
 
       if (isNaN(docId)) {
         console.error('Invalid document ID format:', documentId);
@@ -385,56 +378,43 @@ export function registerRoutes(app: Express): Server {
       });
 
       if (!document) {
-        console.error('Document not found:', docId);
         return res.status(404).json({ error: "Document not found" });
       }
 
       // Verify document ownership
       if (document.uploaded_by !== req.user?.id) {
-        console.error('Unauthorized access attempt:', {
-          docId,
-          userId: req.user?.id,
-          ownerId: document.uploaded_by
-        });
         return res.status(403).json({ error: "Unauthorized" });
       }
 
       const blobPath = document.storage_path || document.blob_path;
       if (!blobPath) {
-        console.error('Document blob path not found:', docId);
         return res.status(404).json({ error: "Document blob path not found" });
       }
 
       try {
+        // Use the existing blob service client from azure-storage.ts
         const containerClient = blobServiceClient.getContainerClient("credential-documents");
         const blobClient = containerClient.getBlobClient(blobPath);
-
-        console.log('Streaming document:', {
-          docId,
-          blobPath,
-          mimeType: document.mime_type
-        });
 
         // Get blob properties for mime type
         const properties = await blobClient.getProperties();
         const mimeType = properties.contentType || document.mime_type || 'application/octet-stream';
 
-        // Download the blob
-        const downloadResponse = await blobClient.download();
+        // Stream setup
+        res.setHeader('Content-Type', mimeType);
+        res.setHeader('Content-Disposition', 'inline');
 
+        // Download and stream
+        const downloadResponse = await blobClient.download();
         if (!downloadResponse.readableStreamBody) {
           throw new Error('No readable stream available');
         }
 
-        // Stream the blob content directly to the response
-        res.setHeader('Content-Type', mimeType);
-        res.setHeader('Content-Disposition', 'inline');
         downloadResponse.readableStreamBody.pipe(res);
 
       } catch (error) {
         console.error('Error streaming document:', {
           docId,
-          blobPath,
           error: error instanceof Error ? error.message : String(error)
         });
         res.status(500).json({
@@ -444,16 +424,15 @@ export function registerRoutes(app: Express): Server {
       }
 
     } catch (error) {
-      console.error('Error in document view endpoint:', {
-        documentId,
-        error: error instanceof Error ? error.message : String(error)
-      });
+      console.error('Error in document view endpoint:', error);
       res.status(500).json({
         error: "Failed to process document request",
         details: error instanceof Error ? error.message : String(error)
       });
     }
   });
+
+  // Add new proxy endpoint after existing document URL endpoint
 
   // Add the delete document endpoint after the existing document endpoints
   app.delete("/api/documents/:documentId", requireAuth, async (req, res) => {
@@ -980,7 +959,7 @@ export function registerRoutes(app: Express): Server {
             await tx.insert(userSpecialties)
               .values(
                 specialtyIds.map((specialtyId: number) => ({
-                  userId:req.user.id,
+                  userId: req.user.id,
                   specialtyId
                 }))
               );

@@ -5,7 +5,7 @@ if (!process.env.AZURE_STORAGE_CONNECTION_STRING) {
   throw new Error("Azure Storage connection string not configured");
 }
 
-const blobServiceClient = BlobServiceClient.fromConnectionString(
+export const blobServiceClient = BlobServiceClient.fromConnectionString(
   process.env.AZURE_STORAGE_CONNECTION_STRING
 );
 
