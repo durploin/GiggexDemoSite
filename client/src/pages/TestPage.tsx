@@ -22,6 +22,7 @@ function TestPage() {
                 width="100%"
                 height="100%"
                 style={{ border: 'none' }}
+                sandbox="allow-same-origin allow-scripts"
                 onLoad={() => setIsLoading(false)}
                 onError={(e) => {
                   console.error('PDF loading error:', e);

@@ -287,7 +287,6 @@ export function registerRoutes(app: Express): Server {
 
       try {
         console.log('Attempting to access blob container for path:', path);
-        // Get container client using the correct container name
         const containerClient = blobServiceClient.getContainerClient("credential-documents");
         const blobClient = containerClient.getBlobClient(path as string);
 
@@ -299,8 +298,10 @@ export function registerRoutes(app: Express): Server {
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Length', properties.contentLength || '');
         res.setHeader('Content-Disposition', 'inline; filename="document.pdf"');
-        res.setHeader('Cache-Control', 'no-cache');
-        res.setHeader('Accept-Ranges', 'bytes');
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('X-Frame-Options', 'SAMEORIGIN');
 
         console.log('Starting to stream PDF response');
         // Stream the blob directly to response
@@ -967,7 +968,7 @@ export function registerRoutes(app: Express): Server {
       `);
 
       if (!hospital) {
-        return res.status(404).json({ error: "Hospital not found" });
+        return res.status(404).json({ error: "Hospital notfound" });
       }
 
       // Transform the data to match the existing format
@@ -977,7 +978,7 @@ export function registerRoutes(app: Express): Server {
           average: hospital.average_rating,          total: hospital.total_reviews || 0,
           lastReviewDate: hospital.last_review_date
         } : null
-      };
+            };
 
       res.json(response);
     } catch (error) {
