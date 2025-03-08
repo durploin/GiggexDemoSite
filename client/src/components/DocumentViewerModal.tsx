@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Document, Page, pdfjs } from 'react-pdf';
 
-// Set the worker source for react-pdf
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.js`;
+// Set worker from the official Mozilla CDN
+pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
 
 interface DocumentViewerModalProps {
   isOpen: boolean;
@@ -125,8 +125,9 @@ function DocumentViewerModal({
             <Document
               file={urlData.url}
               onLoadSuccess={onDocumentLoadSuccess}
-              onLoadError={() => {
-                setError("Failed to load PDF");
+              onLoadError={(error) => {
+                console.error('PDF loading error:', error);
+                setError("Failed to load PDF. Please try downloading it instead.");
                 setIsLoading(false);
               }}
               className="flex justify-center"
@@ -135,6 +136,11 @@ function DocumentViewerModal({
                 pageNumber={pageNumber} 
                 scale={scale}
                 className="shadow-lg"
+                error={
+                  <div className="p-4 text-center text-destructive">
+                    Failed to load page. Please try downloading the PDF instead.
+                  </div>
+                }
               />
             </Document>
           ) : (
