@@ -1,10 +1,31 @@
 import * as React from "react";
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 function TestPage() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const documentPath = "3/cv_2025-03-08/271_v38_CV.pdf";
+
+  useEffect(() => {
+    fetch(`/api/documents/view?path=${encodeURIComponent(documentPath)}`)
+      .then(response => response.json())
+      .then(data => {
+        if (data.url) {
+          console.log('Received SAS URL:', data.url);
+          setPdfUrl(data.url);
+          setIsLoading(false);
+        } else {
+          setError('No URL received from server');
+          setIsLoading(false);
+        }
+      })
+      .catch(error => {
+        console.error('Error fetching PDF URL:', error);
+        setError(error.message);
+        setIsLoading(false);
+      });
+  }, []);
 
   return (
     <div className="container mx-auto p-8">
@@ -17,15 +38,18 @@ function TestPage() {
           <h2 className="text-lg font-medium mb-2">PDF Document</h2>
           <div className="border rounded-lg p-4 bg-white">
             <div className="w-full h-[600px] overflow-hidden">
-              <iframe
-                src={`/api/documents/view?path=${encodeURIComponent(documentPath)}`}
-                className="w-full h-full border-0"
-                onLoad={() => setIsLoading(false)}
-                onError={() => {
-                  setError("Failed to load PDF");
-                  setIsLoading(false);
-                }}
-              />
+              {isLoading ? (
+                <div className="flex items-center justify-center h-full">
+                  <div className="text-muted-foreground">Loading...</div>
+                </div>
+              ) : pdfUrl ? (
+                <iframe
+                  src={pdfUrl}
+                  width="100%"
+                  height="100%"
+                  className="border-0"
+                />
+              ) : null}
             </div>
           </div>
         </div>
