@@ -1,4 +1,4 @@
-import { BlobServiceClient, BlobSASPermissions, StorageSharedKeyCredential } from "@azure/storage-blob";
+import { BlobServiceClient, BlobSASPermissions, StorageSharedKeyCredential, BlobSASSignatureValues } from "@azure/storage-blob";
 import { randomUUID } from "crypto";
 
 if (!process.env.AZURE_STORAGE_CONNECTION_STRING) {
@@ -134,11 +134,15 @@ export async function generateSasUrl(blobPath: string, options: GenerateSasUrlOp
     const expiresOn = new Date(startsOn);
     expiresOn.setMinutes(startsOn.getMinutes() + (options.expiresInMinutes || 60));
 
-    // Generate SAS URL
-    const sasUrl = await blobClient.generateSasUrl({
+    // Generate SAS URL with content disposition set to inline for PDFs
+    const sasOptions: BlobSASSignatureValues = {
       permissions: permissions,
       expiresOn: expiresOn,
-    });
+      contentDisposition: blobPath.toLowerCase().endsWith('.pdf') ? 'inline' : 'attachment'
+    };
+
+    // Generate SAS URL
+    const sasUrl = await blobClient.generateSasUrl(sasOptions);
 
     console.log('Generated SAS URL successfully:', {
       blobPath,
