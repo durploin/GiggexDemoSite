@@ -38,8 +38,9 @@ function DocumentViewerModal({
         .then(data => {
           if (data.error) {
             setError(data.error);
-          } else if (data.url) {
-            setPdfImage(data.url);
+          } else if (data.url || (data.urls && data.urls[0])) {
+            // Handle both response formats
+            setPdfImage(data.url || data.urls[0]);
           } else {
             setError('No PNG URL returned from conversion');
           }

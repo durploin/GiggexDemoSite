@@ -542,11 +542,14 @@ export function registerRoutes(app: Express): Server {
       console.log('PDF.co conversion result:', convertResult);
 
       if (convertResult.error) {
-        throw new Error(convertResult.message);
+        throw new Error(convertResult.message || 'PDF conversion failed');
       }
 
-      // Return the full conversion result
-      res.json(convertResult);
+      // Return in the format expected by the client
+      res.json({
+        urls: [convertResult.url],
+        url: convertResult.url
+      });
 
     } catch (error) {
       console.error('PDF.co API error:', error);
@@ -989,7 +992,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid profession ID" });
       }      }
 
-      const specialtiesList = await db
+      const specialtiesList =await db
         .select({
           id: specialties.id,
           name: specialties.name
