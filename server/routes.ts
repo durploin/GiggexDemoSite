@@ -199,60 +199,6 @@ export function registerRoutes(app: Express): Server {
       // Process document with Form Recognizer
       await processDocument(document.id, req.file.buffer, req.file.originalname, documentType);
 
-      // After successful upload to blob storage
-      if (req.file.mimetype === 'application/pdf') {
-        try {
-          const pdfcoApiKey = process.env.PDFCO_API_KEY;
-          if (!pdfcoApiKey) {
-            throw new Error("PDF.co API key not configured");
-          }
-
-          // Generate SAS URL for the uploaded PDF
-          const sasUrl = await generateSasUrl(uploadResult.blobPath, {
-            permissions: 'read',
-            expiresInMinutes: 60
-          });
-
-          // Call PDF.co API to convert first page to PNG
-          const convertUrl = `https://api.pdf.co/v1/pdf/convert/to/png`;
-          const convertResponse = await fetch(convertUrl, {
-            method: 'POST',
-            headers: {
-              'x-api-key': pdfcoApiKey,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              url: sasUrl,
-              pages: "1",
-              async: false
-            })
-          });
-
-          const convertResult = await convertResponse.json();
-          if (convertResult.error) {
-            console.error('PDF.co conversion error:', convertResult);
-          } else if (convertResult.url) {
-            // Download the generated PNG
-            const thumbnailResponse = await fetch(convertResult.url);
-            const thumbnailBuffer = Buffer.from(await thumbnailResponse.arrayBuffer());
-
-            // Upload thumbnail to blob storage -  Assuming uploadThumbnail function exists
-            const thumbnailPath = await uploadThumbnail(thumbnailBuffer, uploadResult.blobPath);
-
-            // Update document metadata with thumbnail info
-            await db.update(credentialDocuments)
-              .set({
-                metadata: {
-                  ...document.metadata,
-                  thumbnailPath
-                }
-              })
-              .where(eq(credentialDocuments.id, document.id));
-          }
-        } catch (error) {
-          console.error('Error generating PDF thumbnail:', error);
-        }
-      }
 
       res.json({
         success: true,
@@ -266,46 +212,6 @@ export function registerRoutes(app: Express): Server {
       console.error('Error processing document upload:', error);
       res.status(500).json({
         error: "Failed to process document",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Get document content endpoint
-  app.get("/api/documents/:documentId/content", requireAuth, async (req, res) => {
-    try {
-      const { documentId } = req.params;
-      if (!documentId) {
-        return res.status(400).json({ error: "Document ID is required" });
-      }
-
-      const document = await db.query.credentialDocuments.findFirst({
-        where: eq(credentialDocuments.id, parseInt(documentId)),
-      });
-
-      if (!document) {
-        return res.status(404).json({ error: "Document not found" });
-      }
-
-      // Access the extracted data from metadata
-      const metadata = document.metadata as any;
-      const extractedData = metadata?.extractedData;
-
-      if (!extractedData) {
-        return res.status(404).json({ error: "No processed content available for this document" });
-      }
-
-      // Return the raw extracted data without transformation
-      res.json({
-        metadata: metadata,
-        extractedData: extractedData,
-        processingStatus: metadata?.processingStatus,
-      });
-
-    } catch (error) {
-      console.error('Error retrieving document content:', error);
-      res.status(500).json({
-        error: "Failed to retrieve document content",
         details: error instanceof Error ? error.message : String(error)
       });
     }
@@ -369,7 +275,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Document viewing endpoint
+  // Document viewing endpoint (Simplified)
   app.get("/api/documents/:documentId/view", requireAuth, async (req, res) => {
     try {
       const { documentId } = req.params;
@@ -398,13 +304,18 @@ export function registerRoutes(app: Express): Server {
       }
 
       try {
-        // Generate SAS URL for the blob
+        // Generate SAS URL with specific content type headers for PDFs
         const sasUrl = await generateSasUrl(blobPath, {
           permissions: 'read',
           expiresInMinutes: 60
         });
 
-        // For PDFs, redirect with proper content type
+        // Set CORS headers
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Access-Control-Allow-Methods', 'GET');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+        // For PDFs, set specific headers
         if (document.mime_type.includes('pdf')) {
           res.setHeader('Content-Type', 'application/pdf');
           res.setHeader('Content-Disposition', 'inline');
@@ -429,10 +340,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
-
-  // Add new proxy endpoint after existing document URL endpoint
-
 
   // Add the delete document endpoint after the existing document endpoints
   app.delete("/api/documents/:documentId", requireAuth, async (req, res) => {
@@ -475,40 +382,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add new endpoint to get document thumbnail
-  app.get("/api/documents/thumbnail/:thumbnailPath(*)", requireAuth, async (req, res) => {
-    try {
-      const { thumbnailPath } = req.params;
-      if (!thumbnailPath) {
-        return res.status(400).json({ error: "Thumbnail path is required" });
-      }
-
-      try {
-        // Generate SAS URL for the thumbnail
-        const sasUrl = await generateSasUrl(thumbnailPath, {
-          permissions: 'read',
-          expiresInMinutes: 60
-        });
-
-        // Redirect to the SAS URL
-        res.redirect(sasUrl);
-
-      } catch (error) {
-        console.error('Error generating thumbnail SAS URL:', error);
-        res.status(500).json({
-          error: "Failed to get thumbnail URL",
-          details: error instanceof Error ? error.message : String(error)
-        });
-      }
-
-    } catch (error) {
-      console.error('Error in thumbnail endpoint:', error);
-      res.status(500).json({
-        error: "Failed to process thumbnail request",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
 
   // Get latest driver's license document
   app.get("/api/documents/latest-license", requireAuth, async (req, res) => {
@@ -568,54 +441,6 @@ export function registerRoutes(app: Express): Server {
         error: "Failed to fetch latest license",
         details: error instanceof Error ? error.message : String(error)
       });
-    }
-  });
-
-  // Update the PDF first page endpoint
-  app.get("/api/pdf/first-page", async (req, res) => {
-    try {
-      const pdfcoApiKey = process.env.PDFCO_API_KEY;
-      if (!pdfcoApiKey) {
-        throw new Error("PDF.co API key not configured");
-      }
-
-      // Generate SAS URL for the specific PDF file
-      const blobPath = "3/cv_2025-02-02/186_Resume - Elizabeth Glynn.pdf";
-      const sasUrl = await generateSasUrl(blobPath, {
-        permissions: 'read',
-        expiresInMinutes: 60
-      });
-
-      console.log('Generated SAS URL for PDF conversion:', sasUrl);
-
-      // Call PDF.co API with the SAS URL
-      const convertUrl = `https://api.pdf.co/v1/pdf/convert/to/png`;
-      const convertResponse = await fetch(convertUrl, {
-        method: 'POST',
-        headers: {
-          'x-api-key': pdfcoApiKey,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          url: sasUrl,
-          pages: "1",
-          async: false
-        })
-      });
-
-      const convertResult = await convertResponse.json();
-      console.log('PDF.co conversion result:', convertResult);
-
-      if (convertResult.error) {
-        throw new Error(convertResult.message);
-      }
-
-      // Return the full conversion result
-      res.json(convertResult);
-
-    } catch (error) {
-      console.error('PDF.co API error:', error);
-      res.status(500).json({ error: String(error) });
     }
   });
 
@@ -1544,29 +1369,4 @@ export function registerRoutes(app: Express): Server {
   // Create the HTTP server
   const httpServer = createServer(app);
   return httpServer;
-}
-
-async function getBlobAsBase64(blobPath: string): Promise<{ base64: string; mimeType: string }> {
-  // Replace this with your actual Azure Blob Storage logic
-  // This is a placeholder implementation.  You'll need to
-  // fetch the blob from Azure and convert it to base64.
-  // You'll also need to determine the MIME type.
-  // Example using the @azure/storage-blob library (needs proper configuration):
-  // const credential = new StorageSharedKeyCredential("<accountName>", "<accountKey>");
-  // const blobServiceClient = new BlobServiceClient(`https://<accountName>.blob.core.windows.net/?<sasToken>`, credential);
-  // const containerClient = blobServiceClient.getContainerClient("<containerName>");
-  // const blobClient = containerClient.getBlobClient(blobPath);
-  // const downloadBlockBlobResponse = await blobClient.download();
-  // const downloaded = await streamToString(downloadBlockBlobResponse.readableStreamBody!);
-  // const base64 = Buffer.from(downloaded).toString('base64');
-  // const mimeType = downloadBlockBlobResponse.contentType;
-  // return { base64, mimeType };
-
-  // Placeholder return value for testing
-  return { base64: 'SGVsbG8gV29ybGQh', mimeType: 'application/pdf' };
-}
-
-async function uploadThumbnail(thumbnailBuffer: Buffer, blobPath: string): Promise<string> {
-  // Placeholder implementation for uploading thumbnail
-  return blobPath + "_thumbnail.png";
 }

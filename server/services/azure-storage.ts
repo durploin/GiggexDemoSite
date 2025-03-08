@@ -12,6 +12,35 @@ export const blobServiceClient = BlobServiceClient.fromConnectionString(
 // Default container for storing credential documents
 const DEFAULT_CONTAINER = "credential-documents";
 
+// Add CORS setup function
+export async function setupBlobServiceCORS() {
+  try {
+    const serviceProperties = await blobServiceClient.getProperties();
+
+    // Configure CORS
+    const corsRules = {
+      corsRules: [{
+        allowedOrigins: ["*"],  // In production, replace with specific domain
+        allowedMethods: ["GET", "HEAD", "POST", "OPTIONS", "PUT"],
+        allowedHeaders: ["*"],
+        exposedHeaders: ["*"],
+        maxAgeInSeconds: 3600
+      }]
+    };
+
+    await blobServiceClient.setProperties({
+      ...serviceProperties,
+      ...corsRules
+    });
+
+    console.log('Successfully configured CORS for blob service');
+    return true;
+  } catch (error) {
+    console.error('Error configuring CORS:', error);
+    throw new Error(`Failed to configure CORS: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 export async function ensureContainer() {
   try {
     console.log('Ensuring container exists:', DEFAULT_CONTAINER);

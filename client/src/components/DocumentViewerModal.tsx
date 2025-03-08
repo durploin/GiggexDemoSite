@@ -25,12 +25,13 @@ function DocumentViewerModal({
   const [error, setError] = React.useState<string | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
 
+  const isPDF = mimeType.includes('pdf');
+
+  // Fetch the document URL
   const { data: urlData } = useQuery({
     queryKey: [`/api/documents/${documentId}/url`],
     enabled: isOpen,
   });
-
-  const isPDF = mimeType.includes('pdf');
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (!isPDF) {
@@ -71,12 +72,6 @@ function DocumentViewerModal({
       setIsLoading(true);
     }
   }, [isOpen]);
-
-  React.useEffect(() => {
-    if (urlData?.url) {
-      setIsLoading(false);
-    }
-  }, [urlData?.url]);
 
   if (!urlData?.url) return null;
 
@@ -119,14 +114,15 @@ function DocumentViewerModal({
           )}
 
           {isPDF ? (
-            <object
-              data={urlData.url}
-              type="application/pdf"
-              className="w-full h-full"
-              onError={() => setError("Failed to load PDF")}
-            >
-              <p>Unable to display PDF. <a href={urlData.url} target="_blank" rel="noopener noreferrer">Download Instead</a></p>
-            </object>
+            <iframe
+              src={urlData.url}
+              className="w-full h-full border-0"
+              onLoad={() => setIsLoading(false)}
+              onError={() => {
+                setError("Failed to load PDF");
+                setIsLoading(false);
+              }}
+            />
           ) : (
             <div 
               className={cn(
@@ -142,7 +138,11 @@ function DocumentViewerModal({
                 alt="Document preview"
                 className="max-w-none"
                 draggable={false}
-                onError={() => setError("Failed to load image")}
+                onLoad={() => setIsLoading(false)}
+                onError={() => {
+                  setError("Failed to load image");
+                  setIsLoading(false);
+                }}
               />
             </div>
           )}
