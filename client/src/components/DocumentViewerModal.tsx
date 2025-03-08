@@ -73,6 +73,12 @@ function DocumentViewerModal({
     }
   }, [isOpen]);
 
+  React.useEffect(() => {
+    if (urlData?.url) {
+      setIsLoading(false);
+    }
+  }, [urlData?.url]);
+
   if (!urlData?.url) return null;
 
   return (
@@ -104,9 +110,9 @@ function DocumentViewerModal({
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
         >
-          {isLoading && (
+          {isLoading && !error && (
             <div className="absolute inset-0 flex items-center justify-center">
-              Loading...
+              <div className="text-muted-foreground">Loading...</div>
             </div>
           )}
 
@@ -116,14 +122,15 @@ function DocumentViewerModal({
             </div>
           )}
 
-          {isPDF ? (
+          {!isLoading && isPDF ? (
             <div className="flex flex-col items-center justify-center h-full">
-              <p className="text-center mb-4">
+              <p className="text-center mb-4 text-muted-foreground">
                 PDF viewing is currently not supported in the browser.
               </p>
               <Button 
                 variant="outline"
                 onClick={() => window.open(urlData.url, '_blank')}
+                className="flex items-center gap-2"
               >
                 Download PDF
               </Button>
