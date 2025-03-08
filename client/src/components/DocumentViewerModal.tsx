@@ -1,6 +1,5 @@
 import * as React from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useQuery } from "@tanstack/react-query";
 
 interface DocumentViewerModalProps {
   isOpen: boolean;
@@ -15,16 +14,7 @@ function DocumentViewerModal({
   documentUrl,
   mimeType,
 }: DocumentViewerModalProps) {
-  // Get SAS URL
-  const { data: urlData, isLoading } = useQuery<{ url: string }>({
-    queryKey: [`document-url-${documentUrl}`],
-    queryFn: async () => {
-      const response = await fetch(documentUrl);
-      if (!response.ok) throw new Error('Failed to fetch document URL');
-      return response.json();
-    },
-    enabled: isOpen && !!documentUrl,
-  });
+  if (!documentUrl) return null;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -33,19 +23,11 @@ function DocumentViewerModal({
           <DialogTitle>Document Preview</DialogTitle>
         </DialogHeader>
         <div className="overflow-y-auto max-h-[80vh]">
-          {isLoading ? (
-            <div className="flex items-center justify-center h-full">Loading...</div>
-          ) : urlData?.url ? (
-            <img 
-              src={urlData.url}
-              alt="Document preview"
-              className="w-full h-auto"
-            />
-          ) : (
-            <div className="flex items-center justify-center h-full text-destructive">
-              Failed to load document
-            </div>
-          )}
+          <img 
+            src={documentUrl}
+            alt="Document preview"
+            className="w-full h-auto"
+          />
         </div>
       </DialogContent>
     </Dialog>
