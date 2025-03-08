@@ -1,5 +1,7 @@
 import * as React from "react";
 import { useState, useEffect } from 'react';
+import { Button } from "@/components/ui/button";
+import { FileText } from "lucide-react";
 
 function TestPage() {
   const [error, setError] = useState<string | null>(null);
@@ -27,6 +29,12 @@ function TestPage() {
       });
   }, []);
 
+  const openPdfInNewTab = () => {
+    if (pdfUrl) {
+      window.open(pdfUrl, '_blank');
+    }
+  };
+
   return (
     <div className="container mx-auto p-8">
       <h1 className="text-2xl font-bold mb-4">PDF Viewer Test</h1>
@@ -37,20 +45,23 @@ function TestPage() {
         <div>
           <h2 className="text-lg font-medium mb-2">PDF Document</h2>
           <div className="border rounded-lg p-4 bg-white">
-            <div className="w-full h-[600px] overflow-hidden">
-              {isLoading ? (
-                <div className="flex items-center justify-center h-full">
-                  <div className="text-muted-foreground">Loading...</div>
+            {isLoading ? (
+              <div className="flex items-center justify-center h-[200px]">
+                <div className="text-muted-foreground">Loading...</div>
+              </div>
+            ) : pdfUrl ? (
+              <div className="flex flex-col items-center gap-4">
+                <div className="w-[200px] h-[200px] flex items-center justify-center border rounded-lg bg-gray-50">
+                  <FileText className="w-16 h-16 text-gray-400" />
                 </div>
-              ) : pdfUrl ? (
-                <iframe
-                  src={pdfUrl}
-                  width="100%"
-                  height="100%"
-                  className="border-0"
-                />
-              ) : null}
-            </div>
+                <Button 
+                  onClick={openPdfInNewTab}
+                  className="w-full max-w-[200px]"
+                >
+                  Open PDF
+                </Button>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>
