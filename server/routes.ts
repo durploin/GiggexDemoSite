@@ -275,7 +275,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Document viewing endpoint (Simplified)
+  // Document viewing endpoint (Streaming version)
   app.get("/api/documents/:documentId/view", requireAuth, async (req, res) => {
     try {
       const { documentId } = req.params;
@@ -304,30 +304,32 @@ export function registerRoutes(app: Express): Server {
       }
 
       try {
-        // Generate SAS URL with specific content type headers for PDFs
-        const sasUrl = await generateSasUrl(blobPath, {
-          permissions: 'read',
-          expiresInMinutes: 60
-        });
+        // Get container client
+        const containerClient = blobServiceClient.getContainerClient("documents"); // Assumed container name
+        const blobClient = containerClient.getBlobClient(blobPath);
 
-        // Set CORS headers
-        res.setHeader('Access-Control-Allow-Origin', '*');
-        res.setHeader('Access-Control-Allow-Methods', 'GET');
-        res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+        // Get blob properties to set correct headers
+        const properties = await blobClient.getProperties();
 
-        // For PDFs, set specific headers
-        if (document.mime_type.includes('pdf')) {
-          res.setHeader('Content-Type', 'application/pdf');
-          res.setHeader('Content-Disposition', 'inline');
+        // Set response headers
+        res.setHeader('Content-Type', properties.contentType || 'application/pdf');
+        res.setHeader('Content-Length', properties.contentLength || '');
+        res.setHeader('Content-Disposition', 'inline');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.setHeader('Accept-Ranges', 'bytes');
+
+        // Stream the blob directly to response
+        const downloadResponse = await blobClient.download();
+        if (!downloadResponse.readableStreamBody) {
+          throw new Error('No readable stream available');
         }
 
-        // Redirect to the signed URL
-        res.redirect(sasUrl);
+        downloadResponse.readableStreamBody.pipe(res);
 
       } catch (error) {
-        console.error('Error generating document URL:', error);
+        console.error('Error streaming document:', error);
         res.status(500).json({
-          error: "Failed to generate document URL",
+          error: "Failed to stream document",
           details: error instanceof Error ? error.message : String(error)
         });
       }
@@ -972,8 +974,7 @@ export function registerRoutes(app: Express): Server {
           h.name,
           h.location,
           h.description,
-          hr.average_rating,
-          hr.total_reviews,
+          hr.average_rating,          hr.total_reviews,
           hr.last_review_date
         FROM hospitals h
         LEFT JOIN hospital_ratings hr ON h.id = hr.hospital_id

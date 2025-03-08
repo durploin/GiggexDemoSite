@@ -3,7 +3,6 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ZoomIn, ZoomOut, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 
 interface DocumentViewerModalProps {
   isOpen: boolean;
@@ -26,12 +25,7 @@ function DocumentViewerModal({
   const [isLoading, setIsLoading] = React.useState(true);
 
   const isPDF = mimeType.includes('pdf');
-
-  // Fetch the document URL
-  const { data: urlData } = useQuery({
-    queryKey: [`/api/documents/${documentId}/url`],
-    enabled: isOpen,
-  });
+  const viewUrl = `/api/documents/${documentId}/view`;
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (!isPDF) {
@@ -72,14 +66,6 @@ function DocumentViewerModal({
       setIsLoading(true);
     }
   }, [isOpen]);
-
-  React.useEffect(() => {
-    if (urlData?.url) {
-      setIsLoading(false);
-    }
-  }, [urlData?.url]);
-
-  if (!urlData?.url) return null;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -122,19 +108,16 @@ function DocumentViewerModal({
             </div>
           )}
 
-          {!isLoading && isPDF ? (
-            <div className="flex flex-col items-center justify-center h-full">
-              <p className="text-center mb-4 text-muted-foreground">
-                PDF viewing is currently not supported in the browser.
-              </p>
-              <Button 
-                variant="outline"
-                onClick={() => window.open(urlData.url, '_blank')}
-                className="flex items-center gap-2"
-              >
-                Download PDF
-              </Button>
-            </div>
+          {isPDF ? (
+            <iframe
+              src={viewUrl}
+              className="w-full h-full border-0"
+              onLoad={() => setIsLoading(false)}
+              onError={() => {
+                setError("Failed to load PDF");
+                setIsLoading(false);
+              }}
+            />
           ) : (
             <div 
               className={cn(
@@ -146,7 +129,7 @@ function DocumentViewerModal({
               }}
             >
               <img 
-                src={urlData.url}
+                src={viewUrl}
                 alt="Document preview"
                 className="max-w-none"
                 draggable={false}
