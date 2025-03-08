@@ -74,35 +74,23 @@ export function registerRoutes(app: Express): Server {
     }
 
     try {
-      // Get Azure storage credentials from environment
-      const storageAccount = process.env.AZURE_STORAGE_ACCOUNT;
-      const accountKey = process.env.AZURE_STORAGE_KEY;
+      // Generate SAS URL using actual credentials
+      const sasUrl = await generateSasUrl(path as string, {
+        permissions: 'read',
+        expiresInMinutes: 60
+      });
 
-      if (!storageAccount || !accountKey) {
-        throw new Error("Azure storage credentials not configured");
+      // Fetch the file from Azure
+      const response = await fetch(sasUrl);
+      if (!response.ok) {
+        return res.status(response.status).json({ error: "Failed to fetch PDF" });
       }
 
-      // Create blob service client
-      const sharedKeyCredential = new StorageSharedKeyCredential(storageAccount, accountKey);
-      const blobServiceClient = new BlobServiceClient(
-        `https://${storageAccount}.blob.core.windows.net`,
-        sharedKeyCredential
-      );
-
-      // Get container client - using the same container name as other routes
-      const containerClient = blobServiceClient.getContainerClient("credential-documents");
-      const blobClient = containerClient.getBlobClient(path as string);
-
-      // Stream the file directly
-      const downloadResponse = await blobClient.download();
-
-      // Set headers
+      // Serve the file as a PDF stream
       res.setHeader("Content-Type", "application/pdf");
       res.setHeader("Content-Disposition", "inline");
 
-      // Pipe the response
-      downloadResponse.readableStreamBody?.pipe(res);
-
+      response.body.pipe(res);
     } catch (error) {
       console.error("Error serving document:", error);
       res.status(500).json({
@@ -992,7 +980,7 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/professions/:professionId/specialties", async (req, res) => {
     try {
       const professionId = parseInt(req.params.professionId);
-      if (isNaN(professionId)) {
+            if (isNaN(professionId)) {
         return res.status.json({ error: "Invalid profession ID" });
       }
 
