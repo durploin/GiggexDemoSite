@@ -17,24 +17,18 @@ function TestPage() {
           <h2 className="text-lg font-medium mb-2">PDF Document</h2>
           <div className="border rounded-lg p-4 bg-white">
             <div className="w-full h-[600px] overflow-hidden">
-              <object
-                data={`/api/documents/view?path=${encodeURIComponent(documentPath)}`}
+              <iframe 
+                src={`/api/documents/view?path=${encodeURIComponent(documentPath)}`}
                 type="application/pdf"
-                className="w-full h-full"
+                width="100%"
+                height="100%"
+                style={{ border: 'none' }}
+                sandbox="allow-same-origin allow-scripts allow-forms"
                 onError={(e) => {
                   console.error('PDF loading error:', e);
                   setError('Failed to load PDF');
                 }}
-              >
-                <iframe 
-                  src={`/api/documents/view?path=${encodeURIComponent(documentPath)}`}
-                  width="100%"
-                  height="100%"
-                  style={{ border: 'none' }}
-                >
-                  <p>PDF cannot be displayed</p>
-                </iframe>
-              </object>
+              />
             </div>
           </div>
         </div>
