@@ -30,13 +30,8 @@ function DocumentViewerModal({
   React.useEffect(() => {
     if (isPDF && isOpen) {
       setIsLoading(true);
-      fetch('/api/pdf/first-page', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ url: documentUrl })
-      })
+      // Using GET request as shown in TestPage.tsx
+      fetch('/api/pdf/first-page')
         .then(res => res.json())
         .then(data => {
           if (data.error) {
