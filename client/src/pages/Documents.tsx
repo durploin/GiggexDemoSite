@@ -8,7 +8,7 @@ import { Upload, Trash2, FileText, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from 'date-fns';
 import { useLocation } from 'wouter';
-import React from 'react';
+import * as React from 'react';
 import DocumentViewerModal from "@/components/DocumentViewerModal"; //Import the modal component
 
 
@@ -378,12 +378,6 @@ function Documents() {
 
   const DocumentPreview: FC<{ document: Document }> = ({ document }) => {
     const [isViewerOpen, setIsViewerOpen] = React.useState(false);
-    const { data: urlData } = useQuery({
-      queryKey: [`/api/documents/${document.id}/url`],
-      enabled: true,
-      refetchInterval: false
-    });
-
     const { data: thumbnailUrl } = useQuery({
       queryKey: [`/api/documents/${document.id}/thumbnail`],
       enabled: document.mime_type === 'application/pdf' && 
@@ -394,8 +388,6 @@ function Documents() {
         return response.url;
       }
     });
-
-    if (!urlData?.url) return null;
 
     const isPDF = document.mime_type.includes('pdf');
     const previewStyle = "w-[160px] h-[100px] overflow-hidden border rounded-lg shadow-sm bg-white cursor-pointer";
@@ -421,7 +413,7 @@ function Documents() {
               )
             ) : (
               <img 
-                src={urlData.url}
+                src={`/api/documents/${document.id}/view`}
                 alt="Document preview"
                 className="w-full h-full object-contain"
               />
@@ -441,7 +433,7 @@ function Documents() {
         <DocumentViewerModal
           isOpen={isViewerOpen}
           onClose={() => setIsViewerOpen(false)}
-          documentUrl={urlData.url}
+          documentId={document.id.toString()}
           mimeType={document.mime_type}
         />
       </div>

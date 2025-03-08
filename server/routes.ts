@@ -369,12 +369,16 @@ export function registerRoutes(app: Express): Server {
       const { documentId } = req.params;
       const docId = parseInt(documentId);
 
+      console.log('Document view request:', {
+        documentId,
+        parsedId: docId,
+        userId: req.user?.id
+      });
+
       if (isNaN(docId)) {
-        console.error('Invalid document ID:', documentId);
+        console.error('Invalid document ID format:', documentId);
         return res.status(400).json({ error: "Invalid document ID format" });
       }
-
-      console.log('Fetching document:', docId);
 
       const document = await db.query.credentialDocuments.findFirst({
         where: eq(credentialDocuments.id, docId),
@@ -385,7 +389,16 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Document not found" });
       }
 
-      // Use the stored blob path from the document
+      // Verify document ownership
+      if (document.uploaded_by !== req.user?.id) {
+        console.error('Unauthorized access attempt:', {
+          docId,
+          userId: req.user?.id,
+          ownerId: document.uploaded_by
+        });
+        return res.status(403).json({ error: "Unauthorized" });
+      }
+
       const blobPath = document.storage_path || document.blob_path;
       if (!blobPath) {
         console.error('Document blob path not found:', docId);
@@ -396,9 +409,15 @@ export function registerRoutes(app: Express): Server {
         const containerClient = blobServiceClient.getContainerClient("credential-documents");
         const blobClient = containerClient.getBlobClient(blobPath);
 
+        console.log('Streaming document:', {
+          docId,
+          blobPath,
+          mimeType: document.mime_type
+        });
+
         // Get blob properties for mime type
         const properties = await blobClient.getProperties();
-        const mimeType = properties.contentType || 'application/octet-stream';
+        const mimeType = properties.contentType || document.mime_type || 'application/octet-stream';
 
         // Download the blob
         const downloadResponse = await blobClient.download();
@@ -413,7 +432,11 @@ export function registerRoutes(app: Express): Server {
         downloadResponse.readableStreamBody.pipe(res);
 
       } catch (error) {
-        console.error('Error streaming document:', error);
+        console.error('Error streaming document:', {
+          docId,
+          blobPath,
+          error: error instanceof Error ? error.message : String(error)
+        });
         res.status(500).json({
           error: "Failed to stream document",
           details: error instanceof Error ? error.message : String(error)
@@ -421,7 +444,10 @@ export function registerRoutes(app: Express): Server {
       }
 
     } catch (error) {
-      console.error('Error in document proxy endpoint:', error);
+      console.error('Error in document view endpoint:', {
+        documentId,
+        error: error instanceof Error ? error.message : String(error)
+      });
       res.status(500).json({
         error: "Failed to process document request",
         details: error instanceof Error ? error.message : String(error)
@@ -954,7 +980,7 @@ export function registerRoutes(app: Express): Server {
             await tx.insert(userSpecialties)
               .values(
                 specialtyIds.map((specialtyId: number) => ({
-                  userId: req.user.id,
+                  userId:req.user.id,
                   specialtyId
                 }))
               );
