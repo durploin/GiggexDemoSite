@@ -65,41 +65,40 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add new route for serving documents
+  // Get user's documents
   app.get("/api/documents", requireAuth, async (req, res) => {
-    const { path } = req.query;
-
-    if (!path) {
-      return res.status(400).json({ error: "Missing file path" });
-    }
-
     try {
-      // Generate SAS URL using actual credentials
-      const sasUrl = await generateSasUrl(path as string, {
-        permissions: 'read',
-        expiresInMinutes: 60
-      });
-
-      // Fetch the file from Azure
-      const response = await fetch(sasUrl);
-      if (!response.ok) {
-        return res.status(response.status).json({ error: "Failed to fetch PDF" });
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "User ID not found" });
       }
 
-      // Serve the file as a PDF stream
-      res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", "inline");
+      const documents = await db
+        .select({
+          id: credentialDocuments.id,
+          credential_id: credentialDocuments.credential_id,
+          document_type: credentialDocuments.document_type,
+          file_name: credentialDocuments.file_name,
+          file_url: credentialDocuments.file_url,
+          mime_type: credentialDocuments.mime_type,
+          file_size: credentialDocuments.file_size,
+          verification_status: credentialDocuments.verification_status,
+          created_at: credentialDocuments.created_at,
+          updated_at: credentialDocuments.updated_at,
+        })
+        .from(credentialDocuments)
+        .where(eq(credentialDocuments.uploaded_by, userId))
+        .orderBy(desc(credentialDocuments.created_at));
 
-      response.body.pipe(res);
+      res.json(documents);
     } catch (error) {
-      console.error("Error serving document:", error);
+      console.error('Error fetching documents:', error);
       res.status(500).json({
-        error: "Failed to fetch PDF",
+        error: "Failed to fetch documents",
         details: error instanceof Error ? error.message : String(error)
       });
     }
   });
-
 
   // Document upload endpoint
   app.post("/api/documents/upload", requireAuth, upload.single('file'), async (req, res) => {
@@ -404,6 +403,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+
 
   // Add new endpoint to get document thumbnail
   app.get("/api/documents/thumbnail/:thumbnailPath(*)", requireAuth, async (req, res) => {
@@ -980,8 +980,8 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/professions/:professionId/specialties", async (req, res) => {
     try {
       const professionId = parseInt(req.params.professionId);
-            if (isNaN(professionId)) {
-        return res.status.json({ error: "Invalid profession ID" });
+      if (isNaN(professionId)) {
+        return res.status(400).json({ error: "Invalid profession ID" });
       }
 
       const specialtiesList = await db
@@ -997,7 +997,7 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching specialties:', error);
       res.status(500).json({
         error: "Failed to fetch specialties",
-        details: error instanceof Error ? error.message : String(error)
+details: error instanceof Error ? error.message : String(error)
       });
     }
   });
@@ -1072,7 +1072,7 @@ export function registerRoutes(app: Express): Server {
 
       // Get hospital details with direct SQL for ratings
       const [hospital] = await db.execute(sql`
-        SELECT
+        SELECT 
           h.id,
           h.name,
           h.location,
@@ -1115,7 +1115,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       const result = await db.execute(sql`
-        SELECT
+        SELECT 
           id,
           rating,
           comment,
@@ -1330,7 +1330,7 @@ export function registerRoutes(app: Express): Server {
       // Insert test jobs
       const result = await db.insert(jobListings).values(jobs).returning();
 
-      res.json({
+      res.json({ 
         message: "Test jobs created successfully",
         jobsCreated: result.length,
         jobs: result
@@ -1466,62 +1466,6 @@ export function registerRoutes(app: Express): Server {
       console.error('Error withdrawing application:', error);
       res.status(500).json({
         error: "Failed to withdraw application",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Add this new route after the existing document routes
-  // Document view endpoint
-  app.get("/api/documents/view", requireAuth, async (req, res) => {
-    try {
-      const { path } = req.query;
-      if (!path) {
-        return res.status(400).json({ error: "Document path is required" });
-      }
-
-      // Access the blob container
-      console.log('Document view request received for path:', path);
-
-      const storageAccount = "cloudburstdev";
-      const containerName = "credential-documents";
-      const accountKey = process.env.AZURE_STORAGE_KEY;
-
-      if (!accountKey) {
-        throw new Error("Azure storage key not configured");
-      }
-
-      const sharedKeyCredential = new StorageSharedKeyCredential(storageAccount, accountKey);
-      const blobServiceClient = new BlobServiceClient(
-        `https://${storageAccount}.blob.core.windows.net`,
-        sharedKeyCredential
-      );
-
-      const containerClient = blobServiceClient.getContainerClient(containerName);
-      const blobClient = containerClient.getBlobClient(path as string);
-
-      console.log('Attempting to access blob container for path:', path);
-
-      // Get blob properties to verify existence and content type
-      const properties = await blobClient.getProperties();
-      console.log('Blob properties:', properties);
-
-      // Set appropriate headers
-      res.setHeader('Content-Type', properties.contentType || 'application/pdf');
-      res.setHeader('Content-Length', properties.contentLength || 0);
-      if (properties.contentDisposition) {
-        res.setHeader('Content-Disposition', properties.contentDisposition);
-      }
-
-      // Stream the PDF
-      console.log('Starting to stream PDF response');
-      const downloadResponse = await blobClient.download();
-      downloadResponse.readableStreamBody?.pipe(res);
-
-    } catch (error) {
-      console.error('Error serving document:', error);
-      res.status(500).json({
-        error: "Failed to serve document",
         details: error instanceof Error ? error.message : String(error)
       });
     }
