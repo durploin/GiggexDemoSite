@@ -1,9 +1,12 @@
 import * as React from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Document, Page } from "react-pdf";
+import { Document, Page, pdfjs } from "react-pdf";
 import { ZoomIn, ZoomOut, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+
+// Initialize PDF.js worker
+pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
 
 interface DocumentViewerModalProps {
   isOpen: boolean;
@@ -54,15 +57,11 @@ function DocumentViewerModal({
     setScale(prev => Math.max(prev - 0.2, 0.5));
   };
 
-  const resetView = () => {
-    setScale(1);
-    setPosition({ x: 0, y: 0 });
-  };
-
   return (
     <Dialog open={isOpen} onOpenChange={() => {
       onClose();
-      resetView();
+      setScale(1);
+      setPosition({ x: 0, y: 0 });
     }}>
       <DialogContent className="max-w-[90vw] max-h-[90vh] p-0">
         <div className="fixed top-4 right-4 z-50 flex gap-2">
@@ -96,15 +95,14 @@ function DocumentViewerModal({
             {isPDF ? (
               <Document
                 file={documentUrl}
-                loading={<div>Loading...</div>}
-                error={<div>Failed to load PDF</div>}
+                loading={<div className="flex items-center justify-center h-full">Loading PDF...</div>}
               >
-                <Page pageNumber={1} scale={scale} />
+                <Page pageNumber={1} scale={1} />
               </Document>
             ) : (
               <img 
                 src={documentUrl} 
-                alt="Document preview" 
+                alt="Document preview"
                 className="max-w-none"
                 draggable={false}
               />
