@@ -56,14 +56,11 @@ const JobList = ({
     }
 
     if (specialties?.length && specialties[0] !== "all") {
-      params.append('specialty', specialties[0]);
+      params.append('specialtyId', specialties[0]); // Now correctly sending specialty ID
     }
 
     if (shiftTypeId && shiftTypeId !== "all") {
-      const shiftId = parseInt(shiftTypeId);
-      if (!isNaN(shiftId)) {
-        params.append('shiftTypeId', shiftId.toString());
-      }
+      params.append('shiftTypeId', shiftTypeId);
     }
 
     return params;
@@ -71,33 +68,13 @@ const JobList = ({
 
   const queryParams = buildQueryParams();
   const queryString = queryParams?.toString() || '';
-  console.log("DEBUG: Final query string:", queryString);
 
   const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
     queryKey: [`/api/jobs${queryString ? `?${queryString}` : ''}`],
-    enabled: !applicationsLoading && !!queryParams,
+    enabled: !applicationsLoading,
     retry: 3,
-    staleTime: 30000,
-    onError: (error) => {
-      console.error("Failed to fetch jobs:", error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to load jobs. Please try again later.",
-      });
-    }
+    staleTime: 30000
   });
-
-  // Debug log the jobs data
-  console.log("DEBUG: Fetched jobs count:", jobs.length);
-  if (jobs.length > 0) {
-    console.log("DEBUG: Sample job:", jobs[0]);
-    if (jobs[0].hospital?.rating) {
-      console.log("DEBUG: Sample hospital rating:", jobs[0].hospital.rating);
-    } else {
-      console.log("DEBUG: No rating data found for hospital");
-    }
-  }
 
   useEffect(() => {
     onJobsUpdate?.(jobs.length);
@@ -180,13 +157,9 @@ const JobList = ({
   }
 
   if (jobsError) {
-    console.error("Job fetch error:", jobsError);
     return (
       <div className="p-4 rounded-lg border border-destructive/50 bg-destructive/10 text-destructive">
         Error loading jobs. Please try again later.
-        {process.env.NODE_ENV === 'development' && (
-          <pre className="mt-2 text-xs">{JSON.stringify(jobsError, null, 2)}</pre>
-        )}
       </div>
     );
   }

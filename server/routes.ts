@@ -1131,13 +1131,14 @@ export function registerRoutes(app: Express): Server {
   // Get all job listings based on filters
   app.get("/api/jobs", async (req, res) => {
     try {
-      const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
+      const { lat, lng, radius = 50, specialtyId, shiftTypeId, hospitalId } = req.query;
 
       console.log('DEBUG: Processing filters:', {
-        lat, lng, radius, specialty, shiftTypeId, hospitalId
+        lat, lng, radius, specialtyId, shiftTypeId, hospitalId
       });
 
-      const conditions: SQL[] = [eq(jobListings.status, 'open')];
+      // Build base query with all conditions
+      const conditions = [eq(jobListings.status, 'open')];
 
       // Add hospital filter
       if (hospitalId) {
@@ -1146,9 +1147,9 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Add specialty filter
-      if (specialty && specialty !== 'all') {
-        console.log('DEBUG: Applying specialty filter:', specialty);
-        conditions.push(ilike(jobListings.specialty, specialty as string));
+      if (specialtyId && specialtyId !== 'all') {
+        console.log('DEBUG: Applying specialty filter:', specialtyId);
+        conditions.push(eq(jobListings.specialty_id, parseInt(specialtyId as string)));
       }
 
       // Add shift type filter
@@ -1157,7 +1158,7 @@ export function registerRoutes(app: Express): Server {
         conditions.push(eq(jobListings.shift_type_id, parseInt(shiftTypeId as string)));
       }
 
-      // Build base query
+      // Build the base query with all conditions
       let query = db
         .select({
           id: jobListings.id,
