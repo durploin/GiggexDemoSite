@@ -1131,22 +1131,22 @@ export function registerRoutes(app: Express): Server {
   // Get all job listings based on filters
   app.get("/api/jobs", async (req, res) => {
     try {
-      const { lat, lng, radius = 50, hospital_id, specialty_id, shift_type_id } = req.query;
+      const { lat, lng, radius = 50, hospitalId, specialty_id, shift_type_id } = req.query;
 
       // Build base query with all conditions
       const conditions = [eq(jobListings.status, 'open')];
 
       // Add hospital filter
-      if (hospital_id) {
-        conditions.push(eq(jobListings.hospital_id, parseInt(hospital_id as string)));
+      if (hospitalId) {
+        conditions.push(eq(jobListings.hospital_id, parseInt(hospitalId as string)));
       }
 
-      // Add specialty filter
+      // Add specialty filter if provided
       if (specialty_id && specialty_id !== 'all') {
         conditions.push(eq(jobListings.specialty_id, parseInt(specialty_id as string)));
       }
 
-      // Add shift type filter
+      // Add shift type filter if provided
       if (shift_type_id && shift_type_id !== 'all') {
         conditions.push(eq(jobListings.shift_type_id, parseInt(shift_type_id as string)));
       }
@@ -1159,8 +1159,6 @@ export function registerRoutes(app: Express): Server {
           salary: jobListings.salary,
           duration: jobListings.duration,
           requirements: jobListings.requirements,
-          specialty_id: jobListings.specialty_id,
-          shift_type_id: jobListings.shift_type_id,
           status: jobListings.status,
           postedAt: jobListings.posted_at,
           hospital: {
