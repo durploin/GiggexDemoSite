@@ -10,8 +10,8 @@ interface JobListProps {
   lat?: number;
   lng?: number;
   radius?: number;
-  specialtyId?: number;  
-  shiftTypeId?: number;  
+  specialtyId?: number;
+  shiftTypeId?: number;
   hospitalId?: number;
   onJobsUpdate?: (count: number) => void;
   expandAll: boolean;

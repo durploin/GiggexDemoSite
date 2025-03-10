@@ -89,7 +89,7 @@ export default function Home() {
   useEffect(() => {
     if (!citiesLoading && !profileLoading && profile && cities.length > 0 && !initialLocationSet) {
       // Find the preferred city from the cities list
-      const preferredCity = profile.preferred_city_id 
+      const preferredCity = profile.preferred_city_id
         ? cities.find(city => city.id === profile.preferred_city_id)
         : null;
 
@@ -346,8 +346,8 @@ export default function Home() {
                   radius={radius}
                   specialtyId={selectedSpecialty === "all" ? undefined : parseInt(selectedSpecialty)}
                   shiftTypeId={selectedShiftTypeId === "all" ? undefined : parseInt(selectedShiftTypeId)}
-                  expandAll={expandAll}
                   hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
+                  expandAll={expandAll}
                   onJobsUpdate={setJobCount}
                 />
               </div>
