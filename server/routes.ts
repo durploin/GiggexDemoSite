@@ -981,11 +981,11 @@ export function registerRoutes(app: Express): Server {
     try {
       const professionId = parseInt(req.params.professionId);
       if (isNaN(professionId)) {
-        return res.status(400).json({ error: "Invalid profession ID" });      }
+        return res.status(400).json({ error: "Invalid profession ID" });
+      }
 
       const specialtiesList = await db
-        .select({
-          id: specialties.id,
+        .select({          id: specialties.id,
           name: specialties.name
         })
         .from(specialties)
@@ -1136,7 +1136,7 @@ export function registerRoutes(app: Express): Server {
         lat, lng, radius, specialty_id, shift_type_id, hospital_id
       });
 
-      // Start with base query
+      // Build base query
       let query = db
         .select({
           id: jobListings.id,
@@ -1153,13 +1153,24 @@ export function registerRoutes(app: Express): Server {
             id: hospitals.id,
             name: hospitals.name,
             location: hospitals.location,
+          },
+          specialty: {
+            id: specialties.id,
+            name: specialties.name
+          },
+          shiftType: {
+            id: shiftTypes.id,
+            name: shiftTypes.name,
+            code: shiftTypes.code
           }
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
+        .leftJoin(specialties, eq(jobListings.specialty_id, specialties.id))
+        .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
         .where(eq(jobListings.status, 'open'));
 
-      // Add exact ID matches for filters
+      // Add filters
       if (hospital_id && hospital_id !== 'all') {
         query = query.where(eq(jobListings.hospital_id, parseInt(hospital_id as string)));
       }
@@ -1177,21 +1188,24 @@ export function registerRoutes(app: Express): Server {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
         query = query.where(
           sql`ST_DWithin(
-            ${hospitals.location}::geography,
-            ST_MakePoint(${lng}, ${lat})::geography,
+            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
             ${radiusInMeters}
           )`
         );
       }
 
       const jobs = await query;
-      console.log('DEBUG: Found jobs:', jobs.length);
+
+      // Debug log the first result if available
       if (jobs.length > 0) {
-        console.log('DEBUG: First job filters match:', {
+        console.log('DEBUG: First job:', {
           job_id: jobs[0].id,
           hospital_id: jobs[0].hospital.id,
           specialty_id: jobs[0].specialty_id,
-          shift_type_id: jobs[0].shift_type_id
+          specialty_name: jobs[0].specialty?.name,
+          shift_type_id: jobs[0].shift_type_id,
+          shift_type_name: jobs[0].shiftType?.name
         });
       }
 
