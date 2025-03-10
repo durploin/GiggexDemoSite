@@ -330,14 +330,11 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Shifts</SelectItem>
-                    {shiftTypes
-                      .filter(type => type.isActive)
-                      .sort((a, b) => a.displayOrder - b.displayOrder)
-                      .map((type) => (
-                        <SelectItem key={type.id} value={type.id.toString()}>
-                          {type.name}
-                        </SelectItem>
-                      ))}
+                    {shiftTypes.map((type) => (
+                      <SelectItem key={type.id} value={type.id.toString()}>
+                        {type.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
