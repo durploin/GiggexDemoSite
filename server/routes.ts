@@ -981,8 +981,7 @@ export function registerRoutes(app: Express): Server {
     try {
       const professionId = parseInt(req.params.professionId);
       if (isNaN(professionId)) {
-        return res.status(400).json({ error: "Invalid profession ID" });
-      }
+        return res.status(400).json({ error: "Invalid profession ID" });      }
 
       const specialtiesList = await db
         .select({
@@ -1131,45 +1130,23 @@ export function registerRoutes(app: Express): Server {
   // Get all job listings based on filters
   app.get("/api/jobs", async (req, res) => {
     try {
-      const { lat, lng, radius = 50, hospital_id, specialty_id, shift_type_id } = req.query;
+      const { lat, lng, radius = 50, specialty_id, shift_type_id, hospital_id } = req.query;
 
-      console.log('DEBUG: Processing filters:', {
-        lat, lng, radius, hospital_id, specialty_id, shift_type_id
+      console.log('DEBUG: Received filters:', {
+        lat, lng, radius, specialty_id, shift_type_id, hospital_id
       });
 
-      // Build base query with all conditions
-      const conditions = [eq(jobListings.status, 'open')];
-
-      // Add hospital filter
-      if (hospital_id) {
-        console.log('DEBUG: Applying hospital filter:', hospital_id);
-        conditions.push(eq(jobListings.hospital_id, parseInt(hospital_id as string)));
-      }
-
-      // Add specialty filter
-      if (specialty_id && specialty_id !== 'all') {
-        console.log('DEBUG: Applying specialty filter:', specialty_id);
-        conditions.push(eq(jobListings.specialty_id, parseInt(specialty_id as string)));
-      }
-
-      // Add shift type filter
-      if (shift_type_id && shift_type_id !== 'all') {
-        console.log('DEBUG: Applying shift type filter:', shift_type_id);
-        conditions.push(eq(jobListings.shift_type_id, parseInt(shift_type_id as string)));
-      }
-
-      // Build query
+      // Start with base query
       let query = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
           description: jobListings.description,
-          hospitalId: jobListings.hospital_id,
           salary: jobListings.salary,
           duration: jobListings.duration,
+          requirements: jobListings.requirements,
           specialty_id: jobListings.specialty_id,
           shift_type_id: jobListings.shift_type_id,
-          requirements: jobListings.requirements,
           status: jobListings.status,
           postedAt: jobListings.posted_at,
           hospital: {
@@ -1180,22 +1157,43 @@ export function registerRoutes(app: Express): Server {
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .where(and(...conditions));
+        .where(eq(jobListings.status, 'open'));
+
+      // Add exact ID matches for filters
+      if (hospital_id && hospital_id !== 'all') {
+        query = query.where(eq(jobListings.hospital_id, parseInt(hospital_id as string)));
+      }
+
+      if (specialty_id && specialty_id !== 'all') {
+        query = query.where(eq(jobListings.specialty_id, parseInt(specialty_id as string)));
+      }
+
+      if (shift_type_id && shift_type_id !== 'all') {
+        query = query.where(eq(jobListings.shift_type_id, parseInt(shift_type_id as string)));
+      }
 
       // Add location filter if coordinates provided
       if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
         query = query.where(
           sql`ST_DWithin(
-            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+            ${hospitals.location}::geography,
+            ST_MakePoint(${lng}, ${lat})::geography,
             ${radiusInMeters}
           )`
         );
       }
 
       const jobs = await query;
-      console.log('DEBUG: Found jobs after filtering:', jobs.length);
+      console.log('DEBUG: Found jobs:', jobs.length);
+      if (jobs.length > 0) {
+        console.log('DEBUG: First job filters match:', {
+          job_id: jobs[0].id,
+          hospital_id: jobs[0].hospital.id,
+          specialty_id: jobs[0].specialty_id,
+          shift_type_id: jobs[0].shift_type_id
+        });
+      }
 
       res.json(jobs);
     } catch (error) {
