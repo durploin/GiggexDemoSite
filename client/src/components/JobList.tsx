@@ -31,7 +31,7 @@ const JobList = ({
   const queryClient = useQueryClient();
   const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
-  const { data: applications = [], isLoading: applicationsLoading } = useQuery<{ jobId: number; status: string; id: number }[]>({
+  const { data: applications = [] } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
     staleTime: 30000,
   });
@@ -67,42 +67,24 @@ const JobList = ({
       params.append('shiftTypeId', shiftTypeId.toString());
     }
 
+    console.log("DEBUG: Query params:", Object.fromEntries(params.entries()));
     return params;
   };
 
   const queryParams = buildQueryParams();
   const queryString = queryParams?.toString() || '';
-  console.log("DEBUG: Final query string:", queryString);
 
-  const { data: jobs = [], isLoading: jobsLoading, error: jobsError } = useQuery<Job[]>({
+  const { data: jobs = [], isLoading: jobsLoading } = useQuery<Job[]>({
     queryKey: [`/api/jobs${queryString ? `?${queryString}` : ''}`],
-    enabled: !applicationsLoading && !!queryParams,
-    retry: 3,
-    staleTime: 30000,
-    onError: (error) => {
-      console.error("Failed to fetch jobs:", error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to load jobs. Please try again later.",
-      });
-    }
+    enabled: !!queryParams,
   });
 
-  // Debug log the jobs data
-  console.log("DEBUG: Fetched jobs count:", jobs.length);
-  if (jobs.length > 0) {
-    console.log("DEBUG: Sample job:", jobs[0]);
-    if (jobs[0].hospital?.rating) {
-      console.log("DEBUG: Sample hospital rating:", jobs[0].hospital.rating);
-    } else {
-      console.log("DEBUG: No rating data found for hospital");
-    }
-  }
-
   useEffect(() => {
+    console.log("DEBUG: Current filters:", { specialtyId, shiftTypeId, hospitalId });
+    console.log("DEBUG: Filtered jobs count:", jobs.length);
     onJobsUpdate?.(jobs.length);
-  }, [jobs.length, onJobsUpdate]);
+  }, [jobs.length, onJobsUpdate, specialtyId, shiftTypeId, hospitalId]);
+
 
   const applyMutation = useMutation({
     mutationFn: async (jobId: number) => {
@@ -166,7 +148,7 @@ const JobList = ({
     );
   }
 
-  if (jobsLoading || applicationsLoading) {
+  if (jobsLoading) {
     return (
       <div className="space-y-4">
         {Array(3).fill(0).map((_, i) => (
@@ -180,14 +162,10 @@ const JobList = ({
     );
   }
 
-  if (jobsError) {
-    console.error("Job fetch error:", jobsError);
+  if (jobs.length === 0) {
     return (
-      <div className="p-4 rounded-lg border border-destructive/50 bg-destructive/10 text-destructive">
-        Error loading jobs. Please try again later.
-        {process.env.NODE_ENV === 'development' && (
-          <pre className="mt-2 text-xs">{JSON.stringify(jobsError, null, 2)}</pre>
-        )}
+      <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
+        No jobs found matching your criteria.
       </div>
     );
   }
@@ -201,25 +179,19 @@ const JobList = ({
 
   return (
     <div className="space-y-4">
-      {filteredJobs.length === 0 ? (
-        <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
-          No jobs found matching your criteria.
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {filteredJobs.map((job: Job) => (
-            <JobCard
-              key={job.id}
-              job={job}
-              expandAll={expandAll}
-              onApply={() => handleApply(job.id)}
-              onNotInterested={() => handleNotInterested(job.id)}
-              isApplying={applyMutation.isPending}
-              hasApplied={activeApplicationJobIds.has(job.id)}
-            />
-          ))}
-        </div>
-      )}
+      <div className="space-y-4">
+        {filteredJobs.map((job: Job) => (
+          <JobCard
+            key={job.id}
+            job={job}
+            expandAll={expandAll}
+            onApply={() => handleApply(job.id)}
+            onNotInterested={() => handleNotInterested(job.id)}
+            isApplying={applyMutation.isPending}
+            hasApplied={activeApplicationJobIds.has(job.id)}
+          />
+        ))}
+      </div>
     </div>
   );
 };
