@@ -55,35 +55,53 @@ const JobList = ({
       params.append('radius', radius.toString());
     }
 
-    if (hospitalId) {
+    // Explicitly check and add each filter parameter
+    if (typeof hospitalId === 'number' && !isNaN(hospitalId)) {
       params.append('hospitalId', hospitalId.toString());
+      console.log('Adding hospital filter:', hospitalId);
     }
 
-    if (specialtyId) {
+    if (typeof specialtyId === 'number' && !isNaN(specialtyId)) {
       params.append('specialtyId', specialtyId.toString());
+      console.log('Adding specialty filter:', specialtyId);
     }
 
-    if (shiftTypeId) {
+    if (typeof shiftTypeId === 'number' && !isNaN(shiftTypeId)) {
       params.append('shiftTypeId', shiftTypeId.toString());
+      console.log('Adding shift type filter:', shiftTypeId);
     }
 
-    console.log("DEBUG: Query params:", Object.fromEntries(params.entries()));
+    const finalParams = Object.fromEntries(params.entries());
+    console.log('Final query parameters:', finalParams);
     return params;
   };
 
   const queryParams = buildQueryParams();
   const queryString = queryParams?.toString() || '';
 
+  // Log the full API URL being called
+  const apiUrl = `/api/jobs${queryString ? `?${queryString}` : ''}`;
+  console.log('Calling API URL:', apiUrl);
+
   const { data: jobs = [], isLoading: jobsLoading } = useQuery<Job[]>({
-    queryKey: [`/api/jobs${queryString ? `?${queryString}` : ''}`],
+    queryKey: [apiUrl],
     enabled: !!queryParams,
   });
 
   useEffect(() => {
-    console.log("DEBUG: Current filters:", { specialtyId, shiftTypeId, hospitalId });
-    console.log("DEBUG: Filtered jobs count:", jobs.length);
+    console.log('Current filters:', { specialtyId, shiftTypeId, hospitalId });
+    console.log('Jobs returned:', jobs.length);
+    if (jobs.length > 0) {
+      console.log('Sample job:', {
+        id: jobs[0].id,
+        title: jobs[0].title,
+        hospitalId: jobs[0].hospitalId,
+        specialty: jobs[0].specialty,
+        shiftType: jobs[0].shiftType
+      });
+    }
     onJobsUpdate?.(jobs.length);
-  }, [jobs.length, onJobsUpdate, specialtyId, shiftTypeId, hospitalId]);
+  }, [jobs.length, onJobsUpdate, specialtyId, shiftTypeId, hospitalId, jobs]);
 
 
   const applyMutation = useMutation({
