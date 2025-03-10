@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin } from "lucide-react";
 import JobCard from "@/components/JobCard";
 import { useToast } from "@/hooks/use-toast";
-import type { Job } from "@/lib/types";
+import type { Job, ShiftTypeDetail } from "@/lib/types";
 
 interface JobListProps {
   lat?: number;
@@ -12,7 +12,7 @@ interface JobListProps {
   radius?: number;
   specialties?: string[];
   onJobsUpdate?: (count: number) => void;
-  shiftTypeId?: string;
+  shiftTypeId?: string | number;
   expandAll: boolean;
   hospitalId?: number;
 }
@@ -68,7 +68,8 @@ const JobList = ({
     }
 
     if (shiftTypeId && shiftTypeId !== "all") {
-      const shiftId = parseInt(shiftTypeId);
+      // Handle both string and number types for shiftTypeId
+      const shiftId = typeof shiftTypeId === 'string' ? parseInt(shiftTypeId) : shiftTypeId;
       if (!isNaN(shiftId)) {
         params.append('shiftTypeId', shiftId.toString());
         console.log("DEBUG: Adding shift type filter:", shiftId);
