@@ -10,7 +10,7 @@ interface JobListProps {
   lat?: number;
   lng?: number;
   radius?: number;
-  specialty?: string;
+  specialtyId?: number;
   shift_type_id?: number;
   hospital_id?: number;
   onJobsUpdate?: (count: number) => void;
@@ -21,7 +21,7 @@ const JobList = ({
   lat,
   lng,
   radius = 50,
-  specialty,
+  specialtyId,
   shift_type_id,
   hospital_id,
   onJobsUpdate,
@@ -59,8 +59,8 @@ const JobList = ({
       params.append('hospital_id', hospital_id.toString());
     }
 
-    if (specialty && specialty !== "all") {
-      params.append('specialty', specialty);
+    if (specialtyId) {
+      params.append('specialty_id', specialtyId.toString());
     }
 
     if (shift_type_id) {

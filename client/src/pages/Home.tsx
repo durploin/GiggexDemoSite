@@ -344,7 +344,7 @@ export default function Home() {
                   lat={center?.lat}
                   lng={center?.lng}
                   radius={radius}
-                  specialty={selectedSpecialty === "all" ? undefined : selectedSpecialty}
+                  specialtyId={selectedSpecialty === "all" ? undefined : selectedSpecialty}
                   shift_type_id={selectedShiftTypeId === "all" ? undefined : parseInt(selectedShiftTypeId)}
                   hospital_id={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
                   expandAll={expandAll}
