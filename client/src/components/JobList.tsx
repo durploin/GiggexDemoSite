@@ -10,22 +10,22 @@ interface JobListProps {
   lat?: number;
   lng?: number;
   radius?: number;
-  specialties?: string[];
-  onJobsUpdate?: (count: number) => void;
-  shiftTypeId?: string;
-  expandAll: boolean;
+  specialtyId?: number;  
+  shiftTypeId?: number;  
   hospitalId?: number;
+  onJobsUpdate?: (count: number) => void;
+  expandAll: boolean;
 }
 
 const JobList = ({
   lat,
   lng,
   radius = 50,
-  specialties,
-  onJobsUpdate,
+  specialtyId,
   shiftTypeId,
-  expandAll,
   hospitalId,
+  onJobsUpdate,
+  expandAll,
 }: JobListProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -59,15 +59,12 @@ const JobList = ({
       params.append('hospitalId', hospitalId.toString());
     }
 
-    if (specialties?.length && specialties[0] !== "all") {
-      params.append('specialty', specialties[0]);
+    if (specialtyId) {
+      params.append('specialtyId', specialtyId.toString());
     }
 
-    if (shiftTypeId && shiftTypeId !== "all") {
-      const shiftId = parseInt(shiftTypeId);
-      if (!isNaN(shiftId)) {
-        params.append('shiftTypeId', shiftId.toString());
-      }
+    if (shiftTypeId) {
+      params.append('shiftTypeId', shiftTypeId.toString());
     }
 
     return params;
