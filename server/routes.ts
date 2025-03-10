@@ -997,7 +997,7 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching specialties:', error);
       res.status(500).json({
         error: "Failed to fetch specialties",
-details: error instanceof Error ? error.message : String(error)
+        details: error instanceof Error ? error.message : String(error)
       });
     }
   });
@@ -1027,7 +1027,7 @@ details: error instanceof Error ? error.message : String(error)
         query = query.where(
           sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326::geography,
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
             ${radiusInMeters}
           )`
         );
@@ -1136,37 +1136,41 @@ details: error instanceof Error ? error.message : String(error)
     }
   });
 
-  // Update the jobs endpoint to properly include rating information
   app.get("/api/jobs", async (req, res) => {
     try {
-      const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
-      console.log("DEBUG: Received job search parameters:", {
-        lat,
-        lng,
-        radius,
-        specialty,
-        shiftTypeId,
-        hospitalId
-      });
+      const { lat, lng, radius = 50, specialty_id, shift_type_id, hospital_id } = req.query;
+      console.log("DEBUG: Job search parameters:", { lat, lng, radius, specialty_id, shift_type_id, hospital_id });
 
       let whereConditions = [eq(jobListings.status, 'open')];
 
-      // Add hospital filter if provided
-      if (hospitalId) {
-        const hospitalIdNum = parseInt(hospitalId as string);
+      // Add hospital filter
+      if (hospital_id) {
+        const hospitalIdNum = parseInt(hospital_id as string);
         if (!isNaN(hospitalIdNum)) {
           whereConditions.push(eq(jobListings.hospital_id, hospitalIdNum));
         }
       }
 
-      // Add specialty filter if provided
-      if (specialty) {
-        whereConditions.push(eq(jobListings.specialty, specialty as string));
+      // Add specialty filter - convert specialty_id to name
+      if (specialty_id) {
+        const specialtyIdNum = parseInt(specialty_id as string);
+        if (!isNaN(specialtyIdNum)) {
+          // First get the specialty name
+          const [specialty] = await db
+            .select({ name: specialties.name })
+            .from(specialties)
+            .where(eq(specialties.id, specialtyIdNum))
+            .limit(1);
+
+          if (specialty) {
+            whereConditions.push(eq(jobListings.specialty, specialty.name));
+          }
+        }
       }
 
-      // Add shift type filter if provided
-      if (shiftTypeId) {
-        const shiftTypeIdNum = parseInt(shiftTypeId as string);
+      // Add shift type filter
+      if (shift_type_id) {
+        const shiftTypeIdNum = parseInt(shift_type_id as string);
         if (!isNaN(shiftTypeIdNum)) {
           whereConditions.push(eq(jobListings.shift_type_id, shiftTypeIdNum));
         }
@@ -1188,62 +1192,30 @@ details: error instanceof Error ? error.message : String(error)
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
-            location: hospitals.location,
-            rating: {
-              average: sql<number>`CAST(COALESCE(${hospitalRatings.averageRating}, 0) AS DECIMAL(10,2))`,
-              total: sql<number>`CAST(COALESCE(${hospitalRatings.totalReviews}, 0) AS INTEGER)`
-            }
-          },
-          shiftType: {
-            id: shiftTypes.id,
-            name: shiftTypes.name,
-            code: shiftTypes.code,
-            description: shiftTypes.description
+            location: hospitals.location
           }
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
-        .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospitalId))
         .where(and(...whereConditions));
 
       // Add location filter if coordinates provided
       if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
-        const locationFilter = sql`ST_DWithin(
-          ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-          ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
-          ${radiusInMeters}
-        )`;
-
-        const jobs = await baseQuery.where(locationFilter);
-        console.log(`DEBUG: Found ${jobs.length} jobs matching criteria with location filter`);
-
-        if (jobs.length > 0) {
-          console.log('Sample job with rating:', {
-            id: jobs[0].id,
-            hospitalId: jobs[0].hospitalId,
-            hospitalName: jobs[0].hospital.name,
-            rating: jobs[0].hospital.rating
-          });
-        }
-
+        const jobs = await baseQuery.where(sql`
+          ST_DWithin(
+            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+            ${radiusInMeters}
+          )
+        `);
+        console.log(`Found ${jobs.length} jobs with location filter`);
         return res.json(jobs);
       }
 
       // If no location filter, just execute the base query
       const jobs = await baseQuery;
-      console.log(`DEBUG: Found ${jobs.length} jobs`);
-
-      if (jobs.length > 0) {
-        console.log('Sample job with rating:', {
-          id: jobs[0].id,
-          hospitalId: jobs[0].hospitalId,
-          hospitalName: jobs[0].hospital.name,
-          rating: jobs[0].hospital.rating
-        });
-      }
-
+      console.log(`Found ${jobs.length} jobs`);
       return res.json(jobs);
 
     } catch (error) {
