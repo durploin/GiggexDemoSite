@@ -46,7 +46,6 @@ const JobList = ({
     const params = new URLSearchParams();
 
     if (!hospitalId && (!lat || !lng)) {
-      console.log("DEBUG: Missing location parameters or hospital ID");
       return null;
     }
 
@@ -65,7 +64,10 @@ const JobList = ({
     }
 
     if (shiftTypeId && shiftTypeId !== "all") {
-      params.append('shiftTypeId', shiftTypeId);
+      const shiftId = parseInt(shiftTypeId);
+      if (!isNaN(shiftId)) {
+        params.append('shiftTypeId', shiftId.toString());
+      }
     }
 
     return params;
