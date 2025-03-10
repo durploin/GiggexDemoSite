@@ -317,7 +317,7 @@ export default function Home() {
                   <SelectContent>
                     <SelectItem value="all">All Specialties</SelectItem>
                     {profile?.specialties?.map((specialty) => (
-                      <SelectItem key={specialty.id} value={specialty.name}>
+                      <SelectItem key={specialty.id} value={specialty.id.toString()}>
                         {specialty.name}
                       </SelectItem>
                     ))}

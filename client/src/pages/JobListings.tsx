@@ -18,8 +18,8 @@ import { Card, CardHeader, CardContent } from "@/components/ui/card";
 type Job = {
   id: number;
   title: string;
-  specialty: string;
-  shiftType?: string;
+  specialty_id: number; // Changed from specialty string
+  shift_type_id: number; // Changed from shiftType string
   salary: string;
   duration: string;
   status: string;

@@ -1131,34 +1131,34 @@ export function registerRoutes(app: Express): Server {
   // Get all job listings based on filters
   app.get("/api/jobs", async (req, res) => {
     try {
-      const { lat, lng, radius = 50, specialtyId, shiftTypeId, hospitalId } = req.query;
+      const { lat, lng, radius = 50, hospital_id, specialty_id, shift_type_id } = req.query;
 
       console.log('DEBUG: Processing filters:', {
-        lat, lng, radius, specialtyId, shiftTypeId, hospitalId
+        lat, lng, radius, hospital_id, specialty_id, shift_type_id
       });
 
       // Build base query with all conditions
       const conditions = [eq(jobListings.status, 'open')];
 
       // Add hospital filter
-      if (hospitalId) {
-        console.log('DEBUG: Applying hospital filter:', hospitalId);
-        conditions.push(eq(jobListings.hospital_id, parseInt(hospitalId as string)));
+      if (hospital_id) {
+        console.log('DEBUG: Applying hospital filter:', hospital_id);
+        conditions.push(eq(jobListings.hospital_id, parseInt(hospital_id as string)));
       }
 
       // Add specialty filter
-      if (specialtyId && specialtyId !== 'all') {
-        console.log('DEBUG: Applying specialty filter:', specialtyId);
-        conditions.push(eq(jobListings.specialty_id, parseInt(specialtyId as string)));
+      if (specialty_id && specialty_id !== 'all') {
+        console.log('DEBUG: Applying specialty filter:', specialty_id);
+        conditions.push(eq(jobListings.specialty_id, parseInt(specialty_id as string)));
       }
 
       // Add shift type filter
-      if (shiftTypeId && shiftTypeId !== 'all') {
-        console.log('DEBUG: Applying shift type filter:', shiftTypeId);
-        conditions.push(eq(jobListings.shift_type_id, parseInt(shiftTypeId as string)));
+      if (shift_type_id && shift_type_id !== 'all') {
+        console.log('DEBUG: Applying shift type filter:', shift_type_id);
+        conditions.push(eq(jobListings.shift_type_id, parseInt(shift_type_id as string)));
       }
 
-      // Build the base query with all conditions
+      // Build query
       let query = db
         .select({
           id: jobListings.id,
@@ -1167,7 +1167,8 @@ export function registerRoutes(app: Express): Server {
           hospitalId: jobListings.hospital_id,
           salary: jobListings.salary,
           duration: jobListings.duration,
-          specialty: jobListings.specialty,
+          specialty_id: jobListings.specialty_id,
+          shift_type_id: jobListings.shift_type_id,
           requirements: jobListings.requirements,
           status: jobListings.status,
           postedAt: jobListings.posted_at,
@@ -1175,16 +1176,10 @@ export function registerRoutes(app: Express): Server {
             id: hospitals.id,
             name: hospitals.name,
             location: hospitals.location,
-          },
-          shiftType: {
-            id: shiftTypes.id,
-            name: shiftTypes.name,
-            code: shiftTypes.code
           }
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
         .where(and(...conditions));
 
       // Add location filter if coordinates provided
@@ -1219,7 +1214,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
 
-      const { title, description, salary, duration, requirements, specialty_id, shiftTypeId } = req.body;
+      const { title, description, salary, duration, requirements, specialty_id, shift_type_id } = req.body;
 
       // Create the job listing with proper type checking
       const [newJob] = await db.insert(jobListings)
@@ -1232,7 +1227,7 @@ export function registerRoutes(app: Express): Server {
           specialty_id,
           hospitalId: req.user.hospitalId!,
           status: 'open',
-          shift_type_id: shiftTypeId,
+          shift_type_id: shift_type_id,
           postedBy: req.user.id,
           postedAt: new Date(),
           updatedAt: new Date(),
@@ -1264,7 +1259,7 @@ export function registerRoutes(app: Express): Server {
           salary: 2500,
           duration: "13 weeks",
           requirements: "3+ years ICU experience",
-          specialty: "Critical Care",
+          specialty_id: 1,
           shift_type_id: 1,
           hospital_id: 1,
           status: "open",
@@ -1276,7 +1271,7 @@ export function registerRoutes(app: Express): Server {
           salary: 2800,
           duration: "8 weeks",
           requirements: "2+ years ER experience",
-          specialty: "Emergency",
+          specialty_id: 2,
           shift_type_id: 2,
           hospital_id: 2,
           status: "open",
@@ -1328,7 +1323,7 @@ export function registerRoutes(app: Express): Server {
             duration: jobListings.duration,
             requirements: jobListings.requirements,
             status: jobListings.status,
-            specialty: jobListings.specialty,
+            specialty_id: jobListings.specialty_id,
             postedAt: jobListings.posted_at
           },
           hospital: {

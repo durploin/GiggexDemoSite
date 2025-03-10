@@ -52,17 +52,22 @@ const JobList = ({
     }
 
     if (hospitalId) {
-      params.append('hospitalId', hospitalId.toString());
+      params.append('hospital_id', hospitalId.toString());
     }
 
+    // Pass specialty ID directly
     if (specialties?.length && specialties[0] !== "all") {
-      params.append('specialtyId', specialties[0]); // Now correctly sending specialty ID
+      params.append('specialty_id', specialties[0]);
+      console.log('DEBUG: Using specialty_id:', specialties[0]);
     }
 
+    // Pass shift type ID directly
     if (shiftTypeId && shiftTypeId !== "all") {
-      params.append('shiftTypeId', shiftTypeId);
+      params.append('shift_type_id', shiftTypeId);
+      console.log('DEBUG: Using shift_type_id:', shiftTypeId);
     }
 
+    console.log('DEBUG: Query params:', params.toString());
     return params;
   };
 
@@ -130,17 +135,6 @@ const JobList = ({
       description: "This job has been removed from your search results.",
     });
   };
-
-  if (!queryParams) {
-    return (
-      <div className="flex flex-col items-center justify-center h-[400px] text-center text-muted-foreground">
-        <MapPin className="h-12 w-12 mb-4 opacity-50" />
-        <p className="max-w-[250px] text-sm">
-          Select a location on the map to view available jobs
-        </p>
-      </div>
-    );
-  }
 
   if (jobsLoading || applicationsLoading) {
     return (
