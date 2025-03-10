@@ -10,7 +10,7 @@ interface JobListProps {
   lat?: number;
   lng?: number;
   radius?: number;
-  specialtyId?: number;
+  specialty?: string;  // Changed from specialtyId to match db schema
   shiftTypeId?: number;
   hospitalId?: number;
   onJobsUpdate?: (count: number) => void;
@@ -21,7 +21,7 @@ const JobList = ({
   lat,
   lng,
   radius = 50,
-  specialtyId,
+  specialty,
   shiftTypeId,
   hospitalId,
   onJobsUpdate,
@@ -55,51 +55,28 @@ const JobList = ({
       params.append('radius', radius.toString());
     }
 
-    // Log filter values before adding to params
-    console.log('Filter values:', {
-      hospitalId,
-      specialtyId,
-      shiftTypeId
-    });
-
+    // Add filters matching database schema
     if (hospitalId) {
-      params.append('hospitalId', hospitalId.toString());
+      params.append('hospital_id', hospitalId.toString());
     }
 
-    if (specialtyId) {
-      params.append('specialtyId', specialtyId.toString());
+    if (specialty && specialty !== "all") {
+      params.append('specialty', specialty);
     }
 
-    if (shiftTypeId) {
-      params.append('shiftTypeId', shiftTypeId.toString());
+    if (shiftTypeId && shiftTypeId !== "all") {
+      params.append('shift_type_id', shiftTypeId.toString());
     }
 
-    // Log final query parameters
-    const finalParams = Object.fromEntries(params.entries());
-    console.log('Filter query params:', finalParams);
     return params;
   };
 
   const queryParams = buildQueryParams();
   const apiUrl = `/api/jobs${queryParams ? `?${queryParams}` : ''}`;
 
-  // Log complete API URL
-  console.log('Making API request to:', apiUrl);
-
   const { data: jobs = [], isLoading: jobsLoading } = useQuery<Job[]>({
     queryKey: [apiUrl],
     enabled: !!queryParams,
-    onSuccess: (data) => {
-      console.log('API response:', {
-        count: data.length,
-        sample: data[0],
-        filters: {
-          hospitalId,
-          specialtyId,
-          shiftTypeId
-        }
-      });
-    }
   });
 
   useEffect(() => {
