@@ -52,7 +52,7 @@ const JobList = ({
     }
 
     if (hospitalId) {
-      params.append('hospital_id', hospitalId.toString());
+      params.append('hospitalId', hospitalId.toString());
     }
 
     // Pass specialty ID directly
