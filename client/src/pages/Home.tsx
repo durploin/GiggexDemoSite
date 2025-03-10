@@ -345,8 +345,8 @@ export default function Home() {
                   lng={center?.lng}
                   radius={radius}
                   specialty={selectedSpecialty === "all" ? undefined : selectedSpecialty}
-                  shiftTypeId={selectedShiftTypeId === "all" ? undefined : parseInt(selectedShiftTypeId)}
-                  hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
+                  shift_type_id={selectedShiftTypeId === "all" ? undefined : parseInt(selectedShiftTypeId)}
+                  hospital_id={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
                   expandAll={expandAll}
                   onJobsUpdate={setJobCount}
                 />

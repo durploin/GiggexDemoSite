@@ -10,9 +10,9 @@ interface JobListProps {
   lat?: number;
   lng?: number;
   radius?: number;
-  specialty?: string;  // Changed from specialtyId to match db schema
-  shiftTypeId?: number;
-  hospitalId?: number;
+  specialty?: string;
+  shift_type_id?: number;
+  hospital_id?: number;
   onJobsUpdate?: (count: number) => void;
   expandAll: boolean;
 }
@@ -22,8 +22,8 @@ const JobList = ({
   lng,
   radius = 50,
   specialty,
-  shiftTypeId,
-  hospitalId,
+  shift_type_id,
+  hospital_id,
   onJobsUpdate,
   expandAll,
 }: JobListProps) => {
@@ -45,7 +45,7 @@ const JobList = ({
   const buildQueryParams = () => {
     const params = new URLSearchParams();
 
-    if (!hospitalId && (!lat || !lng)) {
+    if (!hospital_id && (!lat || !lng)) {
       return null;
     }
 
@@ -55,17 +55,16 @@ const JobList = ({
       params.append('radius', radius.toString());
     }
 
-    // Add filters matching database schema
-    if (hospitalId) {
-      params.append('hospital_id', hospitalId.toString());
+    if (hospital_id) {
+      params.append('hospital_id', hospital_id.toString());
     }
 
     if (specialty && specialty !== "all") {
       params.append('specialty', specialty);
     }
 
-    if (shiftTypeId && shiftTypeId !== "all") {
-      params.append('shift_type_id', shiftTypeId.toString());
+    if (shift_type_id) {
+      params.append('shift_type_id', shift_type_id.toString());
     }
 
     return params;
