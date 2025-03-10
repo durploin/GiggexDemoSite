@@ -19,6 +19,25 @@ import JobStats from "@/components/JobStats";
 import { NavigationControls, RadiusControl } from "@/components/SearchControls";
 import { Skeleton } from "@/components/ui/skeleton";
 
+// Keep interfaces simple and match database schema
+interface UserShiftType {
+  id: number;
+  name: string;
+  code: string;
+  isPrimary: boolean;
+}
+
+interface UserProfile {
+  id: number;
+  username: string;
+  email: string;
+  fullName: string;
+  defaultRadius?: number;
+  preferred_city_id?: number;
+  specialties?: { id: number; name: string }[];
+  shiftTypes?: UserShiftType[];
+}
+
 interface Hospital {
   id: number;
   name: string;
@@ -32,28 +51,15 @@ interface City {
   location: { lat: number; lng: number };
 }
 
-interface Specialty {
-  id: number;
-  name: string;
-}
-
+// Update ShiftType interface to match database schema
 interface ShiftType {
   id: number;
   name: string;
   code: string;
+  description: string;
+  isActive: boolean;
+  displayOrder: number;
 }
-
-interface UserProfile {
-  id: number;
-  username: string;
-  email: string;
-  fullName: string;
-  defaultRadius?: number;
-  preferred_city_id?: number;
-  specialties?: Specialty[];
-  shiftTypes?: any[]; //This remains as any[] because the original code doesn't define the structure clearly.
-}
-
 
 export default function Home() {
   const { user } = useUser();
@@ -67,55 +73,61 @@ export default function Home() {
   const mapRef = useRef(null);
   const [initialLocationSet, setInitialLocationSet] = useState(false);
 
-  // Fetch cities data
+  // First fetch cities data
   const { data: cities = [], isLoading: citiesLoading } = useQuery<City[]>({
     queryKey: ['/api/cities'],
     staleTime: 30000,
   });
 
-  // Fetch user profile  
+  // Then fetch user profile  
   const { data: profile, isLoading: profileLoading } = useQuery<UserProfile>({
     queryKey: ['/api/user/profile'],
     enabled: !!user?.id,
   });
 
-  // Fetch hospitals near current location
-  const { data: hospitals = [], isLoading: hospitalsLoading } = useQuery<Hospital[]>({
-    queryKey: ['/api/hospitals'],
-    enabled: true,
-    staleTime: 30000,
-  });
-
-  // Update the shift types query
-  const { data: shiftTypes = [], isLoading: isLoadingShiftTypes } = useQuery<ShiftType[]>({
-    queryKey: ['/api/shift-types', { userPreferred: true }],
-    queryFn: async () => {
-      const response = await fetch('/api/shift-types?userPreferred=true');
-      if (!response.ok) {
-        throw new Error('Failed to fetch shift types');
-      }
-      return response.json();
-    },
-    staleTime: 30000,
-  });
-
   // Set initial location when profile and cities are loaded
   useEffect(() => {
     if (!citiesLoading && !profileLoading && profile && cities.length > 0 && !initialLocationSet) {
+      // Find the preferred city from the cities list
       const preferredCity = profile.preferred_city_id 
         ? cities.find(city => city.id === profile.preferred_city_id)
         : null;
 
       if (preferredCity) {
+        console.log('Setting center to preferred city:', preferredCity.name);
         setCenter(preferredCity.location);
         setRadius(profile.defaultRadius || 50);
       } else {
+        // If no preferred city is set, default to the first city
+        console.log('No preferred city found, defaulting to first city');
         setCenter(cities[0].location);
         setRadius(50);
       }
       setInitialLocationSet(true);
     }
   }, [profile, cities, setCenter, setRadius, citiesLoading, profileLoading, initialLocationSet]);
+
+  const { data: hospitals = [], isLoading: hospitalsLoading } = useQuery<Hospital[]>({
+    queryKey: ['/api/hospitals'],
+    enabled: true,
+    staleTime: 30000,
+  });
+
+  const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+    const R = 3959; // Radius of the earth in miles
+    const dLat = deg2rad(lat2 - lat1);
+    const dLon = deg2rad(lon2 - lon1);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c; // Distance in miles
+  };
+
+  const deg2rad = (deg: number): number => {
+    return deg * (Math.PI / 180);
+  };
 
   const handleResetToDefault = () => {
     if (profile?.preferred_city_id && cities.length > 0) {
@@ -129,7 +141,6 @@ export default function Home() {
     setRadius(profile?.defaultRadius || 50);
     setSelectedHospital("all");
     setSelectedSpecialty("all");
-    setSelectedShiftTypeId("all");
   };
 
   const handleNextRegion = () => {
@@ -143,13 +154,15 @@ export default function Home() {
           return;
         }
       }
-      setCenter(cities[0].location);
+      const sortedCities = [...cities].sort((a, b) => a.location.lng - b.location.lng);
+      setCenter(sortedCities[0].location);
       return;
     }
 
     const sortedCities = [...cities]
       .sort((a, b) => a.location.lng - b.location.lng)
       .filter(city => {
+        // Find the corresponding hospital with jobs
         const hasJobs = hospitals.some(hospital =>
           calculateDistance(
             city.location.lat,
@@ -171,31 +184,56 @@ export default function Home() {
     );
 
     const nextCityIndex = currentCityIndex === -1 || currentCityIndex === sortedCities.length - 1
-      ? 0 
+      ? 0
       : currentCityIndex + 1;
 
     const nextCity = sortedCities[nextCityIndex];
+    console.log(`Moving from longitude ${center.lng} to ${nextCity.location.lng}`);
+
     setSelectedHospital("all");
     setSelectedSpecialty("all");
-    setSelectedShiftTypeId("all");
     setCenter(nextCity.location);
   };
 
-  const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
-    const R = 3959; // Radius of the earth in miles
-    const dLat = deg2rad(lat2 - lat1);
-    const dLon = deg2rad(lon2 - lon1);
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) *
-      Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c; // Distance in miles
+  const handleShiftTypeChange = (value: string) => {
+    console.log('Setting shift type:', value);
+    setSelectedShiftTypeId(value);
   };
 
-  const deg2rad = (deg: number): number => {
-    return deg * (Math.PI / 180);
-  };
+  const [nearbyHospitals, setNearbyHospitals] = useState<Hospital[]>([]);
+
+  useEffect(() => {
+    if (center && hospitals.length > 0) {
+      const hospitalsWithDistance = hospitals.map(hospital => ({
+        ...hospital,
+        distance: calculateDistance(
+          center.lat,
+          center.lng,
+          hospital.location.lat,
+          hospital.location.lng
+        )
+      })).filter(hospital => hospital.distance <= radius)
+        .sort((a, b) => (a.distance || 0) - (b.distance || 0));
+
+      setNearbyHospitals(hospitalsWithDistance);
+    } else {
+      setNearbyHospitals([]);
+    }
+  }, [center, radius, hospitals]);
+
+  // Update the shift types query and dropdown
+  const { data: shiftTypes = [], isLoading: isLoadingShiftTypes } = useQuery<ShiftType[]>({
+    queryKey: ['/api/shift-types', { userPreferred: true }],
+    queryFn: async () => {
+      const response = await fetch('/api/shift-types?userPreferred=true');
+      if (!response.ok) {
+        throw new Error('Failed to fetch shift types');
+      }
+      return response.json();
+    },
+    staleTime: 30000,
+  });
+
 
   if (hospitalsLoading || citiesLoading || profileLoading || isLoadingShiftTypes) {
     return (
@@ -206,7 +244,7 @@ export default function Home() {
   }
 
   const getCurrentCity = () => {
-    if (!center || !cities.length) return null;
+    if (!center || !nearbyHospitals.length || !cities.length) return null;
 
     return cities.find(city =>
       calculateDistance(
@@ -264,7 +302,7 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Hospitals</SelectItem>
-                    {hospitals.map(hospital => (
+                    {nearbyHospitals.map(hospital => (
                       <SelectItem key={hospital.id} value={hospital.id.toString()}>
                         {hospital.name} ({Math.round(hospital.distance || 0)}mi)
                       </SelectItem>
@@ -279,14 +317,14 @@ export default function Home() {
                   <SelectContent>
                     <SelectItem value="all">All Specialties</SelectItem>
                     {profile?.specialties?.map((specialty) => (
-                      <SelectItem key={specialty.id} value={specialty.id.toString()}>
+                      <SelectItem key={specialty.id} value={specialty.name}>
                         {specialty.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
 
-                <Select value={selectedShiftTypeId} onValueChange={setSelectedShiftTypeId}>
+                <Select value={selectedShiftTypeId} onValueChange={handleShiftTypeChange}>
                   <SelectTrigger className="w-[110px]">
                     <SelectValue placeholder="Select shift" />
                   </SelectTrigger>
@@ -309,8 +347,8 @@ export default function Home() {
                   lat={center?.lat}
                   lng={center?.lng}
                   radius={radius}
-                  specialties={selectedSpecialty === "all" ? undefined : [parseInt(selectedSpecialty)]}
-                  shiftTypeId={selectedShiftTypeId === "all" ? undefined : parseInt(selectedShiftTypeId)}
+                  specialties={selectedSpecialty === "all" ? undefined : [selectedSpecialty]}
+                  shiftTypeId={selectedShiftTypeId === "all" ? undefined : selectedShiftTypeId}
                   expandAll={expandAll}
                   hospitalId={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
                   onJobsUpdate={setJobCount}

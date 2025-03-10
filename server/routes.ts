@@ -21,7 +21,7 @@ import {
   credentialDocuments,
   hospitalRatings
 } from "@db/schema";
-import { eq, and, ne, desc, inArray, or, isNull, ilike, SQL } from "drizzle-orm";
+import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
 import { uploadDocument, generateSasUrl, deleteDocument } from "./services/azure-storage";
 import { processDocument } from "./services/documentProcessing";
 import path from "path";
@@ -997,7 +997,7 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching specialties:', error);
       res.status(500).json({
         error: "Failed to fetch specialties",
-        details: error instanceof Error ? error.message : String(error)
+details: error instanceof Error ? error.message : String(error)
       });
     }
   });
@@ -1027,7 +1027,7 @@ export function registerRoutes(app: Express): Server {
         query = query.where(
           sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326::geography,
             ${radiusInMeters}
           )`
         );
@@ -1076,8 +1076,12 @@ export function registerRoutes(app: Express): Server {
           h.id,
           h.name,
           h.location,
-          h.description
+          h.description,
+          hr.average_rating,
+          hr.total_reviews,
+          hr.last_review_date
         FROM hospitals h
+        LEFT JOIN hospital_ratings hr ON h.id = hr.hospital_id
         WHERE h.id = ${hospitalId}
       `);
 
@@ -1088,7 +1092,11 @@ export function registerRoutes(app: Express): Server {
       // Transform the data to match the existing format
       const response = {
         ...hospital,
-        rating: null
+        rating: hospital.average_rating ? {
+          average: hospital.average_rating,
+          total: hospital.total_reviews || 0,
+          lastReviewDate: hospital.last_review_date
+        } : null
       };
 
       res.json(response);
@@ -1128,30 +1136,43 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get all job listings based on filters
+  // Update the jobs endpoint to properly include rating information
   app.get("/api/jobs", async (req, res) => {
     try {
-      const { lat, lng, radius = 50, hospitalId, specialty_id, shift_type_id } = req.query;
+      const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
+      console.log("DEBUG: Received job search parameters:", {
+        lat,
+        lng,
+        radius,
+        specialty,
+        shiftTypeId,
+        hospitalId
+      });
 
-      // Build base query with all conditions
-      const conditions = [eq(jobListings.status, 'open')];
+      let whereConditions = [eq(jobListings.status, 'open')];
 
-      // Add hospital filter
+      // Add hospital filter if provided
       if (hospitalId) {
-        conditions.push(eq(jobListings.hospital_id, parseInt(hospitalId as string)));
+        const hospitalIdNum = parseInt(hospitalId as string);
+        if (!isNaN(hospitalIdNum)) {
+          whereConditions.push(eq(jobListings.hospital_id, hospitalIdNum));
+        }
       }
 
       // Add specialty filter if provided
-      if (specialty_id && specialty_id !== 'all') {
-        conditions.push(eq(jobListings.specialty_id, parseInt(specialty_id as string)));
+      if (specialty) {
+        whereConditions.push(eq(jobListings.specialty, specialty as string));
       }
 
       // Add shift type filter if provided
-      if (shift_type_id && shift_type_id !== 'all') {
-        conditions.push(eq(jobListings.shift_type_id, parseInt(shift_type_id as string)));
+      if (shiftTypeId) {
+        const shiftTypeIdNum = parseInt(shiftTypeId as string);
+        if (!isNaN(shiftTypeIdNum)) {
+          whereConditions.push(eq(jobListings.shift_type_id, shiftTypeIdNum));
+        }
       }
 
-      let query = db
+      const baseQuery = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -1159,32 +1180,72 @@ export function registerRoutes(app: Express): Server {
           salary: jobListings.salary,
           duration: jobListings.duration,
           requirements: jobListings.requirements,
+          specialty: jobListings.specialty,
           status: jobListings.status,
+          hospitalId: jobListings.hospital_id,
+          shiftTypeId: jobListings.shift_type_id,
           postedAt: jobListings.posted_at,
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
             location: hospitals.location,
+            rating: {
+              average: sql<number>`CAST(COALESCE(${hospitalRatings.averageRating}, 0) AS DECIMAL(10,2))`,
+              total: sql<number>`CAST(COALESCE(${hospitalRatings.totalReviews}, 0) AS INTEGER)`
+            }
+          },
+          shiftType: {
+            id: shiftTypes.id,
+            name: shiftTypes.name,
+            code: shiftTypes.code,
+            description: shiftTypes.description
           }
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .where(and(...conditions));
+        .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
+        .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospitalId))
+        .where(and(...whereConditions));
 
       // Add location filter if coordinates provided
       if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
-        query = query.where(
-          sql`ST_DWithin(
-            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
-            ${radiusInMeters}
-          )`
-        );
+        const locationFilter = sql`ST_DWithin(
+          ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
+          ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+          ${radiusInMeters}
+        )`;
+
+        const jobs = await baseQuery.where(locationFilter);
+        console.log(`DEBUG: Found ${jobs.length} jobs matching criteria with location filter`);
+
+        if (jobs.length > 0) {
+          console.log('Sample job with rating:', {
+            id: jobs[0].id,
+            hospitalId: jobs[0].hospitalId,
+            hospitalName: jobs[0].hospital.name,
+            rating: jobs[0].hospital.rating
+          });
+        }
+
+        return res.json(jobs);
       }
 
-      const jobs = await query;
-      res.json(jobs);
+      // If no location filter, just execute the base query
+      const jobs = await baseQuery;
+      console.log(`DEBUG: Found ${jobs.length} jobs`);
+
+      if (jobs.length > 0) {
+        console.log('Sample job with rating:', {
+          id: jobs[0].id,
+          hospitalId: jobs[0].hospitalId,
+          hospitalName: jobs[0].hospital.name,
+          rating: jobs[0].hospital.rating
+        });
+      }
+
+      return res.json(jobs);
+
     } catch (error) {
       console.error('Error fetching jobs:', error);
       res.status(500).json({
@@ -1201,7 +1262,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
 
-      const { title, description, salary, duration, requirements, specialty_id, shift_type_id } = req.body;
+      const { title, description, salary, duration, requirements, specialty_id, shiftTypeId } = req.body;
 
       // Create the job listing with proper type checking
       const [newJob] = await db.insert(jobListings)
@@ -1214,7 +1275,7 @@ export function registerRoutes(app: Express): Server {
           specialty_id,
           hospitalId: req.user.hospitalId!,
           status: 'open',
-          shift_type_id: shift_type_id,
+          shift_type_id: shiftTypeId,
           postedBy: req.user.id,
           postedAt: new Date(),
           updatedAt: new Date(),
@@ -1246,7 +1307,7 @@ export function registerRoutes(app: Express): Server {
           salary: 2500,
           duration: "13 weeks",
           requirements: "3+ years ICU experience",
-          specialty_id: 1,
+          specialty: "Critical Care",
           shift_type_id: 1,
           hospital_id: 1,
           status: "open",
@@ -1258,7 +1319,7 @@ export function registerRoutes(app: Express): Server {
           salary: 2800,
           duration: "8 weeks",
           requirements: "2+ years ER experience",
-          specialty_id: 2,
+          specialty: "Emergency",
           shift_type_id: 2,
           hospital_id: 2,
           status: "open",
@@ -1310,7 +1371,7 @@ export function registerRoutes(app: Express): Server {
             duration: jobListings.duration,
             requirements: jobListings.requirements,
             status: jobListings.status,
-            specialty_id: jobListings.specialty_id,
+            specialty: jobListings.specialty,
             postedAt: jobListings.posted_at
           },
           hospital: {
