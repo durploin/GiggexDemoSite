@@ -21,7 +21,7 @@ import {
   credentialDocuments,
   hospitalRatings
 } from "@db/schema";
-import { eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
+import { eq, and, ne, desc, inArray, or, isNull, SQL } from "drizzle-orm";
 import { uploadDocument, generateSasUrl, deleteDocument } from "./services/azure-storage";
 import { processDocument } from "./services/documentProcessing";
 import path from "path";
@@ -997,7 +997,7 @@ export function registerRoutes(app: Express): Server {
       console.error('Error fetching specialties:', error);
       res.status(500).json({
         error: "Failed to fetch specialties",
-details: error instanceof Error ? error.message : String(error)
+        details: error instanceof Error ? error.message : String(error)
       });
     }
   });
@@ -1027,7 +1027,7 @@ details: error instanceof Error ? error.message : String(error)
         query = query.where(
           sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326::geography,
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
             ${radiusInMeters}
           )`
         );
@@ -1149,27 +1149,18 @@ details: error instanceof Error ? error.message : String(error)
         hospitalId
       });
 
-      let whereConditions = [eq(jobListings.status, 'open')];
+      const whereConditions: SQL[] = [eq(jobListings.status, 'open')];
 
-      // Add hospital filter if provided
-      if (hospitalId) {
-        const hospitalIdNum = parseInt(hospitalId as string);
-        if (!isNaN(hospitalIdNum)) {
-          whereConditions.push(eq(jobListings.hospital_id, hospitalIdNum));
-        }
-      }
-
-      // Add specialty filter if provided
       if (specialty) {
-        whereConditions.push(eq(jobListings.specialty, specialty as string));
+        whereConditions.push(eq(jobListings.specialty, specialty));
       }
 
-      // Add shift type filter if provided
       if (shiftTypeId) {
-        const shiftTypeIdNum = parseInt(shiftTypeId as string);
-        if (!isNaN(shiftTypeIdNum)) {
-          whereConditions.push(eq(jobListings.shift_type_id, shiftTypeIdNum));
-        }
+        whereConditions.push(eq(jobListings.shift_type_id, parseInt(shiftTypeId as string)));
+      }
+
+      if (hospitalId) {
+        whereConditions.push(eq(jobListings.hospital_id, parseInt(hospitalId as string)));
       }
 
       const baseQuery = db
@@ -1190,8 +1181,8 @@ details: error instanceof Error ? error.message : String(error)
             name: hospitals.name,
             location: hospitals.location,
             rating: {
-              average: sql<number>`CAST(COALESCE(${hospitalRatings.averageRating}, 0) AS DECIMAL(10,2))`,
-              total: sql<number>`CAST(COALESCE(${hospitalRatings.totalReviews}, 0) AS INTEGER)`
+              average: sql<string>`COALESCE(AVG(hospital_ratings.rating)::text, '0')`,
+              total: sql<number>`COUNT(hospital_ratings.id)`
             }
           },
           shiftType: {
@@ -1205,7 +1196,12 @@ details: error instanceof Error ? error.message : String(error)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
         .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
         .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospitalId))
-        .where(and(...whereConditions));
+        .where(and(...whereConditions))
+        .groupBy(
+          jobListings.id,
+          hospitals.id,
+          shiftTypes.id
+        );
 
       // Add location filter if coordinates provided
       if (lat && lng) {
