@@ -21,7 +21,7 @@ import {
   credentialDocuments,
   hospitalRatings
 } from "@db/schema";
-import { eq, and, ne, desc, inArray, or, isNull, SQL } from "drizzle-orm";
+import { eq, and, ne, desc, inArray, or, isNull, ilike, SQL } from "drizzle-orm";
 import { uploadDocument, generateSasUrl, deleteDocument } from "./services/azure-storage";
 import { processDocument } from "./services/documentProcessing";
 import path from "path";
@@ -1137,6 +1137,26 @@ export function registerRoutes(app: Express): Server {
         lat, lng, radius, specialty, shiftTypeId, hospitalId
       });
 
+      const conditions: SQL[] = [eq(jobListings.status, 'open')];
+
+      // Add hospital filter
+      if (hospitalId) {
+        console.log('DEBUG: Applying hospital filter:', hospitalId);
+        conditions.push(eq(jobListings.hospital_id, parseInt(hospitalId as string)));
+      }
+
+      // Add specialty filter
+      if (specialty && specialty !== 'all') {
+        console.log('DEBUG: Applying specialty filter:', specialty);
+        conditions.push(ilike(jobListings.specialty, specialty as string));
+      }
+
+      // Add shift type filter
+      if (shiftTypeId && shiftTypeId !== 'all') {
+        console.log('DEBUG: Applying shift type filter:', shiftTypeId);
+        conditions.push(eq(jobListings.shift_type_id, parseInt(shiftTypeId as string)));
+      }
+
       // Build base query
       let query = db
         .select({
@@ -1164,27 +1184,9 @@ export function registerRoutes(app: Express): Server {
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
         .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
-        .where(eq(jobListings.status, 'open'));
+        .where(and(...conditions));
 
-      // Apply hospital filter
-      if (hospitalId) {
-        console.log('DEBUG: Applying hospital filter:', hospitalId);
-        query = query.where(eq(jobListings.hospital_id, parseInt(hospitalId as string)));
-      }
-
-      // Apply specialty filter
-      if (specialty && specialty !== 'all') {
-        console.log('DEBUG: Applying specialty filter:', specialty);
-        query = query.where(iilike(jobListings.specialty, `%${specialty as string}%`));
-      }
-
-      // Apply shift type filter
-      if (shiftTypeId && shiftTypeId !== 'all') {
-        console.log('DEBUG: Applying shift type filter:', shiftTypeId);
-        query = query.where(eq(jobListings.shift_type_id, parseInt(shiftTypeId as string)));
-      }
-
-      // Apply location filter if coordinates provided
+      // Add location filter if coordinates provided
       if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
         query = query.where(
