@@ -57,21 +57,21 @@ const JobList = ({
       console.log("DEBUG: Adding location parameters:", { lat, lng, radius });
     }
 
-    // Only append hospitalId if it's not "all" and is a valid number
-    if (hospitalId && hospitalId !== "all") {
+    // Fix hospital filter - check for both string "all" and number type
+    if (hospitalId && hospitalId !== "all" && typeof hospitalId === 'number') {
       params.append('hospitalId', hospitalId.toString());
       console.log("DEBUG: Adding hospital filter:", hospitalId);
     }
 
-    // Only append specialty if not "all" and exists
-    if (specialties?.length && specialties[0] !== "all") {
+    // Fix specialty filter - use first specialty directly
+    if (specialties?.[0] && specialties[0] !== "all") {
       params.append('specialty', specialties[0]);
       console.log("DEBUG: Adding specialty filter:", specialties[0]);
     }
 
-    // Clean up shift type handling
+    // Fix shift type filter - simplify type conversion
     if (shiftTypeId && shiftTypeId !== "all") {
-      const shiftId = typeof shiftTypeId === 'string' ? parseInt(shiftTypeId) : shiftTypeId;
+      const shiftId = Number(shiftTypeId);
       if (!isNaN(shiftId)) {
         params.append('shiftTypeId', shiftId.toString());
         console.log("DEBUG: Adding shift type filter:", shiftId);
