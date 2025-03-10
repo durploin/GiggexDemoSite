@@ -55,54 +55,56 @@ const JobList = ({
       params.append('radius', radius.toString());
     }
 
-    // Explicitly check and add each filter parameter
-    if (typeof hospitalId === 'number' && !isNaN(hospitalId)) {
+    // Log filter values before adding to params
+    console.log('Filter values:', {
+      hospitalId,
+      specialtyId,
+      shiftTypeId
+    });
+
+    if (hospitalId) {
       params.append('hospitalId', hospitalId.toString());
-      console.log('Adding hospital filter:', hospitalId);
     }
 
-    if (typeof specialtyId === 'number' && !isNaN(specialtyId)) {
+    if (specialtyId) {
       params.append('specialtyId', specialtyId.toString());
-      console.log('Adding specialty filter:', specialtyId);
     }
 
-    if (typeof shiftTypeId === 'number' && !isNaN(shiftTypeId)) {
+    if (shiftTypeId) {
       params.append('shiftTypeId', shiftTypeId.toString());
-      console.log('Adding shift type filter:', shiftTypeId);
     }
 
+    // Log final query parameters
     const finalParams = Object.fromEntries(params.entries());
-    console.log('Final query parameters:', finalParams);
+    console.log('Filter query params:', finalParams);
     return params;
   };
 
   const queryParams = buildQueryParams();
-  const queryString = queryParams?.toString() || '';
+  const apiUrl = `/api/jobs${queryParams ? `?${queryParams}` : ''}`;
 
-  // Log the full API URL being called
-  const apiUrl = `/api/jobs${queryString ? `?${queryString}` : ''}`;
-  console.log('Calling API URL:', apiUrl);
+  // Log complete API URL
+  console.log('Making API request to:', apiUrl);
 
   const { data: jobs = [], isLoading: jobsLoading } = useQuery<Job[]>({
     queryKey: [apiUrl],
     enabled: !!queryParams,
+    onSuccess: (data) => {
+      console.log('API response:', {
+        count: data.length,
+        sample: data[0],
+        filters: {
+          hospitalId,
+          specialtyId,
+          shiftTypeId
+        }
+      });
+    }
   });
 
   useEffect(() => {
-    console.log('Current filters:', { specialtyId, shiftTypeId, hospitalId });
-    console.log('Jobs returned:', jobs.length);
-    if (jobs.length > 0) {
-      console.log('Sample job:', {
-        id: jobs[0].id,
-        title: jobs[0].title,
-        hospitalId: jobs[0].hospitalId,
-        specialty: jobs[0].specialty,
-        shiftType: jobs[0].shiftType
-      });
-    }
     onJobsUpdate?.(jobs.length);
-  }, [jobs.length, onJobsUpdate, specialtyId, shiftTypeId, hospitalId, jobs]);
-
+  }, [jobs.length, onJobsUpdate]);
 
   const applyMutation = useMutation({
     mutationFn: async (jobId: number) => {
@@ -115,8 +117,7 @@ const JobList = ({
       });
 
       if (!res.ok) {
-        const errorText = await res.text();
-        throw new Error(errorText);
+        throw new Error(await res.text());
       }
 
       return res.json();
@@ -130,11 +131,10 @@ const JobList = ({
       });
     },
     onError: (error) => {
-      let errorMessage = error instanceof Error ? error.message : "Failed to submit application";
       toast({
         variant: "destructive",
         title: "Application Failed",
-        description: errorMessage,
+        description: error instanceof Error ? error.message : "Failed to submit application",
       });
     },
   });
@@ -180,20 +180,20 @@ const JobList = ({
     );
   }
 
-  if (jobs.length === 0) {
-    return (
-      <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
-        No jobs found matching your criteria.
-      </div>
-    );
-  }
-
   const filteredJobs = jobs.filter(job => {
     if (activeApplicationJobIds.has(job.id) || hiddenJobs.has(job.id)) {
       return false;
     }
     return true;
   });
+
+  if (filteredJobs.length === 0) {
+    return (
+      <div className="p-4 rounded-lg border border-muted bg-muted/10 text-muted-foreground">
+        No jobs found matching your criteria.
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
