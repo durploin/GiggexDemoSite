@@ -1133,25 +1133,12 @@ export function registerRoutes(app: Express): Server {
     try {
       const { lat, lng, radius = 50, specialty, shiftTypeId, hospitalId } = req.query;
 
-      console.log('DEBUG: Received job search parameters:', {
+      console.log('DEBUG: Processing filters:', {
         lat, lng, radius, specialty, shiftTypeId, hospitalId
       });
 
-      const whereConditions = [eq(jobListings.status, 'open')];
-
-      if (specialty) {
-        whereConditions.push(eq(jobListings.specialty, specialty as string));
-      }
-
-      if (shiftTypeId) {
-        whereConditions.push(eq(jobListings.shift_type_id, parseInt(shiftTypeId as string)));
-      }
-
-      if (hospitalId) {
-        whereConditions.push(eq(jobListings.hospital_id, parseInt(hospitalId as string)));
-      }
-
-      const baseQuery = db
+      // Build base query
+      let query = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -1177,10 +1164,27 @@ export function registerRoutes(app: Express): Server {
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
         .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
-        .where(and(...whereConditions));
+        .where(eq(jobListings.status, 'open'));
 
-      // Add location filter if coordinates provided
-      let query = baseQuery;
+      // Apply hospital filter
+      if (hospitalId) {
+        console.log('DEBUG: Applying hospital filter:', hospitalId);
+        query = query.where(eq(jobListings.hospital_id, parseInt(hospitalId as string)));
+      }
+
+      // Apply specialty filter
+      if (specialty && specialty !== 'all') {
+        console.log('DEBUG: Applying specialty filter:', specialty);
+        query = query.where(iilike(jobListings.specialty, `%${specialty as string}%`));
+      }
+
+      // Apply shift type filter
+      if (shiftTypeId && shiftTypeId !== 'all') {
+        console.log('DEBUG: Applying shift type filter:', shiftTypeId);
+        query = query.where(eq(jobListings.shift_type_id, parseInt(shiftTypeId as string)));
+      }
+
+      // Apply location filter if coordinates provided
       if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
         query = query.where(
@@ -1193,7 +1197,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       const jobs = await query;
-      console.log('DEBUG: Found jobs:', jobs.length);
+      console.log('DEBUG: Found jobs after filtering:', jobs.length);
 
       res.json(jobs);
     } catch (error) {
