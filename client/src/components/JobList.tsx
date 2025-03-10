@@ -45,33 +45,24 @@ const JobList = ({
   const buildQueryParams = () => {
     const params = new URLSearchParams();
 
-    if (!hospitalId && (!lat || !lng)) {
-      console.log("DEBUG: Missing location parameters or hospital ID");
-      return null;
-    }
-
     if (lat && lng) {
       params.append('lat', lat.toString());
       params.append('lng', lng.toString());
       params.append('radius', radius.toString());
-      console.log("DEBUG: Adding location parameters:", { lat, lng, radius });
     }
 
     if (hospitalId) {
       params.append('hospitalId', hospitalId.toString());
-      console.log("DEBUG: Adding hospital filter:", hospitalId);
     }
 
     if (specialties?.length && specialties[0] !== "all") {
       params.append('specialty', specialties[0]);
-      console.log("DEBUG: Adding specialty filter:", specialties[0]);
     }
 
     if (shiftTypeId && shiftTypeId !== "all") {
       const shiftId = parseInt(shiftTypeId);
       if (!isNaN(shiftId)) {
         params.append('shiftTypeId', shiftId.toString());
-        console.log("DEBUG: Adding shift type filter:", shiftId);
       }
     }
 
