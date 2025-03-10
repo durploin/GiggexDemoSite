@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin } from "lucide-react";
 import JobCard from "@/components/JobCard";
 import { useToast } from "@/hooks/use-toast";
-import type { Job, ShiftTypeDetail } from "@/lib/types";
+import type { Job } from "@/lib/types";
 
 interface JobListProps {
   lat?: number;
@@ -12,7 +12,7 @@ interface JobListProps {
   radius?: number;
   specialties?: string[];
   onJobsUpdate?: (count: number) => void;
-  shiftTypeId?: string | number;
+  shiftTypeId?: string;
   expandAll: boolean;
   hospitalId?: number;
 }
@@ -57,21 +57,18 @@ const JobList = ({
       console.log("DEBUG: Adding location parameters:", { lat, lng, radius });
     }
 
-    // Fix hospital filter - check for both string "all" and number type
-    if (hospitalId && hospitalId !== "all" && typeof hospitalId === 'number') {
+    if (hospitalId) {
       params.append('hospitalId', hospitalId.toString());
       console.log("DEBUG: Adding hospital filter:", hospitalId);
     }
 
-    // Fix specialty filter - use first specialty directly
-    if (specialties?.[0] && specialties[0] !== "all") {
+    if (specialties?.length && specialties[0] !== "all") {
       params.append('specialty', specialties[0]);
       console.log("DEBUG: Adding specialty filter:", specialties[0]);
     }
 
-    // Fix shift type filter - simplify type conversion
     if (shiftTypeId && shiftTypeId !== "all") {
-      const shiftId = Number(shiftTypeId);
+      const shiftId = parseInt(shiftTypeId);
       if (!isNaN(shiftId)) {
         params.append('shiftTypeId', shiftId.toString());
         console.log("DEBUG: Adding shift type filter:", shiftId);
