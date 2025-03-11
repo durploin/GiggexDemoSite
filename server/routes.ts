@@ -985,7 +985,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       const specialtiesList = await db
-        .select        .select({
+        .select({
           id: specialties.id,
           name: specialties.name
         })
@@ -1136,37 +1136,36 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update the jobs endpoint to handle filters correctly while preserving map functionality
   app.get("/api/jobs", async (req, res) => {
     try {
       const { lat, lng, radius = 50, specialty_id, shift_type_id, hospital_id } = req.query;
       console.log("DEBUG: Raw job search parameters:", req.query);
 
-      let whereConditions = [eq(jobListings.status, 'open')];
+      let conditions = [eq(jobListings.status, 'open')];
 
       // Add hospital filter
       if (hospital_id) {
         const hospitalIdNum = parseInt(hospital_id as string);
         if (!isNaN(hospitalIdNum)) {
-          whereConditions.push(eq(jobListings.hospital_id, hospitalIdNum));
+          conditions.push(eq(jobListings.hospital_id, hospitalIdNum));
           console.log(`Adding hospital filter: ${hospitalIdNum}`);
         }
       }
 
-      // Add specialty filter using ID
+      // Get specialty name first if specialty_id provided
+      let specialtyName: string | undefined;
       if (specialty_id) {
         const specialtyIdNum = parseInt(specialty_id as string);
         if (!isNaN(specialtyIdNum)) {
-          // Get the specialty name from the specialties table
           const [specialty] = await db
             .select({ name: specialties.name })
             .from(specialties)
-            .where(eq(specialties.id, specialtyIdNum))
-            .limit(1);
+            .where(eq(specialties.id, specialtyIdNum));
 
           if (specialty) {
-            whereConditions.push(eq(jobListings.specialty, specialty.name));
-            console.log(`Adding specialty filter: ${specialty.name} (ID: ${specialtyIdNum})`);
+            specialtyName = specialty.name;
+            conditions.push(eq(jobListings.specialty, specialtyName));
+            console.log(`Adding specialty filter: ${specialtyName} (ID: ${specialtyIdNum})`);
           }
         }
       }
@@ -1175,13 +1174,13 @@ export function registerRoutes(app: Express): Server {
       if (shift_type_id) {
         const shiftTypeIdNum = parseInt(shift_type_id as string);
         if (!isNaN(shiftTypeIdNum)) {
-          whereConditions.push(eq(jobListings.shift_type_id, shiftTypeIdNum));
+          conditions.push(eq(jobListings.shift_type_id, shiftTypeIdNum));
           console.log(`Adding shift type filter: ${shiftTypeIdNum}`);
         }
       }
 
-      // Base query with all joins
-      const baseQuery = db
+      // Build base query with all non-location filters
+      let query = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -1202,25 +1201,34 @@ export function registerRoutes(app: Express): Server {
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .where(and(...whereConditions));
+        .where(and(...conditions));
+
+      // Log the constructed query for debugging
+      const queryString = query.toSQL();
+      console.log('Constructed SQL query:', queryString);
 
       // Add location filter if coordinates provided
       if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
-        const jobs = await baseQuery.where(sql`
+        query = query.where(sql`
           ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
             ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
             ${radiusInMeters}
           )
         `);
-        console.log(`Found ${jobs.length} jobs with location filter`);
-        return res.json(jobs);
       }
 
-      // If no location filter, just execute the base query
-      const jobs = await baseQuery;
-      console.log(`Found ${jobs.length} jobs with applied filters:`, whereConditions);
+      // Execute final query
+      const jobs = await query;
+      console.log(`Found ${jobs.length} jobs with filters:`, {
+        total: jobs.length,
+        hasHospitalFilter: !!hospital_id,
+        hasSpecialtyFilter: !!specialtyName,
+        hasShiftTypeFilter: !!shift_type_id,
+        hasLocationFilter: !!(lat && lng)
+      });
+
       return res.json(jobs);
 
     } catch (error) {
