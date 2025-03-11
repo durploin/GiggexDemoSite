@@ -1,14 +1,37 @@
 import { z } from "zod";
 
-export interface City {
+// Base interfaces for database entities
+export interface ShiftTypeDetail {
   id: number;
   name: string;
-  coordinates: {
-    lat: number;
-    lng: number;
-  };
+  code: string;
 }
 
+export interface Specialty {
+  id: number;
+  name: string;
+  code: string;
+}
+
+export interface Job {
+  id: number;
+  title: string;
+  hospitalId: number;
+  hospital?: Hospital;
+  description: string;
+  salary: number;
+  duration: string;
+  specialtyId: number; // Changed from specialty to specialtyId
+  specialty?: Specialty; // Added reference to Specialty
+  requirements: string;
+  shiftTypeId: number;
+  shiftType?: ShiftTypeDetail;
+  status: JobStatus;
+  postedAt: string;
+  applications?: Application[];
+}
+
+// Keep other interfaces unchanged
 export interface Hospital {
   id: number;
   name: string;
@@ -35,25 +58,10 @@ export interface Hospital {
   }>;
 }
 
-export interface ShiftTypeDetail {
-  id: number;
-  name: string;
-  code: string;
-  description?: string;
-  isActive: boolean;
-  displayOrder: number;
-}
-
-export interface Specialty {
-  id: number;
-  name: string;
-  code: string;
-  description?: string;
-  isActive: boolean;
-}
-
 export type ApplicationStatus = 'pending' | 'reviewing' | 'shortlisted' | 'interviewing' | 'reference_check' |
   'offer_pending' | 'offered' | 'accepted' | 'rejected' | 'withdrawn' | 'expired';
+
+export type JobStatus = 'open' | 'closed' | 'filled' | 'expired' | 'draft';
 
 export interface Application {
   id: number;
@@ -82,25 +90,6 @@ export interface Application {
   };
 }
 
-export type JobStatus = 'open' | 'closed' | 'filled' | 'expired' | 'draft';
-
-export interface Job {
-  id: number;
-  title: string;
-  hospitalId: number;
-  hospital?: Hospital;
-  description: string;
-  salary: number;
-  duration: string;
-  specialty: number; // Changed to number to align with Specialty interface
-  requirements: string;
-  shiftTypeId: number;
-  shiftType?: ShiftTypeDetail;
-  status: JobStatus;
-  postedAt: string;
-  applications?: Application[];
-}
-
 export interface UserProfile {
   id: number;
   username: string;
@@ -114,6 +103,15 @@ export interface UserProfile {
   defaultRadius?: number;
   specialties: Array<Specialty>;
   shiftTypes: Array<ShiftTypeDetail>;
+}
+
+export interface City {
+  id: number;
+  name: string;
+  coordinates: {
+    lat: number;
+    lng: number;
+  };
 }
 
 export interface HospitalReview {
