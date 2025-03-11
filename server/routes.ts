@@ -1136,10 +1136,11 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Update the jobs endpoint to handle filters correctly while preserving map functionality
   app.get("/api/jobs", async (req, res) => {
     try {
       const { lat, lng, radius = 50, specialty_id, shift_type_id, hospital_id } = req.query;
-      console.log("DEBUG: Job search parameters:", { lat, lng, radius, specialty_id, shift_type_id, hospital_id });
+      console.log("DEBUG: Raw job search parameters:", req.query);
 
       let whereConditions = [eq(jobListings.status, 'open')];
 
@@ -1148,14 +1149,15 @@ export function registerRoutes(app: Express): Server {
         const hospitalIdNum = parseInt(hospital_id as string);
         if (!isNaN(hospitalIdNum)) {
           whereConditions.push(eq(jobListings.hospital_id, hospitalIdNum));
+          console.log(`Adding hospital filter: ${hospitalIdNum}`);
         }
       }
 
-      // Add specialty filter - convert specialty_id to name
+      // Add specialty filter using ID
       if (specialty_id) {
         const specialtyIdNum = parseInt(specialty_id as string);
         if (!isNaN(specialtyIdNum)) {
-          // First get the specialty name
+          // Get the specialty name from the specialties table
           const [specialty] = await db
             .select({ name: specialties.name })
             .from(specialties)
@@ -1164,6 +1166,7 @@ export function registerRoutes(app: Express): Server {
 
           if (specialty) {
             whereConditions.push(eq(jobListings.specialty, specialty.name));
+            console.log(`Adding specialty filter: ${specialty.name} (ID: ${specialtyIdNum})`);
           }
         }
       }
@@ -1173,22 +1176,25 @@ export function registerRoutes(app: Express): Server {
         const shiftTypeIdNum = parseInt(shift_type_id as string);
         if (!isNaN(shiftTypeIdNum)) {
           whereConditions.push(eq(jobListings.shift_type_id, shiftTypeIdNum));
+          console.log(`Adding shift type filter: ${shiftTypeIdNum}`);
         }
       }
 
+      // Base query with all joins
       const baseQuery = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
           description: jobListings.description,
+          hospitalId: jobListings.hospital_id,
+          specialty: jobListings.specialty,
+          shiftType: jobListings.shift_type_id,
           salary: jobListings.salary,
           duration: jobListings.duration,
           requirements: jobListings.requirements,
-          specialty: jobListings.specialty,
           status: jobListings.status,
-          hospitalId: jobListings.hospital_id,
-          shiftTypeId: jobListings.shift_type_id,
           postedAt: jobListings.posted_at,
+          applications: sql<any>`COALESCE(${jobApplications.id}, '[]'::json)`,
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
@@ -1197,7 +1203,9 @@ export function registerRoutes(app: Express): Server {
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .where(and(...whereConditions));
+        .leftJoin(jobApplications, eq(jobListings.id, jobApplications.job_id))
+        .where(and(...whereConditions))
+        .groupBy(jobListings.id, hospitals.id);
 
       // Add location filter if coordinates provided
       if (lat && lng) {
@@ -1215,7 +1223,7 @@ export function registerRoutes(app: Express): Server {
 
       // If no location filter, just execute the base query
       const jobs = await baseQuery;
-      console.log(`Found ${jobs.length} jobs`);
+      console.log(`Found ${jobs.length} jobs with applied filters:`, whereConditions);
       return res.json(jobs);
 
     } catch (error) {

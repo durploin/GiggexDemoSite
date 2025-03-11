@@ -317,7 +317,7 @@ export default function Home() {
                   <SelectContent>
                     <SelectItem value="all">All Specialties</SelectItem>
                     {profile?.specialties?.map((specialty) => (
-                      <SelectItem key={specialty.id} value={specialty.name}>
+                      <SelectItem key={specialty.id} value={specialty.id.toString()}>
                         {specialty.name}
                       </SelectItem>
                     ))}
@@ -344,7 +344,7 @@ export default function Home() {
                   lat={center?.lat}
                   lng={center?.lng}
                   radius={radius}
-                  specialtyId={selectedSpecialty === "all" ? undefined : selectedSpecialty}
+                  specialtyId={selectedSpecialty === "all" ? undefined : parseInt(selectedSpecialty)}
                   shift_type_id={selectedShiftTypeId === "all" ? undefined : parseInt(selectedShiftTypeId)}
                   hospital_id={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
                   expandAll={expandAll}
