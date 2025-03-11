@@ -985,7 +985,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       const specialtiesList = await db
-        .select({
+        .select        .select({
           id: specialties.id,
           name: specialties.name
         })
@@ -1186,15 +1186,14 @@ export function registerRoutes(app: Express): Server {
           id: jobListings.id,
           title: jobListings.title,
           description: jobListings.description,
-          hospitalId: jobListings.hospital_id,
+          hospital_id: jobListings.hospital_id,
           specialty: jobListings.specialty,
-          shiftType: jobListings.shift_type_id,
+          shift_type_id: jobListings.shift_type_id,
           salary: jobListings.salary,
           duration: jobListings.duration,
           requirements: jobListings.requirements,
           status: jobListings.status,
-          postedAt: jobListings.posted_at,
-          applications: sql<any>`COALESCE(${jobApplications.id}, '[]'::json)`,
+          posted_at: jobListings.posted_at,
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
@@ -1203,9 +1202,7 @@ export function registerRoutes(app: Express): Server {
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .leftJoin(jobApplications, eq(jobListings.id, jobApplications.job_id))
-        .where(and(...whereConditions))
-        .groupBy(jobListings.id, hospitals.id);
+        .where(and(...whereConditions));
 
       // Add location filter if coordinates provided
       if (lat && lng) {
