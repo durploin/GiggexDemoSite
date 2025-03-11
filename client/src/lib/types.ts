@@ -35,9 +35,6 @@ export interface Hospital {
   }>;
 }
 
-// Update ShiftType to match database values
-export type ShiftType = 'day' | 'night' | 'swing' | 'rotating' | 'on_call';
-
 export interface ShiftTypeDetail {
   id: number;
   name: string;
@@ -45,6 +42,14 @@ export interface ShiftTypeDetail {
   description?: string;
   isActive: boolean;
   displayOrder: number;
+}
+
+export interface Specialty {
+  id: number;
+  name: string;
+  code: string;
+  description?: string;
+  isActive: boolean;
 }
 
 export type ApplicationStatus = 'pending' | 'reviewing' | 'shortlisted' | 'interviewing' | 'reference_check' |
@@ -87,7 +92,7 @@ export interface Job {
   description: string;
   salary: number;
   duration: string;
-  specialty: string;
+  specialty: number; // Changed to number to align with Specialty interface
   requirements: string;
   shiftTypeId: number;
   shiftType?: ShiftTypeDetail;
@@ -95,8 +100,6 @@ export interface Job {
   postedAt: string;
   applications?: Application[];
 }
-
-export type ViewType = 'nurse' | 'hospital';
 
 export interface UserProfile {
   id: number;
@@ -109,16 +112,8 @@ export interface UserProfile {
   certifications: string[];
   defaultLocationName?: string;
   defaultRadius?: number;
-  specialties: Array<{ id: number; name: string; }>;
-  shiftTypes: Array<{ id: number; name: string; }>;
-}
-
-export interface UserShiftType {
-  id: number;
-  userId: number;
-  shiftTypeId: number;
-  isPrimary: boolean;
-  shiftType?: ShiftTypeDetail;
+  specialties: Array<Specialty>;
+  shiftTypes: Array<ShiftTypeDetail>;
 }
 
 export interface HospitalReview {
