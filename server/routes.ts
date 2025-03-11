@@ -987,7 +987,8 @@ export function registerRoutes(app: Express): Server {
         .select({
           id: specialties.id,
           name: specialties.name
-                })        .from(specialties)
+        })
+        .from(specialties)
         .where(eq(specialties.professionId, professionId));
 
       res.json(specialtiesList);
@@ -1137,8 +1138,14 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/jobs", async (req, res) => {
     try {
       const { lat, lng, radius = 50, specialty_id, shift_type_id, hospital_id } = req.query;
+      console.log("\n=== JOB SEARCH DEBUG ===");
+      console.log("Input parameters:", {
+        lat, lng, radius,
+        specialty_id: specialty_id ? parseInt(specialty_id as string) : null,
+        shift_type_id: shift_type_id ? parseInt(shift_type_id as string) : null,
+        hospital_id: hospital_id ? parseInt(hospital_id as string) : null
+      });
 
-      // Start with base query
       let query = db
         .select({
           id: jobListings.id,
@@ -1155,26 +1162,26 @@ export function registerRoutes(app: Express): Server {
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
-            location: hospitals.location
+            location: hospitals.location,
           }
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
         .where(eq(jobListings.status, 'open'));
 
-      // Log initial query
-      console.log('Initial Query:', query.toSQL());
+      // Print base query
+      console.log("\nBASE QUERY:");
+      console.log(query.toSQL());
 
-      // Add hospital filter
       if (hospital_id) {
         const hospitalIdNum = parseInt(hospital_id as string);
         if (!isNaN(hospitalIdNum)) {
           query = query.where(eq(jobListings.hospital_id, hospitalIdNum));
-          console.log('After hospital filter:', query.toSQL());
+          console.log("\nAFTER HOSPITAL FILTER:");
+          console.log(query.toSQL());
         }
       }
 
-      // Add specialty filter
       if (specialty_id) {
         const specialtyIdNum = parseInt(specialty_id as string);
         if (!isNaN(specialtyIdNum)) {
@@ -1183,25 +1190,29 @@ export function registerRoutes(app: Express): Server {
             .from(specialties)
             .where(eq(specialties.id, specialtyIdNum));
 
+          console.log("\nSPECIALTY LOOKUP:");
+          console.log("Specialty ID:", specialtyIdNum);
+          console.log("Found specialty:", specialty);
+
           if (specialty) {
             query = query.where(eq(jobListings.specialty, specialty.name));
-            console.log('After specialty filter:', query.toSQL());
+            console.log("\nAFTER SPECIALTY FILTER:");
+            console.log(query.toSQL());
           }
         }
       }
 
-      // Add shift type filter
       if (shift_type_id) {
         const shiftTypeIdNum = parseInt(shift_type_id as string);
         if (!isNaN(shiftTypeIdNum)) {
           query = query.where(eq(jobListings.shift_type_id, shiftTypeIdNum));
-          console.log('After shift type filter:', query.toSQL());
+          console.log("\nAFTER SHIFT TYPE FILTER:");
+          console.log(query.toSQL());
         }
       }
 
-      // Add location filter if coordinates provided
       if (lat && lng) {
-        const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
+        const radiusInMeters = parseFloat(radius as string) * 1609.34;
         query = query.where(sql`
           ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
@@ -1209,11 +1220,18 @@ export function registerRoutes(app: Express): Server {
             ${radiusInMeters}
           )
         `);
-        console.log('After location filter:', query.toSQL());
+        console.log("\nAFTER LOCATION FILTER:");
+        console.log(query.toSQL());
       }
 
-      // Execute query
+      console.log("\nFINAL QUERY:");
+      const { sql: finalSql, params: finalParams } = query.toSQL();
+      console.log("SQL:", finalSql);
+      console.log("Parameters:", finalParams);
+      console.log("=== END DEBUG ===\n");
+
       const jobs = await query;
+      console.log(`Query returned ${jobs.length} jobs`);
 
       return res.json(jobs);
 
