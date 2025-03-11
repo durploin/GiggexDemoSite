@@ -1138,14 +1138,8 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/jobs", async (req, res) => {
     try {
       const { lat, lng, radius = 50, specialty_id, shift_type_id, hospital_id } = req.query;
-      console.log("\n=== JOB SEARCH DEBUG ===");
-      console.log("Input parameters:", {
-        lat, lng, radius,
-        specialty_id: specialty_id ? parseInt(specialty_id as string) : null,
-        shift_type_id: shift_type_id ? parseInt(shift_type_id as string) : null,
-        hospital_id: hospital_id ? parseInt(hospital_id as string) : null
-      });
 
+      // Build base query
       let query = db
         .select({
           id: jobListings.id,
@@ -1162,26 +1156,22 @@ export function registerRoutes(app: Express): Server {
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
-            location: hospitals.location,
+            location: hospitals.location
           }
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
         .where(eq(jobListings.status, 'open'));
 
-      // Print base query
-      console.log("\nBASE QUERY:");
-      console.log(query.toSQL());
-
+      // Hospital filter
       if (hospital_id) {
         const hospitalIdNum = parseInt(hospital_id as string);
         if (!isNaN(hospitalIdNum)) {
           query = query.where(eq(jobListings.hospital_id, hospitalIdNum));
-          console.log("\nAFTER HOSPITAL FILTER:");
-          console.log(query.toSQL());
         }
       }
 
+      // Specialty filter
       if (specialty_id) {
         const specialtyIdNum = parseInt(specialty_id as string);
         if (!isNaN(specialtyIdNum)) {
@@ -1190,27 +1180,21 @@ export function registerRoutes(app: Express): Server {
             .from(specialties)
             .where(eq(specialties.id, specialtyIdNum));
 
-          console.log("\nSPECIALTY LOOKUP:");
-          console.log("Specialty ID:", specialtyIdNum);
-          console.log("Found specialty:", specialty);
-
           if (specialty) {
             query = query.where(eq(jobListings.specialty, specialty.name));
-            console.log("\nAFTER SPECIALTY FILTER:");
-            console.log(query.toSQL());
           }
         }
       }
 
+      // Shift type filter
       if (shift_type_id) {
         const shiftTypeIdNum = parseInt(shift_type_id as string);
         if (!isNaN(shiftTypeIdNum)) {
           query = query.where(eq(jobListings.shift_type_id, shiftTypeIdNum));
-          console.log("\nAFTER SHIFT TYPE FILTER:");
-          console.log(query.toSQL());
         }
       }
 
+      // Location filter
       if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34;
         query = query.where(sql`
@@ -1220,19 +1204,9 @@ export function registerRoutes(app: Express): Server {
             ${radiusInMeters}
           )
         `);
-        console.log("\nAFTER LOCATION FILTER:");
-        console.log(query.toSQL());
       }
 
-      console.log("\nFINAL QUERY:");
-      const { sql: finalSql, params: finalParams } = query.toSQL();
-      console.log("SQL:", finalSql);
-      console.log("Parameters:", finalParams);
-      console.log("=== END DEBUG ===\n");
-
       const jobs = await query;
-      console.log(`Query returned ${jobs.length} jobs`);
-
       return res.json(jobs);
 
     } catch (error) {
