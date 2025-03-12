@@ -63,15 +63,15 @@ const JobList = ({
       params.append('shift_type_id', shift_type_id.toString());
     }
 
-    return params;
+    return params.toString();
   };
 
-  const queryParams = buildQueryParams();
-  const apiUrl = `/api/jobs${queryParams ? `?${queryParams}` : ''}`;
+  const queryString = buildQueryParams();
+  const apiUrl = `/api/jobs${queryString ? `?${queryString}` : ''}`;
 
   const { data: jobs = [], isLoading: jobsLoading } = useQuery<Job[]>({
     queryKey: [apiUrl],
-    enabled: !!queryParams,
+    enabled: true, // Always enable the query
   });
 
   useEffect(() => {
@@ -127,12 +127,12 @@ const JobList = ({
     });
   };
 
-  if (!queryParams) {
+  if (!lat && !lng && !hospital_id && !specialtyId && !shift_type_id) {
     return (
       <div className="flex flex-col items-center justify-center h-[400px] text-center text-muted-foreground">
         <MapPin className="h-12 w-12 mb-4 opacity-50" />
         <p className="max-w-[250px] text-sm">
-          Select a location on the map to view available jobs
+          Select a location or use filters to view available jobs
         </p>
       </div>
     );
