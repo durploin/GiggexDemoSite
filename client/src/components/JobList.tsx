@@ -45,10 +45,6 @@ const JobList = ({
   const buildQueryParams = () => {
     const params = new URLSearchParams();
 
-    if (!hospital_id && (!lat || !lng)) {
-      return null;
-    }
-
     if (lat && lng) {
       params.append('lat', lat.toString());
       params.append('lng', lng.toString());
