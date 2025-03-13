@@ -198,15 +198,21 @@ export default function Home() {
   };
 
   const handleHospitalChange = (value: string) => {
-    setSelectedHospitalId(value === "all" ? null : parseInt(value));
+    const hospitalId = value === "all" ? null : parseInt(value);
+    console.log('Setting hospital ID:', hospitalId);
+    setSelectedHospitalId(hospitalId);
   };
 
   const handleSpecialtyChange = (value: string) => {
-    setSelectedSpecialtyId(value === "all" ? null : parseInt(value));
+    const specialtyId = value === "all" ? null : parseInt(value);
+    console.log('Setting specialty ID:', specialtyId);
+    setSelectedSpecialtyId(specialtyId);
   };
 
   const handleShiftTypeChange = (value: string) => {
-    setSelectedShiftTypeId(value === "all" ? null : parseInt(value));
+    const shiftTypeId = value === "all" ? null : parseInt(value);
+    console.log('Setting shift type ID:', shiftTypeId);
+    setSelectedShiftTypeId(shiftTypeId);
   };
 
   const [nearbyHospitals, setNearbyHospitals] = useState<Hospital[]>([]);
@@ -362,7 +368,7 @@ export default function Home() {
                   lat={center?.lat}
                   lng={center?.lng}
                   radius={radius}
-                  specialty_id={selectedSpecialtyId}  // Changed to match the new prop name
+                  specialty_id={selectedSpecialtyId}
                   shift_type_id={selectedShiftTypeId}
                   hospital_id={selectedHospitalId}
                   expandAll={expandAll}
