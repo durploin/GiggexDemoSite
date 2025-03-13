@@ -21,8 +21,8 @@ export interface Job {
   description: string;
   salary: number;
   duration: string;
-  specialtyId: number; // Changed from specialty to specialtyId
-  specialty?: Specialty; // Added reference to Specialty
+  specialty_id: number; // Changed to match database column name
+  specialty?: Specialty; // Optional relationship
   requirements: string;
   shiftTypeId: number;
   shiftType?: ShiftTypeDetail;
@@ -36,12 +36,10 @@ export interface Hospital {
   id: number;
   name: string;
   cityId: number;
-  coordinates: {
+  location: {
     lat: number;
     lng: number;
   };
-  specialties: string[];
-  description?: string;
   distance?: number;
   rating?: {
     average: number;
@@ -75,18 +73,6 @@ export interface Application {
     id: number;
     fullName: string;
     email: string;
-    specialties: string[];
-    yearsOfExperience: number;
-    certifications: string[];
-  };
-  job?: Job;
-  hospital?: Hospital;
-  application: {
-    id: number;
-    status: ApplicationStatus;
-  };
-  userApplication: {
-    status: ApplicationStatus;
   };
 }
 
@@ -101,17 +87,15 @@ export interface UserProfile {
   certifications: string[];
   defaultLocationName?: string;
   defaultRadius?: number;
-  specialties: Array<Specialty>;
-  shiftTypes: Array<ShiftTypeDetail>;
+  preferred_city_id?: number;
+  specialties?: { id: number; name: string }[];
+  shiftTypes?: Array<ShiftTypeDetail>;
 }
 
 export interface City {
   id: number;
   name: string;
-  coordinates: {
-    lat: number;
-    lng: number;
-  };
+  location: { lat: number; lng: number };
 }
 
 export interface HospitalReview {
@@ -120,7 +104,6 @@ export interface HospitalReview {
   rating: number;
   comment: string;
   createdAt: string;
-  updatedAt: string;
   providerRole?: string;
   isVerified: boolean;
 }
