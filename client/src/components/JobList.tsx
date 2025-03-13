@@ -67,11 +67,29 @@ const JobList = ({
   };
 
   const queryString = buildQueryParams();
-  const apiUrl = `/api/jobs${queryString ? `?${queryString}` : ''}`;
+
+  // Update the query key to include all filter parameters
+  const queryKey = [
+    '/api/jobs',
+    { 
+      lat,
+      lng,
+      radius,
+      hospital_id,
+      specialty_id: specialtyId,
+      shift_type_id
+    }
+  ];
 
   const { data: jobs = [], isLoading: jobsLoading } = useQuery<Job[]>({
-    queryKey: [apiUrl],
-    enabled: true, // Always enable the query
+    queryKey,
+    queryFn: async () => {
+      const response = await fetch(`/api/jobs${queryString ? `?${queryString}` : ''}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch jobs');
+      }
+      return response.json();
+    }
   });
 
   useEffect(() => {
