@@ -1142,8 +1142,8 @@ export function registerRoutes(app: Express): Server {
 
       console.log('Fetching jobs with filters:', { lat, lng, radius, hospital_id, specialty_id, shift_type_id });
 
-      // Build base query
-      let query = db
+      // Build base query for jobs with hospital details
+      const query = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -1151,78 +1151,57 @@ export function registerRoutes(app: Express): Server {
           salary: jobListings.salary,
           duration: jobListings.duration,
           specialty: jobListings.specialty,
-          specialty_id: jobListings.specialty_id,
           requirements: jobListings.requirements,
           status: jobListings.status,
           postedAt: jobListings.posted_at,
-          hospitalId: jobListings.hospital_id,
-          shiftTypeId: jobListings.shift_type_id
+          hospital: {
+            id: hospitals.id,
+            name: hospitals.name,
+            location: hospitals.location
+          },
+          shiftType: {
+            id: shiftTypes.id,
+            name: shiftTypes.name,
+            code: shiftTypes.code
+          }
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .where(sql`1=1`);  // Start with true condition for dynamic filters
+        .innerJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
+        .where(eq(jobListings.status, 'open'));
 
-      // Add location filter if coordinates provided
+      // Apply location filter if coordinates are provided
       if (lat && lng && radius) {
-        query = query.where(sql`
+        const latNum = Number(lat);
+        const lngNum = Number(lng);
+        const radiusMeters = Number(radius) * 1609.34; // Convert miles to meters
+
+        query.where(sql`
           ST_DWithin(
             ${hospitals.location}::geography,
-            ST_SetSRID(ST_MakePoint(${Number(lng)}, ${Number(lat)}), 4326)::geography,
-            ${Number(radius) * 1609.34}  -- Convert miles to meters
+            ST_SetSRID(ST_MakePoint(${lngNum}, ${latNum}), 4326)::geography,
+            ${radiusMeters}
           )
         `);
       }
 
-      // Add hospital filter
+      // Apply additional filters if provided
       if (hospital_id) {
-        query = query.where(eq(jobListings.hospital_id, parseInt(hospital_id as string)));
+        query.where(eq(jobListings.hospital_id, Number(hospital_id)));
       }
 
-      // Add specialty filter
       if (specialty_id) {
-        query = query.where(eq(jobListings.specialty_id, parseInt(specialty_id as string)));
+        query.where(eq(jobListings.specialty_id, Number(specialty_id)));
       }
 
-      // Add shift type filter
       if (shift_type_id) {
-        query = query.where(eq(jobListings.shift_type_id, parseInt(shift_type_id as string)));
+        query.where(eq(jobListings.shift_type_id, Number(shift_type_id)));
       }
 
-      // Add status filter for open jobs
-      query = query.where(eq(jobListings.status, 'open'));
-
-      // Execute query
       const jobs = await query;
       console.log(`Found ${jobs.length} jobs matching criteria`);
 
-      // Get additional details for each job
-      const jobsWithDetails = await Promise.all(jobs.map(async (job) => {
-        const [hospital] = await db
-          .select({
-            id: hospitals.id,
-            name: hospitals.name,
-            location: hospitals.location
-          })
-          .from(hospitals)
-          .where(eq(hospitals.id, job.hospitalId));
-
-        const [shiftType] = await db
-          .select({
-            id: shiftTypes.id,
-            name: shiftTypes.name,
-            code: shiftTypes.code
-          })
-          .from(shiftTypes)
-          .where(eq(shiftTypes.id, job.shiftTypeId));
-
-        return {
-          ...job,
-          hospital,
-          shiftType
-        };
-      }));
-
-      res.json(jobsWithDetails);
+      res.json(jobs);
 
     } catch (error) {
       console.error('Error fetching jobs:', error);
