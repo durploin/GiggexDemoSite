@@ -10,7 +10,7 @@ interface JobListProps {
   lat?: number;
   lng?: number;
   radius?: number;
-  specialtyId?: number;
+  specialty_id?: number;  
   shift_type_id?: number;
   hospital_id?: number;
   onJobsUpdate?: (count: number) => void;
@@ -21,7 +21,7 @@ const JobList = ({
   lat,
   lng,
   radius = 50,
-  specialtyId,
+  specialty_id,  
   shift_type_id,
   hospital_id,
   onJobsUpdate,
@@ -55,8 +55,8 @@ const JobList = ({
       params.append('hospital_id', hospital_id.toString());
     }
 
-    if (specialtyId) {
-      params.append('specialty_id', specialtyId.toString()); 
+    if (specialty_id) {  
+      params.append('specialty_id', specialty_id.toString());
     }
 
     if (shift_type_id) {
@@ -132,7 +132,7 @@ const JobList = ({
     });
   };
 
-  if (!lat && !lng && !hospital_id && !specialtyId && !shift_type_id) {
+  if (!lat && !lng && !hospital_id && !specialty_id && !shift_type_id) {
     return (
       <div className="flex flex-col items-center justify-center h-[400px] text-center text-muted-foreground">
         <MapPin className="h-12 w-12 mb-4 opacity-50" />

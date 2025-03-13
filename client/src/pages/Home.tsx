@@ -362,9 +362,9 @@ export default function Home() {
                   lat={center?.lat}
                   lng={center?.lng}
                   radius={radius}
-                  specialtyId={selectedSpecialtyId || undefined}
-                  shift_type_id={selectedShiftTypeId || undefined}
-                  hospital_id={selectedHospitalId || undefined}
+                  specialty_id={selectedSpecialtyId}  // Changed to match the new prop name
+                  shift_type_id={selectedShiftTypeId}
+                  hospital_id={selectedHospitalId}
                   expandAll={expandAll}
                   onJobsUpdate={setJobCount}
                 />
