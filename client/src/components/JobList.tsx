@@ -65,8 +65,7 @@ const JobList = ({
         throw new Error('Failed to fetch jobs');
       }
       return response.json();
-    },
-    enabled: !!(lat && lng) || !!(hospital_id) || !!(specialty_id) || !!(shift_type_id)
+    }
   });
 
   useEffect(() => {
@@ -113,7 +112,7 @@ const JobList = ({
     }
   };
 
-  // Show empty state if no filters are active
+  // Show empty state if no filters are active and no location selected
   if (!lat && !lng && !hospital_id && !specialty_id && !shift_type_id) {
     return (
       <div className="flex flex-col items-center justify-center h-[400px] text-center text-muted-foreground">
