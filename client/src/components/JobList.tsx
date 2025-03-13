@@ -41,12 +41,12 @@ const JobList = ({
       .map(app => app.jobId)
   );
 
-  // Create query parameters object with only non-null values
+  // Create query parameters object with only valid values
   const queryParams = {
-    ...(lat && lng ? { lat, lng, radius } : {}),
-    ...(hospital_id !== null ? { hospital_id } : {}),
-    ...(specialty_id !== null ? { specialty_id } : {}),
-    ...(shift_type_id !== null ? { shift_type_id } : {})
+    ...(lat && lng ? { lat: lat.toString(), lng: lng.toString(), radius: radius.toString() } : {}),
+    ...(hospital_id ? { hospital_id: hospital_id.toString() } : {}),
+    ...(specialty_id ? { specialty_id: specialty_id.toString() } : {}),
+    ...(shift_type_id ? { shift_type_id: shift_type_id.toString() } : {})
   };
 
   const { data: jobs = [], isLoading: jobsLoading } = useQuery<Job[]>({
@@ -54,8 +54,8 @@ const JobList = ({
     queryFn: async () => {
       const searchParams = new URLSearchParams();
       Object.entries(queryParams).forEach(([key, value]) => {
-        if (value !== undefined) {
-          searchParams.append(key, value.toString());
+        if (value !== undefined && value !== null) {
+          searchParams.append(key, value);
         }
       });
 
@@ -65,7 +65,8 @@ const JobList = ({
         throw new Error('Failed to fetch jobs');
       }
       return response.json();
-    }
+    },
+    enabled: !!(lat && lng) || !!(hospital_id) || !!(specialty_id) || !!(shift_type_id)
   });
 
   useEffect(() => {

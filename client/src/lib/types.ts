@@ -21,8 +21,8 @@ export interface Job {
   description: string;
   salary: number;
   duration: string;
-  specialty_id: number; // Changed to match database column name
-  specialty?: Specialty; // Optional relationship
+  specialty_id: number;
+  specialty?: string;
   requirements: string;
   shiftTypeId: number;
   shiftType?: ShiftTypeDetail;

@@ -152,7 +152,7 @@ export default function Home() {
   const handleFilterChange = (key: keyof typeof filters, value: string) => {
     setFilters(prev => ({
       ...prev,
-      [key]: value === "all" ? null : parseInt(value)
+      [key]: value === "all" ? null : Number(value)
     }));
   };
 
