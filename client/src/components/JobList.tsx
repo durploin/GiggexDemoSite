@@ -54,7 +54,7 @@ const JobList = ({
     queryFn: async () => {
       const searchParams = new URLSearchParams();
       Object.entries(queryParams).forEach(([key, value]) => {
-        if (value !== null && value !== undefined) {
+        if (value !== undefined) {
           searchParams.append(key, value.toString());
         }
       });
