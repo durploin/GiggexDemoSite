@@ -1135,11 +1135,14 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get jobs with filters
+  // Get jobs with filtering
   app.get("/api/jobs", async (req, res) => {
     try {
       const { lat, lng, radius, hospital_id, specialty_id, shift_type_id } = req.query;
 
+      console.log('Fetching jobs with filters:', { lat, lng, radius, hospital_id, specialty_id, shift_type_id });
+
+      // Build base query
       let query = db
         .select({
           id: jobListings.id,
@@ -1147,68 +1150,79 @@ export function registerRoutes(app: Express): Server {
           description: jobListings.description,
           salary: jobListings.salary,
           duration: jobListings.duration,
+          specialty: jobListings.specialty,
+          specialty_id: jobListings.specialty_id,
           requirements: jobListings.requirements,
           status: jobListings.status,
           postedAt: jobListings.posted_at,
-          hospital: {
-            id: hospitals.id,
-            name: hospitals.name,
-            location: hospitals.location,
-          },
-          specialty: {
-            id: specialties.id,
-            name: specialties.name,
-          },
-          shiftType: {
-            id: shiftTypes.id,
-            name: shiftTypes.name,
-            code: shiftTypes.code,
-          }
+          hospitalId: jobListings.hospital_id,
+          shiftTypeId: jobListings.shift_type_id
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .innerJoin(specialties, eq(jobListings.specialty_id, specialties.id))
-        .innerJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
-        .where(eq(jobListings.status, 'open'));
-
-      // Add filters one by one, only if they exist and are valid
-      if (hospital_id && !isNaN(Number(hospital_id))) {
-        query = query.where(eq(jobListings.hospital_id, Number(hospital_id)));
-      }
-
-      if (specialty_id && !isNaN(Number(specialty_id))) {
-        query = query.where(eq(jobListings.specialty_id, Number(specialty_id)));
-      }
-
-      if (shift_type_id && !isNaN(Number(shift_type_id))) {
-        query = query.where(eq(jobListings.shift_type_id, Number(shift_type_id)));
-      }
+        .where(sql`1=1`);  // Start with true condition for dynamic filters
 
       // Add location filter if coordinates provided
-      if (lat && lng && radius && 
-          !isNaN(Number(lat)) && 
-          !isNaN(Number(lng)) && 
-          !isNaN(Number(radius))) {
-
-        const latNum = Number(lat);
-        const lngNum = Number(lng);
-        const radiusMeters = Number(radius) * 1609.34; // Convert miles to meters
-
-        query = query.where(
-          sql`ST_DWithin(
+      if (lat && lng && radius) {
+        query = query.where(sql`
+          ST_DWithin(
             ${hospitals.location}::geography,
-            ST_SetSRID(ST_MakePoint(${lngNum}, ${latNum}), 4326)::geography,
-            ${radiusMeters}
-          )`
-        );
+            ST_SetSRID(ST_MakePoint(${Number(lng)}, ${Number(lat)}), 4326)::geography,
+            ${Number(radius) * 1609.34}  -- Convert miles to meters
+          )
+        `);
       }
 
-      const jobs = await query;
-      console.log(`Found ${jobs.length} jobs matching filters:`, { 
-        hospital_id, specialty_id, shift_type_id, lat, lng, radius 
-      });
+      // Add hospital filter
+      if (hospital_id) {
+        query = query.where(eq(jobListings.hospital_id, parseInt(hospital_id as string)));
+      }
 
-      res.json(jobs);
+      // Add specialty filter
+      if (specialty_id) {
+        query = query.where(eq(jobListings.specialty_id, parseInt(specialty_id as string)));
+      }
+
+      // Add shift type filter
+      if (shift_type_id) {
+        query = query.where(eq(jobListings.shift_type_id, parseInt(shift_type_id as string)));
+      }
+
+      // Add status filter for open jobs
+      query = query.where(eq(jobListings.status, 'open'));
+
+      // Execute query
+      const jobs = await query;
+      console.log(`Found ${jobs.length} jobs matching criteria`);
+
+      // Get additional details for each job
+      const jobsWithDetails = await Promise.all(jobs.map(async (job) => {
+        const [hospital] = await db
+          .select({
+            id: hospitals.id,
+            name: hospitals.name,
+            location: hospitals.location
+          })
+          .from(hospitals)
+          .where(eq(hospitals.id, job.hospitalId));
+
+        const [shiftType] = await db
+          .select({
+            id: shiftTypes.id,
+            name: shiftTypes.name,
+            code: shiftTypes.code
+          })
+          .from(shiftTypes)
+          .where(eq(shiftTypes.id, job.shiftTypeId));
+
+        return {
+          ...job,
+          hospital,
+          shiftType
+        };
+      }));
+
+      res.json(jobsWithDetails);
 
     } catch (error) {
       console.error('Error fetching jobs:', error);

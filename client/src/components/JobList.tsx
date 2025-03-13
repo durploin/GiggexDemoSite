@@ -42,25 +42,20 @@ const JobList = ({
   );
 
   // Create query parameters object with only valid values
-  const queryParams = {
-    ...(lat && lng ? { lat: lat.toString(), lng: lng.toString(), radius: radius.toString() } : {}),
-    ...(hospital_id ? { hospital_id: hospital_id.toString() } : {}),
-    ...(specialty_id ? { specialty_id: specialty_id.toString() } : {}),
-    ...(shift_type_id ? { shift_type_id: shift_type_id.toString() } : {})
-  };
+  const queryParams = new URLSearchParams();
+  if (lat && lng) {
+    queryParams.append('lat', lat.toString());
+    queryParams.append('lng', lng.toString());
+    queryParams.append('radius', radius.toString());
+  }
+  if (hospital_id) queryParams.append('hospital_id', hospital_id.toString());
+  if (specialty_id) queryParams.append('specialty_id', specialty_id.toString());
+  if (shift_type_id) queryParams.append('shift_type_id', shift_type_id.toString());
 
   const { data: jobs = [], isLoading: jobsLoading } = useQuery<Job[]>({
-    queryKey: ['/api/jobs', queryParams],
+    queryKey: ['/api/jobs', queryParams.toString()],
     queryFn: async () => {
-      const searchParams = new URLSearchParams();
-      Object.entries(queryParams).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
-          searchParams.append(key, value);
-        }
-      });
-
-      const queryString = searchParams.toString();
-      const response = await fetch(`/api/jobs${queryString ? `?${queryString}` : ''}`);
+      const response = await fetch(`/api/jobs${queryParams.toString() ? `?${queryParams.toString()}` : ''}`);
       if (!response.ok) {
         throw new Error('Failed to fetch jobs');
       }
