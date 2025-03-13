@@ -10,9 +10,9 @@ interface JobListProps {
   lat?: number;
   lng?: number;
   radius?: number;
-  specialty_id: number | null;  
-  shift_type_id: number | null; 
-  hospital_id: number | null;  
+  specialty_id: number | null;
+  shift_type_id: number | null;
+  hospital_id: number | null;
   onJobsUpdate?: (count: number) => void;
   expandAll: boolean;
 }
@@ -30,7 +30,6 @@ const JobList = ({
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Get user's current applications
   const { data: applications = [] } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
     staleTime: 30000,
@@ -42,15 +41,14 @@ const JobList = ({
       .map(app => app.jobId)
   );
 
-  // Build query params object, only include non-null values
+  // Create query parameters object with only non-null values
   const queryParams = {
     ...(lat && lng ? { lat, lng, radius } : {}),
-    ...(hospital_id ? { hospital_id } : {}),
-    ...(specialty_id ? { specialty_id } : {}),
-    ...(shift_type_id ? { shift_type_id } : {})
+    ...(hospital_id !== null ? { hospital_id } : {}),
+    ...(specialty_id !== null ? { specialty_id } : {}),
+    ...(shift_type_id !== null ? { shift_type_id } : {})
   };
 
-  // Use query params object for both queryKey and URL params
   const { data: jobs = [], isLoading: jobsLoading } = useQuery<Job[]>({
     queryKey: ['/api/jobs', queryParams],
     queryFn: async () => {
@@ -62,8 +60,6 @@ const JobList = ({
       });
 
       const queryString = searchParams.toString();
-      console.log('Fetching jobs with params:', queryString);
-
       const response = await fetch(`/api/jobs${queryString ? `?${queryString}` : ''}`);
       if (!response.ok) {
         throw new Error('Failed to fetch jobs');

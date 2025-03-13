@@ -67,9 +67,11 @@ export default function Home() {
   const [showStats, setShowStats] = useState(false);
   const [jobCount, setJobCount] = useState(0);
   const [expandAll, setExpandAll] = useState(false);
+  // Initialize filter states with null instead of undefined 
   const [selectedHospitalId, setSelectedHospitalId] = useState<number | null>(null);
-  const [selectedSpecialtyId, setSelectedSpecialtyId] = useState<number | null>(null);
-  const [selectedShiftTypeId, setSelectedShiftTypeId] = useState<number | null>(null);
+  const [specialty_id, setSpecialtyId] = useState<number | null>(null);
+  const [shift_type_id, setShiftTypeId] = useState<number | null>(null);
+  const [hospital_id, setHospitalId] = useState<number | null>(null);
   const mapRef = useRef(null);
   const [initialLocationSet, setInitialLocationSet] = useState(false);
 
@@ -140,8 +142,8 @@ export default function Home() {
     }
     setRadius(profile?.defaultRadius || 50);
     setSelectedHospitalId(null);
-    setSelectedSpecialtyId(null);
-    setSelectedShiftTypeId(null);
+    setSpecialtyId(null);
+    setShiftTypeId(null);
   };
 
   const handleNextRegion = () => {
@@ -192,27 +194,22 @@ export default function Home() {
     console.log(`Moving from longitude ${center.lng} to ${nextCity.location.lng}`);
 
     setSelectedHospitalId(null);
-    setSelectedSpecialtyId(null);
-    setSelectedShiftTypeId(null);
+    setSpecialtyId(null);
+    setShiftTypeId(null);
     setCenter(nextCity.location);
   };
 
+  // Filter handlers - return explicit null for "all" selections
   const handleHospitalChange = (value: string) => {
-    const hospitalId = value === "all" ? null : parseInt(value);
-    console.log('Setting hospital ID:', hospitalId);
-    setSelectedHospitalId(hospitalId);
+    setHospitalId(value === "all" ? null : parseInt(value));
   };
 
   const handleSpecialtyChange = (value: string) => {
-    const specialtyId = value === "all" ? null : parseInt(value);
-    console.log('Setting specialty ID:', specialtyId);
-    setSelectedSpecialtyId(specialtyId);
+    setSpecialtyId(value === "all" ? null : parseInt(value));
   };
 
   const handleShiftTypeChange = (value: string) => {
-    const shiftTypeId = value === "all" ? null : parseInt(value);
-    console.log('Setting shift type ID:', shiftTypeId);
-    setSelectedShiftTypeId(shiftTypeId);
+    setShiftTypeId(value === "all" ? null : parseInt(value));
   };
 
   const [nearbyHospitals, setNearbyHospitals] = useState<Hospital[]>([]);
@@ -329,7 +326,7 @@ export default function Home() {
                 </Select>
 
                 <Select
-                  value={selectedSpecialtyId?.toString() || "all"}
+                  value={specialty_id?.toString() || "all"}
                   onValueChange={handleSpecialtyChange}
                 >
                   <SelectTrigger className="w-[180px]">
@@ -346,7 +343,7 @@ export default function Home() {
                 </Select>
 
                 <Select
-                  value={selectedShiftTypeId?.toString() || "all"}
+                  value={shift_type_id?.toString() || "all"}
                   onValueChange={handleShiftTypeChange}
                 >
                   <SelectTrigger className="w-[110px]">
@@ -368,9 +365,9 @@ export default function Home() {
                   lat={center?.lat}
                   lng={center?.lng}
                   radius={radius}
-                  specialty_id={selectedSpecialtyId}
-                  shift_type_id={selectedShiftTypeId}
-                  hospital_id={selectedHospitalId}
+                  specialty_id={specialty_id}
+                  shift_type_id={shift_type_id}
+                  hospital_id={hospital_id}
                   expandAll={expandAll}
                   onJobsUpdate={setJobCount}
                 />
