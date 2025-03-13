@@ -56,7 +56,7 @@ const JobList = ({
     }
 
     if (specialtyId) {
-      params.append('specialty_id', specialtyId.toString());
+      params.append('specialty_id', specialtyId.toString()); 
     }
 
     if (shift_type_id) {
