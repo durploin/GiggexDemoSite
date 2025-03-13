@@ -1142,8 +1142,7 @@ export function registerRoutes(app: Express): Server {
 
       console.log('Fetching jobs with filters:', { lat, lng, radius, hospital_id, specialty_id, shift_type_id });
 
-      // Build base query for jobs with hospital details
-      const query = db
+      const baseQuery = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -1157,12 +1156,11 @@ export function registerRoutes(app: Express): Server {
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
-            location: hospitals.location
           },
           shiftType: {
             id: shiftTypes.id,
             name: shiftTypes.name,
-            code: shiftTypes.code
+            code: shiftTypes.code,
           }
         })
         .from(jobListings)
@@ -1170,36 +1168,34 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
         .where(eq(jobListings.status, 'open'));
 
-      // Apply location filter if coordinates are provided
-      if (lat && lng && radius) {
-        const latNum = Number(lat);
-        const lngNum = Number(lng);
-        const radiusMeters = Number(radius) * 1609.34; // Convert miles to meters
+      let query = baseQuery;
 
-        query.where(sql`
+      // Apply filters if provided
+      if (hospital_id) {
+        query = query.where(eq(jobListings.hospital_id, Number(hospital_id)));
+      }
+
+      if (specialty_id) {
+        query = query.where(eq(jobListings.specialty_id, Number(specialty_id)));
+      }
+
+      if (shift_type_id) {
+        query = query.where(eq(jobListings.shift_type_id, Number(shift_type_id)));
+      }
+
+      // Location filter as a separate step after basic filters work
+      if (lat && lng && radius) {
+        query = query.where(sql`
           ST_DWithin(
-            ${hospitals.location}::geography,
-            ST_SetSRID(ST_MakePoint(${lngNum}, ${latNum}), 4326)::geography,
-            ${radiusMeters}
+            hospitals.location::geography,
+            ST_SetSRID(ST_MakePoint(${Number(lng)}, ${Number(lat)}), 4326)::geography,
+            ${Number(radius) * 1609.34}
           )
         `);
       }
 
-      // Apply additional filters if provided
-      if (hospital_id) {
-        query.where(eq(jobListings.hospital_id, Number(hospital_id)));
-      }
-
-      if (specialty_id) {
-        query.where(eq(jobListings.specialty_id, Number(specialty_id)));
-      }
-
-      if (shift_type_id) {
-        query.where(eq(jobListings.shift_type_id, Number(shift_type_id)));
-      }
-
       const jobs = await query;
-      console.log(`Found ${jobs.length} jobs matching criteria`);
+      console.log(`Found ${jobs.length} jobs`);
 
       res.json(jobs);
 
