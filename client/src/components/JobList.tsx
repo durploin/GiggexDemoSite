@@ -45,16 +45,14 @@ const JobList = ({
   const buildQueryParams = () => {
     const params = new URLSearchParams();
 
-    if (!hospital_id && (!lat || !lng)) {
-      return null;
-    }
-
+    // Handle map-based search
     if (lat && lng) {
       params.append('lat', lat.toString());
       params.append('lng', lng.toString());
       params.append('radius', radius.toString());
     }
 
+    // Handle filters
     if (hospital_id) {
       params.append('hospital_id', hospital_id.toString());
     }
@@ -67,7 +65,8 @@ const JobList = ({
       params.append('shift_type_id', shift_type_id.toString());
     }
 
-    return params;
+    // Return null only if no map coordinates AND no filters are set
+    return params.toString() ? params : null;
   };
 
   const queryParams = buildQueryParams();
@@ -75,7 +74,8 @@ const JobList = ({
 
   const { data: jobs = [], isLoading: jobsLoading } = useQuery<Job[]>({
     queryKey: [apiUrl],
-    enabled: !!queryParams,
+    // Enable the query if we have either map coordinates OR any filter
+    enabled: !!(lat && lng) || !!(hospital_id || specialtyId || shift_type_id),
   });
 
   useEffect(() => {
@@ -131,12 +131,13 @@ const JobList = ({
     });
   };
 
-  if (!queryParams) {
+  // Show message if no filters or location is selected
+  if (!lat && !lng && !hospital_id && !specialtyId && !shift_type_id) {
     return (
       <div className="flex flex-col items-center justify-center h-[400px] text-center text-muted-foreground">
         <MapPin className="h-12 w-12 mb-4 opacity-50" />
         <p className="max-w-[250px] text-sm">
-          Select a location on the map to view available jobs
+          Select a location on the map or use filters to view available jobs
         </p>
       </div>
     );
