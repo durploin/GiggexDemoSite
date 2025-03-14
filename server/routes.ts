@@ -1066,7 +1066,7 @@ export function registerRoutes(app: Express): Server {
     try {
       const hospitalId = parseInt(req.params.id);
       if (isNaN(hospitalId)) {
-        return res.status(400).json({ error: "Invalid hospital ID"});
+        return res.status(400).json({ error: "Invalid hospital ID" });
       }
 
       // Get hospital details with direct SQL for ratings
@@ -1142,7 +1142,55 @@ export function registerRoutes(app: Express): Server {
 
       console.log('Fetching jobs with filters:', { lat, lng, radius, hospital_id, specialty_id, shift_type_id });
 
-      const baseQuery = db
+      // First get hospitals within radius if location provided
+      let eligible_hospital_ids = [];
+
+      if (lat && lng && radius) {
+        const point = `POINT(${lng} ${lat})`;
+        const radiusMeters = Number(radius) * 1609.34; // Convert miles to meters
+
+        const hospitals_in_range = await sql`
+          SELECT id FROM hospitals 
+          WHERE ST_DWithin(
+            location::geography,
+            ST_GeomFromText(${point}, 4326)::geography,
+            ${radiusMeters}
+          )
+        `;
+
+        eligible_hospital_ids = hospitals_in_range.map(h => h.id);
+
+        if (eligible_hospital_ids.length === 0 && lat && lng && radius) {
+          return res.json([]); // No hospitals in range when searching by location
+        }
+      }
+
+      // Build array of conditions for the query
+      let conditions = [];
+
+      // Add status condition
+      conditions.push(eq(jobListings.status, 'open'));
+
+      // Add location-based condition if we have eligible hospitals
+      if (eligible_hospital_ids.length > 0) {
+        conditions.push(inArray(jobListings.hospital_id, eligible_hospital_ids));
+      }
+
+      // Add other filter conditions
+      if (hospital_id && !isNaN(Number(hospital_id))) {
+        conditions.push(eq(jobListings.hospital_id, Number(hospital_id)));
+      }
+
+      if (specialty_id && !isNaN(Number(specialty_id))) {
+        conditions.push(eq(jobListings.specialty_id, Number(specialty_id)));
+      }
+
+      if (shift_type_id && !isNaN(Number(shift_type_id))) {
+        conditions.push(eq(jobListings.shift_type_id, Number(shift_type_id)));
+      }
+
+      // Execute query with all conditions
+      const query = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -1156,46 +1204,21 @@ export function registerRoutes(app: Express): Server {
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
+            location: hospitals.location
           },
           shiftType: {
             id: shiftTypes.id,
             name: shiftTypes.name,
-            code: shiftTypes.code,
+            code: shiftTypes.code
           }
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
         .innerJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
-        .where(eq(jobListings.status, 'open'));
-
-      let query = baseQuery;
-
-      // Apply filters if provided
-      if (hospital_id) {
-        query = query.where(eq(jobListings.hospital_id, Number(hospital_id)));
-      }
-
-      if (specialty_id) {
-        query = query.where(eq(jobListings.specialty_id, Number(specialty_id)));
-      }
-
-      if (shift_type_id) {
-        query = query.where(eq(jobListings.shift_type_id, Number(shift_type_id)));
-      }
-
-      // Location filter as a separate step after basic filters work
-      if (lat && lng && radius) {
-        query = query.where(sql`
-          ST_DWithin(
-            hospitals.location::geography,
-            ST_SetSRID(ST_MakePoint(${Number(lng)}, ${Number(lat)}), 4326)::geography,
-            ${Number(radius) * 1609.34}
-          )
-        `);
-      }
+        .where(and(...conditions));
 
       const jobs = await query;
-      console.log(`Found ${jobs.length} jobs`);
+      console.log(`Found ${jobs.length} jobs matching criteria`);
 
       res.json(jobs);
 
@@ -1210,7 +1233,7 @@ export function registerRoutes(app: Express): Server {
 
   // Create new job
   app.post("/api/jobs", requireAuth, async (req, res) => {
-    try{
+    try {
       if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
@@ -1283,7 +1306,7 @@ export function registerRoutes(app: Express): Server {
       // Insert test jobs
       const result = await db.insert(jobListings).values(jobs).returning();
 
-      res.json({ 
+      res.json({
         message: "Test jobs created successfully",
         jobsCreated: result.length,
         jobs: result
