@@ -41,21 +41,26 @@ const JobList = ({
       .map(app => app.jobId)
   );
 
-  // Create query parameters object with only valid values
-  const queryParams = new URLSearchParams();
-  if (lat && lng) {
-    queryParams.append('lat', lat.toString());
-    queryParams.append('lng', lng.toString());
-    queryParams.append('radius', radius.toString());
-  }
-  if (hospital_id) queryParams.append('hospital_id', hospital_id.toString());
-  if (specialty_id) queryParams.append('specialty_id', specialty_id.toString());
-  if (shift_type_id) queryParams.append('shift_type_id', shift_type_id.toString());
+  // Create query parameters object with only non-null values
+  const queryParams = {
+    ...(lat && lng ? { lat, lng, radius } : {}),
+    ...(hospital_id !== null ? { hospital_id } : {}),
+    ...(specialty_id !== null ? { specialty_id } : {}),
+    ...(shift_type_id !== null ? { shift_type_id } : {})
+  };
 
   const { data: jobs = [], isLoading: jobsLoading } = useQuery<Job[]>({
-    queryKey: ['/api/jobs', queryParams.toString()],
+    queryKey: ['/api/jobs', queryParams],
     queryFn: async () => {
-      const response = await fetch(`/api/jobs${queryParams.toString() ? `?${queryParams.toString()}` : ''}`);
+      const searchParams = new URLSearchParams();
+      Object.entries(queryParams).forEach(([key, value]) => {
+        if (value !== undefined) {
+          searchParams.append(key, value.toString());
+        }
+      });
+
+      const queryString = searchParams.toString();
+      const response = await fetch(`/api/jobs${queryString ? `?${queryString}` : ''}`);
       if (!response.ok) {
         throw new Error('Failed to fetch jobs');
       }
@@ -107,7 +112,7 @@ const JobList = ({
     }
   };
 
-  // Show empty state if no filters are active and no location selected
+  // Show empty state if no filters are active
   if (!lat && !lng && !hospital_id && !specialty_id && !shift_type_id) {
     return (
       <div className="flex flex-col items-center justify-center h-[400px] text-center text-muted-foreground">

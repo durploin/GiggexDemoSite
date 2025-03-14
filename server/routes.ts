@@ -1066,7 +1066,7 @@ export function registerRoutes(app: Express): Server {
     try {
       const hospitalId = parseInt(req.params.id);
       if (isNaN(hospitalId)) {
-        return res.status(400).json({ error: "Invalid hospital ID" });
+        return res.status(400).json({ error: "Invalid hospital ID"});
       }
 
       // Get hospital details with direct SQL for ratings
@@ -1135,12 +1135,10 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get jobs with filtering
+  // Get jobs with filters
   app.get("/api/jobs", async (req, res) => {
     try {
       const { lat, lng, radius, hospital_id, specialty_id, shift_type_id } = req.query;
-
-      console.log('Fetching jobs with filters:', { lat, lng, radius, hospital_id, specialty_id, shift_type_id });
 
       let query = db
         .select({
@@ -1149,38 +1147,31 @@ export function registerRoutes(app: Express): Server {
           description: jobListings.description,
           salary: jobListings.salary,
           duration: jobListings.duration,
-          specialty: jobListings.specialty,
           requirements: jobListings.requirements,
           status: jobListings.status,
           postedAt: jobListings.posted_at,
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
-            location: hospitals.location
+            location: hospitals.location,
+          },
+          specialty: {
+            id: specialties.id,
+            name: specialties.name,
           },
           shiftType: {
             id: shiftTypes.id,
             name: shiftTypes.name,
-            code: shiftTypes.code
+            code: shiftTypes.code,
           }
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
+        .innerJoin(specialties, eq(jobListings.specialty_id, specialties.id))
         .innerJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
         .where(eq(jobListings.status, 'open'));
 
-      // Apply location filter if coordinates provided
-      if (lat && lng && radius) {
-        query = query.where(sql`
-          ST_DWithin(
-            ${hospitals.location}::geography,
-            ST_SetSRID(ST_MakePoint(${Number(lng)}, ${Number(lat)}), 4326)::geography,
-            ${Number(radius) * 1609.34}
-          )
-        `);
-      }
-
-      // Apply additional filters if provided
+      // Add filters one by one, only if they exist and are valid
       if (hospital_id && !isNaN(Number(hospital_id))) {
         query = query.where(eq(jobListings.hospital_id, Number(hospital_id)));
       }
@@ -1193,8 +1184,29 @@ export function registerRoutes(app: Express): Server {
         query = query.where(eq(jobListings.shift_type_id, Number(shift_type_id)));
       }
 
+      // Add location filter if coordinates provided
+      if (lat && lng && radius && 
+          !isNaN(Number(lat)) && 
+          !isNaN(Number(lng)) && 
+          !isNaN(Number(radius))) {
+
+        const latNum = Number(lat);
+        const lngNum = Number(lng);
+        const radiusMeters = Number(radius) * 1609.34; // Convert miles to meters
+
+        query = query.where(
+          sql`ST_DWithin(
+            ${hospitals.location}::geography,
+            ST_SetSRID(ST_MakePoint(${lngNum}, ${latNum}), 4326)::geography,
+            ${radiusMeters}
+          )`
+        );
+      }
+
       const jobs = await query;
-      console.log(`Found ${jobs.length} jobs matching criteria`);
+      console.log(`Found ${jobs.length} jobs matching filters:`, { 
+        hospital_id, specialty_id, shift_type_id, lat, lng, radius 
+      });
 
       res.json(jobs);
 
@@ -1209,7 +1221,7 @@ export function registerRoutes(app: Express): Server {
 
   // Create new job
   app.post("/api/jobs", requireAuth, async (req, res) => {
-    try {
+    try{
       if (!req.user?.role || req.user.role !== 'hospital_recruiter') {
         return res.status(403).json({ error: "Not authorized to manage jobs" });
       }
@@ -1282,7 +1294,7 @@ export function registerRoutes(app: Express): Server {
       // Insert test jobs
       const result = await db.insert(jobListings).values(jobs).returning();
 
-      res.json({
+      res.json({ 
         message: "Test jobs created successfully",
         jobsCreated: result.length,
         jobs: result
