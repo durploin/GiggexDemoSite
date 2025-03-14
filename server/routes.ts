@@ -982,11 +982,10 @@ export function registerRoutes(app: Express): Server {
       const professionId = parseInt(req.params.professionId);
       if (isNaN(professionId)) {
         return res.status(400).json({ error: "Invalid profession ID" });
-}
+      }
       const specialtiesList = await db
         .select({
-          id: specialties.id,
-          name: specialties.name
+          id: specialties.id,          name: specialties.name
         })
         .from(specialties)
         .where(eq(specialties.professionId, professionId));
@@ -1180,17 +1179,15 @@ export function registerRoutes(app: Express): Server {
         `);
       }
 
-      // Apply hospital filter
+      // Apply additional filters if provided
       if (hospital_id && !isNaN(Number(hospital_id))) {
         query = query.where(eq(jobListings.hospital_id, Number(hospital_id)));
       }
 
-      // Apply specialty filter
       if (specialty_id && !isNaN(Number(specialty_id))) {
         query = query.where(eq(jobListings.specialty_id, Number(specialty_id)));
       }
 
-      // Apply shift type filter
       if (shift_type_id && !isNaN(Number(shift_type_id))) {
         query = query.where(eq(jobListings.shift_type_id, Number(shift_type_id)));
       }
