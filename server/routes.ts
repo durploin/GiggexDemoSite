@@ -985,7 +985,8 @@ export function registerRoutes(app: Express): Server {
       }
       const specialtiesList = await db
         .select({
-          id: specialties.id,          name: specialties.name
+          id: specialties.id,
+          name: specialties.name
         })
         .from(specialties)
         .where(eq(specialties.professionId, professionId));
