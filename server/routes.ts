@@ -986,7 +986,7 @@ export function registerRoutes(app: Express): Server {
       const specialtiesList = await db
         .select({
           id: specialties.id,
-          name: specialties.name
+                    name: specialties.name
         })
         .from(specialties)
         .where(eq(specialties.professionId, professionId));
@@ -1135,12 +1135,21 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get jobs with filters
+  // Add the jobs endpoint after the credential categories endpoint
   app.get("/api/jobs", async (req, res) => {
     try {
-      const { lat, lng, radius, hospital_id, specialty_id, shift_type_id } = req.query;
+      const {
+        location,
+        radius = 50,
+        specialty,
+        shiftType,
+        minSalary,
+        maxSalary,
+        hospitalId
+      } = req.query;
 
-      let query = db
+      // Base query
+      let jobsQuery = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -1148,68 +1157,100 @@ export function registerRoutes(app: Express): Server {
           salary: jobListings.salary,
           duration: jobListings.duration,
           requirements: jobListings.requirements,
+          specialty: jobListings.specialty,
           status: jobListings.status,
           postedAt: jobListings.posted_at,
+          hospitalId: jobListings.hospital_id,
+          shiftType: shiftTypes,
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
-            location: hospitals.location,
+            location: hospitals.location
           },
-          specialty: {
-            id: specialties.id,
-            name: specialties.name,
-          },
-          shiftType: {
-            id: shiftTypes.id,
-            name: shiftTypes.name,
-            code: shiftTypes.code,
-          }
+          applications: sql`
+            jsonb_agg(
+              jsonb_build_object(
+                'id', ${jobApplications.id},
+                'status', ${jobApplications.status},
+                'user', CASE 
+                  WHEN ${jobApplications.id} IS NOT NULL 
+                  THEN jsonb_build_object(
+                    'id', ${users.id},
+                    'fullName', ${users.fullName},
+                    'email', ${users.email}
+                  )
+                  ELSE NULL
+                END
+              )
+            ) FILTER (WHERE ${jobApplications.id} IS NOT NULL)
+          `.as('applications')
         })
         .from(jobListings)
-        .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .innerJoin(specialties, eq(jobListings.specialty_id, specialties.id))
-        .innerJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
-        .where(eq(jobListings.status, 'open'));
-
-      // Add filters one by one, only if they exist and are valid
-      if (hospital_id && !isNaN(Number(hospital_id))) {
-        query = query.where(eq(jobListings.hospital_id, Number(hospital_id)));
-      }
-
-      if (specialty_id && !isNaN(Number(specialty_id))) {
-        query = query.where(eq(jobListings.specialty_id, Number(specialty_id)));
-      }
-
-      if (shift_type_id && !isNaN(Number(shift_type_id))) {
-        query = query.where(eq(jobListings.shift_type_id, Number(shift_type_id)));
-      }
-
-      // Add location filter if coordinates provided
-      if (lat && lng && radius && 
-          !isNaN(Number(lat)) && 
-          !isNaN(Number(lng)) && 
-          !isNaN(Number(radius))) {
-
-        const latNum = Number(lat);
-        const lngNum = Number(lng);
-        const radiusMeters = Number(radius) * 1609.34; // Convert miles to meters
-
-        query = query.where(
-          sql`ST_DWithin(
-            ${hospitals.location}::geography,
-            ST_SetSRID(ST_MakePoint(${lngNum}, ${latNum}), 4326)::geography,
-            ${radiusMeters}
-          )`
+        .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
+        .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
+        .leftJoin(jobApplications, eq(jobListings.id, jobApplications.job_id))
+        .leftJoin(users, eq(jobApplications.user_id, users.id))
+        .groupBy(
+          jobListings.id,
+          hospitals.id,
+          shiftTypes.id
         );
+
+      // Add filters
+      const filters = [];
+
+      if (hospitalId) {
+        filters.push(eq(jobListings.hospital_id, parseInt(hospitalId as string)));
       }
 
-      const jobs = await query;
-      console.log(`Found ${jobs.length} jobs matching filters:`, { 
-        hospital_id, specialty_id, shift_type_id, lat, lng, radius 
-      });
+      if (specialty) {
+        filters.push(eq(jobListings.specialty, specialty as string));
+      }
+
+      if (shiftType) {
+        filters.push(eq(jobListings.shift_type_id, parseInt(shiftType as string)));
+      }
+
+      if (minSalary) {
+        filters.push(sql`${jobListings.salary} >= ${parseFloat(minSalary as string)}`);
+      }
+
+      if (maxSalary) {
+        filters.push(sql`${jobListings.salary} <= ${parseFloat(maxSalary as string)}`);
+      }
+
+      // Location-based filtering using PostGIS
+      if (location) {
+        // Get the location coordinates from the cities table
+        const [cityLocation] = await db
+          .select({
+            location: cities.location
+          })
+          .from(cities)
+          .where(eq(cities.name, location as string))
+          .limit(1);
+
+        if (cityLocation) {
+          const { lat, lng } = cityLocation.location;
+          filters.push(sql`
+            ST_DWithin(
+              ${hospitals.location}::geography,
+              ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)::geography,
+              ${parseInt(radius as string) * 1609.34}  -- Convert miles to meters
+            )
+          `);
+        }
+      }
+
+      // Apply all filters
+      if (filters.length > 0) {
+        jobsQuery = jobsQuery.where(and(...filters));
+      }
+
+      // Execute the query
+      const jobs = await jobsQuery.orderBy(desc(jobListings.posted_at));
 
       res.json(jobs);
-
     } catch (error) {
       console.error('Error fetching jobs:', error);
       res.status(500).json({
