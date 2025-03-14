@@ -356,7 +356,7 @@ export default function JobManagementPage() {
       duration: job.duration,
       specialty: job.specialty,
       requirements: job.requirements,
-      shiftType: job.shiftType,
+      shiftType: job.shiftType?.name || '', // Convert ShiftTypeDetail to string
     });
     setIsEditDialogOpen(true);
   };
