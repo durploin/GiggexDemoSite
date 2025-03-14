@@ -81,12 +81,12 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     }, []);
 
     const updateHospitalMarkers = useCallback(() => {
-      // Remove existing markers
-      hospitalMarkers.current.forEach(marker => marker.remove());
+      hospitalMarkers.current.forEach(marker => {
+        marker.remove();
+      });
       hospitalMarkers.current = [];
 
-      // Guard clause for map instance
-      if (!map.current?.loaded()) return;
+      if (!map.current) return;
 
       hospitals.forEach(hospital => {
         const el = document.createElement('div');
@@ -111,25 +111,22 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         el.style.width = '20px';
         el.style.height = '20px';
 
-        // Create and add marker to map
         const marker = new mapboxgl.Marker({ element: el })
-          .setLngLat([hospital.location.lng, hospital.location.lat]);
-
-        if (map.current) {
-          marker.addTo(map.current);
-        }
+          .setLngLat([hospital.location.lng, hospital.location.lat])
+          .addTo(map.current);
 
         // Add popup with hospital name
         const popup = new mapboxgl.Popup({ offset: 25 })
           .setHTML(`<h3 style="margin:0;padding:5px;">${hospital.name}</h3>`);
 
         marker.setPopup(popup);
+
         hospitalMarkers.current.push(marker);
       });
     }, [hospitals]);
 
     const updateMapView = useCallback(() => {
-      if (!map.current?.loaded() || !circle.current || !isInitialized || !center) return;
+      if (!map.current || !circle.current || !isInitialized || !center) return;
 
       try {
         const circleData = createCircleData(center, radius);
@@ -155,7 +152,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     }, [center, radius, createCircleData, calculateZoomLevel, isInitialized]);
 
     const handleZoomIn = useCallback(() => {
-      if (!map.current?.loaded()) return;
+      if (!map.current) return;
       const currentZoom = map.current.getZoom();
       map.current.easeTo({
         zoom: Math.min(currentZoom + 1, 15),
@@ -165,7 +162,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     }, [onZoomChange]);
 
     const handleZoomOut = useCallback(() => {
-      if (!map.current?.loaded()) return;
+      if (!map.current) return;
       const currentZoom = map.current.getZoom();
       map.current.easeTo({
         zoom: Math.max(currentZoom - 1, 2.8),
@@ -201,8 +198,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           scrollZoom: true
         });
 
-        map.current = mapInstance;
-
         mapInstance.once('load', () => {
           mapInstance.fitBounds(US_BOUNDS, {
             padding: 0,
@@ -211,7 +206,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         });
 
         const onMapLoad = async () => {
-          if (!mapInstance.loaded()) return;
+          if (!mapInstance?.loaded()) return;
 
           try {
             mapInstance.addSource('search-radius', {
@@ -258,7 +253,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
 
         const onClick = (e: mapboxgl.MapMouseEvent) => {
           try {
-            if (!mapInstance.loaded()) return;
+            if (!map.current?.loaded()) return;
             const newCenter = { lat: e.lngLat.lat, lng: e.lngLat.lng };
             onCenterChange(newCenter);
           } catch (err) {
@@ -275,14 +270,16 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
         mapInstance.on('click', onClick);
         mapInstance.on('error', onError);
 
+        map.current = mapInstance;
+
         return () => {
-          mapInstance.off('load', onMapLoad);
-          mapInstance.off('click', onClick);
-          mapInstance.off('error', onError);
+          mapInstance?.off('load', onMapLoad);
+          mapInstance?.off('click', onClick);
+          mapInstance?.off('error', onError);
 
           hospitalMarkers.current.forEach(marker => marker.remove());
 
-          if (mapInstance.loaded()) {
+          if (mapInstance?.loaded()) {
             mapInstance.remove();
           }
 

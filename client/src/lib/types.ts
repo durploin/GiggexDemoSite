@@ -1,45 +1,24 @@
 import { z } from "zod";
 
-// Base interfaces for database entities
-export interface ShiftTypeDetail {
+export interface City {
   id: number;
   name: string;
-  code: string;
+  coordinates: {
+    lat: number;
+    lng: number;
+  };
 }
 
-export interface Specialty {
-  id: number;
-  name: string;
-  code: string;
-}
-
-export interface Job {
-  id: number;
-  title: string;
-  hospitalId: number;
-  hospital?: Hospital;
-  description: string;
-  salary: number;
-  duration: string;
-  specialty_id: number; // Changed to match database column name
-  specialty?: Specialty; // Optional relationship
-  requirements: string;
-  shiftTypeId: number;
-  shiftType?: ShiftTypeDetail;
-  status: JobStatus;
-  postedAt: string;
-  applications?: Application[];
-}
-
-// Keep other interfaces unchanged
 export interface Hospital {
   id: number;
   name: string;
   cityId: number;
-  location: {
+  coordinates: {
     lat: number;
     lng: number;
   };
+  specialties: string[];
+  description?: string;
   distance?: number;
   rating?: {
     average: number;
@@ -56,10 +35,20 @@ export interface Hospital {
   }>;
 }
 
+// Update ShiftType to match database values
+export type ShiftType = 'day' | 'night' | 'swing' | 'rotating' | 'on_call';
+
+export interface ShiftTypeDetail {
+  id: number;
+  name: string;
+  code: string;
+  description?: string;
+  isActive: boolean;
+  displayOrder: number;
+}
+
 export type ApplicationStatus = 'pending' | 'reviewing' | 'shortlisted' | 'interviewing' | 'reference_check' |
   'offer_pending' | 'offered' | 'accepted' | 'rejected' | 'withdrawn' | 'expired';
-
-export type JobStatus = 'open' | 'closed' | 'filled' | 'expired' | 'draft';
 
 export interface Application {
   id: number;
@@ -73,8 +62,41 @@ export interface Application {
     id: number;
     fullName: string;
     email: string;
+    specialties: string[];
+    yearsOfExperience: number;
+    certifications: string[];
+  };
+  job?: Job;
+  hospital?: Hospital;
+  application: {
+    id: number;
+    status: ApplicationStatus;
+  };
+  userApplication: {
+    status: ApplicationStatus;
   };
 }
+
+export type JobStatus = 'open' | 'closed' | 'filled' | 'expired' | 'draft';
+
+export interface Job {
+  id: number;
+  title: string;
+  hospitalId: number;
+  hospital?: Hospital;
+  description: string;
+  salary: number;
+  duration: string;
+  specialty: string;
+  requirements: string;
+  shiftTypeId: number;
+  shiftType?: ShiftTypeDetail;
+  status: JobStatus;
+  postedAt: string;
+  applications?: Application[];
+}
+
+export type ViewType = 'nurse' | 'hospital';
 
 export interface UserProfile {
   id: number;
@@ -87,15 +109,16 @@ export interface UserProfile {
   certifications: string[];
   defaultLocationName?: string;
   defaultRadius?: number;
-  preferred_city_id?: number;
-  specialties?: { id: number; name: string }[];
-  shiftTypes?: Array<ShiftTypeDetail>;
+  specialties: Array<{ id: number; name: string; }>;
+  shiftTypes: Array<{ id: number; name: string; }>;
 }
 
-export interface City {
+export interface UserShiftType {
   id: number;
-  name: string;
-  location: { lat: number; lng: number };
+  userId: number;
+  shiftTypeId: number;
+  isPrimary: boolean;
+  shiftType?: ShiftTypeDetail;
 }
 
 export interface HospitalReview {
@@ -104,6 +127,7 @@ export interface HospitalReview {
   rating: number;
   comment: string;
   createdAt: string;
+  updatedAt: string;
   providerRole?: string;
   isVerified: boolean;
 }

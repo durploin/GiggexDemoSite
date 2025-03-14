@@ -981,10 +981,11 @@ export function registerRoutes(app: Express): Server {
     try {
       const professionId = parseInt(req.params.professionId);
       if (isNaN(professionId)) {
-        return res.status.json({ error: "Invalid profession ID" });
-      }
-      const specialtiesList = awaitdb
-        .select({          id: specialties.id,
+        return res.status(400).json({ error: "Invalid profession ID" });      }
+
+      const specialtiesList = await db
+        .select({
+          id: specialties.id,
           name: specialties.name
         })
         .from(specialties)
@@ -1024,8 +1025,8 @@ export function registerRoutes(app: Express): Server {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
         query = query.where(
           sql`ST_DWithin(
-            ${hospitals.location},
-            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326),
+            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
             ${radiusInMeters}
           )`
         );
@@ -1134,25 +1135,24 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get jobs with filters
   app.get("/api/jobs", async (req, res) => {
     try {
-      const { lat, lng, radius = 50, hospitalId, specialty, shiftType } = req.query;
+      const { lat, lng, radius = 50, specialty_id, shift_type_id, hospital_id } = req.query;
 
-      // Start with a basic query
-      let jobsQuery = db
+      // Build base query
+      let query = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
           description: jobListings.description,
+          hospital_id: jobListings.hospital_id,
+          specialty: jobListings.specialty,
+          shift_type_id: jobListings.shift_type_id,
           salary: jobListings.salary,
           duration: jobListings.duration,
-          specialty: jobListings.specialty,
           requirements: jobListings.requirements,
-          shiftType: jobListings.shift_type_id,
           status: jobListings.status,
-          postedAt: jobListings.posted_at,
-          hospitalId: jobListings.hospital_id,
+          posted_at: jobListings.posted_at,
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
@@ -1160,36 +1160,54 @@ export function registerRoutes(app: Express): Server {
           }
         })
         .from(jobListings)
-        .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
+        .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
         .where(eq(jobListings.status, 'open'));
 
-      // Add location filter if coordinates provided
-      if (lat && lng && !isNaN(Number(lat)) && !isNaN(Number(lng))) {
-        const radiusMeters = Number(radius) * 1609.34; // Convert miles to meters
-        jobsQuery = jobsQuery.where(sql`
+      // Hospital filter
+      if (hospital_id) {
+        const hospitalIdNum = parseInt(hospital_id as string);
+        if (!isNaN(hospitalIdNum)) {
+          query = query.where(eq(jobListings.hospital_id, hospitalIdNum));
+        }
+      }
+
+      // Specialty filter
+      if (specialty_id) {
+        const specialtyIdNum = parseInt(specialty_id as string);
+        if (!isNaN(specialtyIdNum)) {
+          const [specialty] = await db
+            .select({ name: specialties.name })
+            .from(specialties)
+            .where(eq(specialties.id, specialtyIdNum));
+
+          if (specialty) {
+            query = query.where(eq(jobListings.specialty, specialty.name));
+          }
+        }
+      }
+
+      // Shift type filter
+      if (shift_type_id) {
+        const shiftTypeIdNum = parseInt(shift_type_id as string);
+        if (!isNaN(shiftTypeIdNum)) {
+          query = query.where(eq(jobListings.shift_type_id, shiftTypeIdNum));
+        }
+      }
+
+      // Location filter
+      if (lat && lng) {
+        const radiusInMeters = parseFloat(radius as string) * 1609.34;
+        query = query.where(sql`
           ST_DWithin(
-            ST_SetSRID(ST_Point(${Number(lng)}, ${Number(lat)}), 4326),
-            ${hospitals.location},
-            ${radiusMeters}
+            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+            ${radiusInMeters}
           )
         `);
       }
 
-      // Add other filters
-      if (hospitalId) {
-        jobsQuery = jobsQuery.where(eq(jobListings.hospital_id, Number(hospitalId)));
-      }
-
-      if (specialty) {
-        jobsQuery = jobsQuery.where(eq(jobListings.specialty, String(specialty)));
-      }
-
-      if (shiftType) {
-        jobsQuery = jobsQuery.where(eq(jobListings.shift_type_id, Number(shiftType)));
-      }
-
-      const jobs = await jobsQuery.orderBy(desc(jobListings.posted_at));
-      res.json(jobs);
+      const jobs = await query;
+      return res.json(jobs);
 
     } catch (error) {
       console.error('Error fetching jobs:', error);

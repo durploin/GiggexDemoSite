@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin } from "lucide-react";
@@ -10,9 +10,9 @@ interface JobListProps {
   lat?: number;
   lng?: number;
   radius?: number;
-  specialty_id: number | null;
-  shift_type_id: number | null;
-  hospital_id: number | null;
+  specialtyId?: number;
+  shift_type_id?: number;
+  hospital_id?: number;
   onJobsUpdate?: (count: number) => void;
   expandAll: boolean;
 }
@@ -21,7 +21,7 @@ const JobList = ({
   lat,
   lng,
   radius = 50,
-  specialty_id,
+  specialtyId,
   shift_type_id,
   hospital_id,
   onJobsUpdate,
@@ -29,6 +29,7 @@ const JobList = ({
 }: JobListProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [hiddenJobs, setHiddenJobs] = useState<Set<number>>(new Set());
 
   const { data: applications = [] } = useQuery<{ jobId: number; status: string; id: number }[]>({
     queryKey: ['/api/applications/current'],
@@ -41,31 +42,40 @@ const JobList = ({
       .map(app => app.jobId)
   );
 
-  // Create query parameters object with only non-null values
-  const queryParams = {
-    ...(lat && lng ? { lat, lng, radius } : {}),
-    ...(hospital_id !== null ? { hospital_id } : {}),
-    ...(specialty_id !== null ? { specialty_id } : {}),
-    ...(shift_type_id !== null ? { shift_type_id } : {})
+  const buildQueryParams = () => {
+    const params = new URLSearchParams();
+
+    if (!hospital_id && (!lat || !lng)) {
+      return null;
+    }
+
+    if (lat && lng) {
+      params.append('lat', lat.toString());
+      params.append('lng', lng.toString());
+      params.append('radius', radius.toString());
+    }
+
+    if (hospital_id) {
+      params.append('hospital_id', hospital_id.toString());
+    }
+
+    if (specialtyId) {
+      params.append('specialty_id', specialtyId.toString());
+    }
+
+    if (shift_type_id) {
+      params.append('shift_type_id', shift_type_id.toString());
+    }
+
+    return params;
   };
 
-  const { data: jobs = [], isLoading: jobsLoading } = useQuery<Job[]>({
-    queryKey: ['/api/jobs', queryParams],
-    queryFn: async () => {
-      const searchParams = new URLSearchParams();
-      Object.entries(queryParams).forEach(([key, value]) => {
-        if (value !== undefined) {
-          searchParams.append(key, value.toString());
-        }
-      });
+  const queryParams = buildQueryParams();
+  const apiUrl = `/api/jobs${queryParams ? `?${queryParams}` : ''}`;
 
-      const queryString = searchParams.toString();
-      const response = await fetch(`/api/jobs${queryString ? `?${queryString}` : ''}`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch jobs');
-      }
-      return response.json();
-    }
+  const { data: jobs = [], isLoading: jobsLoading } = useQuery<Job[]>({
+    queryKey: [apiUrl],
+    enabled: !!queryParams,
   });
 
   useEffect(() => {
@@ -89,6 +99,7 @@ const JobList = ({
       return res.json();
     },
     onSuccess: (_, jobId) => {
+      setHiddenJobs(prev => new Set([...Array.from(prev), jobId]));
       queryClient.invalidateQueries({ queryKey: ['/api/applications/current'] });
       toast({
         title: "Application Submitted",
@@ -112,13 +123,20 @@ const JobList = ({
     }
   };
 
-  // Show empty state if no filters are active
-  if (!lat && !lng && !hospital_id && !specialty_id && !shift_type_id) {
+  const handleNotInterested = (jobId: number) => {
+    setHiddenJobs(prev => new Set([...Array.from(prev), jobId]));
+    toast({
+      title: "Job Hidden",
+      description: "This job has been removed from your search results.",
+    });
+  };
+
+  if (!queryParams) {
     return (
       <div className="flex flex-col items-center justify-center h-[400px] text-center text-muted-foreground">
         <MapPin className="h-12 w-12 mb-4 opacity-50" />
         <p className="max-w-[250px] text-sm">
-          Select a location or use filters to view available jobs
+          Select a location on the map to view available jobs
         </p>
       </div>
     );
@@ -138,7 +156,12 @@ const JobList = ({
     );
   }
 
-  const filteredJobs = jobs.filter(job => !activeApplicationJobIds.has(job.id));
+  const filteredJobs = jobs.filter(job => {
+    if (activeApplicationJobIds.has(job.id) || hiddenJobs.has(job.id)) {
+      return false;
+    }
+    return true;
+  });
 
   if (filteredJobs.length === 0) {
     return (
@@ -150,16 +173,19 @@ const JobList = ({
 
   return (
     <div className="space-y-4">
-      {filteredJobs.map((job: Job) => (
-        <JobCard
-          key={job.id}
-          job={job}
-          expandAll={expandAll}
-          onApply={() => handleApply(job.id)}
-          isApplying={applyMutation.isPending}
-          hasApplied={activeApplicationJobIds.has(job.id)}
-        />
-      ))}
+      <div className="space-y-4">
+        {filteredJobs.map((job: Job) => (
+          <JobCard
+            key={job.id}
+            job={job}
+            expandAll={expandAll}
+            onApply={() => handleApply(job.id)}
+            onNotInterested={() => handleNotInterested(job.id)}
+            isApplying={applyMutation.isPending}
+            hasApplied={activeApplicationJobIds.has(job.id)}
+          />
+        ))}
+      </div>
     </div>
   );
 };
