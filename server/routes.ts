@@ -983,7 +983,7 @@ export function registerRoutes(app: Express): Server {
       if (isNaN(professionId)) {
         return res.status.json({ error: "Invalid profession ID" });
       }
-      const specialtiesList = await db
+      const specialtiesList = awaitdb
         .select({          id: specialties.id,
           name: specialties.name
         })
@@ -1139,7 +1139,7 @@ export function registerRoutes(app: Express): Server {
     try {
       const { lat, lng, radius = 50, hospitalId, specialty, shiftType } = req.query;
 
-      // Basic query structure
+      // Start with a basic query
       let jobsQuery = db
         .select({
           id: jobListings.id,
@@ -1156,7 +1156,7 @@ export function registerRoutes(app: Express): Server {
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
-            location: sql`ST_AsGeoJSON(${hospitals.location})::jsonb`.as('location')
+            location: hospitals.location
           }
         })
         .from(jobListings)
@@ -1168,8 +1168,8 @@ export function registerRoutes(app: Express): Server {
         const radiusMeters = Number(radius) * 1609.34; // Convert miles to meters
         jobsQuery = jobsQuery.where(sql`
           ST_DWithin(
+            ST_SetSRID(ST_Point(${Number(lng)}, ${Number(lat)}), 4326),
             ${hospitals.location},
-            ST_SetSRID(ST_MakePoint(${Number(lng)}, ${Number(lat)}), 4326),
             ${radiusMeters}
           )
         `);
@@ -1189,19 +1189,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       const jobs = await jobsQuery.orderBy(desc(jobListings.posted_at));
-
-      // Transform the location data to match the expected format
-      const transformedJobs = jobs.map(job => ({
-        ...job,
-        hospital: {
-          ...job.hospital,
-          location: typeof job.hospital.location === 'string' 
-            ? JSON.parse(job.hospital.location)
-            : job.hospital.location
-        }
-      }));
-
-      res.json(transformedJobs);
+      res.json(jobs);
 
     } catch (error) {
       console.error('Error fetching jobs:', error);
