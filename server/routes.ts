@@ -1146,51 +1146,21 @@ export function registerRoutes(app: Express): Server {
       let eligible_hospital_ids = [];
 
       if (lat && lng && radius) {
-        const point = `POINT(${lng} ${lat})`;
-        const radiusMeters = Number(radius) * 1609.34; // Convert miles to meters
-
-        const hospitals_in_range = await sql`
+        const hospitals_in_range = await db.execute(sql`
           SELECT id FROM hospitals 
           WHERE ST_DWithin(
             location::geography,
-            ST_GeomFromText(${point}, 4326)::geography,
-            ${radiusMeters}
+            ST_SetSRID(ST_MakePoint(${Number(lng)}, ${Number(lat)}), 4326)::geography,
+            ${Number(radius) * 1609.34}
           )
-        `;
+        `);
 
-        eligible_hospital_ids = hospitals_in_range.map(h => h.id);
-
-        if (eligible_hospital_ids.length === 0 && lat && lng && radius) {
-          return res.json([]); // No hospitals in range when searching by location
-        }
+        eligible_hospital_ids = hospitals_in_range.map(h => Number(h.id));
+        console.log('Hospitals in range:', eligible_hospital_ids);
       }
 
-      // Build array of conditions for the query
-      let conditions = [];
-
-      // Add status condition
-      conditions.push(eq(jobListings.status, 'open'));
-
-      // Add location-based condition if we have eligible hospitals
-      if (eligible_hospital_ids.length > 0) {
-        conditions.push(inArray(jobListings.hospital_id, eligible_hospital_ids));
-      }
-
-      // Add other filter conditions
-      if (hospital_id && !isNaN(Number(hospital_id))) {
-        conditions.push(eq(jobListings.hospital_id, Number(hospital_id)));
-      }
-
-      if (specialty_id && !isNaN(Number(specialty_id))) {
-        conditions.push(eq(jobListings.specialty_id, Number(specialty_id)));
-      }
-
-      if (shift_type_id && !isNaN(Number(shift_type_id))) {
-        conditions.push(eq(jobListings.shift_type_id, Number(shift_type_id)));
-      }
-
-      // Execute query with all conditions
-      const query = db
+      // Build query
+      let query = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -1215,7 +1185,29 @@ export function registerRoutes(app: Express): Server {
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
         .innerJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
-        .where(and(...conditions));
+        .where(eq(jobListings.status, 'open'));
+
+      // Apply location filter if we have eligible hospitals
+      if (lat && lng && radius) {
+        if (eligible_hospital_ids.length === 0) {
+          console.log('No hospitals in range, returning empty result');
+          return res.json([]);
+        }
+        query = query.where(inArray(jobListings.hospital_id, eligible_hospital_ids));
+      }
+
+      // Apply other filters if provided
+      if (hospital_id) {
+        query = query.where(eq(jobListings.hospital_id, Number(hospital_id)));
+      }
+
+      if (specialty_id) {
+        query = query.where(eq(jobListings.specialty_id, Number(specialty_id)));
+      }
+
+      if (shift_type_id) {
+        query = query.where(eq(jobListings.shift_type_id, Number(shift_type_id)));
+      }
 
       const jobs = await query;
       console.log(`Found ${jobs.length} jobs matching criteria`);
