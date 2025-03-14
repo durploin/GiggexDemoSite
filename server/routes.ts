@@ -982,7 +982,7 @@ export function registerRoutes(app: Express): Server {
       const professionId = parseInt(req.params.professionId);
       if (isNaN(professionId)) {
         return res.status(400).json({ error: "Invalid profession ID" });
-      }
+}
       const specialtiesList = await db
         .select({
           id: specialties.id,
@@ -1142,24 +1142,6 @@ export function registerRoutes(app: Express): Server {
 
       console.log('Fetching jobs with filters:', { lat, lng, radius, hospital_id, specialty_id, shift_type_id });
 
-      // First get hospitals within radius if location provided
-      let eligible_hospital_ids = [];
-
-      if (lat && lng && radius) {
-        const hospitals_in_range = await db.execute(sql`
-          SELECT id FROM hospitals 
-          WHERE ST_DWithin(
-            location::geography,
-            ST_SetSRID(ST_MakePoint(${Number(lng)}, ${Number(lat)}), 4326)::geography,
-            ${Number(radius) * 1609.34}
-          )
-        `);
-
-        eligible_hospital_ids = hospitals_in_range.map(h => Number(h.id));
-        console.log('Hospitals in range:', eligible_hospital_ids);
-      }
-
-      // Build query
       let query = db
         .select({
           id: jobListings.id,
@@ -1187,25 +1169,29 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
         .where(eq(jobListings.status, 'open'));
 
-      // Apply location filter if we have eligible hospitals
+      // Apply location filter if coordinates provided
       if (lat && lng && radius) {
-        if (eligible_hospital_ids.length === 0) {
-          console.log('No hospitals in range, returning empty result');
-          return res.json([]);
-        }
-        query = query.where(inArray(jobListings.hospital_id, eligible_hospital_ids));
+        query = query.where(sql`
+          ST_DWithin(
+            ${hospitals.location}::geography,
+            ST_SetSRID(ST_MakePoint(${Number(lng)}, ${Number(lat)}), 4326)::geography,
+            ${Number(radius) * 1609.34}
+          )
+        `);
       }
 
-      // Apply other filters if provided
-      if (hospital_id) {
+      // Apply hospital filter
+      if (hospital_id && !isNaN(Number(hospital_id))) {
         query = query.where(eq(jobListings.hospital_id, Number(hospital_id)));
       }
 
-      if (specialty_id) {
+      // Apply specialty filter
+      if (specialty_id && !isNaN(Number(specialty_id))) {
         query = query.where(eq(jobListings.specialty_id, Number(specialty_id)));
       }
 
-      if (shift_type_id) {
+      // Apply shift type filter
+      if (shift_type_id && !isNaN(Number(shift_type_id))) {
         query = query.where(eq(jobListings.shift_type_id, Number(shift_type_id)));
       }
 
