@@ -195,6 +195,7 @@ export default function Home() {
     setCenter(nextCity.location);
   };
 
+  // Update the handleShiftTypeChange function
   const handleShiftTypeChange = (value: string) => {
     console.log('Setting shift type:', value);
     setSelectedShiftTypeId(value);

@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin } from "lucide-react";
 import JobCard from "@/components/JobCard";
 import { useToast } from "@/hooks/use-toast";
-import type { Job } from "@/lib/types";
+import type { Job, ShiftTypeDetail } from "@/lib/types";
 
 interface JobListProps {
   lat?: number;
@@ -76,6 +76,7 @@ const JobList = ({
     queryKey: [apiUrl],
     // Enable the query if we have either map coordinates OR any filter
     enabled: !!(lat && lng) || !!(hospital_id || specialtyId || shift_type_id),
+    staleTime: 30000,
   });
 
   useEffect(() => {
