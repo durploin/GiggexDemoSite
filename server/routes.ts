@@ -981,11 +981,10 @@ export function registerRoutes(app: Express): Server {
     try {
       const professionId = parseInt(req.params.professionId);
       if (isNaN(professionId)) {
-        return res.status(400).json({ error: "Invalid profession ID" });
+        return res.status.json({ error: "Invalid profession ID" });
       }
       const specialtiesList = await db
-        .select({
-          id: specialties.id,
+        .select({          id: specialties.id,
           name: specialties.name
         })
         .from(specialties)
@@ -1025,8 +1024,8 @@ export function registerRoutes(app: Express): Server {
         const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
         query = query.where(
           sql`ST_DWithin(
-            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+            ${hospitals.location},
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326),
             ${radiusInMeters}
           )`
         );
@@ -1140,8 +1139,8 @@ export function registerRoutes(app: Express): Server {
     try {
       const { lat, lng, radius = 50, hospitalId, specialty, shiftType } = req.query;
 
-      // Start with a basic query
-      const query = db
+      // Basic query structure
+      let jobsQuery = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -1157,33 +1156,20 @@ export function registerRoutes(app: Express): Server {
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
-            location: hospitals.location
-          },
-          applications: sql`
-            COALESCE(
-              jsonb_agg(
-                DISTINCT jsonb_build_object(
-                  'id', ${jobApplications.id},
-                  'status', ${jobApplications.status}
-                )
-              ) FILTER (WHERE ${jobApplications.id} IS NOT NULL),
-              '[]'
-            )
-          `.as('applications')
+            location: sql`ST_AsGeoJSON(${hospitals.location})::jsonb`.as('location')
+          }
         })
         .from(jobListings)
         .leftJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .leftJoin(jobApplications, eq(jobListings.id, jobApplications.job_id))
-        .where(eq(jobListings.status, 'open'))
-        .groupBy(jobListings.id, hospitals.id);
+        .where(eq(jobListings.status, 'open'));
 
       // Add location filter if coordinates provided
       if (lat && lng && !isNaN(Number(lat)) && !isNaN(Number(lng))) {
         const radiusMeters = Number(radius) * 1609.34; // Convert miles to meters
-        query.where(sql`
+        jobsQuery = jobsQuery.where(sql`
           ST_DWithin(
-            ${hospitals.location}::geography,
-            ST_SetSRID(ST_MakePoint(${Number(lng)}, ${Number(lat)}), 4326)::geography,
+            ${hospitals.location},
+            ST_SetSRID(ST_MakePoint(${Number(lng)}, ${Number(lat)}), 4326),
             ${radiusMeters}
           )
         `);
@@ -1191,19 +1177,31 @@ export function registerRoutes(app: Express): Server {
 
       // Add other filters
       if (hospitalId) {
-        query.where(eq(jobListings.hospital_id, Number(hospitalId)));
+        jobsQuery = jobsQuery.where(eq(jobListings.hospital_id, Number(hospitalId)));
       }
 
       if (specialty) {
-        query.where(eq(jobListings.specialty, String(specialty)));
+        jobsQuery = jobsQuery.where(eq(jobListings.specialty, String(specialty)));
       }
 
       if (shiftType) {
-        query.where(eq(jobListings.shift_type_id, Number(shiftType)));
+        jobsQuery = jobsQuery.where(eq(jobListings.shift_type_id, Number(shiftType)));
       }
 
-      const jobs = await query;
-      res.json(jobs);
+      const jobs = await jobsQuery.orderBy(desc(jobListings.posted_at));
+
+      // Transform the location data to match the expected format
+      const transformedJobs = jobs.map(job => ({
+        ...job,
+        hospital: {
+          ...job.hospital,
+          location: typeof job.hospital.location === 'string' 
+            ? JSON.parse(job.hospital.location)
+            : job.hospital.location
+        }
+      }));
+
+      res.json(transformedJobs);
 
     } catch (error) {
       console.error('Error fetching jobs:', error);
