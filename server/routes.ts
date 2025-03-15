@@ -985,9 +985,8 @@ export function registerRoutes(app: Express): Server {
       }
 
       const specialtiesList = await db
-        .select        .select({
-          id: specialties.id,
-          name: specialties.name
+        .select({
+          id: specialties.id,          name: specialties.name
         })
         .from(specialties)
         .where(eq(specialties.professionId, professionId));
@@ -1136,12 +1135,12 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Modify the jobs endpoint to properly combine filters
+  // Modify the jobs endpoint to handle all three filters
   app.get("/api/jobs", async (req, res) => {
     try {
-      const { lat, lng, radius = 50, hospital_id, specialty_id } = req.query;
+      const { lat, lng, radius = 50, hospital_id, specialty_id, shift_type_id } = req.query;
 
-      console.log('Jobs API Request:', { lat, lng, radius, hospital_id, specialty_id });
+      console.log('Jobs API Request:', { lat, lng, radius, hospital_id, specialty_id, shift_type_id });
 
       // Build base query with location filter first
       let query = db
@@ -1219,11 +1218,25 @@ export function registerRoutes(app: Express): Server {
         }
       }
 
+      // Add shift type filter if provided
+      if (shift_type_id && shift_type_id !== 'all') {
+        console.log('Filtering by shift type:', shift_type_id);
+        const shiftTypeIdNum = parseInt(shift_type_id as string);
+        if (!isNaN(shiftTypeIdNum)) {
+          conditions.push(eq(jobListings.shift_type_id, shiftTypeIdNum));
+        }
+      }
+
       // Apply all conditions
       query = query.where(and(...conditions));
 
       const jobs = await query.orderBy(desc(jobListings.posted_at));
-      console.log('Found jobs:', jobs.length);
+      console.log('Found jobs:', jobs.length, 'with filters:', {
+        hospital_id: hospital_id || 'none',
+        specialty_id: specialty_id || 'none',
+        shift_type_id: shift_type_id || 'none'
+      });
+
       res.json(jobs);
 
     } catch (error) {
