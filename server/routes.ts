@@ -1185,7 +1185,23 @@ export function registerRoutes(app: Express): Server {
       // Specialty filter
       if (specialty_id) {
         console.log('Filtering by specialty:', specialty_id);
-        query = query.where(eq(jobListings.specialty, specialty_id));
+        const specialtyIdNum = parseInt(specialty_id as string);
+        if (!isNaN(specialtyIdNum)) {
+          // First get the specialty name
+          const [specialty] = await db
+            .select({
+              name: specialties.name
+            })
+            .from(specialties)
+            .where(eq(specialties.id, specialtyIdNum));
+
+          if (specialty) {
+            console.log('Found specialty name:', specialty.name);
+            query = query.where(eq(jobListings.specialty, specialty.name));
+          } else {
+            console.log('No specialty found for ID:', specialtyIdNum);
+          }
+        }
       }
 
       // Location filter if no specific filters are selected
