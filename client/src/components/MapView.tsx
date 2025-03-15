@@ -24,9 +24,12 @@ export interface MapViewHandle {
 
 // US bounds - adjusted to show just continental US
 const US_BOUNDS = [
-  [-135, 24.396308], // Southwest coordinates - Extended further west to ensure LA/SF visibility
-  [-55, 50]   // Northeast coordinates - Extended even further east to fully show east coast
+  [-135, 24.396308], // Southwest coordinates
+  [-55, 50]   // Northeast coordinates
 ] as mapboxgl.LngLatBoundsLike;
+
+// Zoom level threshold for clustering
+const CLUSTER_THRESHOLD = 8.5;
 
 const MapView = forwardRef<MapViewHandle, MapViewProps>(
   ({ center, radius, onCenterChange, onZoomChange, hospitals = [] }, ref) => {
@@ -36,7 +39,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     const hospitalMarkers = useRef<mapboxgl.Marker[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [isInitialized, setIsInitialized] = useState(false);
-    const [selectedHospital, setSelectedHospital] = useState<string | null>(null);
+    const [currentZoom, setCurrentZoom] = useState<number>(2.8);
 
     const calculateZoomLevel = useCallback((radiusMiles: number): number => {
       const radiusInDegrees = radiusMiles / 69;
@@ -81,49 +84,109 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     }, []);
 
     const updateHospitalMarkers = useCallback(() => {
-      hospitalMarkers.current.forEach(marker => {
-        marker.remove();
-      });
+      hospitalMarkers.current.forEach(marker => marker.remove());
       hospitalMarkers.current = [];
 
       if (!map.current) return;
 
-      hospitals.forEach(hospital => {
-        const el = document.createElement('div');
-        el.className = 'hospital-marker';
-        el.innerHTML = `
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#4A90E2"
-            stroke-width="2"
-          >
-            <circle cx="12" cy="12" r="10" stroke="#4A90E2" fill="transparent"/>
-            <path d="M12 8v8M8 12h8" stroke="#4A90E2" stroke-linecap="round"/>
-          </svg>
-        `;
-        el.style.display = 'flex';
-        el.style.alignItems = 'center';
-        el.style.justifyContent = 'center';
-        el.style.width = '20px';
-        el.style.height = '20px';
+      if (currentZoom <= CLUSTER_THRESHOLD) {
+        const gridSize = 2; 
+        const groups = new Map<string, Hospital[]>();
 
-        const marker = new mapboxgl.Marker({ element: el })
-          .setLngLat([hospital.location.lng, hospital.location.lat])
-          .addTo(map.current);
+        hospitals.forEach(hospital => {
+          const gridX = Math.floor(hospital.location.lng / gridSize);
+          const gridY = Math.floor(hospital.location.lat / gridSize);
+          const key = `${gridX},${gridY}`;
 
-        // Add popup with hospital name
-        const popup = new mapboxgl.Popup({ offset: 25 })
-          .setHTML(`<h3 style="margin:0;padding:5px;">${hospital.name}</h3>`);
+          if (!groups.has(key)) {
+            groups.set(key, []);
+          }
+          groups.get(key)!.push(hospital);
+        });
 
-        marker.setPopup(popup);
+        groups.forEach((groupHospitals, key) => {
+          const avgLat = groupHospitals.reduce((sum, h) => sum + h.location.lat, 0) / groupHospitals.length;
+          const avgLng = groupHospitals.reduce((sum, h) => sum + h.location.lng, 0) / groupHospitals.length;
 
-        hospitalMarkers.current.push(marker);
-      });
-    }, [hospitals]);
+          const el = document.createElement('div');
+          el.className = 'hospital-cluster-marker';
+          el.innerHTML = `
+            <div style="
+              background-color: #4A90E2;
+              color: white;
+              border-radius: 50%;
+              width: 30px;
+              height: 30px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 12px;
+              border: 2px solid white;
+              box-shadow: 0 0 4px rgba(0,0,0,0.3);
+            ">
+              ${groupHospitals.length}
+            </div>
+          `;
+
+          const marker = new mapboxgl.Marker({ element: el })
+            .setLngLat([avgLng, avgLat])
+            .addTo(map.current!);
+
+          const popup = new mapboxgl.Popup({ offset: 25 })
+            .setHTML(`
+              <div style="max-width: 200px;">
+                <h4 style="margin: 0 0 8px; font-size: 14px; font-weight: 600;">
+                  ${groupHospitals.length} Hospitals in this area
+                </h4>
+                <ul style="margin: 0; padding-left: 16px; font-size: 12px;">
+                  ${groupHospitals.map(h => `<li>${h.name}</li>`).join('')}
+                </ul>
+              </div>
+            `);
+
+          marker.setPopup(popup);
+          hospitalMarkers.current.push(marker);
+        });
+      } else {
+        hospitals.forEach(hospital => {
+          const el = document.createElement('div');
+          el.className = 'hospital-marker';
+          el.innerHTML = `
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#4A90E2"
+              stroke-width="2"
+            >
+              <circle cx="12" cy="12" r="10" stroke="#4A90E2" fill="transparent"/>
+              <path d="M12 8v8M8 12h8" stroke="#4A90E2" stroke-linecap="round"/>
+            </svg>
+          `;
+          el.style.display = 'flex';
+          el.style.alignItems = 'center';
+          el.style.justifyContent = 'center';
+          el.style.width = '20px';
+          el.style.height = '20px';
+
+          const marker = new mapboxgl.Marker({ element: el })
+            .setLngLat([hospital.location.lng, hospital.location.lat])
+            .addTo(map.current!);
+
+          const popup = new mapboxgl.Popup({ offset: 25 })
+            .setHTML(`
+              <div style="padding: 5px;">
+                <h4 style="margin: 0; font-size: 14px;">${hospital.name}</h4>
+              </div>
+            `);
+
+          marker.setPopup(popup);
+          hospitalMarkers.current.push(marker);
+        });
+      }
+    }, [hospitals, currentZoom]);
 
     const updateMapView = useCallback(() => {
       if (!map.current || !circle.current || !isInitialized || !center) return;
@@ -151,26 +214,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
       }
     }, [center, radius, createCircleData, calculateZoomLevel, isInitialized]);
 
-    const handleZoomIn = useCallback(() => {
-      if (!map.current) return;
-      const currentZoom = map.current.getZoom();
-      map.current.easeTo({
-        zoom: Math.min(currentZoom + 1, 15),
-        duration: 300
-      });
-      onZoomChange?.(map.current.getZoom());
-    }, [onZoomChange]);
-
-    const handleZoomOut = useCallback(() => {
-      if (!map.current) return;
-      const currentZoom = map.current.getZoom();
-      map.current.easeTo({
-        zoom: Math.max(currentZoom - 1, 2.8),
-        duration: 300
-      });
-      onZoomChange?.(map.current.getZoom());
-    }, [onZoomChange]);
-
     useEffect(() => {
       if (!mapContainer.current || map.current) return;
 
@@ -196,6 +239,12 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           minZoom: 2.8,
           maxZoom: 15,
           scrollZoom: true
+        });
+
+        mapInstance.on('zoom', () => {
+          const zoom = mapInstance.getZoom();
+          setCurrentZoom(zoom);
+          onZoomChange?.(zoom);
         });
 
         mapInstance.once('load', () => {
@@ -287,7 +336,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           circle.current = null;
           hospitalMarkers.current = [];
           setIsInitialized(false);
-          setSelectedHospital(null);
         };
       } catch (err) {
         console.error('Map initialization error:', err);
@@ -303,11 +351,27 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
 
     useEffect(() => {
       updateHospitalMarkers();
-    }, [updateHospitalMarkers, hospitals]);
+    }, [updateHospitalMarkers, hospitals, currentZoom]);
 
     useImperativeHandle(ref, () => ({
-      zoomIn: handleZoomIn,
-      zoomOut: handleZoomOut
+      zoomIn: () => {
+        if (!map.current) return;
+        const zoom = map.current.getZoom();
+        map.current.easeTo({
+          zoom: Math.min(zoom + 1, 15),
+          duration: 300
+        });
+        onZoomChange?.(map.current.getZoom());
+      },
+      zoomOut: () => {
+        if (!map.current) return;
+        const zoom = map.current.getZoom();
+        map.current.easeTo({
+          zoom: Math.max(zoom - 1, 2.8),
+          duration: 300
+        });
+        onZoomChange?.(map.current.getZoom());
+      }
     }));
 
     if (error) {
