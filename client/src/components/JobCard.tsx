@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { MapPin, DollarSign, Calendar, Star, StarHalf } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { Job, ApplicationStatus } from "@/lib/types";
+import type { Job, ApplicationStatus, ShiftTypeDetail } from "@/lib/types";
 import { useState, useEffect } from "react";
 import HospitalModal from "./HospitalModal";
 
@@ -134,7 +134,7 @@ export default function JobCard({
                 {job.specialty}
               </span>
               <span className="px-2.5 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
-                {job.shiftType?.name || "Unknown Shift"}
+                {job.shiftType?.name || "No Shift Type"}
               </span>
             </div>
           </div>

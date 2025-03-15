@@ -198,7 +198,7 @@ export default function Home() {
   // Update the handleShiftTypeChange function
   const handleShiftTypeChange = (value: string) => {
     console.log('Setting shift type:', value);
-    setSelectedShiftTypeId(value);
+    setSelectedShiftTypeId(value === 'all' ? 'all' : value);
   };
 
   const [nearbyHospitals, setNearbyHospitals] = useState<Hospital[]>([]);
