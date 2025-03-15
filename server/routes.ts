@@ -985,7 +985,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       const specialtiesList = await db
-        .select({
+        .select        .select({
           id: specialties.id,
           name: specialties.name
         })
@@ -1136,14 +1136,14 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Modify the jobs endpoint to handle both hospital and specialty filters
+  // Modify the jobs endpoint to properly combine filters
   app.get("/api/jobs", async (req, res) => {
     try {
       const { lat, lng, radius = 50, hospital_id, specialty_id } = req.query;
 
       console.log('Jobs API Request:', { lat, lng, radius, hospital_id, specialty_id });
 
-      // Build base query with location filter
+      // Build base query with location filter first
       let query = db
         .select({
           id: jobListings.id,
@@ -1173,33 +1173,36 @@ export function registerRoutes(app: Express): Server {
         .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
         .where(eq(jobListings.status, 'open'));
 
-      // Apply location filter if coordinates are provided
+      // Start building the WHERE conditions
+      let conditions = [eq(jobListings.status, 'open')];
+
+      // Add location filter if coordinates are provided
       if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34;
-        query = query.where(sql`
-          ST_DWithin(
+        conditions.push(
+          sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
             ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
             ${radiusInMeters}
-          )
-        `);
+          )`
+        );
       }
 
-      // Hospital filter
+      // Add hospital filter if provided
       if (hospital_id) {
         console.log('Filtering by hospital:', hospital_id);
         const hospitalIdNum = parseInt(hospital_id as string);
         if (!isNaN(hospitalIdNum)) {
-          query = query.where(eq(jobListings.hospital_id, hospitalIdNum));
+          conditions.push(eq(jobListings.hospital_id, hospitalIdNum));
         }
       }
 
-      // Specialty filter
+      // Add specialty filter if provided
       if (specialty_id) {
         console.log('Filtering by specialty:', specialty_id);
         const specialtyIdNum = parseInt(specialty_id as string);
         if (!isNaN(specialtyIdNum)) {
-          // First get the specialty name
+          // Get the specialty name first
           const [specialty] = await db
             .select({
               name: specialties.name
@@ -1209,12 +1212,15 @@ export function registerRoutes(app: Express): Server {
 
           if (specialty) {
             console.log('Found specialty name:', specialty.name);
-            query = query.where(eq(jobListings.specialty, specialty.name));
+            conditions.push(eq(jobListings.specialty, specialty.name));
           } else {
             console.log('No specialty found for ID:', specialtyIdNum);
           }
         }
       }
+
+      // Apply all conditions
+      query = query.where(and(...conditions));
 
       const jobs = await query.orderBy(desc(jobListings.posted_at));
       console.log('Found jobs:', jobs.length);
