@@ -1143,7 +1143,7 @@ export function registerRoutes(app: Express): Server {
 
       console.log('Jobs API Request:', { lat, lng, radius, hospital_id, specialty_id });
 
-      // Build base query
+      // Build base query with location filter
       let query = db
         .select({
           id: jobListings.id,
@@ -1172,6 +1172,18 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
         .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
         .where(eq(jobListings.status, 'open'));
+
+      // Apply location filter if coordinates are provided
+      if (lat && lng) {
+        const radiusInMeters = parseFloat(radius as string) * 1609.34;
+        query = query.where(sql`
+          ST_DWithin(
+            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+            ${radiusInMeters}
+          )
+        `);
+      }
 
       // Hospital filter
       if (hospital_id) {
@@ -1204,22 +1216,8 @@ export function registerRoutes(app: Express): Server {
         }
       }
 
-      // Location filter if no specific filters are selected
-      if (!hospital_id && !specialty_id && lat && lng) {
-        const radiusInMeters = parseFloat(radius as string) * 1609.34;
-        query = query.where(sql`
-          ST_DWithin(
-            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
-            ${radiusInMeters}
-          )
-        `);
-      }
-
       const jobs = await query.orderBy(desc(jobListings.posted_at));
-
       console.log('Found jobs:', jobs.length);
-
       res.json(jobs);
 
     } catch (error) {
