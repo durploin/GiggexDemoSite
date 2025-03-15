@@ -1136,12 +1136,12 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Modify the jobs endpoint to focus on hospital filter
+  // Modify the jobs endpoint to handle both hospital and specialty filters
   app.get("/api/jobs", async (req, res) => {
     try {
-      const { lat, lng, radius = 50, hospital_id } = req.query;
+      const { lat, lng, radius = 50, hospital_id, specialty_id } = req.query;
 
-      console.log('Jobs API Request:', { lat, lng, radius, hospital_id });
+      console.log('Jobs API Request:', { lat, lng, radius, hospital_id, specialty_id });
 
       // Build base query
       let query = db
@@ -1182,8 +1182,14 @@ export function registerRoutes(app: Express): Server {
         }
       }
 
-      // Location filter if no hospital is selected
-      if (!hospital_id && lat && lng) {
+      // Specialty filter
+      if (specialty_id) {
+        console.log('Filtering by specialty:', specialty_id);
+        query = query.where(eq(jobListings.specialty, specialty_id));
+      }
+
+      // Location filter if no specific filters are selected
+      if (!hospital_id && !specialty_id && lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34;
         query = query.where(sql`
           ST_DWithin(
