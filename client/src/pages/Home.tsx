@@ -139,8 +139,8 @@ export default function Home() {
       setCenter(cities[0].location);
     }
     setRadius(profile?.defaultRadius || 50);
+    // Only reset hospital selection, keep specialty and shift type
     setSelectedHospital("all");
-    setSelectedSpecialty("all");
   };
 
   const handleNextRegion = () => {
@@ -162,7 +162,6 @@ export default function Home() {
     const sortedCities = [...cities]
       .sort((a, b) => a.location.lng - b.location.lng)
       .filter(city => {
-        // Find the corresponding hospital with jobs
         const hasJobs = hospitals.some(hospital =>
           calculateDistance(
             city.location.lat,
@@ -190,8 +189,8 @@ export default function Home() {
     const nextCity = sortedCities[nextCityIndex];
     console.log(`Moving from longitude ${center.lng} to ${nextCity.location.lng}`);
 
+    // Only reset hospital selection when changing location
     setSelectedHospital("all");
-    setSelectedSpecialty("all");
     setCenter(nextCity.location);
   };
 
