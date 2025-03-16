@@ -1007,7 +1007,7 @@ export function registerRoutes(app: Express): Server {
       const { lat, lng, radius = 50 } = req.query;
       console.log(`Fetching hospitals with filters:`, { lat, lng, radius });
 
-      // Start with a base query that joins hospitals with job listings and ratings
+      // Start with a base query that joins hospitals with job listings
       let query = db
         .select({
           id: hospitals.id,
@@ -1015,8 +1015,8 @@ export function registerRoutes(app: Express): Server {
           location: hospitals.location,
           jobCount: sql<number>`count(${jobListings.id})`,
           rating: sql`json_build_object(
-            'average', COALESCE(AVG(${hospitalRatings.rating}), 0),
-            'total', COUNT(${hospitalRatings.id}),
+            'average', COALESCE(CAST(AVG(CAST(${hospitalRatings.rating} AS FLOAT)) AS FLOAT), 0),
+            'total', COUNT(DISTINCT ${hospitalRatings.id}),
             'lastReviewDate', MAX(${hospitalRatings.createdAt})
           )`
         })
@@ -1025,7 +1025,7 @@ export function registerRoutes(app: Express): Server {
         .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospitalId))
         .where(eq(jobListings.status, 'open'))
         .groupBy(hospitals.id)
-        .having(sql`count(${jobListings.id}) > 0`); // Only include hospitals with at least one active job
+        .having(sql`count(${jobListings.id}) > 0`);
 
       // Add location filter if coordinates provided
       if (lat && lng) {
@@ -1041,15 +1041,6 @@ export function registerRoutes(app: Express): Server {
 
       const hospitalsList = await query;
       console.log(`Found ${hospitalsList.length} hospitals with active jobs${lat ? ` within ${radius} miles` : ''}`);
-
-      if (hospitalsList.length > 0) {
-        console.log("Sample hospital data:", {
-          id: hospitalsList[0].id,
-          name: hospitalsList[0].name,
-          jobCount: hospitalsList[0].jobCount,
-          rating: hospitalsList[0].rating
-        });
-      }
 
       // Transform the response to match the expected format
       const response = hospitalsList.map(hospital => ({
