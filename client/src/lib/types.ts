@@ -23,8 +23,17 @@ export interface Hospital {
   rating?: {
     average: number;
     total: number;
+    lastReviewDate: string;
   };
-};
+  reviews?: Array<{
+    id: number;
+    rating: number;
+    comment: string;
+    createdAt: string;
+    providerRole?: string;
+    isVerified: boolean;
+  }>;
+}
 
 // Update ShiftType to match database values
 export type ShiftType = 'day' | 'night' | 'swing' | 'rotating' | 'on_call';

@@ -987,7 +987,7 @@ export function registerRoutes(app: Express): Server {
       const specialtiesList = await db
         .select({
           id: specialties.id,          name: specialties.name
-                })
+        })
         .from(specialties)
         .where(eq(specialties.professionId, professionId));
 
@@ -1164,16 +1164,11 @@ export function registerRoutes(app: Express): Server {
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
-            location: hospitals.location,
-            rating: {
-              average: hospitalRatings.average_rating,
-              total: hospitalRatings.total_reviews
-            }
+            location: hospitals.location
           }
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospital_id))
         .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
         .where(eq(jobListings.status, 'open'));
 
@@ -1241,11 +1236,6 @@ export function registerRoutes(app: Express): Server {
         specialty_id: specialty_id || 'none',
         shift_type_id: shift_type_id || 'none'
       });
-
-      // Log a sample job to verify rating data
-      if (jobs.length > 0) {
-        console.log('Sample job hospital rating:', jobs[0].hospital.rating);
-      }
 
       res.json(jobs);
 
