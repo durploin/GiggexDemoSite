@@ -65,7 +65,6 @@ const JobList = ({
       params.append('shift_type_id', shift_type_id.toString());
     }
 
-    // Return null only if no map coordinates AND no filters are set
     return params.toString() ? params : null;
   };
 
@@ -74,7 +73,6 @@ const JobList = ({
 
   const { data: jobs = [], isLoading: jobsLoading } = useQuery<Job[]>({
     queryKey: [apiUrl],
-    // Enable the query if we have either map coordinates OR any filter
     enabled: !!(lat && lng) || !!(hospital_id || specialtyId || shift_type_id),
     staleTime: 30000,
   });
