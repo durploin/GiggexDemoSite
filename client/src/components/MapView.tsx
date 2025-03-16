@@ -115,16 +115,17 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
               background-color: #4A90E2;
               color: white;
               border-radius: 50%;
-              width: 30px;
-              height: 30px;
+              width: 36px;
+              height: 36px;
               display: flex;
               align-items: center;
               justify-content: center;
-              font-size: 12px;
+              font-size: 11px;
               border: 2px solid white;
               box-shadow: 0 0 4px rgba(0,0,0,0.3);
+              line-height: 1;
             ">
-              ${groupHospitals.length}
+              ${groupHospitals.length}:${groupHospitals.length * 3}
             </div>
           `;
 
@@ -212,7 +213,19 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           })
             .setHTML(`
               <div style="padding: 5px;">
-                <h4 style="margin: 0; font-size: 14px;">${hospital.name}</h4>
+                <div style="
+                  background-color: #f3f4f6;
+                  border-radius: 4px;
+                  padding: 4px 8px;
+                  text-align: center;
+                ">
+                  <h4 style="margin: 0; font-size: 12px; font-weight: 600;">
+                    ${hospital.name}
+                  </h4>
+                  <p style="margin: 2px 0 0; font-size: 11px; color: #6b7280;">
+                    3 Jobs Available
+                  </p>
+                </div>
               </div>
             `);
 
