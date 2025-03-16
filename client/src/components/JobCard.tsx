@@ -30,7 +30,7 @@ const STATUS_COLORS = {
   expired: "bg-slate-100 text-slate-800"
 } as const;
 
-const StarRating = ({ rating }: { rating: { average: number; total: number; lastReviewDate: string } }) => {
+const StarRating = ({ rating }: { rating: { average: number; total: number } }) => {
   const fullStars = Math.floor(rating.average);
   const hasHalfStar = rating.average % 1 >= 0.5;
   const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);

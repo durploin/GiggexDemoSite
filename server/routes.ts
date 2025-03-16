@@ -985,7 +985,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       const specialtiesList = await db
-        .select({
+        .select        .select({
           id: specialties.id,          name: specialties.name
         })
         .from(specialties)
@@ -1135,7 +1135,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Modify the jobs endpoint to handle all three filters
+  // Revert back to the working jobs endpoint query
   app.get("/api/jobs", async (req, res) => {
     try {
       const { lat, lng, radius = 50, hospital_id, specialty_id, shift_type_id } = req.query;
@@ -1148,39 +1148,18 @@ export function registerRoutes(app: Express): Server {
           id: jobListings.id,
           title: jobListings.title,
           description: jobListings.description,
-          requirements: jobListings.requirements,
+          hospital_id: jobListings.hospital_id,
+          specialty: jobListings.specialty,
+          shift_type_id: jobListings.shift_type_id,
           salary: jobListings.salary,
           duration: jobListings.duration,
-          specialty: jobListings.specialty,
+          requirements: jobListings.requirements,
           status: jobListings.status,
           posted_at: jobListings.posted_at,
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
-            location: hospitals.location,
-            rating: sql<{
-              average: number;
-              total: number;
-              lastReviewDate: string;
-            }>`json_build_object(
-              'average', (
-                SELECT COALESCE(AVG(rating)::float, 0)
-                FROM ${hospitalRatings}
-                WHERE hospital_id = ${hospitals.id}
-              ),
-              'total', (
-                SELECT COUNT(*)
-                FROM ${hospitalRatings}
-                WHERE hospital_id = ${hospitals.id}
-              ),
-              'lastReviewDate', (
-                SELECT created_at::text
-                FROM ${hospitalRatings}
-                WHERE hospital_id = ${hospitals.id}
-                ORDER BY created_at DESC
-                LIMIT 1
-              )
-            )`
+            location: hospitals.location
           },
           shiftType: {
             id: shiftTypes.id,
