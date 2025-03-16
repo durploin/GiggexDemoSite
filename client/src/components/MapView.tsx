@@ -139,10 +139,27 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           })
             .setHTML(`
               <div style="max-width: 200px;">
-                <h4 style="margin: 0 0 8px; font-size: 14px; font-weight: 600;">
-                  ${groupHospitals.length} Hospitals in this area
-                </h4>
-                <ul style="margin: 0; padding-left: 16px; font-size: 12px;">
+                <div style="
+                  margin: 0 0 8px;
+                  padding: 4px 8px;
+                  background-color: #f3f4f6;
+                  border-radius: 4px;
+                  text-align: center;
+                ">
+                  <h4 style="
+                    margin: 0;
+                    font-size: 12px;
+                    font-weight: 600;
+                  ">
+                    ${groupHospitals.length} Hospitals : ${groupHospitals.length * 3} Jobs
+                  </h4>
+                </div>
+                <ul style="
+                  margin: 0;
+                  padding-left: 16px;
+                  font-size: 12px;
+                  line-height: 1.4;
+                ">
                   ${groupHospitals.map(h => `<li>${h.name}</li>`).join('')}
                 </ul>
               </div>
