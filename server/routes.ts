@@ -986,7 +986,7 @@ export function registerRoutes(app: Express): Server {
 
       const specialtiesList = await db
         .select({
-          id: specialties.id,          name: specialties.name
+          id: specialties.id, name: specialties.name
         })
         .from(specialties)
         .where(eq(specialties.professionId, professionId));
@@ -1001,21 +1001,28 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add hospital ratings when fetching hospitals
   app.get("/api/hospitals", async (req, res) => {
     try {
       const { lat, lng, radius = 50 } = req.query;
       console.log(`Fetching hospitals with filters:`, { lat, lng, radius });
 
-      // Start with a base query that joins hospitals with job listings
+      // Start with a base query that joins hospitals with job listings and ratings
       let query = db
         .select({
           id: hospitals.id,
           name: hospitals.name,
           location: hospitals.location,
-          jobCount: sql<number>`count(${jobListings.id})`
+          jobCount: sql<number>`count(${jobListings.id})`,
+          rating: sql`json_build_object(
+            'average', COALESCE(AVG(${hospitalRatings.rating}), 0),
+            'total', COUNT(${hospitalRatings.id}),
+            'lastReviewDate', MAX(${hospitalRatings.createdAt})
+          )`
         })
         .from(hospitals)
         .innerJoin(jobListings, eq(hospitals.id, jobListings.hospital_id))
+        .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospitalId))
         .where(eq(jobListings.status, 'open'))
         .groupBy(hospitals.id)
         .having(sql`count(${jobListings.id}) > 0`); // Only include hospitals with at least one active job
@@ -1039,7 +1046,8 @@ export function registerRoutes(app: Express): Server {
         console.log("Sample hospital data:", {
           id: hospitalsList[0].id,
           name: hospitalsList[0].name,
-          jobCount: hospitalsList[0].jobCount
+          jobCount: hospitalsList[0].jobCount,
+          rating: hospitalsList[0].rating
         });
       }
 
@@ -1048,7 +1056,8 @@ export function registerRoutes(app: Express): Server {
         id: hospital.id,
         name: hospital.name,
         location: hospital.location,
-        jobCount: Number(hospital.jobCount)
+        jobCount: Number(hospital.jobCount),
+        rating: hospital.rating
       }));
 
       return res.json(response);
