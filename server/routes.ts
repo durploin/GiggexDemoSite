@@ -1148,23 +1148,44 @@ export function registerRoutes(app: Express): Server {
           id: jobListings.id,
           title: jobListings.title,
           description: jobListings.description,
-          hospital_id: jobListings.hospital_id,
-          specialty: jobListings.specialty,
-          shift_type_id: jobListings.shift_type_id,
+          requirements: jobListings.requirements,
           salary: jobListings.salary,
           duration: jobListings.duration,
-          requirements: jobListings.requirements,
+          specialty: jobListings.specialty,
           status: jobListings.status,
           posted_at: jobListings.posted_at,
+          hospital: {
+            id: hospitals.id,
+            name: hospitals.name,
+            location: hospitals.location,
+            rating: sql<{
+              average: number;
+              total: number;
+              lastReviewDate: string;
+            }>`json_build_object(
+              'average', (
+                SELECT COALESCE(AVG(rating)::float, 0)
+                FROM ${hospitalRatings}
+                WHERE hospital_id = ${hospitals.id}
+              ),
+              'total', (
+                SELECT COUNT(*)
+                FROM ${hospitalRatings}
+                WHERE hospital_id = ${hospitals.id}
+              ),
+              'lastReviewDate', (
+                SELECT created_at::text
+                FROM ${hospitalRatings}
+                WHERE hospital_id = ${hospitals.id}
+                ORDER BY created_at DESC
+                LIMIT 1
+              )
+            )`
+          },
           shiftType: {
             id: shiftTypes.id,
             name: shiftTypes.name,
             code: shiftTypes.code
-          },
-          hospital: {
-            id: hospitals.id,
-            name: hospitals.name,
-            location: hospitals.location
           }
         })
         .from(jobListings)
