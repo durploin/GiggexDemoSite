@@ -985,8 +985,9 @@ export function registerRoutes(app: Express): Server {
       }
 
       const specialtiesList = await db
-        .select        .select({
-          id: specialties.id,          name: specialties.name
+        .select({
+          id: specialties.id,
+          name: specialties.name
         })
         .from(specialties)
         .where(eq(specialties.professionId, professionId));
@@ -1135,15 +1136,14 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Revert back to the working jobs endpoint query
+  // Modify the jobs endpoint to include hospital ratings
   app.get("/api/jobs", async (req, res) => {
     try {
       const { lat, lng, radius = 50, hospital_id, specialty_id, shift_type_id } = req.query;
 
       console.log('Jobs API Request:', { lat, lng, radius, hospital_id, specialty_id, shift_type_id });
 
-      // Build base query with location filter first
-      let query = db
+      const query = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
@@ -1159,7 +1159,11 @@ export function registerRoutes(app: Express): Server {
           hospital: {
             id: hospitals.id,
             name: hospitals.name,
-            location: hospitals.location
+            location: hospitals.location,
+            rating: {
+              average: sql<number>`COALESCE(AVG(${hospitalRatings.rating})::float, 0)`,
+              total: sql<number>`COUNT(${hospitalRatings.id})`
+            }
           },
           shiftType: {
             id: shiftTypes.id,
@@ -1169,8 +1173,9 @@ export function registerRoutes(app: Express): Server {
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
+        .leftJoin(hospitalRatings, eq(hospitals.id, hospitalRatings.hospital_id))
         .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
-        .where(eq(jobListings.status, 'open'));
+        .groupBy(jobListings.id, hospitals.id, shiftTypes.id);
 
       // Start building the WHERE conditions
       let conditions = [eq(jobListings.status, 'open')];
@@ -1238,7 +1243,6 @@ export function registerRoutes(app: Express): Server {
       });
 
       res.json(jobs);
-
     } catch (error) {
       console.error('Error fetching jobs:', error);
       res.status(500).json({
