@@ -183,24 +183,38 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           const el = document.createElement('div');
           el.className = 'hospital-marker';
           el.innerHTML = `
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#4A90E2"
-              stroke-width="2"
-            >
-              <circle cx="12" cy="12" r="10" stroke="#4A90E2" fill="transparent"/>
-              <path d="M12 8v8M8 12h8" stroke="#4A90E2" stroke-linecap="round"/>
-            </svg>
+            <div style="
+              background-color: #4A90E2;
+              color: white;
+              border-radius: 50%;
+              width: 36px;
+              height: 36px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 16px;
+              border: 2px solid white;
+              box-shadow: 0 0 4px rgba(0,0,0,0.3);
+              line-height: 1;
+            ">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="white"
+                stroke-width="2"
+              >
+                <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+              </svg>
+            </div>
           `;
           el.style.display = 'flex';
           el.style.alignItems = 'center';
           el.style.justifyContent = 'center';
-          el.style.width = '20px';
-          el.style.height = '20px';
+          el.style.width = '36px';
+          el.style.height = '36px';
 
           const marker = new mapboxgl.Marker({ element: el })
             .setLngLat([hospital.location.lng, hospital.location.lat])
