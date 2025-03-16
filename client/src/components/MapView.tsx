@@ -132,7 +132,11 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
             .setLngLat([avgLng, avgLat])
             .addTo(map.current!);
 
-          const popup = new mapboxgl.Popup({ offset: 25 })
+          const popup = new mapboxgl.Popup({
+            offset: 25,
+            closeButton: false,
+            closeOnClick: false
+          })
             .setHTML(`
               <div style="max-width: 200px;">
                 <h4 style="margin: 0 0 8px; font-size: 14px; font-weight: 600;">
@@ -144,7 +148,16 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
               </div>
             `);
 
-          marker.setPopup(popup);
+          // Show popup on hover
+          el.addEventListener('mouseenter', () => {
+            marker.setPopup(popup);
+            popup.addTo(map.current!);
+          });
+
+          el.addEventListener('mouseleave', () => {
+            popup.remove();
+          });
+
           hospitalMarkers.current.push(marker);
         });
       } else {
@@ -175,14 +188,27 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
             .setLngLat([hospital.location.lng, hospital.location.lat])
             .addTo(map.current!);
 
-          const popup = new mapboxgl.Popup({ offset: 25 })
+          const popup = new mapboxgl.Popup({
+            offset: 25,
+            closeButton: false,
+            closeOnClick: false
+          })
             .setHTML(`
               <div style="padding: 5px;">
                 <h4 style="margin: 0; font-size: 14px;">${hospital.name}</h4>
               </div>
             `);
 
-          marker.setPopup(popup);
+          // Show popup on hover
+          el.addEventListener('mouseenter', () => {
+            marker.setPopup(popup);
+            popup.addTo(map.current!);
+          });
+
+          el.addEventListener('mouseleave', () => {
+            popup.remove();
+          });
+
           hospitalMarkers.current.push(marker);
         });
       }
