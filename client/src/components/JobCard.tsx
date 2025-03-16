@@ -1,9 +1,10 @@
 import { Button } from "@/components/ui/button";
-import { MapPin, DollarSign, Calendar, Star, StarHalf } from "lucide-react";
+import { MapPin, DollarSign, Calendar } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Job, ApplicationStatus, ShiftTypeDetail } from "@/lib/types";
 import { useState, useEffect } from "react";
 import HospitalModal from "./HospitalModal";
+import { StarRating } from "@/components/ui/star-rating";
 
 interface JobCardProps {
   job: Job;
@@ -29,24 +30,6 @@ const STATUS_COLORS = {
   withdrawn: "bg-gray-100 text-gray-800",
   expired: "bg-slate-100 text-slate-800"
 } as const;
-
-const StarRating = ({ rating }: { rating: number }) => {
-  const fullStars = Math.floor(rating);
-  const hasHalfStar = rating % 1 >= 0.5;
-  const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
-
-  return (
-    <div className="flex items-center gap-0.5">
-      {[...Array(fullStars)].map((_, i) => (
-        <Star key={`full-${i}`} className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-      ))}
-      {hasHalfStar && <StarHalf className="h-4 w-4 fill-yellow-400 text-yellow-400" />}
-      {[...Array(emptyStars)].map((_, i) => (
-        <Star key={`empty-${i}`} className="h-4 w-4 text-gray-300" />
-      ))}
-    </div>
-  );
-};
 
 export default function JobCard({
   job,
@@ -122,6 +105,9 @@ export default function JobCard({
               </div>
               <div className="flex items-center gap-2 mt-1">
                 <p className="text-xs text-muted-foreground">{job.hospital?.name}</p>
+                {job.hospital?.rating && (
+                  <StarRating rating={job.hospital.rating.average} showNumeric={false} className="scale-75 origin-left" />
+                )}
                 {applicationStatus && STATUS_COLORS[applicationStatus] && (
                   <Badge variant="secondary" className={STATUS_COLORS[applicationStatus]}>
                     {applicationStatus.charAt(0).toUpperCase() + applicationStatus.slice(1)}
