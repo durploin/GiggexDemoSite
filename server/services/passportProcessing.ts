@@ -41,12 +41,17 @@ export function validatePassportFile(mimeType: string, documentType: string): { 
   return { isValid: true };
 }
 
-if (!process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || !process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY) {
-  throw new Error("Azure Document Intelligence credentials are not configured");
-}
+function getFieldValue(fields: any, fieldName: string): string {
+  const field = fields[fieldName];
+  if (!field) return '';
 
-const endpoint = process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT.replace(/\/$/, '');
-const apiKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
+  // Handle different value types based on field
+  if (field.value_string) return field.value_string;
+  if (field.value_date) return field.value_date;
+  if (field.content) return field.content;
+
+  return '';
+}
 
 function formatName(name: string): string {
   if (!name) return '';
@@ -61,10 +66,16 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
     throw new Error(validation.error);
   }
 
+  if (!process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || !process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY) {
+    throw new Error("Azure Document Intelligence credentials are not configured");
+  }
+
+  const endpoint = process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT.replace(/\/$/, '');
+  const apiKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
+
   // Call Azure Document Intelligence REST API
   const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-idDocument:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit`;
 
-  // Log the full request details
   console.log('Making Azure Document Intelligence request:', {
     url: analyzeUrl,
     contentType: mimeType,
@@ -134,7 +145,6 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
   console.log('Raw document data:', JSON.stringify(doc, null, 2));
   console.log('Document type returned:', doc.docType);
 
-  // Check for passport document type
   if (!doc.docType.includes('passport')) {
     console.error('Invalid document type returned:', doc.docType);
     throw new Error('Document was not recognized as a passport');
@@ -143,19 +153,19 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
   const fields = doc.fields;
   console.log('Extracted fields from Azure:', JSON.stringify(fields, null, 2));
 
-  // Match the format used in driver's license processing
-  const extractedData = {
-    firstName: formatName(fields.FirstName?.content || ''),
-    middleName: formatName(fields.MiddleName?.content || ''),
-    lastName: formatName(fields.LastName?.content || ''),
-    dateOfBirth: fields.DateOfBirth?.content || '',
-    documentNumber: fields.DocumentNumber?.content || '',
-    passportNumber: fields.PassportNumber?.content || fields.DocumentNumber?.content || '',
-    nationality: fields.Nationality?.content || '',
-    issuingCountry: fields.Country?.content || '',
-    sex: fields.Sex?.content || '',
-    issueDate: fields.DateOfIssue?.content || '',
-    expirationDate: fields.ExpirationDate?.content || ''
+  // Updated field mapping to match sample code structure
+  const extractedData: PassportData = {
+    firstName: formatName(getFieldValue(fields, 'FirstName')),
+    middleName: formatName(getFieldValue(fields, 'MiddleName')),
+    lastName: formatName(getFieldValue(fields, 'LastName')),
+    dateOfBirth: getFieldValue(fields, 'DateOfBirth'),
+    documentNumber: getFieldValue(fields, 'DocumentNumber'),
+    passportNumber: getFieldValue(fields, 'PassportNumber') || getFieldValue(fields, 'DocumentNumber'),
+    nationality: getFieldValue(fields, 'Nationality'),
+    issuingCountry: getFieldValue(fields, 'Country'),
+    sex: getFieldValue(fields, 'Sex'),
+    issueDate: getFieldValue(fields, 'DateOfIssue'),
+    expirationDate: getFieldValue(fields, 'DateOfExpiration')
   };
 
   console.log('Final extracted passport data:', extractedData);
