@@ -38,7 +38,11 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
         console.log('Driver\'s license data extracted:', extractedData);
         break;
       case 'passport':
-        extractedData = await processPassport(documentBuffer, mimeType, documentType);
+        const passportData = await processPassport(documentBuffer, mimeType, documentType);
+        extractedData = {
+          ...passportData,
+          documentType: 'passport'
+        };
         console.log('Passport data extracted:', extractedData);
         break;
       case 'state_id':

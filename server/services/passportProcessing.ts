@@ -131,8 +131,8 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
   const fields = doc.fields;
   console.log('Extracted fields from Azure:', fields);
 
-  // Map fields from Azure's response to our PassportData structure
-  const extractedData: PassportData = {
+  // Return in the same format as driver's license
+  return {
     documentNumber: fields.DocumentNumber?.content || '',
     passportNumber: fields.PassportNumber?.content || fields.DocumentNumber?.content || '',
     firstName: formatName(fields.FirstName?.content || ''),
@@ -145,7 +145,4 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
     issueDate: fields.DateOfIssue?.content || '',
     expirationDate: fields.ExpirationDate?.content || ''
   };
-
-  console.log('Mapped passport data:', extractedData);
-  return extractedData;
 }
