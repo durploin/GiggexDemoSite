@@ -18,24 +18,23 @@ export const MyCredentialsPage: FC = () => {
   const { personalInfo, setPersonalInfo } = useCredentialForm();
 
   // Query driver's license data
-  useQuery({
+  const { data: licenseData } = useQuery({
     queryKey: ['/api/documents/latest-license'],
     onSuccess: (data) => {
       if (data?.metadata) {
-        const extractedData = data.metadata;
         setPersonalInfo(prev => ({
           ...prev,
-          licenseNumber: extractedData.documentNumber,
-          firstName: extractedData.firstName,
-          lastName: extractedData.lastName,
-          middleName: extractedData.middleName,
-          dateOfBirth: extractedData.dateOfBirth,
-          address1: extractedData.address1,
-          address2: extractedData.address2,
-          city: extractedData.city,
-          state: extractedData.state,
-          zipCode: extractedData.zipCode,
-          sex: extractedData.sex
+          licenseNumber: data.metadata.documentNumber,
+          firstName: data.metadata.firstName,
+          lastName: data.metadata.lastName,
+          middleName: data.metadata.middleName,
+          dateOfBirth: data.metadata.dateOfBirth,
+          address1: data.metadata.address1,
+          address2: data.metadata.address2,
+          city: data.metadata.city,
+          state: data.metadata.state,
+          zipCode: data.metadata.zipCode,
+          sex: data.metadata.sex
         }));
       }
     }
@@ -46,12 +45,11 @@ export const MyCredentialsPage: FC = () => {
     queryKey: ['/api/documents/latest-passport'],
     onSuccess: (data) => {
       if (data?.metadata) {
-        const extractedData = data.metadata;
         setPersonalInfo(prev => ({
           ...prev,
-          passportNumber: extractedData.passportNumber,
-          nationality: extractedData.nationality,
-          issuingCountry: extractedData.issuingCountry
+          passportNumber: data.metadata.passportNumber,
+          nationality: data.metadata.nationality,
+          issuingCountry: data.metadata.issuingCountry
         }));
       }
     }
@@ -62,14 +60,13 @@ export const MyCredentialsPage: FC = () => {
     queryKey: ['/api/documents/latest-state-id'],
     onSuccess: (data) => {
       if (data?.metadata) {
-        const extractedData = data.metadata;
         setPersonalInfo(prev => ({
           ...prev,
-          stateIdNumber: extractedData.idNumber || extractedData.documentNumber,
-          height: extractedData.height,
-          weight: extractedData.weight,
-          eyeColor: extractedData.eyeColor,
-          hairColor: extractedData.hairColor
+          stateIdNumber: data.metadata.idNumber || data.metadata.documentNumber,
+          height: data.metadata.height,
+          weight: data.metadata.weight,
+          eyeColor: data.metadata.eyeColor,
+          hairColor: data.metadata.hairColor
         }));
       }
     }
@@ -80,13 +77,12 @@ export const MyCredentialsPage: FC = () => {
     queryKey: ['/api/documents/latest-military-id'],
     onSuccess: (data) => {
       if (data?.metadata) {
-        const extractedData = data.metadata;
         setPersonalInfo(prev => ({
           ...prev,
-          militaryIdNumber: extractedData.militaryIdNumber || extractedData.documentNumber,
-          rank: extractedData.rank,
-          branch: extractedData.branch,
-          bloodType: extractedData.bloodType
+          militaryIdNumber: data.metadata.militaryIdNumber || data.metadata.documentNumber,
+          rank: data.metadata.rank,
+          branch: data.metadata.branch,
+          bloodType: data.metadata.bloodType
         }));
       }
     }
