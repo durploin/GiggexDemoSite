@@ -986,7 +986,7 @@ export function registerRoutes(app: Express): Server {
 
       const specialtiesList = await db
         .select({
-          id: specialties.id,          name: specialties.name
+          id: specialties.id, name:specialties.name
         })
         .from(specialties)
         .where(eq(specialties.professionId, professionId));
@@ -1135,110 +1135,65 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Modify the jobs endpoint to handle all three filters
+  // Update the jobs endpoint to include hospital ratings
   app.get("/api/jobs", async (req, res) => {
     try {
-      const { lat, lng, radius = 50, hospital_id, specialty_id, shift_type_id } = req.query;
+      const {
+        lat,
+        lng,
+        radius = 50,
+        hospital_id,
+        specialty_id,
+        shift_type_id
+      } = req.query;
 
-      console.log('Jobs API Request:', { lat, lng, radius, hospital_id, specialty_id, shift_type_id });
+      console.log('Jobs API Request:', {
+        lat, lng, radius, hospital_id, specialty_id, shift_type_id
+      });
 
-      // Build base query with location filter first
       let query = db
         .select({
           id: jobListings.id,
           title: jobListings.title,
           description: jobListings.description,
-          hospital_id: jobListings.hospital_id,
-          specialty: jobListings.specialty,
-          shift_type_id: jobListings.shift_type_id,
           salary: jobListings.salary,
           duration: jobListings.duration,
           requirements: jobListings.requirements,
+          specialty: jobListings.specialty,
+          shiftTypeId: jobListings.shift_type_id,
           status: jobListings.status,
-          posted_at: jobListings.posted_at,
+          postedAt: jobListings.posted_at,
+          hospital: {
+            id: hospitals.id,
+            name: hospitals.name,
+            rating: sql<any>`json_build_object(
+              'average', COALESCE((SELECT AVG(rating)::float FROM ${hospitalRatings} WHERE hospital_id = ${hospitals.id}), 0),
+              'total', COALESCE((SELECT COUNT(*)::int FROM ${hospitalRatings} WHERE hospital_id = ${hospitals.id}), 0)
+            )`
+          },
           shiftType: {
             id: shiftTypes.id,
             name: shiftTypes.name,
             code: shiftTypes.code
-          },
-          hospital: {
-            id: hospitals.id,
-            name: hospitals.name,
-            location: hospitals.location
           }
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
         .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
-        .where(eq(jobListings.status, 'open'));
-
-      // Start building the WHERE conditions
-      let conditions = [eq(jobListings.status, 'open')];
-
-      // Add location filter if coordinates are provided
-      if (lat && lng) {
-        const radiusInMeters = parseFloat(radius as string) * 1609.34;
-        conditions.push(
-          sql`ST_DWithin(
-            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
-            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
-            ${radiusInMeters}
-          )`
+        .where(
+          and(
+            eq(jobListings.status, 'open'),
+            hospital_id ? eq(jobListings.hospital_id, parseInt(hospital_id as string)) : undefined,
+            specialty_id ? eq(jobListings.specialty_id, parseInt(specialty_id as string)) : undefined,
+            shift_type_id ? eq(jobListings.shift_type_id, parseInt(shift_type_id as string)) : undefined
+          )
         );
-      }
 
-      // Add hospital filter if provided
-      if (hospital_id) {
-        console.log('Filtering by hospital:', hospital_id);
-        const hospitalIdNum = parseInt(hospital_id as string);
-        if (!isNaN(hospitalIdNum)) {
-          conditions.push(eq(jobListings.hospital_id, hospitalIdNum));
-        }
-      }
+      const jobs = await query;
 
-      // Add specialty filter if provided
-      if (specialty_id) {
-        console.log('Filtering by specialty:', specialty_id);
-        const specialtyIdNum = parseInt(specialty_id as string);
-        if (!isNaN(specialtyIdNum)) {
-          // Get the specialty name first
-          const [specialty] = await db
-            .select({
-              name: specialties.name
-            })
-            .from(specialties)
-            .where(eq(specialties.id, specialtyIdNum));
-
-          if (specialty) {
-            console.log('Found specialty name:', specialty.name);
-            conditions.push(eq(jobListings.specialty, specialty.name));
-          } else {
-            console.log('No specialty found for ID:', specialtyIdNum);
-          }
-        }
-      }
-
-      // Add shift type filter if provided
-      if (shift_type_id && shift_type_id !== 'all') {
-        console.log('Filtering by shift type:', shift_type_id);
-        const shiftTypeIdNum = parseInt(shift_type_id as string);
-        if (!isNaN(shiftTypeIdNum)) {
-          conditions.push(eq(jobListings.shift_type_id, shiftTypeIdNum));
-        }
-      }
-
-      // Apply all conditions
-      query = query.where(and(...conditions));
-
-      const jobs = await query.orderBy(desc(jobListings.posted_at));
-      console.log('Found jobs:', jobs.length, 'with filters:', {
-        hospital_id: hospital_id || 'none',
-        specialty_id: specialty_id || 'none',
-        shift_type_id: shift_type_id || 'none'
-      });
+      console.log(`Found jobs: ${jobs.length} with filters: { hospital_id: ${hospital_id || 'none'}, specialty_id: ${specialty_id || 'none'}, shift_type_id: ${shift_type_id || 'none'} }`);
 
       res.json(jobs);
-
     } catch (error) {
       console.error('Error fetching jobs:', error);
       res.status(500).json({
