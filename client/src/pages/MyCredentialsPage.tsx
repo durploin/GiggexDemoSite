@@ -86,17 +86,19 @@ export const MyCredentialsPage: FC = () => {
   const { data: passport } = useQuery({
     queryKey: ['/api/documents/latest-passport'],
     onSuccess: (data) => {
+      console.log('Passport data received:', data);
       if (data?.metadata?.extractedData) {
+        const extractedData = data.metadata.extractedData;
         setPersonalInfo(prev => ({
           ...prev,
-          passportNumber: data.metadata.extractedData.passportNumber || '',
-          nationality: data.metadata.extractedData.nationality || '',
-          issuingCountry: data.metadata.extractedData.issuingCountry || '',
-          firstName: prev.firstName || data.metadata.extractedData.firstName || '',
-          lastName: prev.lastName || data.metadata.extractedData.lastName || '',
-          middleName: prev.middleName || data.metadata.extractedData.middleName || '',
-          dateOfBirth: prev.dateOfBirth || data.metadata.extractedData.dateOfBirth || '',
-          sex: prev.sex || data.metadata.extractedData.sex || ''
+          passportNumber: extractedData.passportNumber || '',
+          nationality: extractedData.nationality || '',
+          issuingCountry: extractedData.issuingCountry || '',
+          firstName: prev.firstName || extractedData.firstName || '',
+          lastName: prev.lastName || extractedData.lastName || '',
+          middleName: prev.middleName || extractedData.middleName || '',
+          dateOfBirth: prev.dateOfBirth || extractedData.dateOfBirth || '',
+          sex: prev.sex || extractedData.sex || ''
         }));
       }
     }
@@ -105,24 +107,26 @@ export const MyCredentialsPage: FC = () => {
   const { data: stateId } = useQuery({
     queryKey: ['/api/documents/latest-state-id'],
     onSuccess: (data) => {
+      console.log('State ID data received:', data);
       if (data?.metadata?.extractedData) {
+        const extractedData = data.metadata.extractedData;
         setPersonalInfo(prev => ({
           ...prev,
-          stateIdNumber: data.metadata.extractedData.documentNumber || '',
-          height: data.metadata.extractedData.height || '',
-          weight: data.metadata.extractedData.weight || '',
-          eyeColor: data.metadata.extractedData.eyeColor || '',
-          hairColor: data.metadata.extractedData.hairColor || '',
-          firstName: prev.firstName || data.metadata.extractedData.firstName || '',
-          lastName: prev.lastName || data.metadata.extractedData.lastName || '',
-          middleName: prev.middleName || data.metadata.extractedData.middleName || '',
-          dateOfBirth: prev.dateOfBirth || data.metadata.extractedData.dateOfBirth || '',
-          address1: prev.address1 || data.metadata.extractedData.address1 || '',
-          address2: prev.address2 || data.metadata.extractedData.address2 || '',
-          city: prev.city || data.metadata.extractedData.city || '',
-          state: prev.state || data.metadata.extractedData.state || '',
-          zipCode: prev.zipCode || data.metadata.extractedData.zipCode || '',
-          sex: prev.sex || data.metadata.extractedData.sex || ''
+          stateIdNumber: extractedData.idNumber || extractedData.documentNumber || '',
+          height: extractedData.height || '',
+          weight: extractedData.weight || '',
+          eyeColor: extractedData.eyeColor || '',
+          hairColor: extractedData.hairColor || '',
+          firstName: prev.firstName || extractedData.firstName || '',
+          lastName: prev.lastName || extractedData.lastName || '',
+          middleName: prev.middleName || extractedData.middleName || '',
+          dateOfBirth: prev.dateOfBirth || extractedData.dateOfBirth || '',
+          address1: prev.address1 || extractedData.address1 || '',
+          address2: prev.address2 || extractedData.address2 || '',
+          city: prev.city || extractedData.city || '',
+          state: prev.state || extractedData.state || '',
+          zipCode: prev.zipCode || extractedData.zipCode || '',
+          sex: prev.sex || extractedData.sex || ''
         }));
       }
     }
@@ -131,18 +135,20 @@ export const MyCredentialsPage: FC = () => {
   const { data: militaryId } = useQuery({
     queryKey: ['/api/documents/latest-military-id'],
     onSuccess: (data) => {
+      console.log('Military ID data received:', data);
       if (data?.metadata?.extractedData) {
+        const extractedData = data.metadata.extractedData;
         setPersonalInfo(prev => ({
           ...prev,
-          militaryIdNumber: data.metadata.extractedData.documentNumber || '',
-          rank: data.metadata.extractedData.rank || '',
-          branch: data.metadata.extractedData.branch || '',
-          bloodType: data.metadata.extractedData.bloodType || '',
-          firstName: prev.firstName || data.metadata.extractedData.firstName || '',
-          lastName: prev.lastName || data.metadata.extractedData.lastName || '',
-          middleName: prev.middleName || data.metadata.extractedData.middleName || '',
-          dateOfBirth: prev.dateOfBirth || data.metadata.extractedData.dateOfBirth || '',
-          sex: prev.sex || data.metadata.extractedData.sex || ''
+          militaryIdNumber: extractedData.militaryIdNumber || extractedData.documentNumber || '',
+          rank: extractedData.rank || '',
+          branch: extractedData.branch || '',
+          bloodType: extractedData.bloodType || '',
+          firstName: prev.firstName || extractedData.firstName || '',
+          lastName: prev.lastName || extractedData.lastName || '',
+          middleName: prev.middleName || extractedData.middleName || '',
+          dateOfBirth: prev.dateOfBirth || extractedData.dateOfBirth || '',
+          sex: prev.sex || extractedData.sex || ''
         }));
       }
     }
