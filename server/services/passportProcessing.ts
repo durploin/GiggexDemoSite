@@ -55,7 +55,7 @@ function formatName(name: string): string {
   ).join(' ');
 }
 
-export async function processPassport(documentBuffer: Buffer, mimeType: string, documentType: string): Promise<{ extractedData: PassportData }> {
+export async function processPassport(documentBuffer: Buffer, mimeType: string, documentType: string): Promise<PassportData> {
   const validation = validatePassportFile(mimeType, documentType);
   if (!validation.isValid) {
     throw new Error(validation.error);
@@ -117,7 +117,7 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
 
   const documents = result.analyzeResult?.documents;
   if (!documents || documents.length === 0) {
-    return { extractedData: null };
+    throw new Error('No documents found in analysis result');
   }
 
   const doc = documents[0];
@@ -141,5 +141,5 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
   };
 
   console.log('Mapped passport data:', extractedData);
-  return { extractedData };
+  return extractedData;
 }
