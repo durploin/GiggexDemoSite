@@ -61,10 +61,10 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
     throw new Error(validation.error);
   }
 
-  // Use the same model as driver's license but specify passport type
-  const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-idDocument:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit&idDocumentType=passport`;
+  // Call Azure Document Intelligence REST API - matching driver's license format
+  const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-idDocument:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit`;
 
-  console.log('Calling Azure Document Intelligence with URL:', analyzeUrl);
+  console.log('Calling Azure Document Intelligence for passport processing');
 
   const response = await fetch(analyzeUrl, {
     method: 'POST',
@@ -124,6 +124,7 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
   const doc = documents[0];
   console.log('Document type returned:', doc.docType);
 
+  // Check for passport document type specifically
   if (doc.docType !== "idDocument.passport") {
     console.error('Invalid document type returned:', doc.docType);
     throw new Error('Document was not recognized as a passport');
@@ -132,18 +133,21 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
   const fields = doc.fields;
   console.log('Extracted fields from Azure:', fields);
 
-  // Return in the same format as driver's license
-  return {
+  // Match the format used in driver's license processing
+  const extractedData = {
+    firstName: formatName(fields.FirstName?.content || ''),
+    middleName: formatName(fields.MiddleName?.content || ''),
+    lastName: formatName(fields.LastName?.content || ''),
+    dateOfBirth: fields.DateOfBirth?.content || '',
     documentNumber: fields.DocumentNumber?.content || '',
     passportNumber: fields.PassportNumber?.content || fields.DocumentNumber?.content || '',
-    firstName: formatName(fields.FirstName?.content || ''),
-    lastName: formatName(fields.LastName?.content || ''),
-    middleName: formatName(fields.MiddleName?.content || ''),
-    dateOfBirth: fields.DateOfBirth?.content || '',
     nationality: fields.Nationality?.content || '',
     issuingCountry: fields.Country?.content || '',
     sex: fields.Sex?.content || '',
     issueDate: fields.DateOfIssue?.content || '',
     expirationDate: fields.ExpirationDate?.content || ''
   };
+
+  console.log('Mapped passport data:', extractedData);
+  return extractedData;
 }
