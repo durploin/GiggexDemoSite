@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 interface PersonalInfo {
+  // Common fields across different IDs
   firstName: string;
   middleName: string;
   lastName: string;
@@ -10,7 +11,28 @@ interface PersonalInfo {
   city: string;
   state: string;
   zipCode: string;
+  sex: string;
+
+  // Driver's License specific
   licenseNumber: string;
+
+  // Passport specific
+  passportNumber: string;
+  nationality: string;
+  issuingCountry: string;
+
+  // Military ID specific
+  militaryIdNumber: string;
+  rank: string;
+  branch: string;
+  bloodType: string;
+
+  // State ID specific
+  stateIdNumber: string;
+  height: string;
+  weight: string;
+  eyeColor: string;
+  hairColor: string;
 }
 
 export function useCredentialForm() {
@@ -24,7 +46,28 @@ export function useCredentialForm() {
     city: '',
     state: '',
     zipCode: '',
+    sex: '',
+
+    // Driver's License
     licenseNumber: '',
+
+    // Passport
+    passportNumber: '',
+    nationality: '',
+    issuingCountry: '',
+
+    // Military ID
+    militaryIdNumber: '',
+    rank: '',
+    branch: '',
+    bloodType: '',
+
+    // State ID
+    stateIdNumber: '',
+    height: '',
+    weight: '',
+    eyeColor: '',
+    hairColor: ''
   });
 
   const updateField = (field: keyof PersonalInfo, value: string) => {

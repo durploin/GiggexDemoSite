@@ -500,6 +500,146 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+  // Get latest passport document
+  app.get("/api/documents/latest-passport", requireAuth, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "User ID not found" });
+      }
+
+      const [document] = await db
+        .select()
+        .from(credentialDocuments)
+        .where(and(
+          eq(credentialDocuments.uploaded_by, userId),
+          eq(credentialDocuments.document_type, 'passport')
+        ))
+        .orderBy(desc(credentialDocuments.created_at))
+        .limit(1);
+
+      if (!document) {
+        return res.status(404).json({ error: "No passport document found" });
+      }
+
+      const blobPath = document.storage_path || document.blob_path;
+      if (!blobPath) {
+        return res.status(404).json({ error: "Document blob path not found" });
+      }
+
+      const sasUrl = await generateSasUrl(blobPath, {
+        permissions: 'read',
+        expiresInMinutes: 60
+      });
+
+      res.json({
+        url: sasUrl,
+        mimeType: document.mime_type,
+        metadata: document.metadata
+      });
+
+    } catch (error) {
+      console.error('Error fetching latest passport:', error);
+      res.status(500).json({
+        error: "Failed to fetch latest passport",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get latest state ID document
+  app.get("/api/documents/latest-state-id", requireAuth, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "User ID not found" });
+      }
+
+      const [document] = await db
+        .select()
+        .from(credentialDocuments)
+        .where(and(
+          eq(credentialDocuments.uploaded_by, userId),
+          eq(credentialDocuments.document_type, 'state_id')
+        ))
+        .orderBy(desc(credentialDocuments.created_at))
+        .limit(1);
+
+      if (!document) {
+        return res.status(404).json({ error: "No state ID document found" });
+      }
+
+      const blobPath = document.storage_path || document.blob_path;
+      if (!blobPath) {
+        return res.status(404).json({ error: "Document blob path not found" });
+      }
+
+      const sasUrl = await generateSasUrl(blobPath, {
+        permissions: 'read',
+        expiresInMinutes: 60
+      });
+
+      res.json({
+        url: sasUrl,
+        mimeType: document.mime_type,
+        metadata: document.metadata
+      });
+
+    } catch (error) {
+      console.error('Error fetching latest state ID:', error);
+      res.status(500).json({
+        error: "Failed to fetch latest state ID",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get latest military ID document
+  app.get("/api/documents/latest-military-id", requireAuth, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "User ID not found" });
+      }
+
+      const [document] = await db
+        .select()
+        .from(credentialDocuments)
+        .where(and(
+          eq(credentialDocuments.uploaded_by, userId),
+          eq(credentialDocuments.document_type, 'military_id')
+        ))
+        .orderBy(desc(credentialDocuments.created_at))
+        .limit(1);
+
+      if (!document) {
+        return res.status(404).json({ error: "No military ID document found" });
+      }
+
+      const blobPath = document.storage_path || document.blob_path;
+      if (!blobPath) {
+        return res.status(404).json({ error: "Document blob path not found" });
+      }
+
+      const sasUrl = await generateSasUrl(blobPath, {
+        permissions: 'read',
+        expiresInMinutes: 60
+      });
+
+      res.json({
+        url: sasUrl,
+        mimeType: document.mime_type,
+        metadata: document.metadata
+      });
+
+    } catch (error) {
+      console.error('Error fetching latest military ID:', error);
+      res.status(500).json({
+        error: "Failed to fetch latest military ID",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
 
   // Update the PDF first page endpoint
   app.get("/api/pdf/first-page", async (req, res) => {

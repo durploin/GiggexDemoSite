@@ -83,6 +83,71 @@ export const MyCredentialsPage: FC = () => {
     }
   });
 
+  const { data: passport } = useQuery({
+    queryKey: ['/api/documents/latest-passport'],
+    onSuccess: (data) => {
+      if (data?.metadata?.extractedData) {
+        setPersonalInfo(prev => ({
+          ...prev,
+          passportNumber: data.metadata.extractedData.passportNumber || '',
+          nationality: data.metadata.extractedData.nationality || '',
+          issuingCountry: data.metadata.extractedData.issuingCountry || '',
+          firstName: prev.firstName || data.metadata.extractedData.firstName || '',
+          lastName: prev.lastName || data.metadata.extractedData.lastName || '',
+          middleName: prev.middleName || data.metadata.extractedData.middleName || '',
+          dateOfBirth: prev.dateOfBirth || data.metadata.extractedData.dateOfBirth || '',
+          sex: prev.sex || data.metadata.extractedData.sex || ''
+        }));
+      }
+    }
+  });
+
+  const { data: stateId } = useQuery({
+    queryKey: ['/api/documents/latest-state-id'],
+    onSuccess: (data) => {
+      if (data?.metadata?.extractedData) {
+        setPersonalInfo(prev => ({
+          ...prev,
+          stateIdNumber: data.metadata.extractedData.documentNumber || '',
+          height: data.metadata.extractedData.height || '',
+          weight: data.metadata.extractedData.weight || '',
+          eyeColor: data.metadata.extractedData.eyeColor || '',
+          hairColor: data.metadata.extractedData.hairColor || '',
+          firstName: prev.firstName || data.metadata.extractedData.firstName || '',
+          lastName: prev.lastName || data.metadata.extractedData.lastName || '',
+          middleName: prev.middleName || data.metadata.extractedData.middleName || '',
+          dateOfBirth: prev.dateOfBirth || data.metadata.extractedData.dateOfBirth || '',
+          address1: prev.address1 || data.metadata.extractedData.address1 || '',
+          address2: prev.address2 || data.metadata.extractedData.address2 || '',
+          city: prev.city || data.metadata.extractedData.city || '',
+          state: prev.state || data.metadata.extractedData.state || '',
+          zipCode: prev.zipCode || data.metadata.extractedData.zipCode || '',
+          sex: prev.sex || data.metadata.extractedData.sex || ''
+        }));
+      }
+    }
+  });
+
+  const { data: militaryId } = useQuery({
+    queryKey: ['/api/documents/latest-military-id'],
+    onSuccess: (data) => {
+      if (data?.metadata?.extractedData) {
+        setPersonalInfo(prev => ({
+          ...prev,
+          militaryIdNumber: data.metadata.extractedData.documentNumber || '',
+          rank: data.metadata.extractedData.rank || '',
+          branch: data.metadata.extractedData.branch || '',
+          bloodType: data.metadata.extractedData.bloodType || '',
+          firstName: prev.firstName || data.metadata.extractedData.firstName || '',
+          lastName: prev.lastName || data.metadata.extractedData.lastName || '',
+          middleName: prev.middleName || data.metadata.extractedData.middleName || '',
+          dateOfBirth: prev.dateOfBirth || data.metadata.extractedData.dateOfBirth || '',
+          sex: prev.sex || data.metadata.extractedData.sex || ''
+        }));
+      }
+    }
+  });
+
 
   const handleUploadSuccess = async (documentId: string) => {
     try {
@@ -97,16 +162,30 @@ export const MyCredentialsPage: FC = () => {
 
       setPersonalInfo(prev => ({
         ...prev,
-        firstName: extractedData.firstName || '',
-        middleName: extractedData.middleName || '',
-        lastName: extractedData.lastName || '',
-        dateOfBirth: extractedData.dateOfBirth || '',
-        address1: extractedData.address1 || '',
-        address2: extractedData.address2 || '',
-        city: extractedData.city || '',
-        state: extractedData.state || '',
-        zipCode: extractedData.zipCode || '',
-        licenseNumber: extractedData.documentNumber || '',
+        firstName: extractedData.firstName || prev.firstName || '',
+        middleName: extractedData.middleName || prev.middleName || '',
+        lastName: extractedData.lastName || prev.lastName || '',
+        dateOfBirth: extractedData.dateOfBirth || prev.dateOfBirth || '',
+        address1: extractedData.address1 || prev.address1 || '',
+        address2: extractedData.address2 || prev.address2 || '',
+        city: extractedData.city || prev.city || '',
+        state: extractedData.state || prev.state || '',
+        zipCode: extractedData.zipCode || prev.zipCode || '',
+        licenseNumber: extractedData.documentNumber || prev.licenseNumber || '',
+        passportNumber: extractedData.passportNumber || prev.passportNumber || '',
+        nationality: extractedData.nationality || prev.nationality || '',
+        issuingCountry: extractedData.issuingCountry || prev.issuingCountry || '',
+        militaryIdNumber: extractedData.militaryIdNumber || prev.militaryIdNumber || '',
+        rank: extractedData.rank || prev.rank || '',
+        branch: extractedData.branch || prev.branch || '',
+        bloodType: extractedData.bloodType || prev.bloodType || '',
+        stateIdNumber: extractedData.stateIdNumber || prev.stateIdNumber || '',
+        height: extractedData.height || prev.height || '',
+        weight: extractedData.weight || prev.weight || '',
+        eyeColor: extractedData.eyeColor || prev.eyeColor || '',
+        hairColor: extractedData.hairColor || prev.hairColor || '',
+        sex: extractedData.sex || prev.sex || ''
+
       }));
     } catch (error) {
       console.error('Error fetching document data:', error);
@@ -124,6 +203,19 @@ export const MyCredentialsPage: FC = () => {
     state: '',
     zipCode: '',
     licenseNumber: '',
+    passportNumber: '',
+    nationality: '',
+    issuingCountry: '',
+    militaryIdNumber: '',
+    rank: '',
+    branch: '',
+    bloodType: '',
+    stateIdNumber: '',
+    height: '',
+    weight: '',
+    eyeColor: '',
+    hairColor: '',
+    sex: ''
   });
 
   const handleCVUploadSuccess = async (documentId: string) => {
@@ -450,6 +542,123 @@ export const MyCredentialsPage: FC = () => {
                         className="rounded-none h-8"
                       />
                     </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="passportNumber" className="text-xs">Passport Number</Label>
+                      <Input
+                        id="passportNumber"
+                        value={personalInfo.passportNumber}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, passportNumber: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="nationality" className="text-xs">Nationality</Label>
+                      <Input
+                        id="nationality"
+                        value={personalInfo.nationality}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, nationality: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="issuingCountry" className="text-xs">Issuing Country</Label>
+                      <Input
+                        id="issuingCountry"
+                        value={personalInfo.issuingCountry}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, issuingCountry: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="militaryIdNumber" className="text-xs">Military ID Number</Label>
+                      <Input
+                        id="militaryIdNumber"
+                        value={personalInfo.militaryIdNumber}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, militaryIdNumber: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="rank" className="text-xs">Rank</Label>
+                      <Input
+                        id="rank"
+                        value={personalInfo.rank}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, rank: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="branch" className="text-xs">Branch</Label>
+                      <Input
+                        id="branch"
+                        value={personalInfo.branch}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, branch: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="bloodType" className="text-xs">Blood Type</Label>
+                      <Input
+                        id="bloodType"
+                        value={personalInfo.bloodType}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, bloodType: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="stateIdNumber" className="text-xs">State ID Number</Label>
+                      <Input
+                        id="stateIdNumber"
+                        value={personalInfo.stateIdNumber}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, stateIdNumber: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="height" className="text-xs">Height</Label>
+                      <Input
+                        id="height"
+                        value={personalInfo.height}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, height: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="weight" className="text-xs">Weight</Label>
+                      <Input
+                        id="weight"
+                        value={personalInfo.weight}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, weight: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="eyeColor" className="text-xs">Eye Color</Label>
+                      <Input
+                        id="eyeColor"
+                        value={personalInfo.eyeColor}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, eyeColor: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="hairColor" className="text-xs">Hair Color</Label>
+                      <Input
+                        id="hairColor"
+                        value={personalInfo.hairColor}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, hairColor: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <Label htmlFor="sex" className="text-xs">Sex</Label>
+                      <Input
+                        id="sex"
+                        value={personalInfo.sex}
+                        onChange={(e) => setPersonalInfo(prev => ({ ...prev, sex: e.target.value }))}
+                        className="rounded-none h-8"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -492,13 +701,13 @@ export const MyCredentialsPage: FC = () => {
                     <div>
                       <h3 className="text-sm font-medium mb-2">Document Preview</h3>
                       <div className="border rounded-lg p-4 bg-white">
-                        <div 
+                        <div
                           className="w-[200px] h-[280px] overflow-hidden cursor-pointer border-[3px] border-gray-100 rounded-md hover:border-gray-200 transition-colors"
                           onClick={() => setIsDialogOpen(true)}
                         >
-                          <img 
-                            src={pngUrl} 
-                            alt="First page thumbnail" 
+                          <img
+                            src={pngUrl}
+                            alt="First page thumbnail"
                             className="w-full object-cover object-top"
                             style={{ height: '200px' }}
                           />
@@ -513,9 +722,9 @@ export const MyCredentialsPage: FC = () => {
                           <DialogTitle>Full Page Preview</DialogTitle>
                         </DialogHeader>
                         <div className="overflow-y-auto max-h-[80vh]">
-                          <img 
-                            src={pngUrl} 
-                            alt="Full page preview" 
+                          <img
+                            src={pngUrl}
+                            alt="Full page preview"
                             className="w-full h-auto"
                           />
                         </div>
