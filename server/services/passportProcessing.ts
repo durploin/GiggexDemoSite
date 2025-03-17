@@ -61,10 +61,16 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
     throw new Error(validation.error);
   }
 
-  // Call Azure Document Intelligence REST API - matching driver's license format
+  // Call Azure Document Intelligence REST API
   const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-idDocument:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit`;
 
-  console.log('Calling Azure Document Intelligence for passport processing');
+  // Log the full request details
+  console.log('Making Azure Document Intelligence request:', {
+    url: analyzeUrl,
+    contentType: mimeType,
+    documentType,
+    bufferLength: documentBuffer.length
+  });
 
   const response = await fetch(analyzeUrl, {
     method: 'POST',
@@ -90,6 +96,9 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
     throw new Error('Operation-Location header not found in response');
   }
 
+  console.log('Got operation location:', operationLocation);
+
+  // Poll until analysis is complete
   let result: any;
   while (true) {
     const pollResponse = await fetch(operationLocation, {
@@ -103,6 +112,8 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
     }
 
     result = await pollResponse.json();
+    console.log('Poll response:', JSON.stringify(result, null, 2));
+
     if (result.status === 'succeeded' || result.status === 'failed') {
       break;
     }
@@ -114,24 +125,23 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
     throw new Error(`Analysis failed: ${result.error?.message || 'Unknown error'}`);
   }
 
-  console.log('Azure Document Intelligence raw response:', JSON.stringify(result, null, 2));
-
   const documents = result.analyzeResult?.documents;
   if (!documents || documents.length === 0) {
     throw new Error('No documents found in analysis result');
   }
 
   const doc = documents[0];
+  console.log('Raw document data:', JSON.stringify(doc, null, 2));
   console.log('Document type returned:', doc.docType);
 
-  // Check for passport document type specifically
-  if (doc.docType !== "idDocument.passport") {
+  // Check for passport document type
+  if (!doc.docType.includes('passport')) {
     console.error('Invalid document type returned:', doc.docType);
     throw new Error('Document was not recognized as a passport');
   }
 
   const fields = doc.fields;
-  console.log('Extracted fields from Azure:', fields);
+  console.log('Extracted fields from Azure:', JSON.stringify(fields, null, 2));
 
   // Match the format used in driver's license processing
   const extractedData = {
@@ -148,6 +158,6 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
     expirationDate: fields.ExpirationDate?.content || ''
   };
 
-  console.log('Mapped passport data:', extractedData);
+  console.log('Final extracted passport data:', extractedData);
   return extractedData;
 }
