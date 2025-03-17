@@ -479,9 +479,11 @@ export function registerRoutes(app: Express): Server {
         });
         console.log('Generated SAS URL for document');
 
+        // Return the full metadata object containing extractedData
         res.json({
           url: sasUrl,
-          mimeType: document.mime_type
+          mimeType: document.mime_type,
+          metadata: document.metadata
         });
 
       } catch (error) {
@@ -500,6 +502,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+
   // Get latest passport document
   app.get("/api/documents/latest-passport", requireAuth, async (req, res) => {
     try {
@@ -532,6 +535,7 @@ export function registerRoutes(app: Express): Server {
         expiresInMinutes: 60
       });
 
+      // Return the full metadata object containing extractedData
       res.json({
         url: sasUrl,
         mimeType: document.mime_type,
@@ -579,6 +583,7 @@ export function registerRoutes(app: Express): Server {
         expiresInMinutes: 60
       });
 
+      // Return the full metadata object containing extractedData
       res.json({
         url: sasUrl,
         mimeType: document.mime_type,
@@ -626,6 +631,7 @@ export function registerRoutes(app: Express): Server {
         expiresInMinutes: 60
       });
 
+      // Return the full metadata object containing extractedData
       res.json({
         url: sasUrl,
         mimeType: document.mime_type,
@@ -969,6 +975,7 @@ export function registerRoutes(app: Express): Server {
         .from(userShiftTypes)
         .innerJoin(shiftTypes, eq(userShiftTypes.shiftTypeId, shiftTypes.id))
         .where(eq(userShiftTypes.userId, req.user.id));
+
 
 
       res.json({
