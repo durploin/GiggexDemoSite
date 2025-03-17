@@ -121,8 +121,14 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
   }
 
   const doc = documents[0];
-  const fields = doc.fields;
+  console.log('Document type returned:', doc.docType);
 
+  if (doc.docType !== "idDocument.passport") {
+    console.error('Invalid document type returned:', doc.docType);
+    throw new Error('Document was not recognized as a passport');
+  }
+
+  const fields = doc.fields;
   console.log('Extracted fields from Azure:', fields);
 
   // Map fields from Azure's response to our PassportData structure
