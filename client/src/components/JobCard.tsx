@@ -152,10 +152,15 @@ export default function JobCard({
                       >
                         {job.hospital?.name}
                       </button>
+                      {job.hospital?.rating && (
+                        <div className="flex items-center gap-1">
+                          <StarRating rating={job.hospital.rating.average} />
+                          <span className="text-xs text-muted-foreground">
+                            ({job.hospital.rating.average.toFixed(1)})
+                          </span>
+                        </div>
+                      )}
                     </div>
-                    {job.hospital?.rating && (
-                      <StarRating rating={job.hospital.rating.average} />
-                    )}
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <DollarSign className="h-3.5 w-3.5" />
