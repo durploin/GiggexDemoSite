@@ -2,12 +2,12 @@ import fetch from 'node-fetch';
 import { DocumentField } from "@azure/ai-form-recognizer";
 
 export interface PassportData {
+  firstName: string;
+  middleName: string;
+  lastName: string;
+  dateOfBirth: string;
   documentNumber: string;
   passportNumber: string;
-  firstName: string;
-  lastName: string;
-  middleName: string;
-  dateOfBirth: string;
   nationality: string;
   issuingCountry: string;
   sex: string;
@@ -61,6 +61,7 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
     throw new Error(validation.error);
   }
 
+  // Use the same model as driver's license but specify passport type
   const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-idDocument:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit&idDocumentType=passport`;
 
   console.log('Calling Azure Document Intelligence with URL:', analyzeUrl);
