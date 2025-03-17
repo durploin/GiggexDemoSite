@@ -37,7 +37,14 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
         break;
       case 'passport':
         extractedData = await processPassport(documentBuffer, mimeType, documentType);
-        console.log('Passport data extracted:', extractedData);
+        console.log('Raw passport data:', extractedData);
+        // Ensure metadata structure matches driver's license
+        extractedData = {
+          ...extractedData,
+          processingStatus: 'completed',
+          documentType: 'passport'
+        };
+        console.log('Final passport data structure:', extractedData);
         break;
       case 'state_id':
         extractedData = await processStateId(documentBuffer, mimeType, documentType);
