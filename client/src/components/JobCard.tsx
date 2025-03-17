@@ -122,14 +122,6 @@ export default function JobCard({
               </div>
               <div className="flex items-center gap-2 mt-1">
                 <p className="text-xs text-muted-foreground">{job.hospital?.name}</p>
-                {job.hospital?.rating && (
-                  <div className="flex items-center gap-1">
-                    <StarRating rating={job.hospital.rating.average} />
-                    <span className="text-xs text-muted-foreground">
-                      ({job.hospital.rating.average.toFixed(1)})
-                    </span>
-                  </div>
-                )}
                 {applicationStatus && STATUS_COLORS[applicationStatus] && (
                   <Badge variant="secondary" className={STATUS_COLORS[applicationStatus]}>
                     {applicationStatus.charAt(0).toUpperCase() + applicationStatus.slice(1)}

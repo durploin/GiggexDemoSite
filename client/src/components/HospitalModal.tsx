@@ -4,7 +4,7 @@ import { ChevronDown, Star, StarHalf } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import type { Hospital, HospitalReview } from "@/lib/types";
+import type { Hospital } from "@/lib/types";
 import { useQuery } from "@tanstack/react-query";
 
 interface HospitalModalProps {
@@ -34,7 +34,7 @@ const StarRating = ({ rating }: { rating: number | string }) => {
 
 export default function HospitalModal({ hospital, isOpen, onClose }: HospitalModalProps) {
   // Fetch reviews
-  const { data: reviews = [] } = useQuery<HospitalReview[]>({
+  const { data: reviews = [] } = useQuery({
     queryKey: [`/api/hospitals/${hospital?.id}/reviews`],
     enabled: isOpen && !!hospital?.id,
   });
@@ -73,7 +73,7 @@ export default function HospitalModal({ hospital, isOpen, onClose }: HospitalMod
               Reviews {hospital?.rating?.total ? `(${hospital.rating.total})` : ''}
             </h3>
 
-            {reviews.length > 0 ? (
+            {reviews?.length ? (
               <Collapsible>
                 <CollapsibleTrigger asChild>
                   <Button 
@@ -87,7 +87,7 @@ export default function HospitalModal({ hospital, isOpen, onClose }: HospitalMod
                 <CollapsibleContent>
                   <ScrollArea className="h-[300px] w-full mt-3">
                     <div className="space-y-4 pr-4">
-                      {reviews
+                      {[...reviews]
                         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
                         .map((review) => (
                           <div key={review.id} className="border-b pb-4">
