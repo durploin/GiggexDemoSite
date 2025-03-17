@@ -1,4 +1,5 @@
 import fetch from 'node-fetch';
+import { DocumentField } from "@azure/ai-form-recognizer";
 
 export interface PassportData {
   documentNumber: string;
@@ -60,7 +61,9 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
     throw new Error(validation.error);
   }
 
-  const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-idDocument:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit`;
+  const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-idDocument:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit&idDocumentType=passport`;
+
+  console.log('Calling Azure Document Intelligence with URL:', analyzeUrl);
 
   const response = await fetch(analyzeUrl, {
     method: 'POST',
@@ -110,6 +113,8 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
     throw new Error(`Analysis failed: ${result.error?.message || 'Unknown error'}`);
   }
 
+  console.log('Azure Document Intelligence raw response:', JSON.stringify(result, null, 2));
+
   const documents = result.analyzeResult?.documents;
   if (!documents || documents.length === 0) {
     return { extractedData: null };
@@ -117,6 +122,8 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
 
   const doc = documents[0];
   const fields = doc.fields;
+
+  console.log('Extracted fields from Azure:', fields);
 
   // Map fields from Azure's response to our PassportData structure
   const extractedData: PassportData = {
@@ -133,6 +140,6 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
     expirationDate: fields.ExpirationDate?.content || ''
   };
 
-  console.log('Extracted passport data:', extractedData);
+  console.log('Mapped passport data:', extractedData);
   return { extractedData };
 }

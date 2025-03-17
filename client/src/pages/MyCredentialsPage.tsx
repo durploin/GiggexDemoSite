@@ -18,23 +18,78 @@ export const MyCredentialsPage: FC = () => {
   const { personalInfo, setPersonalInfo } = useCredentialForm();
 
   // Query driver's license data
-  const { data: licenseData } = useQuery({
-    queryKey: ['/api/documents/latest-license']
+  useQuery({
+    queryKey: ['/api/documents/latest-license'],
+    onSuccess: (data) => {
+      if (data?.metadata) {
+        const extractedData = data.metadata;
+        setPersonalInfo(prev => ({
+          ...prev,
+          licenseNumber: extractedData.documentNumber,
+          firstName: extractedData.firstName,
+          lastName: extractedData.lastName,
+          middleName: extractedData.middleName,
+          dateOfBirth: extractedData.dateOfBirth,
+          address1: extractedData.address1,
+          address2: extractedData.address2,
+          city: extractedData.city,
+          state: extractedData.state,
+          zipCode: extractedData.zipCode,
+          sex: extractedData.sex
+        }));
+      }
+    }
   });
 
   // Query passport data
   const { data: passportData } = useQuery({
-    queryKey: ['/api/documents/latest-passport']
+    queryKey: ['/api/documents/latest-passport'],
+    onSuccess: (data) => {
+      if (data?.metadata) {
+        const extractedData = data.metadata;
+        setPersonalInfo(prev => ({
+          ...prev,
+          passportNumber: extractedData.passportNumber,
+          nationality: extractedData.nationality,
+          issuingCountry: extractedData.issuingCountry
+        }));
+      }
+    }
   });
 
   // Query state ID data
   const { data: stateIdData } = useQuery({
-    queryKey: ['/api/documents/latest-state-id']
+    queryKey: ['/api/documents/latest-state-id'],
+    onSuccess: (data) => {
+      if (data?.metadata) {
+        const extractedData = data.metadata;
+        setPersonalInfo(prev => ({
+          ...prev,
+          stateIdNumber: extractedData.idNumber || extractedData.documentNumber,
+          height: extractedData.height,
+          weight: extractedData.weight,
+          eyeColor: extractedData.eyeColor,
+          hairColor: extractedData.hairColor
+        }));
+      }
+    }
   });
 
   // Query military ID data
   const { data: militaryIdData } = useQuery({
-    queryKey: ['/api/documents/latest-military-id']
+    queryKey: ['/api/documents/latest-military-id'],
+    onSuccess: (data) => {
+      if (data?.metadata) {
+        const extractedData = data.metadata;
+        setPersonalInfo(prev => ({
+          ...prev,
+          militaryIdNumber: extractedData.militaryIdNumber || extractedData.documentNumber,
+          rank: extractedData.rank,
+          branch: extractedData.branch,
+          bloodType: extractedData.bloodType
+        }));
+      }
+    }
   });
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
@@ -100,6 +155,7 @@ export const MyCredentialsPage: FC = () => {
             ) : category.name === 'Identification' ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
+                  {/* Personal Information Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="firstName" className="text-xs">First Name</Label>
                     <Input
@@ -145,6 +201,8 @@ export const MyCredentialsPage: FC = () => {
                       className="rounded-none h-8"
                     />
                   </div>
+
+                  {/* Address Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="address1" className="text-xs">Address 1</Label>
                     <Input
@@ -190,6 +248,8 @@ export const MyCredentialsPage: FC = () => {
                       className="rounded-none h-8"
                     />
                   </div>
+
+                  {/* ID Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="licenseNumber" className="text-xs">License Number</Label>
                     <Input
@@ -235,6 +295,8 @@ export const MyCredentialsPage: FC = () => {
                       className="rounded-none h-8"
                     />
                   </div>
+
+                  {/* Military Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="rank" className="text-xs">Rank</Label>
                     <Input
@@ -262,6 +324,8 @@ export const MyCredentialsPage: FC = () => {
                       className="rounded-none h-8"
                     />
                   </div>
+
+                  {/* Physical Characteristics */}
                   <div className="space-y-0.5">
                     <Label htmlFor="stateIdNumber" className="text-xs">State ID Number</Label>
                     <Input
