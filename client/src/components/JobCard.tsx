@@ -153,13 +153,8 @@ export default function JobCard({
                         {job.hospital?.name}
                       </button>
                     </div>
-                    {job.hospital?.rating && job.hospital.rating.average > 0 && (
-                      <div className="flex items-center gap-2">
-                        <StarRating rating={job.hospital.rating.average} />
-                        <span className="text-xs text-muted-foreground">
-                          ({job.hospital.rating.total})
-                        </span>
-                      </div>
+                    {job.hospital?.rating && (
+                      <StarRating rating={job.hospital.rating.average} />
                     )}
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
