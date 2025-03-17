@@ -981,7 +981,7 @@ export function registerRoutes(app: Express): Server {
     try {
       const professionId = parseInt(req.params.professionId);
       if (isNaN(professionId)) {
-        return res.status(400).json({ error: "Invalid profession ID" });
+        return res.status(400).json({ error: "Invalid profession ID"});
       }
 
       const specialtiesList = await db
@@ -1156,38 +1156,56 @@ export function registerRoutes(app: Express): Server {
           id: jobListings.id,
           title: jobListings.title,
           description: jobListings.description,
+          hospital_id: jobListings.hospital_id,
+          specialty: jobListings.specialty,
+          shift_type_id: jobListings.shift_type_id,
           salary: jobListings.salary,
           duration: jobListings.duration,
           requirements: jobListings.requirements,
-          specialty: jobListings.specialty,
-          shiftTypeId: jobListings.shift_type_id,
           status: jobListings.status,
-          postedAt: jobListings.posted_at,
-          hospital: {
-            id: hospitals.id,
-            name: hospitals.name,
-            rating: sql<any>`json_build_object(
-              'average', COALESCE((SELECT AVG(rating)::float FROM ${hospitalRatings} WHERE hospital_id = ${hospitals.id}), 0),
-              'total', COALESCE((SELECT COUNT(*)::int FROM ${hospitalRatings} WHERE hospital_id = ${hospitals.id}), 0)
-            )`
-          },
+          posted_at: jobListings.posted_at,
           shiftType: {
             id: shiftTypes.id,
             name: shiftTypes.name,
             code: shiftTypes.code
+          },
+          hospital: {
+            id: hospitals.id,
+            name: hospitals.name,
+            location: hospitals.location,
+            rating: sql<any>`CASE 
+              WHEN EXISTS (SELECT 1 FROM ${hospitalRatings} WHERE hospital_id = ${hospitals.id})
+              THEN json_build_object(
+                'average', (SELECT AVG(rating)::float FROM ${hospitalRatings} WHERE hospital_id = ${hospitals.id}),
+                'total', (SELECT COUNT(*)::int FROM ${hospitalRatings} WHERE hospital_id = ${hospitals.id})
+              )
+              ELSE NULL
+            END`
           }
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
-        .where(
-          and(
-            eq(jobListings.status, 'open'),
-            hospital_id ? eq(jobListings.hospital_id, parseInt(hospital_id as string)) : undefined,
-            specialty_id ? eq(jobListings.specialty_id, parseInt(specialty_id as string)) : undefined,
-            shift_type_id ? eq(jobListings.shift_type_id, parseInt(shift_type_id as string)) : undefined
-          )
+        .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id));
+
+      if (lat && lng) {
+        const radiusInMeters = parseFloat(radius as string) * 1609.34; // Convert miles to meters
+        query = query.where(
+          sql`ST_DWithin(
+            ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
+            ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
+            ${radiusInMeters}
+          )`
         );
+      }
+      if (hospital_id) {
+        query = query.where(eq(jobListings.hospital_id, parseInt(hospital_id as string)));
+      }
+      if (specialty_id) {
+        query = query.where(eq(jobListings.specialty_id, parseInt(specialty_id as string)));
+      }
+      if (shift_type_id) {
+        query = query.where(eq(jobListings.shift_type_id, parseInt(shift_type_id as string)));
+      }
 
       const jobs = await query;
 
