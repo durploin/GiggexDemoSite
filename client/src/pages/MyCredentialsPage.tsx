@@ -1,4 +1,4 @@
-import { FC, useState } from 'react';
+import { FC } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,6 @@ interface CredentialCategory {
   displayOrder: number;
 }
 
-
 export const MyCredentialsPage: FC = () => {
   const { personalInfo, setPersonalInfo } = useCredentialForm();
 
@@ -22,21 +21,22 @@ export const MyCredentialsPage: FC = () => {
   useQuery({
     queryKey: ['/api/documents/latest-license'],
     onSuccess: (data) => {
-      if (data?.metadata?.extractedData) {
-        const extractedData = data.metadata.extractedData;
+      console.log('License data received:', data);
+      const extractedData = data?.metadata?.extractedData;
+      if (extractedData) {
         setPersonalInfo(prev => ({
           ...prev,
           licenseNumber: extractedData.documentNumber || '',
-          firstName: extractedData.firstName || prev.firstName || '',
-          lastName: extractedData.lastName || prev.lastName || '',
-          middleName: extractedData.middleName || prev.middleName || '',
-          dateOfBirth: extractedData.dateOfBirth || prev.dateOfBirth || '',
-          address1: extractedData.address1 || prev.address1 || '',
-          address2: extractedData.address2 || prev.address2 || '',
-          city: extractedData.city || prev.city || '',
-          state: extractedData.state || prev.state || '',
-          zipCode: extractedData.zipCode || prev.zipCode || '',
-          sex: extractedData.sex || prev.sex || ''
+          firstName: extractedData.firstName || '',
+          lastName: extractedData.lastName || '',
+          middleName: extractedData.middleName || '',
+          dateOfBirth: extractedData.dateOfBirth || '',
+          address1: extractedData.address1 || '',
+          address2: extractedData.address2 || '',
+          city: extractedData.city || '',
+          state: extractedData.state || '',
+          zipCode: extractedData.zipCode || '',
+          sex: extractedData.sex || ''
         }));
       }
     }
@@ -46,18 +46,20 @@ export const MyCredentialsPage: FC = () => {
   useQuery({
     queryKey: ['/api/documents/latest-passport'],
     onSuccess: (data) => {
-      if (data?.metadata?.extractedData) {
-        const extractedData = data.metadata.extractedData;
+      console.log('Passport data received:', data);
+      const extractedData = data?.metadata?.extractedData;
+      if (extractedData) {
         setPersonalInfo(prev => ({
           ...prev,
           passportNumber: extractedData.passportNumber || '',
           nationality: extractedData.nationality || '',
           issuingCountry: extractedData.issuingCountry || '',
-          firstName: extractedData.firstName || prev.firstName || '',
-          lastName: extractedData.lastName || prev.lastName || '',
-          middleName: extractedData.middleName || prev.middleName || '',
-          dateOfBirth: extractedData.dateOfBirth || prev.dateOfBirth || '',
-          sex: extractedData.sex || prev.sex || ''
+          // Only update these if not already set by driver's license
+          firstName: prev.firstName || extractedData.firstName || '',
+          lastName: prev.lastName || extractedData.lastName || '',
+          middleName: prev.middleName || extractedData.middleName || '',
+          dateOfBirth: prev.dateOfBirth || extractedData.dateOfBirth || '',
+          sex: prev.sex || extractedData.sex || ''
         }));
       }
     }
@@ -67,8 +69,9 @@ export const MyCredentialsPage: FC = () => {
   useQuery({
     queryKey: ['/api/documents/latest-state-id'],
     onSuccess: (data) => {
-      if (data?.metadata?.extractedData) {
-        const extractedData = data.metadata.extractedData;
+      console.log('State ID data received:', data);
+      const extractedData = data?.metadata?.extractedData;
+      if (extractedData) {
         setPersonalInfo(prev => ({
           ...prev,
           stateIdNumber: extractedData.idNumber || extractedData.documentNumber || '',
@@ -76,16 +79,17 @@ export const MyCredentialsPage: FC = () => {
           weight: extractedData.weight || '',
           eyeColor: extractedData.eyeColor || '',
           hairColor: extractedData.hairColor || '',
-          firstName: extractedData.firstName || prev.firstName || '',
-          lastName: extractedData.lastName || prev.lastName || '',
-          middleName: extractedData.middleName || prev.middleName || '',
-          dateOfBirth: extractedData.dateOfBirth || prev.dateOfBirth || '',
-          address1: extractedData.address1 || prev.address1 || '',
-          address2: extractedData.address2 || prev.address2 || '',
-          city: extractedData.city || prev.city || '',
-          state: extractedData.state || prev.state || '',
-          zipCode: extractedData.zipCode || prev.zipCode || '',
-          sex: extractedData.sex || prev.sex || ''
+          // Only update these if not already set by driver's license or passport
+          firstName: prev.firstName || extractedData.firstName || '',
+          lastName: prev.lastName || extractedData.lastName || '',
+          middleName: prev.middleName || extractedData.middleName || '',
+          dateOfBirth: prev.dateOfBirth || extractedData.dateOfBirth || '',
+          address1: prev.address1 || extractedData.address1 || '',
+          address2: prev.address2 || extractedData.address2 || '',
+          city: prev.city || extractedData.city || '',
+          state: prev.state || extractedData.state || '',
+          zipCode: prev.zipCode || extractedData.zipCode || '',
+          sex: prev.sex || extractedData.sex || ''
         }));
       }
     }
@@ -95,19 +99,21 @@ export const MyCredentialsPage: FC = () => {
   useQuery({
     queryKey: ['/api/documents/latest-military-id'],
     onSuccess: (data) => {
-      if (data?.metadata?.extractedData) {
-        const extractedData = data.metadata.extractedData;
+      console.log('Military ID data received:', data);
+      const extractedData = data?.metadata?.extractedData;
+      if (extractedData) {
         setPersonalInfo(prev => ({
           ...prev,
           militaryIdNumber: extractedData.militaryIdNumber || extractedData.documentNumber || '',
           rank: extractedData.rank || '',
           branch: extractedData.branch || '',
           bloodType: extractedData.bloodType || '',
-          firstName: extractedData.firstName || prev.firstName || '',
-          lastName: extractedData.lastName || prev.lastName || '',
-          middleName: extractedData.middleName || prev.middleName || '',
-          dateOfBirth: extractedData.dateOfBirth || prev.dateOfBirth || '',
-          sex: extractedData.sex || prev.sex || ''
+          // Only update these if not already set by other IDs
+          firstName: prev.firstName || extractedData.firstName || '',
+          lastName: prev.lastName || extractedData.lastName || '',
+          middleName: prev.middleName || extractedData.middleName || '',
+          dateOfBirth: prev.dateOfBirth || extractedData.dateOfBirth || '',
+          sex: prev.sex || extractedData.sex || ''
         }));
       }
     }
@@ -180,7 +186,6 @@ export const MyCredentialsPage: FC = () => {
                     <Label htmlFor="dateOfBirth" className="text-xs">Date of Birth</Label>
                     <Input
                       id="dateOfBirth"
-                      type="date"
                       value={personalInfo.dateOfBirth}
                       onChange={(e) => setPersonalInfo(prev => ({ ...prev, dateOfBirth: e.target.value }))}
                       className="rounded-none h-8"
@@ -286,6 +291,33 @@ export const MyCredentialsPage: FC = () => {
                     />
                   </div>
                   <div className="space-y-0.5">
+                    <Label htmlFor="rank" className="text-xs">Rank</Label>
+                    <Input
+                      id="rank"
+                      value={personalInfo.rank}
+                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, rank: e.target.value }))}
+                      className="rounded-none h-8"
+                    />
+                  </div>
+                  <div className="space-y-0.5">
+                    <Label htmlFor="branch" className="text-xs">Branch</Label>
+                    <Input
+                      id="branch"
+                      value={personalInfo.branch}
+                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, branch: e.target.value }))}
+                      className="rounded-none h-8"
+                    />
+                  </div>
+                  <div className="space-y-0.5">
+                    <Label htmlFor="bloodType" className="text-xs">Blood Type</Label>
+                    <Input
+                      id="bloodType"
+                      value={personalInfo.bloodType}
+                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, bloodType: e.target.value }))}
+                      className="rounded-none h-8"
+                    />
+                  </div>
+                  <div className="space-y-0.5">
                     <Label htmlFor="stateIdNumber" className="text-xs">State ID Number</Label>
                     <Input
                       id="stateIdNumber"
@@ -327,33 +359,6 @@ export const MyCredentialsPage: FC = () => {
                       id="hairColor"
                       value={personalInfo.hairColor}
                       onChange={(e) => setPersonalInfo(prev => ({ ...prev, hairColor: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="rank" className="text-xs">Rank</Label>
-                    <Input
-                      id="rank"
-                      value={personalInfo.rank}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, rank: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="branch" className="text-xs">Branch</Label>
-                    <Input
-                      id="branch"
-                      value={personalInfo.branch}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, branch: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="bloodType" className="text-xs">Blood Type</Label>
-                    <Input
-                      id="bloodType"
-                      value={personalInfo.bloodType}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, bloodType: e.target.value }))}
                       className="rounded-none h-8"
                     />
                   </div>
