@@ -26,17 +26,17 @@ export const MyCredentialsPage: FC = () => {
       if (extractedData) {
         setPersonalInfo(prev => ({
           ...prev,
-          licenseNumber: extractedData.documentNumber || '',
-          firstName: extractedData.firstName || '',
-          lastName: extractedData.lastName || '',
-          middleName: extractedData.middleName || '',
-          dateOfBirth: extractedData.dateOfBirth || '',
-          address1: extractedData.address1 || '',
-          address2: extractedData.address2 || '',
-          city: extractedData.city || '',
-          state: extractedData.state || '',
-          zipCode: extractedData.zipCode || '',
-          sex: extractedData.sex || ''
+          licenseNumber: extractedData.documentNumber,
+          firstName: extractedData.firstName,
+          lastName: extractedData.lastName,
+          middleName: extractedData.middleName,
+          dateOfBirth: extractedData.dateOfBirth,
+          address1: extractedData.address1,
+          address2: extractedData.address2,
+          city: extractedData.city,
+          state: extractedData.state,
+          zipCode: extractedData.zipCode,
+          sex: extractedData.sex
         }));
       }
     }
@@ -51,15 +51,9 @@ export const MyCredentialsPage: FC = () => {
       if (extractedData) {
         setPersonalInfo(prev => ({
           ...prev,
-          passportNumber: extractedData.passportNumber || '',
-          nationality: extractedData.nationality || '',
-          issuingCountry: extractedData.issuingCountry || '',
-          // Only update these if not already set by driver's license
-          firstName: prev.firstName || extractedData.firstName || '',
-          lastName: prev.lastName || extractedData.lastName || '',
-          middleName: prev.middleName || extractedData.middleName || '',
-          dateOfBirth: prev.dateOfBirth || extractedData.dateOfBirth || '',
-          sex: prev.sex || extractedData.sex || ''
+          passportNumber: extractedData.passportNumber,
+          nationality: extractedData.nationality,
+          issuingCountry: extractedData.issuingCountry
         }));
       }
     }
@@ -74,22 +68,11 @@ export const MyCredentialsPage: FC = () => {
       if (extractedData) {
         setPersonalInfo(prev => ({
           ...prev,
-          stateIdNumber: extractedData.idNumber || extractedData.documentNumber || '',
-          height: extractedData.height || '',
-          weight: extractedData.weight || '',
-          eyeColor: extractedData.eyeColor || '',
-          hairColor: extractedData.hairColor || '',
-          // Only update these if not already set by driver's license or passport
-          firstName: prev.firstName || extractedData.firstName || '',
-          lastName: prev.lastName || extractedData.lastName || '',
-          middleName: prev.middleName || extractedData.middleName || '',
-          dateOfBirth: prev.dateOfBirth || extractedData.dateOfBirth || '',
-          address1: prev.address1 || extractedData.address1 || '',
-          address2: prev.address2 || extractedData.address2 || '',
-          city: prev.city || extractedData.city || '',
-          state: prev.state || extractedData.state || '',
-          zipCode: prev.zipCode || extractedData.zipCode || '',
-          sex: prev.sex || extractedData.sex || ''
+          stateIdNumber: extractedData.idNumber || extractedData.documentNumber,
+          height: extractedData.height,
+          weight: extractedData.weight,
+          eyeColor: extractedData.eyeColor,
+          hairColor: extractedData.hairColor
         }));
       }
     }
@@ -104,16 +87,10 @@ export const MyCredentialsPage: FC = () => {
       if (extractedData) {
         setPersonalInfo(prev => ({
           ...prev,
-          militaryIdNumber: extractedData.militaryIdNumber || extractedData.documentNumber || '',
-          rank: extractedData.rank || '',
-          branch: extractedData.branch || '',
-          bloodType: extractedData.bloodType || '',
-          // Only update these if not already set by other IDs
-          firstName: prev.firstName || extractedData.firstName || '',
-          lastName: prev.lastName || extractedData.lastName || '',
-          middleName: prev.middleName || extractedData.middleName || '',
-          dateOfBirth: prev.dateOfBirth || extractedData.dateOfBirth || '',
-          sex: prev.sex || extractedData.sex || ''
+          militaryIdNumber: extractedData.militaryIdNumber || extractedData.documentNumber,
+          rank: extractedData.rank,
+          branch: extractedData.branch,
+          bloodType: extractedData.bloodType
         }));
       }
     }
@@ -192,6 +169,15 @@ export const MyCredentialsPage: FC = () => {
                     />
                   </div>
                   <div className="space-y-0.5">
+                    <Label htmlFor="sex" className="text-xs">Sex</Label>
+                    <Input
+                      id="sex"
+                      value={personalInfo.sex}
+                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, sex: e.target.value }))}
+                      className="rounded-none h-8"
+                    />
+                  </div>
+                  <div className="space-y-0.5">
                     <Label htmlFor="address1" className="text-xs">Address 1</Label>
                     <Input
                       id="address1"
@@ -233,15 +219,6 @@ export const MyCredentialsPage: FC = () => {
                       id="zipCode"
                       value={personalInfo.zipCode}
                       onChange={(e) => setPersonalInfo(prev => ({ ...prev, zipCode: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="sex" className="text-xs">Sex</Label>
-                    <Input
-                      id="sex"
-                      value={personalInfo.sex}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, sex: e.target.value }))}
                       className="rounded-none h-8"
                     />
                   </div>
