@@ -18,82 +18,23 @@ export const MyCredentialsPage: FC = () => {
   const { personalInfo, setPersonalInfo } = useCredentialForm();
 
   // Query driver's license data
-  useQuery({
-    queryKey: ['/api/documents/latest-license'],
-    onSuccess: (data) => {
-      console.log('License data received:', data);
-      const extractedData = data?.metadata?.extractedData;
-      if (extractedData) {
-        setPersonalInfo(prev => ({
-          ...prev,
-          licenseNumber: extractedData.documentNumber,
-          firstName: extractedData.firstName,
-          lastName: extractedData.lastName,
-          middleName: extractedData.middleName,
-          dateOfBirth: extractedData.dateOfBirth,
-          address1: extractedData.address1,
-          address2: extractedData.address2,
-          city: extractedData.city,
-          state: extractedData.state,
-          zipCode: extractedData.zipCode,
-          sex: extractedData.sex
-        }));
-      }
-    }
+  const { data: licenseData } = useQuery({
+    queryKey: ['/api/documents/latest-license']
   });
 
   // Query passport data
-  useQuery({
-    queryKey: ['/api/documents/latest-passport'],
-    onSuccess: (data) => {
-      console.log('Passport data received:', data);
-      const extractedData = data?.metadata?.extractedData;
-      if (extractedData) {
-        setPersonalInfo(prev => ({
-          ...prev,
-          passportNumber: extractedData.passportNumber,
-          nationality: extractedData.nationality,
-          issuingCountry: extractedData.issuingCountry
-        }));
-      }
-    }
+  const { data: passportData } = useQuery({
+    queryKey: ['/api/documents/latest-passport']
   });
 
   // Query state ID data
-  useQuery({
-    queryKey: ['/api/documents/latest-state-id'],
-    onSuccess: (data) => {
-      console.log('State ID data received:', data);
-      const extractedData = data?.metadata?.extractedData;
-      if (extractedData) {
-        setPersonalInfo(prev => ({
-          ...prev,
-          stateIdNumber: extractedData.idNumber || extractedData.documentNumber,
-          height: extractedData.height,
-          weight: extractedData.weight,
-          eyeColor: extractedData.eyeColor,
-          hairColor: extractedData.hairColor
-        }));
-      }
-    }
+  const { data: stateIdData } = useQuery({
+    queryKey: ['/api/documents/latest-state-id']
   });
 
   // Query military ID data
-  useQuery({
-    queryKey: ['/api/documents/latest-military-id'],
-    onSuccess: (data) => {
-      console.log('Military ID data received:', data);
-      const extractedData = data?.metadata?.extractedData;
-      if (extractedData) {
-        setPersonalInfo(prev => ({
-          ...prev,
-          militaryIdNumber: extractedData.militaryIdNumber || extractedData.documentNumber,
-          rank: extractedData.rank,
-          branch: extractedData.branch,
-          bloodType: extractedData.bloodType
-        }));
-      }
-    }
+  const { data: militaryIdData } = useQuery({
+    queryKey: ['/api/documents/latest-military-id']
   });
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
@@ -129,7 +70,34 @@ export const MyCredentialsPage: FC = () => {
 
         {sortedCategories.map((category) => (
           <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
-            {category.name === 'Identification' ? (
+            {category.name === 'Research' ? (
+              <div className="space-y-8">
+                <div>
+                  <h3 className="text-lg font-semibold mb-2">Driver's License Data</h3>
+                  <pre className="bg-gray-100 p-4 rounded-md overflow-auto">
+                    {JSON.stringify(licenseData, null, 2)}
+                  </pre>
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold mb-2">Passport Data</h3>
+                  <pre className="bg-gray-100 p-4 rounded-md overflow-auto">
+                    {JSON.stringify(passportData, null, 2)}
+                  </pre>
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold mb-2">State ID Data</h3>
+                  <pre className="bg-gray-100 p-4 rounded-md overflow-auto">
+                    {JSON.stringify(stateIdData, null, 2)}
+                  </pre>
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold mb-2">Military ID Data</h3>
+                  <pre className="bg-gray-100 p-4 rounded-md overflow-auto">
+                    {JSON.stringify(militaryIdData, null, 2)}
+                  </pre>
+                </div>
+              </div>
+            ) : category.name === 'Identification' ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                   <div className="space-y-0.5">
