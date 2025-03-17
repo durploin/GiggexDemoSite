@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@azure-rest/ai-document-intelligence": "^1.0.0",
-    "@azure/ai-form-recognizer": "^5.0.0",
     "@azure/storage-blob": "^12.26.0",
     "@fullcalendar/core": "^6.1.15",
     "@fullcalendar/daygrid": "^6.1.15",
