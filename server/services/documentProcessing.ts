@@ -29,23 +29,29 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
     // Process based on document type
     let extractedData;
     const mimeType = getMimeType(originalFileName);
+    console.log(`Processing document type: ${documentType}, MIME type: ${mimeType}`);
 
     // Handle different types of identification documents
     switch(documentType) {
       case 'driver_lic':
         extractedData = await processDriverLicense(documentBuffer, mimeType, documentType);
+        console.log('Driver\'s license data extracted:', extractedData);
         break;
       case 'passport':
         extractedData = await processPassport(documentBuffer, mimeType, documentType);
+        console.log('Passport data extracted:', extractedData);
         break;
       case 'state_id':
         extractedData = await processStateId(documentBuffer, mimeType, documentType);
+        console.log('State ID data extracted:', extractedData);
         break;
       case 'military_id':
         extractedData = await processMilitaryId(documentBuffer, mimeType, documentType);
+        console.log('Military ID data extracted:', extractedData);
         break;
       case 'cv':
         extractedData = await processCV(documentBuffer);
+        console.log('CV data extracted:', extractedData);
 
         // Generate thumbnail for CV using PDF.co
         if (mimeType === 'application/pdf') {
@@ -125,9 +131,19 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
           status: 'stored',
           timestamp: new Date().toISOString()
         };
+        console.log('Default document processing:', extractedData);
     }
 
     // Update document record with analysis information
+    console.log('Updating document record with metadata:', {
+      processingStatus: 'completed',
+      extractedData,
+      processingMetadata: {
+        ...processingMetadata,
+        endTime: new Date().toISOString()
+      }
+    });
+
     await db.update(credentialDocuments)
       .set({
         metadata: {

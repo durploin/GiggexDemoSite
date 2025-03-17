@@ -48,6 +48,7 @@ const endpoint = process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT.replace(/\/$/,
 const apiKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
 
 function formatName(name: string): string {
+  if (!name) return '';
   return name.split('\n')[0].trim().split(' ').map(part => 
     part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()
   ).join(' ');
@@ -85,7 +86,7 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
     throw new Error('Operation-Location header not found in response');
   }
 
-  let result;
+  let result: any;
   while (true) {
     const pollResponse = await fetch(operationLocation, {
       headers: {
@@ -117,9 +118,10 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
   const doc = documents[0];
   const fields = doc.fields;
 
-  return {
+  // Map fields from Azure's response to our PassportData structure
+  const extractedData: PassportData = {
     documentNumber: fields.DocumentNumber?.content || '',
-    passportNumber: fields.PassportNumber?.content || '',
+    passportNumber: fields.PassportNumber?.content || fields.DocumentNumber?.content || '',
     firstName: formatName(fields.FirstName?.content || ''),
     lastName: formatName(fields.LastName?.content || ''),
     middleName: formatName(fields.MiddleName?.content || ''),
@@ -130,4 +132,7 @@ export async function processPassport(documentBuffer: Buffer, mimeType: string, 
     issueDate: fields.DateOfIssue?.content || '',
     expirationDate: fields.ExpirationDate?.content || ''
   };
+
+  console.log('Extracted passport data:', extractedData);
+  return extractedData;
 }
