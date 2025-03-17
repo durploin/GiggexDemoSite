@@ -1,46 +1,133 @@
-import { FormRecognizerClient, AzureKeyCredential } from "@azure/ai-formrecognizer";
+import fetch from 'node-fetch';
 
-export async function processPassport(documentBuffer: Buffer, mimeType: string, documentType: string) {
-  try {
-    const formRecognizerClient = new FormRecognizerClient(
-      process.env.AZURE_FORM_RECOGNIZER_ENDPOINT || '',
-      new AzureKeyCredential(process.env.AZURE_FORM_RECOGNIZER_KEY || '')
-    );
+export interface PassportData {
+  documentNumber: string;
+  passportNumber: string;
+  firstName: string;
+  lastName: string;
+  middleName: string;
+  dateOfBirth: string;
+  nationality: string;
+  issuingCountry: string;
+  sex: string;
+  issueDate: string;
+  expirationDate: string;
+}
 
-    const poller = await formRecognizerClient.beginAnalyzeDocument(
-      "prebuilt-idDocument",
-      documentBuffer
-    );
+// Allowed file types for passport
+export const ALLOWED_PASSPORT_TYPES = [
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // docx
+  'image/jpeg',
+  'image/png'
+];
 
-    const { documents } = await poller.pollUntilDone();
-
-    if (!documents || documents.length === 0) {
-      throw new Error("No documents found in the image");
-    }
-
-    const doc = documents[0];
-    const fields = doc.fields;
-
+export function validatePassportFile(mimeType: string, documentType: string): { isValid: boolean; error?: string } {
+  if (documentType !== 'passport') {
     return {
-      documentType: 'passport',
-      passportNumber: fields.PassportNumber?.value || '',
-      firstName: fields.FirstName?.value || '',
-      lastName: fields.LastName?.value || '',
-      middleName: fields.MiddleName?.value || '',
-      dateOfBirth: fields.DateOfBirth?.value || '',
-      nationality: fields.Nationality?.value || '',
-      issuingCountry: fields.Country?.value || '',
-      sex: fields.Sex?.value || '',
-      expirationDate: fields.ExpirationDate?.value || '',
-      issueDate: fields.IssueDate?.value || '',
-      extractedAt: new Date().toISOString()
-    };
-  } catch (error) {
-    console.error('Error processing passport:', error);
-    return {
-      documentType: 'passport',
-      error: error instanceof Error ? error.message : 'Failed to extract passport information',
-      timestamp: new Date().toISOString()
+      isValid: false,
+      error: "Invalid document type. Expected 'passport'"
     };
   }
+
+  if (!ALLOWED_PASSPORT_TYPES.includes(mimeType)) {
+    return {
+      isValid: false,
+      error: "Invalid file type. Passport must be PDF, DOCX, JPEG, or PNG"
+    };
+  }
+
+  return { isValid: true };
+}
+
+if (!process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || !process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY) {
+  throw new Error("Azure Document Intelligence credentials are not configured");
+}
+
+const endpoint = process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT.replace(/\/$/, '');
+const apiKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
+
+function formatName(name: string): string {
+  return name.split('\n')[0].trim().split(' ').map(part => 
+    part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()
+  ).join(' ');
+}
+
+export async function processPassport(documentBuffer: Buffer, mimeType: string, documentType: string): Promise<PassportData | null> {
+  const validation = validatePassportFile(mimeType, documentType);
+  if (!validation.isValid) {
+    throw new Error(validation.error);
+  }
+
+  const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-idDocument:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit`;
+
+  const response = await fetch(analyzeUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'Ocp-Apim-Subscription-Key': apiKey
+    },
+    body: documentBuffer
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Document Intelligence API error:', {
+      status: response.status,
+      statusText: response.statusText,
+      error: errorText
+    });
+    throw new Error(`Document Intelligence API error: ${response.status} ${response.statusText} - ${errorText}`);
+  }
+
+  const operationLocation = response.headers.get('Operation-Location');
+  if (!operationLocation) {
+    throw new Error('Operation-Location header not found in response');
+  }
+
+  let result;
+  while (true) {
+    const pollResponse = await fetch(operationLocation, {
+      headers: {
+        'Ocp-Apim-Subscription-Key': apiKey
+      }
+    });
+
+    if (!pollResponse.ok) {
+      throw new Error(`Polling error: ${pollResponse.status} ${pollResponse.statusText}`);
+    }
+
+    result = await pollResponse.json();
+    if (result.status === 'succeeded' || result.status === 'failed') {
+      break;
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+
+  if (result.status === 'failed') {
+    throw new Error(`Analysis failed: ${result.error?.message || 'Unknown error'}`);
+  }
+
+  const documents = result.analyzeResult?.documents;
+  if (!documents || documents.length === 0) {
+    return null;
+  }
+
+  const doc = documents[0];
+  const fields = doc.fields;
+
+  return {
+    documentNumber: fields.DocumentNumber?.content || '',
+    passportNumber: fields.PassportNumber?.content || '',
+    firstName: formatName(fields.FirstName?.content || ''),
+    lastName: formatName(fields.LastName?.content || ''),
+    middleName: formatName(fields.MiddleName?.content || ''),
+    dateOfBirth: fields.DateOfBirth?.content || '',
+    nationality: fields.Nationality?.content || '',
+    issuingCountry: fields.Country?.content || '',
+    sex: fields.Sex?.content || '',
+    issueDate: fields.DateOfIssue?.content || '',
+    expirationDate: fields.ExpirationDate?.content || ''
+  };
 }

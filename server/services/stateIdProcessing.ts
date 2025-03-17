@@ -1,5 +1,3 @@
-import { DocumentField } from "@azure/ai-form-recognizer";
-
 export interface StateIdData {
   documentNumber: string;
   firstName: string;

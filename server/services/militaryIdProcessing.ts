@@ -1,4 +1,3 @@
-import { DocumentField } from "@azure/ai-form-recognizer";
 import fetch from 'node-fetch';
 
 export interface MilitaryIdData {
