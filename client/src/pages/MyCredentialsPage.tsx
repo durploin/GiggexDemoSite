@@ -25,6 +25,21 @@ const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
+  // Function to get section content based on category name
+  const getSectionContent = (categoryName: string) => {
+    if (!cvData?.metadata?.extractedData) return null;
+
+    const sections = cvData.metadata.extractedData.split(/(?=^[A-Z][a-zA-Z\s&]+:)/m);
+    const sectionMatch = sections.find(section => 
+      section.trim().startsWith(`${categoryName}:`)
+    );
+
+    if (!sectionMatch) return null;
+
+    // Remove the section header and trim
+    return sectionMatch.replace(`${categoryName}:`, '').trim();
+  };
+
   return (
     <div className="container mx-auto px-4 py-6">
       <Tabs defaultValue={sortedCategories[0]?.id.toString() || "1"} className="w-full">
@@ -50,17 +65,17 @@ const MyCredentialsPage: FC = () => {
 
         <div className="h-px w-full bg-border mt-3" />
 
-        {sortedCategories.map((category) => (
-          <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
-            {category.name === 'Immigration' ? (
-                <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-                  {cvData?.metadata?.extractedData || 'No CV data available'}
-                </div>
-              ) : (
-                <p className="text-muted-foreground">This tab will be updated in the next step.</p>
-              )}
-          </TabsContent>
-        ))}
+        {sortedCategories.map((category) => {
+          const sectionContent = getSectionContent(category.name);
+
+          return (
+            <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
+              <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
+                {sectionContent || `No data available for ${category.name}`}
+              </div>
+            </TabsContent>
+          );
+        })}
       </Tabs>
     </div>
   );
