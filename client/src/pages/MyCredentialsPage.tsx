@@ -461,23 +461,8 @@ export const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
-  // Extract CV data correctly from the nested structure
-  const extractedData = cvData?.metadata?.extractedData || {
-    workExperience: [],
-    education: [],
-    skills: [],
-    certifications: [],
-    researchExperience: [],
-    publications: [],
-    presentations: [],
-    honorsAndDistinctions: [],
-    medicalEmployment: [],
-    teachingExperience: [],
-    interests: [],
-    professionalActivities: [],
-    additionalQualifications: [],
-    personalInfo: {}
-  };
+  // Just use the extractedData directly - it already has the structure we need
+  const extractedData = cvData?.metadata?.extractedData || {};
 
   // Debug logs
   console.log('Raw CV Data:', cvData);
