@@ -461,7 +461,7 @@ export const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
-  // Update the data extraction
+  // Extract CV data directly from the response structure
   const extractedData = {
     workExperience: cvData?.metadata?.extractedData?.workExperience || [],
     education: cvData?.metadata?.extractedData?.education || [],
