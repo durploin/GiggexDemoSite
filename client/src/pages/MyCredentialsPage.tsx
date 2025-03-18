@@ -549,7 +549,7 @@ const HonorsDisplay: FC<{ honors: CVData['honorsAndDistinctions'] }> = ({ honors
   );
 };
 
-export const MyCredentialsPage: FC = () => {
+const MyCredentialsPage: FC = () => {
   const { personalInfo, setPersonalInfo } = useCredentialForm();
 
   const { data: cvData } = useQuery({
@@ -591,7 +591,7 @@ export const MyCredentialsPage: FC = () => {
           <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
             {category.name === 'Immigration' ? (
                 <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-                  {cvData || 'No CV data available'}
+                  {cvData?.processedText || 'No CV data available'}
                 </div>
               ) : (
                 <p className="text-muted-foreground">This tab will be updated in the next step.</p>
