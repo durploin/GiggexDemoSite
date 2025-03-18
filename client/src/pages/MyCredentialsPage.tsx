@@ -23,7 +23,7 @@ const StringArrayDisplay: FC<{ title: string; items: string[] }> = ({ title, ite
 
   if (isEditing) {
     return (
-      <div className="space-y-2">
+      <div className="space-y-4 p-4 border rounded-md">
         <div className="flex justify-between items-center">
           <h3 className="font-semibold text-lg">{title}</h3>
           <div className="space-x-2">
@@ -58,50 +58,53 @@ const StringArrayDisplay: FC<{ title: string; items: string[] }> = ({ title, ite
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-4 p-4 border rounded-md">
       <div className="flex justify-between items-center">
         <h3 className="font-semibold text-lg">{title}</h3>
         <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>Edit</Button>
       </div>
       {items && items.length > 0 ? (
-        <ul className="list-disc pl-5 space-y-1">
+        <ul className="list-disc pl-5 space-y-2">
           {items.map((item, index) => (
-            <li key={index}>{item}</li>
+            <li key={index} className="text-sm">{item}</li>
           ))}
         </ul>
       ) : (
-        <p className="text-muted-foreground">No {title.toLowerCase()} found</p>
+        <p className="text-muted-foreground text-sm">No {title.toLowerCase()} found</p>
       )}
     </div>
   );
 };
 
 // Component to display work experience with edit functionality
-const WorkExperienceDisplay: FC<{ experiences: CVData['workExperience'] }> = ({ experiences = [] }) => {
+const WorkExperienceDisplay: FC<{ title?: string; experiences: CVData['workExperience'] }> = ({ title = "Work Experience", experiences = [] }) => {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editedExperience, setEditedExperience] = useState<any>(null);
 
   return (
     <div className="space-y-4">
-      <h3 className="font-semibold text-lg">Work Experience</h3>
+      <h3 className="font-semibold text-xl mb-4">{title}</h3>
       {experiences && experiences.length > 0 ? (
         experiences.map((exp, index) => (
-          <div key={index} className="border p-4 space-y-2">
+          <div key={index} className="border rounded-md p-4 space-y-3">
             {editingIndex === index ? (
               <>
                 <Input
                   value={editedExperience.title}
                   onChange={(e) => setEditedExperience({...editedExperience, title: e.target.value})}
                   className="mb-2"
+                  placeholder="Job Title"
                 />
-                <div className="flex gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <Input
                     value={editedExperience.company}
                     onChange={(e) => setEditedExperience({...editedExperience, company: e.target.value})}
+                    placeholder="Company"
                   />
                   <Input
                     value={editedExperience.duration}
                     onChange={(e) => setEditedExperience({...editedExperience, duration: e.target.value})}
+                    placeholder="Duration"
                   />
                 </div>
                 <div className="space-y-2">
@@ -114,10 +117,21 @@ const WorkExperienceDisplay: FC<{ experiences: CVData['workExperience'] }> = ({ 
                         newResp[idx] = e.target.value;
                         setEditedExperience({...editedExperience, responsibilities: newResp});
                       }}
+                      placeholder={`Responsibility ${idx + 1}`}
                     />
                   ))}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const newResp = [...editedExperience.responsibilities, ''];
+                      setEditedExperience({...editedExperience, responsibilities: newResp});
+                    }}
+                  >
+                    Add Responsibility
+                  </Button>
                 </div>
-                <div className="flex justify-end space-x-2">
+                <div className="flex justify-end space-x-2 mt-4">
                   <Button
                     variant="outline"
                     size="sm"
@@ -143,7 +157,7 @@ const WorkExperienceDisplay: FC<{ experiences: CVData['workExperience'] }> = ({ 
             ) : (
               <>
                 <div className="flex justify-between items-start">
-                  <h4 className="font-medium">{exp.title}</h4>
+                  <h4 className="font-medium text-lg">{exp.title}</h4>
                   <Button
                     variant="outline"
                     size="sm"
@@ -156,17 +170,19 @@ const WorkExperienceDisplay: FC<{ experiences: CVData['workExperience'] }> = ({ 
                   </Button>
                 </div>
                 <p className="text-sm text-muted-foreground">{exp.company} • {exp.duration}</p>
-                <ul className="list-disc pl-5 space-y-1">
-                  {exp.responsibilities.map((resp, idx) => (
-                    <li key={idx} className="text-sm">{resp}</li>
-                  ))}
-                </ul>
+                {exp.responsibilities && exp.responsibilities.length > 0 && (
+                  <ul className="list-disc pl-5 space-y-1">
+                    {exp.responsibilities.map((resp, idx) => (
+                      <li key={idx} className="text-sm">{resp}</li>
+                    ))}
+                  </ul>
+                )}
               </>
             )}
           </div>
         ))
       ) : (
-        <p className="text-muted-foreground">No work experience found</p>
+        <p className="text-muted-foreground">No {title.toLowerCase()} found</p>
       )}
     </div>
   );
@@ -179,28 +195,31 @@ const EducationDisplay: FC<{ education: CVData['education'] }> = ({ education = 
 
   return (
     <div className="space-y-4">
-      <h3 className="font-semibold text-lg">Education</h3>
+      <h3 className="font-semibold text-xl mb-4">Education</h3>
       {education && education.length > 0 ? (
         education.map((edu, index) => (
-          <div key={index} className="border p-4">
+          <div key={index} className="border rounded-md p-4">
             {editingIndex === index ? (
               <>
                 <Input
                   value={editedEducation.degree}
                   onChange={(e) => setEditedEducation({...editedEducation, degree: e.target.value})}
                   className="mb-2"
+                  placeholder="Degree"
                 />
-                <div className="flex gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <Input
                     value={editedEducation.institution}
                     onChange={(e) => setEditedEducation({...editedEducation, institution: e.target.value})}
+                    placeholder="Institution"
                   />
                   <Input
                     value={editedEducation.year}
                     onChange={(e) => setEditedEducation({...editedEducation, year: e.target.value})}
+                    placeholder="Year"
                   />
                 </div>
-                <div className="flex justify-end space-x-2 mt-2">
+                <div className="flex justify-end space-x-2 mt-4">
                   <Button
                     variant="outline"
                     size="sm"
@@ -226,7 +245,7 @@ const EducationDisplay: FC<{ education: CVData['education'] }> = ({ education = 
             ) : (
               <>
                 <div className="flex justify-between items-start">
-                  <h4 className="font-medium">{edu.degree}</h4>
+                  <h4 className="font-medium text-lg">{edu.degree}</h4>
                   <Button
                     variant="outline"
                     size="sm"
@@ -257,34 +276,39 @@ const ResearchDisplay: FC<{ research: CVData['researchExperience'] }> = ({ resea
 
   return (
     <div className="space-y-4">
-      <h3 className="font-semibold text-lg">Research Experience</h3>
+      <h3 className="font-semibold text-xl mb-4">Research Experience</h3>
       {research && research.length > 0 ? (
         research.map((res, index) => (
-          <div key={index} className="border p-4 space-y-2">
+          <div key={index} className="border rounded-md p-4 space-y-3">
             {editingIndex === index ? (
               <>
                 <Input
                   value={editedResearch.title}
                   onChange={(e) => setEditedResearch({...editedResearch, title: e.target.value})}
                   className="mb-2"
+                  placeholder="Research Title"
                 />
-                <div className="flex gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <Input
                     value={editedResearch.institution}
                     onChange={(e) => setEditedResearch({...editedResearch, institution: e.target.value})}
+                    placeholder="Institution"
                   />
                   <Input
                     value={editedResearch.duration}
                     onChange={(e) => setEditedResearch({...editedResearch, duration: e.target.value})}
+                    placeholder="Duration"
                   />
                 </div>
                 <Input
                   value={editedResearch.supervisor}
                   onChange={(e) => setEditedResearch({...editedResearch, supervisor: e.target.value})}
+                  placeholder="Supervisor"
                 />
                 <Input
                   value={editedResearch.description}
                   onChange={(e) => setEditedResearch({...editedResearch, description: e.target.value})}
+                  placeholder="Description"
                 />
                 <div className="flex justify-end space-x-2">
                   <Button
@@ -312,7 +336,7 @@ const ResearchDisplay: FC<{ research: CVData['researchExperience'] }> = ({ resea
             ) : (
               <>
                 <div className="flex justify-between items-start">
-                  <h4 className="font-medium">{res.title}</h4>
+                  <h4 className="font-medium text-lg">{res.title}</h4>
                   <Button
                     variant="outline"
                     size="sm"
@@ -347,28 +371,31 @@ const HonorsDisplay: FC<{ honors: CVData['honorsAndDistinctions'] }> = ({ honors
 
   return (
     <div className="space-y-4">
-      <h3 className="font-semibold text-lg">Honors and Distinctions</h3>
+      <h3 className="font-semibold text-xl mb-4">Honors and Distinctions</h3>
       {honors && honors.length > 0 ? (
         honors.map((honor, index) => (
-          <div key={index} className="border p-4">
+          <div key={index} className="border rounded-md p-4">
             {editingIndex === index ? (
               <>
                 <Input
                   value={editedHonor.title}
                   onChange={(e) => setEditedHonor({...editedHonor, title: e.target.value})}
                   className="mb-2"
+                  placeholder="Honor Title"
                 />
-                <div className="flex gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <Input
                     value={editedHonor.organization}
                     onChange={(e) => setEditedHonor({...editedHonor, organization: e.target.value})}
+                    placeholder="Organization"
                   />
                   <Input
                     value={editedHonor.year}
                     onChange={(e) => setEditedHonor({...editedHonor, year: e.target.value})}
+                    placeholder="Year"
                   />
                 </div>
-                <div className="flex justify-end space-x-2 mt-2">
+                <div className="flex justify-end space-x-2 mt-4">
                   <Button
                     variant="outline"
                     size="sm"
@@ -394,7 +421,7 @@ const HonorsDisplay: FC<{ honors: CVData['honorsAndDistinctions'] }> = ({ honors
             ) : (
               <>
                 <div className="flex justify-between items-start">
-                  <h4 className="font-medium">{honor.title}</h4>
+                  <h4 className="font-medium text-lg">{honor.title}</h4>
                   <Button
                     variant="outline"
                     size="sm"
@@ -718,14 +745,9 @@ export const MyCredentialsPage: FC = () => {
               </div>
             ) : category.name === 'Professional Experience' ? (
               <div className="space-y-8">
-                <h3 className="font-semibold text-xl mb-6">General Work Experience</h3>
-                <WorkExperienceDisplay experiences={extractedData.workExperience} />
-
-                <h3 className="font-semibold text-xl mt-8 mb-6">Medical Employment</h3>
-                <WorkExperienceDisplay experiences={extractedData.medicalEmployment} />
-
-                <h3 className="font-semibold text-xl mt-8 mb-6">Teaching Experience</h3>
-                <WorkExperienceDisplay experiences={extractedData.teachingExperience} />
+                <WorkExperienceDisplay title="General Work Experience" experiences={extractedData.workExperience} />
+                <WorkExperienceDisplay title="Medical Employment" experiences={extractedData.medicalEmployment} />
+                <WorkExperienceDisplay title="Teaching Experience" experiences={extractedData.teachingExperience} />
               </div>
             ) : category.name === 'Certifications' ? (
               <div className="space-y-8">
