@@ -113,7 +113,10 @@ export const MyCredentialsPage: FC = () => {
 
   // Query CV data directly - no complex form state needed
   const { data: cvData } = useQuery({
-    queryKey: ['/api/documents/latest-cv']
+    queryKey: ['/api/documents/latest-cv'],
+    onSuccess: (data) => {
+      console.log('CV Data received:', data);
+    }
   });
 
   console.log('Raw CV Data received:', cvData);
@@ -195,7 +198,7 @@ export const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
-  // Extract CV data directly from the API response
+  // Extract CV data from the metadata if available
   const extractedData = cvData?.metadata?.extractedData || {
     workExperience: [],
     education: [],
