@@ -456,9 +456,15 @@ export const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
-  // Console logs for debugging
+  // Debug logs
   console.log('CV Data:', cvData);
   console.log('Extracted data:', cvData?.metadata?.extractedData);
+
+  if (!cvData?.metadata?.extractedData) {
+    return <div>Loading credentials...</div>;
+  }
+
+  const { extractedData } = cvData.metadata;
 
   return (
     <div className="container mx-auto px-4 py-6">
@@ -718,28 +724,28 @@ export const MyCredentialsPage: FC = () => {
               </div>
             ) : category.name === 'Education' ? (
               <div className="space-y-8">
-                <EducationDisplay education={cvData.metadata.extractedData.education} />
+                <EducationDisplay education={extractedData.education} />
               </div>
             ) : category.name === 'Professional Experience' ? (
               <div className="space-y-8">
-                <WorkExperienceDisplay title="General Work Experience" experiences={cvData.metadata.extractedData.workExperience} />
-                <WorkExperienceDisplay title="Medical Employment" experiences={cvData.metadata.extractedData.medicalEmployment} />
-                <WorkExperienceDisplay title="Teaching Experience" experiences={cvData.metadata.extractedData.teachingExperience} />
+                <WorkExperienceDisplay title="General Work Experience" experiences={extractedData.workExperience} />
+                <WorkExperienceDisplay title="Medical Employment" experiences={extractedData.medicalEmployment} />
+                <WorkExperienceDisplay title="Teaching Experience" experiences={extractedData.teachingExperience} />
               </div>
             ) : category.name === 'Certifications' ? (
               <div className="space-y-8">
-                <StringArrayDisplay title="Certifications" items={cvData.metadata.extractedData.certifications} />
-                <StringArrayDisplay title="Skills" items={cvData.metadata.extractedData.skills} />
-                <StringArrayDisplay title="Professional Activities" items={cvData.metadata.extractedData.professionalActivities} />
-                <StringArrayDisplay title="Additional Qualifications" items={cvData.metadata.extractedData.additionalQualifications} />
-                <StringArrayDisplay title="Interests" items={cvData.metadata.extractedData.interests} />
+                <StringArrayDisplay title="Certifications" items={extractedData.certifications} />
+                <StringArrayDisplay title="Skills" items={extractedData.skills} />
+                <StringArrayDisplay title="Professional Activities" items={extractedData.professionalActivities} />
+                <StringArrayDisplay title="Additional Qualifications" items={extractedData.additionalQualifications} />
+                <StringArrayDisplay title="Interests" items={extractedData.interests} />
               </div>
             ) : category.name === 'Research' ? (
               <div className="space-y-8">
-                <ResearchDisplay research={cvData.metadata.extractedData.researchExperience} />
-                <StringArrayDisplay title="Publications" items={cvData.metadata.extractedData.publications} />
-                <StringArrayDisplay title="Presentations" items={cvData.metadata.extractedData.presentations} />
-                <HonorsDisplay honors={cvData.metadata.extractedData.honorsAndDistinctions} />
+                <ResearchDisplay research={extractedData.researchExperience} />
+                <StringArrayDisplay title="Publications" items={extractedData.publications} />
+                <StringArrayDisplay title="Presentations" items={extractedData.presentations} />
+                <HonorsDisplay honors={extractedData.honorsAndDistinctions} />
               </div>
             ) : (
               <p className="text-muted-foreground">No data available for this category.</p>
