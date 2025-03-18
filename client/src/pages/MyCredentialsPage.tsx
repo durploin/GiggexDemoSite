@@ -25,6 +25,11 @@ const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
+  // Parse the JSON data once
+  const parsedData = cvData?.metadata?.extractedData 
+    ? JSON.parse(cvData.metadata.extractedData)
+    : null;
+
   // Add AI Extraction as a special category
   const allCategories = [
     ...sortedCategories,
@@ -63,6 +68,7 @@ const MyCredentialsPage: FC = () => {
         <div className="h-px w-full bg-border mt-3" />
 
         {allCategories.map((category) => {
+          // Show the complete JSON data in the AI Extraction tab
           if (category.name === "AI Extraction") {
             return (
               <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
@@ -73,12 +79,11 @@ const MyCredentialsPage: FC = () => {
             );
           }
 
-          // The data is already organized by sections matching our tab names,
-          // just display it directly in the corresponding tab
+          // For each regular tab, show only its section from the parsed data
           return (
             <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
               <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-                {cvData?.metadata?.extractedData || `No data available for ${category.name}`}
+                {parsedData?.[category.name] || `No data available for ${category.name}`}
               </div>
             </TabsContent>
           );
