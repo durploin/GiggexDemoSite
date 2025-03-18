@@ -16,10 +16,10 @@ interface CredentialCategory {
 }
 
 // Component to display arrays of strings
-const StringArrayDisplay: FC<{ title: string; items: string[] }> = ({ title, items }) => (
+const StringArrayDisplay: FC<{ title: string; items: string[] }> = ({ title, items = [] }) => (
   <div className="space-y-2">
     <h3 className="font-semibold text-lg">{title}</h3>
-    {items.length > 0 ? (
+    {items && items.length > 0 ? (
       <ul className="list-disc pl-5 space-y-1">
         {items.map((item, index) => (
           <li key={index}>{item}</li>
@@ -32,10 +32,10 @@ const StringArrayDisplay: FC<{ title: string; items: string[] }> = ({ title, ite
 );
 
 // Component to display work experience
-const WorkExperienceDisplay: FC<{ experiences: CVData['workExperience'] }> = ({ experiences }) => (
+const WorkExperienceDisplay: FC<{ experiences: CVData['workExperience'] }> = ({ experiences = [] }) => (
   <div className="space-y-4">
     <h3 className="font-semibold text-lg">Work Experience</h3>
-    {experiences.length > 0 ? (
+    {experiences && experiences.length > 0 ? (
       experiences.map((exp, index) => (
         <div key={index} className="border p-4 space-y-2">
           <h4 className="font-medium">{exp.title}</h4>
@@ -53,11 +53,11 @@ const WorkExperienceDisplay: FC<{ experiences: CVData['workExperience'] }> = ({ 
   </div>
 );
 
-// Component to display education
-const EducationDisplay: FC<{ education: CVData['education'] }> = ({ education }) => (
+// Component to display education 
+const EducationDisplay: FC<{ education: CVData['education'] }> = ({ education = [] }) => (
   <div className="space-y-4">
     <h3 className="font-semibold text-lg">Education</h3>
-    {education.length > 0 ? (
+    {education && education.length > 0 ? (
       education.map((edu, index) => (
         <div key={index} className="border p-4">
           <h4 className="font-medium">{edu.degree}</h4>
@@ -71,10 +71,10 @@ const EducationDisplay: FC<{ education: CVData['education'] }> = ({ education })
 );
 
 // Component to display research experience
-const ResearchDisplay: FC<{ research: CVData['researchExperience'] }> = ({ research }) => (
+const ResearchDisplay: FC<{ research: CVData['researchExperience'] }> = ({ research = [] }) => (
   <div className="space-y-4">
     <h3 className="font-semibold text-lg">Research Experience</h3>
-    {research.length > 0 ? (
+    {research && research.length > 0 ? (
       research.map((res, index) => (
         <div key={index} className="border p-4 space-y-2">
           <h4 className="font-medium">{res.title}</h4>
@@ -92,10 +92,10 @@ const ResearchDisplay: FC<{ research: CVData['researchExperience'] }> = ({ resea
 );
 
 // Component to display honors and distinctions
-const HonorsDisplay: FC<{ honors: CVData['honorsAndDistinctions'] }> = ({ honors }) => (
+const HonorsDisplay: FC<{ honors: CVData['honorsAndDistinctions'] }> = ({ honors = [] }) => (
   <div className="space-y-4">
     <h3 className="font-semibold text-lg">Honors and Distinctions</h3>
-    {honors.length > 0 ? (
+    {honors && honors.length > 0 ? (
       honors.map((honor, index) => (
         <div key={index} className="border p-4">
           <h4 className="font-medium">{honor.title}</h4>
@@ -113,80 +113,9 @@ export const MyCredentialsPage: FC = () => {
 
   // Query CV data directly - no complex form state needed
   const { data: cvData } = useQuery({
-    queryKey: ['/api/documents/cv'], // Fix the endpoint URL
+    queryKey: ['/api/documents/cv'],
     onSuccess: (data) => {
       console.log('CV Data received:', data);
-    }
-  });
-
-  console.log('Raw CV Data received:', cvData);
-
-  // Keep existing queries
-  const { data: licenseData } = useQuery({
-    queryKey: ['/api/documents/latest-license'],
-    onSuccess: (data) => {
-      if (data?.metadata) {
-        const newState = {
-          ...personalInfo,
-          licenseNumber: data.metadata.documentNumber,
-          firstName: data.metadata.firstName,
-          lastName: data.metadata.lastName,
-          middleName: data.metadata.middleName,
-          dateOfBirth: data.metadata.dateOfBirth,
-          address1: data.metadata.address1,
-          address2: data.metadata.address2,
-          city: data.metadata.city,
-          state: data.metadata.state,
-          zipCode: data.metadata.zipCode,
-          sex: data.metadata.sex
-        };
-        setPersonalInfo(newState);
-      }
-    }
-  });
-
-  const { data: passportData } = useQuery({
-    queryKey: ['/api/documents/latest-passport'],
-    onSuccess: (data) => {
-      if (data?.metadata) {
-        setPersonalInfo(prev => ({
-          ...prev,
-          passportNumber: data.metadata.passportNumber,
-          nationality: data.metadata.nationality,
-          issuingCountry: data.metadata.issuingCountry
-        }));
-      }
-    }
-  });
-
-  const { data: stateIdData } = useQuery({
-    queryKey: ['/api/documents/latest-state-id'],
-    onSuccess: (data) => {
-      if (data?.metadata) {
-        setPersonalInfo(prev => ({
-          ...prev,
-          stateIdNumber: data.metadata.idNumber || data.metadata.documentNumber,
-          height: data.metadata.height,
-          weight: data.metadata.weight,
-          eyeColor: data.metadata.eyeColor,
-          hairColor: data.metadata.hairColor
-        }));
-      }
-    }
-  });
-
-  const { data: militaryIdData } = useQuery({
-    queryKey: ['/api/documents/latest-military-id'],
-    onSuccess: (data) => {
-      if (data?.metadata) {
-        setPersonalInfo(prev => ({
-          ...prev,
-          militaryIdNumber: data.metadata.militaryIdNumber || data.metadata.documentNumber,
-          rank: data.metadata.rank,
-          branch: data.metadata.branch,
-          bloodType: data.metadata.bloodType
-        }));
-      }
     }
   });
 
@@ -198,7 +127,7 @@ export const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
-  // Extract CV data from the metadata if available
+  // Safely extract CV data with default empty arrays
   const extractedData = cvData?.metadata?.extractedData || {
     education: [],
     workExperience: [],
