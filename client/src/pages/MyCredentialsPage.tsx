@@ -289,7 +289,7 @@ const HonorsDisplay: FC<{ honors: CVData['honorsAndDistinctions']; onUpdate?: (h
 );
 
 
-const MyCredentialsPage: FC = () => {
+export const MyCredentialsPage: FC = () => {
   const { personalInfo, setPersonalInfo } = useCredentialForm();
   const [extractedData, setExtractedData] = useState<CVData>({
     education: [],
@@ -302,16 +302,13 @@ const MyCredentialsPage: FC = () => {
     honorsAndDistinctions: []
   });
 
-  // Query CV data directly and update state when it arrives
+  // Query CV data directly - no complex form state needed
   const { data: cvData } = useQuery({
     queryKey: ['/api/documents/cv'],
     onSuccess: (data) => {
       console.log('CV Data received:', data);
       if (data?.metadata?.extractedData) {
-        console.log('Setting extracted data:', data.metadata.extractedData);
         setExtractedData(data.metadata.extractedData);
-      } else {
-        console.log('No extracted data found in:', data);
       }
     }
   });
@@ -320,6 +317,7 @@ const MyCredentialsPage: FC = () => {
     queryKey: ['/api/credential-categories'],
   });
 
+  console.log('Categories received:', categories);
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
   return (
@@ -357,96 +355,8 @@ const MyCredentialsPage: FC = () => {
                 </pre>
               </div>
             )}
-            {category.name === 'Education' ? (
-              <div className="space-y-8">
-                <EducationDisplay 
-                  education={extractedData.education} 
-                  onUpdate={(newEducation) => {
-                    setExtractedData(prev => ({
-                      ...prev,
-                      education: newEducation
-                    }));
-                  }}
-                />
-              </div>
-            ) : category.name === 'Professional Experience' ? (
-              <div className="space-y-8">
-                <WorkExperienceDisplay 
-                  experiences={extractedData.workExperience}
-                  onUpdate={(newExperiences) => {
-                    setExtractedData(prev => ({
-                      ...prev,
-                      workExperience: newExperiences
-                    }));
-                  }}
-                />
-                <ResearchDisplay 
-                  research={extractedData.researchExperience}
-                  onUpdate={(newResearch) => {
-                    setExtractedData(prev => ({ 
-                      ...prev, 
-                      researchExperience: newResearch 
-                    }));
-                  }}
-                />
-              </div>
-            ) : category.name === 'Certifications' ? (
-              <div className="space-y-8">
-                <StringArrayDisplay 
-                  title="Certifications" 
-                  items={extractedData.certifications}
-                  onUpdate={(newCertifications) => {
-                    setExtractedData(prev => ({
-                      ...prev,
-                      certifications: newCertifications
-                    }));
-                  }}
-                />
-                <StringArrayDisplay 
-                  title="Skills" 
-                  items={extractedData.skills}
-                  onUpdate={(newSkills) => {
-                    setExtractedData(prev => ({
-                      ...prev,
-                      skills: newSkills
-                    }));
-                  }}
-                />
-              </div>
-            ) : category.name === 'Research' ? (
-              <div className="space-y-8">
-                <StringArrayDisplay 
-                  title="Publications" 
-                  items={extractedData.publications}
-                  onUpdate={(newPublications) => {
-                    setExtractedData(prev => ({
-                      ...prev,
-                      publications: newPublications
-                    }));
-                  }}
-                />
-                <StringArrayDisplay 
-                  title="Presentations" 
-                  items={extractedData.presentations}
-                  onUpdate={(newPresentations) => {
-                    setExtractedData(prev => ({
-                      ...prev,
-                      presentations: newPresentations
-                    }));
-                  }}
-                />
-                <HonorsDisplay 
-                  honors={extractedData.honorsAndDistinctions}
-                  onUpdate={(newHonors) => {
-                    setExtractedData(prev => ({ 
-                      ...prev, 
-                      honorsAndDistinctions: newHonors 
-                    }));
-                  }}
-                />
-              </div>
-            ) : category.name === 'Identification' ? (
-              // Keep existing Identification tab content
+            {category.name === 'Identification' ? (
+              // Keep existing Identification tab content unchanged
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                   {/* Personal Information Fields */}
@@ -621,6 +531,88 @@ const MyCredentialsPage: FC = () => {
                   </div>
                 </div>
               </div>
+            ) : category.name === 'Education' ? (
+              <div className="space-y-8">
+                <EducationDisplay 
+                  education={extractedData.education} 
+                  onUpdate={(newEducation) => {
+                    setExtractedData(prev => ({
+                      ...prev,
+                      education: newEducation
+                    }));
+                  }}
+                />
+              </div>
+            ) : category.name === 'Professional Experience' ? (
+              <div className="space-y-8">
+                <WorkExperienceDisplay 
+                  experiences={extractedData.workExperience}
+                  onUpdate={(newExperiences) => {
+                    setExtractedData(prev => ({
+                      ...prev,
+                      workExperience: newExperiences
+                    }));
+                  }}
+                />
+                <ResearchDisplay 
+                  research={extractedData.researchExperience}
+                  onUpdate={(newResearch) => {
+                    setExtractedData(prev => ({ ...prev, researchExperience: newResearch }));
+                  }}
+                />
+              </div>
+            ) : category.name === 'Certifications' ? (
+              <div className="space-y-8">
+                <StringArrayDisplay 
+                  title="Certifications" 
+                  items={extractedData.certifications}
+                  onUpdate={(newCertifications) => {
+                    setExtractedData(prev => ({
+                      ...prev,
+                      certifications: newCertifications
+                    }));
+                  }}
+                />
+                <StringArrayDisplay 
+                  title="Skills" 
+                  items={extractedData.skills}
+                  onUpdate={(newSkills) => {
+                    setExtractedData(prev => ({
+                      ...prev,
+                      skills: newSkills
+                    }));
+                  }}
+                />
+              </div>
+            ) : category.name === 'Research' ? (
+              <div className="space-y-8">
+                <StringArrayDisplay 
+                  title="Publications" 
+                  items={extractedData.publications}
+                  onUpdate={(newPublications) => {
+                    setExtractedData(prev => ({
+                      ...prev,
+                      publications: newPublications
+                    }));
+                  }}
+                />
+                <StringArrayDisplay 
+                  title="Presentations" 
+                  items={extractedData.presentations}
+                  onUpdate={(newPresentations) => {
+                    setExtractedData(prev => ({
+                      ...prev,
+                      presentations: newPresentations
+                    }));
+                  }}
+                />
+                <HonorsDisplay 
+                  honors={extractedData.honorsAndDistinctions}
+                  onUpdate={(newHonors) => {
+                    setExtractedData(prev => ({ ...prev, honorsAndDistinctions: newHonors }));
+                  }}
+                />
+              </div>
             ) : (
               <p className="text-muted-foreground">No data available for this category.</p>
             )}
@@ -632,9 +624,3 @@ const MyCredentialsPage: FC = () => {
 };
 
 export default MyCredentialsPage;
-
-type CredentialCategory = {
-    id: number;
-    name: string;
-    displayOrder: number;
-};
