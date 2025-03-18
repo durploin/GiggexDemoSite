@@ -1,45 +1,6 @@
 import { DocumentField } from "@azure-rest/ai-document-intelligence";
 import OpenAI from "openai";
 
-export interface CVData {
-  personalInfo: {
-    name: string;
-    email: string;
-    phone: string;
-    location: string;
-  };
-  education: Array<{
-    degree: string;
-    institution: string;
-    year: string;
-  }>;
-  workExperience: Array<{
-    title: string;
-    company: string;
-    duration: string;
-    responsibilities: string[];
-  }>;
-  skills: string[];
-  certifications: string[];
-  publications: string[];
-  presentations: string[];
-  researchExperience: Array<{
-    title: string;
-    duration: string;
-    description: string;
-    supervisor: string;
-    institution: string;
-  }>;
-  honorsAndDistinctions: Array<{
-    title: string;
-    organization: string;
-    year: string;
-  }>;
-  otherSections: {
-    [customHeading: string]: string[];
-  };
-}
-
 if (!process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || !process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY) {
   throw new Error("Azure Document Intelligence credentials are not configured");
 }
@@ -140,7 +101,7 @@ export async function processCV(documentBuffer: Buffer): Promise<string | null> 
 
     try {
       const chatResponse = await openai.chat.completions.create({
-        model: "gpt-4o",
+        model: "gpt-4",
         messages: [
           {
             role: "system",
@@ -191,7 +152,9 @@ Fallback Rule:
 If uncertain, choose the closest tab. For instance, "Awards" could go under Additional Qualifications or Professional Activities, depending on context.
 
 Output Format:
-List the extracted sections under each tab name. If a tab has no matching data, it should be left blank.`
+List the extracted sections under each tab name. If a tab has no matching data, leave it empty.
+
+Remember to format your response with each tab as a heading followed by the content underneath. Do not use JSON format.`
           },
           {
             role: "user",
@@ -205,10 +168,7 @@ List the extracted sections under each tab name. If a tab has no matching data, 
         throw new Error('No content in GPT response');
       }
 
-      // Parse the GPT response
       const parsedCV = chatResponse.choices[0].message.content;
-
-      // Debug log the raw parsed data
       console.log('Raw GPT Response:', parsedCV);
 
       return parsedCV;
