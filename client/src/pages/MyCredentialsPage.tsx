@@ -31,23 +31,12 @@ const MyCredentialsPage: FC = () => {
 
     const sections = cvData.metadata.extractedData.split(/(?=^[A-Z][a-zA-Z\s&]+:)/m);
 
-    // Match the exact section titles from the ChatGPT output
-    const matchSection = {
-      'Medical Employment': sections.find(section => section.trim().startsWith('Medical Employment:')),
-      'Insurance': sections.find(section => section.trim().startsWith('Insurance Endowments:')),
-      // add other exact matches if needed
-    }[categoryName];
+    // Find the section that starts with the exact category name
+    const sectionMatch = sections.find(section => 
+      section.trim().startsWith(`${categoryName}:`)
+    );
 
-    if (!matchSection) {
-      // For other sections, try to match the category name directly
-      const defaultMatch = sections.find(section => 
-        section.trim().startsWith(`${categoryName}:`)
-      );
-      return defaultMatch ? defaultMatch.replace(`${categoryName}:`, '').trim() : null;
-    }
-
-    // For special sections, return the full content including subsections
-    return matchSection.replace(/^[^:]+:/, '').trim();
+    return sectionMatch ? sectionMatch.trim() : null;
   };
 
   // Add AI Extraction as a special category
