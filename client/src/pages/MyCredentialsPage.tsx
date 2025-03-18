@@ -434,22 +434,24 @@ export const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
-  // Extract CV data with default empty arrays
-  const extractedData = cvData?.metadata?.extractedData || {
-    education: [],
+  // Extract CV data from the metadata
+  const extractedData = cvData?.metadata || {
     workExperience: [],
-    medicalEmployment: [], // New section
-    teachingExperience: [], // New section
+    education: [],
     skills: [],
-    interests: [], // New section
     certifications: [],
     researchExperience: [],
     publications: [],
     presentations: [],
     honorsAndDistinctions: [],
-    professionalActivities: [], // New section
-    additionalQualifications: [] // New section
+    medicalEmployment: [],
+    teachingExperience: [],
+    interests: [],
+    professionalActivities: [],
+    additionalQualifications: []
   };
+
+  console.log('Extracted CV data:', extractedData);
 
   return (
     <div className="container mx-auto px-4 py-6">
@@ -487,7 +489,7 @@ export const MyCredentialsPage: FC = () => {
               </div>
             )}
             {category.name === 'Identification' ? (
-              // Keep existing Identification tab content unchanged
+              // Keep existing Identification tab content
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                   {/* Personal Information Fields */}
