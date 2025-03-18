@@ -15,17 +15,19 @@ interface CredentialCategory {
 const MyCredentialsPage: FC = () => {
   const { personalInfo } = useCredentialForm();
 
+  // Get the CV data that contains the ChatGPT response
   const { data: cvData } = useQuery({
     queryKey: ['/api/documents/cv'],
   });
 
+  // Get the categories that will become our tabs
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
   });
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
-  // Add AI Extraction as a special category
+  // Add AI Extraction as a special category at the end
   const allCategories = [
     ...sortedCategories,
     {
@@ -37,16 +39,22 @@ const MyCredentialsPage: FC = () => {
     }
   ];
 
-  // Split the extracted text into sections
+  // Get the raw text from the ChatGPT response
   const extractedText = cvData?.metadata?.extractedData || '';
+
+  // Object to store each section's content
   const sections: Record<string, string> = {};
 
-  // Split by double newlines to separate sections
+  // Split the text into sections (they're separated by double newlines)
   const sectionTexts = extractedText.split('\n\n');
+
+  // For each section, get its title and content
   sectionTexts.forEach(section => {
     const colonIndex = section.indexOf(':');
     if (colonIndex > -1) {
+      // Everything before the colon is the title
       const title = section.substring(0, colonIndex).trim();
+      // Everything after the colon is the content
       const content = section.substring(colonIndex + 1).trim();
       sections[title] = content;
     }
@@ -78,7 +86,7 @@ const MyCredentialsPage: FC = () => {
         <div className="h-px w-full bg-border mt-3" />
 
         {allCategories.map((category) => {
-          // Show the complete text in the AI Extraction tab
+          // For the AI Extraction tab, show the complete text
           if (category.name === "AI Extraction") {
             return (
               <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
