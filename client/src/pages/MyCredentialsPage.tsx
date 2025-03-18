@@ -30,13 +30,34 @@ const MyCredentialsPage: FC = () => {
     if (!cvData?.metadata?.extractedData) return null;
 
     const sections = cvData.metadata.extractedData.split(/(?=^[A-Z][a-zA-Z\s&]+:)/m);
+
+    // Special handling for Professional Experience section
+    if (categoryName === "Professional Experience") {
+      const professionalExp = sections.find(section => section.trim().startsWith("Professional Experience:"));
+      const medicalEmp = sections.find(section => section.trim().startsWith("Medical Employment:"));
+
+      let content = '';
+      if (professionalExp) {
+        content += professionalExp.replace("Professional Experience:", "").trim();
+      }
+      if (medicalEmp) {
+        content += "\n\nMedical Employment:\n" + medicalEmp.replace("Medical Employment:", "").trim();
+      }
+      return content || null;
+    }
+
+    // For Insurance section
+    if (categoryName === "Insurance") {
+      const sectionMatch = sections.find(section => section.trim().startsWith("Insurance:"));
+      return sectionMatch ? sectionMatch.replace("Insurance:", "").trim() : null;
+    }
+
+    // Default case for other sections
     const sectionMatch = sections.find(section => 
       section.trim().startsWith(`${categoryName}:`)
     );
 
     if (!sectionMatch) return null;
-
-    // Remove the section header and trim
     return sectionMatch.replace(`${categoryName}:`, '').trim();
   };
 
