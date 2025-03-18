@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { useCredentialForm } from '@/hooks/use-credential-form';
-import { mapCVtoCredentials } from '@/lib/mapCVData';
 
 interface CredentialCategory {
   id: number;
@@ -26,10 +25,30 @@ const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
-  // Map the CV data to credential categories
-  const mappedCredentials = cvData?.metadata?.extractedData 
-    ? mapCVtoCredentials(JSON.parse(cvData.metadata.extractedData))
-    : null;
+  // Simple function to get section content by exact tab name
+  const getSectionContent = (categoryName: string) => {
+    if (!cvData?.metadata?.extractedData) return null;
+
+    const fullText = cvData.metadata.extractedData;
+    const searchHeader = `${categoryName}:`;
+
+    // Find the start of our section
+    const startIndex = fullText.indexOf(searchHeader);
+    if (startIndex === -1) return null;
+
+    // Get everything after our header
+    const afterHeader = fullText.substring(startIndex + searchHeader.length);
+
+    // Find the next section (starts with a newline followed by any text and a colon)
+    const nextSectionMatch = afterHeader.match(/\n[^:\n]+:/);
+
+    // If there's a next section, only take content up to that point
+    const content = nextSectionMatch 
+      ? afterHeader.substring(0, nextSectionMatch.index)
+      : afterHeader;
+
+    return content.trim();
+  };
 
   // Add AI Extraction as a special category
   const allCategories = [
@@ -79,12 +98,12 @@ const MyCredentialsPage: FC = () => {
             );
           }
 
-          const categoryContent = mappedCredentials?.[category.name];
+          const sectionContent = getSectionContent(category.name);
 
           return (
             <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
               <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-                {categoryContent || `No data available for ${category.name}`}
+                {sectionContent || `No data available for ${category.name}`}
               </div>
             </TabsContent>
           );
