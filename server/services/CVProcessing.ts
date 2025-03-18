@@ -1,4 +1,4 @@
-import { DocumentField } from "@azure/ai-form-recognizer";
+import { DocumentField } from "@azure-rest/ai-document-intelligence";
 import OpenAI from "openai";
 
 export interface CVData {
@@ -51,7 +51,6 @@ if (!process.env.OPENAI_API_KEY) {
 const endpoint = process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT.replace(/\/$/, '');
 const apiKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
 
-// the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 export async function processCV(documentBuffer: Buffer): Promise<CVData | null> {
@@ -145,59 +144,127 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
         messages: [
           {
             role: "system",
-            content: `You are a professional CV parser. Extract and structure the provided CV text into JSON format. Account for variations in headings and unlabeled sections by inferring their content based on context. Use the following exact keys:
+            content: `You are a professional CV parser. Extract and structure the provided CV text into JSON format for a medical professional CV, organizing content into specific tabs. Use the following exact structure:
 
 {
   "personalInfo": {
-    "name": "full name",
-    "email": "email address",
-    "phone": "phone number",
-    "location": "complete address"
+    "firstName": "string",
+    "middleName": "string or null",
+    "lastName": "string",
+    "email": "string",
+    "phone": "string",
+    "address": "string",
+    "dateOfBirth": "string or null",
+    "nationality": "string or null"
   },
-  "education": [
-    {
-      "degree": "degree name",
-      "institution": "institution name",
-      "year": "year or date range"
-    }
-  ],
-  "certifications": ["certification with date"],
-  "publications": ["complete publication citation"],
-  "presentations": ["presentation with date and venue"],
-  "researchExperience": [
-    {
-      "title": "research title",
-      "duration": "time period", 
-      "description": "project description",
-      "supervisor": "supervisor name",
-      "institution": "institution name"
-    }
-  ],
-  "honorsAndDistinctions": [
-    {
-      "title": "honor/award name",
-      "organization": "organization name", 
-      "year": "year received"
-    }
-  ],
-  "otherSections": {
-    "customHeading": ["Extracted text under this heading"]
+  "workExperience": [{
+    "title": "string",
+    "company": "string",
+    "duration": "string",
+    "responsibilities": ["string"],
+    "location": "string or null",
+    "department": "string or null"
+  }],
+  "medicalEmployment": [{
+    "title": "string",
+    "company": "string",
+    "duration": "string",
+    "responsibilities": ["string"],
+    "specialty": "string or null",
+    "clinicalSkills": ["string"],
+    "procedures": ["string"],
+    "patientPopulation": "string or null"
+  }],
+  "teachingExperience": [{
+    "title": "string",
+    "company": "string",
+    "duration": "string",
+    "responsibilities": ["string"],
+    "coursesOrSubjects": ["string"],
+    "studentLevel": "string",
+    "teachingMethods": ["string"]
+  }],
+  "education": [{
+    "degree": "string",
+    "institution": "string",
+    "year": "string",
+    "location": "string or null",
+    "gpa": "string or null",
+    "specialization": "string or null"
+  }],
+  "continuingEducation": [{
+    "degree": "string",
+    "institution": "string",
+    "year": "string",
+    "location": "string or null"
+  }],
+  "licenses": [{
+    "type": "string",
+    "number": "string",
+    "issuingAuthority": "string",
+    "issueDate": "string",
+    "expirationDate": "string",
+    "status": "string"
+  }],
+  "certifications": [{
+    "name": "string",
+    "issuingOrganization": "string",
+    "issueDate": "string",
+    "expirationDate": "string or null",
+    "certificationNumber": "string or null"
+  }],
+  "skills": ["string"],
+  "specialties": ["string"],
+  "languages": ["string"],
+  "professionalActivities": ["string"],
+  "researchExperience": [{
+    "title": "string",
+    "institution": "string",
+    "duration": "string",
+    "supervisor": "string",
+    "description": "string",
+    "fundingSource": "string or null",
+    "researchArea": "string or null"
+  }],
+  "publications": [{
+    "title": "string",
+    "authors": ["string"],
+    "journal": "string or null",
+    "year": "string",
+    "doi": "string or null"
+  }],
+  "presentations": [{
+    "title": "string",
+    "venue": "string",
+    "date": "string",
+    "type": "string"
+  }],
+  "honorsAndDistinctions": [{
+    "title": "string",
+    "organization": "string",
+    "year": "string",
+    "description": "string or null"
+  }],
+  "researchInterests": ["string"],
+  "grantsFunding": ["string"],
+  "immigrationStatus": {
+    "visaType": "string or null",
+    "visaExpiry": "string or null",
+    "workAuthorization": "string or null",
+    "countryOfOrigin": "string or null"
   }
 }
 
 Instructions:
-1. Map similar headings or content to the correct key. For example:
-   - "Honors and Distinctions", "Awards", and "Achievements" should all map to honorsAndDistinctions.
-   - Unlabeled sections containing personal contact details should map to personalInfo.
-   - Variations like "Training", "Certifications and Licenses" should map to certifications.
-
-2. Infer content based on context. If the heading is ambiguous or missing, use the content to determine the appropriate category.
-
-3. For unknown headings or sections that don't fit the provided keys, include them under otherSections and preserve the original heading as a key.
-
-4. Preserve the exact text from the document without summarizing or rewriting.
-
-5. If any field is missing, return an empty string or array (e.g., "honorsAndDistinctions": []).`
+1. Identify sections based on both headings and content context
+2. Map medical-specific sections appropriately (e.g., clinical experience to medicalEmployment)
+3. Maintain chronological order within each section
+4. Include all dates and durations in consistent format
+5. Split compound fields into arrays where appropriate
+6. If a section is empty or not found, include it with empty arrays or null values
+7. Do not summarize or modify the original text content
+8. For specialties, extract both explicit mentions and implied specialties from experience
+9. Include visa/immigration information only if explicitly stated`
           },
           {
             role: "user",
@@ -218,7 +285,6 @@ Instructions:
       // Debug log the raw parsed data
       console.log('Raw GPT Response:', JSON.stringify(parsedCV, null, 2));
 
-      // Direct mapping since we specified the exact structure in the prompt
       return parsedCV as CVData;
 
     } catch (error) {
