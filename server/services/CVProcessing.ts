@@ -53,7 +53,7 @@ const apiKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-export async function processCV(documentBuffer: Buffer): Promise<any> {
+export async function processCV(documentBuffer: Buffer): Promise<CVData | null> {
   try {
     // Call Azure Document Intelligence REST API for layout extraction
     const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-layout:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit`;
@@ -139,9 +139,8 @@ export async function processCV(documentBuffer: Buffer): Promise<any> {
     }
 
     try {
-      console.log('Calling GPT-4 for CV parsing...');
       const chatResponse = await openai.chat.completions.create({
-        model: "gpt-4", // Changed from non-existent "gpt-4o"
+        model: "gpt-4o",
         messages: [
           {
             role: "system",
@@ -254,14 +253,26 @@ export async function processCV(documentBuffer: Buffer): Promise<any> {
     "workAuthorization": "string or null",
     "countryOfOrigin": "string or null"
   }
-}`
+}
+
+Instructions:
+1. Identify sections based on both headings and content context
+2. Map medical-specific sections appropriately (e.g., clinical experience to medicalEmployment)
+3. Maintain chronological order within each section
+4. Include all dates and durations in consistent format
+5. Split compound fields into arrays where appropriate
+6. If a section is empty or not found, include it with empty arrays or null values
+7. Do not summarize or modify the original text content
+8. For specialties, extract both explicit mentions and implied specialties from experience
+9. Include visa/immigration information only if explicitly stated`
           },
           {
             role: "user",
             content: `Parse this complete CV:\n\n${documentText}`
           }
         ],
-        response_format: { type: "json_object" }
+        response_format: { type: "json_object" },
+        max_tokens: 4000
       });
 
       if (!chatResponse.choices[0].message.content) {
@@ -274,7 +285,7 @@ export async function processCV(documentBuffer: Buffer): Promise<any> {
       // Debug log the raw parsed data
       console.log('Raw GPT Response:', JSON.stringify(parsedCV, null, 2));
 
-      return parsedCV;
+      return parsedCV as CVData;
 
     } catch (error) {
       console.error('Error processing CV data:', error);

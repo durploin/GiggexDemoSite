@@ -7,7 +7,14 @@ import { Label } from "@/components/ui/label";
 import { useCredentialForm } from '@/hooks/use-credential-form';
 import { CVData } from '@/types/cv';
 import { Button } from "@/components/ui/button";
-import { mapCVtoCredentials } from '@/lib/mapCVData';
+
+interface CredentialCategory {
+  id: number;
+  name: string;
+  description: string | null;
+  required: boolean;
+  displayOrder: number;
+}
 
 // Component to display arrays of strings with edit functionality
 const StringArrayDisplay: FC<{ title: string; items: string[] }> = ({ title, items = [] }) => {
@@ -173,6 +180,7 @@ const CertificationDisplay: FC<{ title: string; certifications: CVData['certific
   );
 };
 
+// Component to display work experience with edit functionality
 const WorkExperienceDisplay: FC<{ title?: string; experiences: CVData['workExperience'] }> = ({ title = "Work Experience", experiences = [] }) => {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editedExperience, setEditedExperience] = useState<any>(null);
@@ -284,6 +292,7 @@ const WorkExperienceDisplay: FC<{ title?: string; experiences: CVData['workExper
   );
 };
 
+// Component to display education with edit functionality
 const EducationDisplay: FC<{ education: CVData['education'] }> = ({ education = [] }) => {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editedEducation, setEditedEducation] = useState<any>(null);
@@ -364,6 +373,7 @@ const EducationDisplay: FC<{ education: CVData['education'] }> = ({ education = 
   );
 };
 
+// Component to display research experience with edit functionality
 const ResearchDisplay: FC<{ research: CVData['researchExperience'] }> = ({ research = [] }) => {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editedResearch, setEditedResearch] = useState<any>(null);
@@ -458,6 +468,7 @@ const ResearchDisplay: FC<{ research: CVData['researchExperience'] }> = ({ resea
   );
 };
 
+// Component to display honors and distinctions with edit functionality
 const HonorsDisplay: FC<{ honors: CVData['honorsAndDistinctions'] }> = ({ honors = [] }) => {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editedHonor, setEditedHonor] = useState<any>(null);
@@ -538,40 +549,15 @@ const HonorsDisplay: FC<{ honors: CVData['honorsAndDistinctions'] }> = ({ honors
   );
 };
 
-interface CredentialCategory {
-  id: number;
-  name: string;
-  description: string | null;
-  required: boolean;
-  displayOrder: number;
-}
-
 export const MyCredentialsPage: FC = () => {
   const { personalInfo, setPersonalInfo } = useCredentialForm();
 
-  // Query for getting all documents with shorter polling interval
-  const { data: documents = [], refetch } = useQuery({
-    queryKey: ['/api/documents'],
-    refetchInterval: 2000, // Poll every 2 seconds to catch new uploads faster
+  const { data: cvData } = useQuery({
+    queryKey: ['/api/documents/cv'],
+    onSuccess: (data) => {
+      console.log('CV Data received:', data);
+    }
   });
-
-  // Get the latest CV document
-  const latestCV = documents
-    .filter(doc => doc.document_type === 'cv')
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
-
-  // Get the raw extracted data from metadata
-  const extractedData = latestCV?.metadata?.extractedData || {};
-
-  // Map the extracted data to our credential structure
-  const mappedData = mapCVtoCredentials(extractedData);
-
-  // Debug logs
-  console.log('Latest CV Document:', latestCV);
-  console.log('Raw extracted data:', extractedData);
-  console.log('Mapped credential data:', mappedData);
-  console.log('All documents:', documents);
-  console.log('Latest CV metadata:', latestCV?.metadata);
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
@@ -579,19 +565,29 @@ export const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
+  // Just use the extractedData directly - it already has the structure we need
+  const extractedData = cvData?.metadata?.extractedData || {};
+
+  // Debug logs
+  console.log('Raw CV Data:', cvData);
+  console.log('Extracted data structure:', extractedData);
+
   return (
     <div className="container mx-auto px-4 py-6">
       <Tabs defaultValue={sortedCategories[0]?.id.toString() || "1"} className="w-full">
-        <TabsList className="w-full h-auto flex-wrap gap-3 justify-start bg-transparent p-0">
+        <TabsList className="w-full h-auto flex-wrap gap-3 justify-start bg-transparent p-0 mb-0">
           {sortedCategories.map((category) => (
             <TabsTrigger
               key={category.id}
               value={category.id.toString()}
               className={cn(
-                "data-[state=active]:bg-primary",
-                "data-[state=active]:text-primary-foreground",
-                "border-2",
-                "rounded-none"
+                "border-2 rounded-none",
+                "px-4 py-2",
+                "hover:bg-accent hover:text-accent-foreground",
+                "data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary",
+                "data-[state=active]:shadow-none",
+                "transition-colors",
+                "whitespace-nowrap"
               )}
             >
               {category.name}
@@ -605,14 +601,16 @@ export const MyCredentialsPage: FC = () => {
           <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
             {category.name === 'Immigration' ? (
               <div>
-                <h3 className="font-semibold text-xl mb-4">Raw CV Data:</h3>
-                <pre className="whitespace-pre-wrap bg-muted p-4 rounded-md overflow-auto max-h-[500px]">
-                  {JSON.stringify(latestCV?.metadata || {}, null, 2)}
+                <h3>Raw CV Data:</h3>
+                <pre className="whitespace-pre-wrap bg-muted p-4 rounded">
+                  {JSON.stringify(cvData, null, 2)}
                 </pre>
               </div>
             ) : category.name === 'Identification' ? (
+              // Keep existing Identification tab content unchanged
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
+                  {/* Personal Information Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="firstName" className="text-xs">First Name</Label>
                     <Input
@@ -658,6 +656,8 @@ export const MyCredentialsPage: FC = () => {
                       className="rounded-none h-8"
                     />
                   </div>
+
+                  {/* Address Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="address1" className="text-xs">Address 1</Label>
                     <Input
@@ -703,6 +703,8 @@ export const MyCredentialsPage: FC = () => {
                       className="rounded-none h-8"
                     />
                   </div>
+
+                  {/* ID Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="licenseNumber" className="text-xs">License Number</Label>
                     <Input
@@ -748,6 +750,8 @@ export const MyCredentialsPage: FC = () => {
                       className="rounded-none h-8"
                     />
                   </div>
+
+                  {/* Military Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="rank" className="text-xs">Rank</Label>
                     <Input
@@ -775,6 +779,8 @@ export const MyCredentialsPage: FC = () => {
                       className="rounded-none h-8"
                     />
                   </div>
+
+                  {/* Physical Characteristics */}
                   <div className="space-y-0.5">
                     <Label htmlFor="stateIdNumber" className="text-xs">State ID Number</Label>
                     <Input
@@ -824,28 +830,28 @@ export const MyCredentialsPage: FC = () => {
               </div>
             ) : category.name === 'Education' ? (
               <div className="space-y-8">
-                <EducationDisplay education={mappedData.education} />
+                <EducationDisplay education={extractedData.education} />
               </div>
             ) : category.name === 'Professional Experience' ? (
               <div className="space-y-8">
-                <WorkExperienceDisplay title="General Work Experience" experiences={mappedData.workExperience} />
-                <WorkExperienceDisplay title="Medical Employment" experiences={mappedData.medicalEmployment} />
-                <WorkExperienceDisplay title="Teaching Experience" experiences={mappedData.teachingExperience} />
+                <WorkExperienceDisplay title="General Work Experience" experiences={extractedData.workExperience} />
+                <WorkExperienceDisplay title="Medical Employment" experiences={extractedData.medicalEmployment} />
+                <WorkExperienceDisplay title="Teaching Experience" experiences={extractedData.teachingExperience} />
               </div>
             ) : category.name === 'Certifications' ? (
               <div className="space-y-8">
-                <CertificationDisplay title="Certifications" certifications={mappedData.certifications} />
-                <StringArrayDisplay title="Skills" items={mappedData.skills} />
-                <StringArrayDisplay title="Professional Activities" items={mappedData.professionalActivities} />
-                <StringArrayDisplay title="Additional Qualifications" items={mappedData.additionalQualifications} />
-                <StringArrayDisplay title="Interests" items={mappedData.interests} />
+                <CertificationDisplay title="Certifications" certifications={extractedData.certifications} />
+                <StringArrayDisplay title="Skills" items={extractedData.skills} />
+                <StringArrayDisplay title="Professional Activities" items={extractedData.professionalActivities} />
+                <StringArrayDisplay title="Additional Qualifications" items={extractedData.additionalQualifications} />
+                <StringArrayDisplay title="Interests" items={extractedData.interests} />
               </div>
             ) : category.name === 'Research' ? (
               <div className="space-y-8">
-                <ResearchDisplay research={mappedData.researchExperience} />
-                <StringArrayDisplay title="Publications" items={mappedData.publications.map(p => `${p.title} (${p.year})`)} />
-                <StringArrayDisplay title="Presentations" items={mappedData.presentations.map(p => `${p.title} - ${p.venue} (${p.date})`)} />
-                <HonorsDisplay honors={mappedData.honorsAndDistinctions} />
+                <ResearchDisplay research={extractedData.researchExperience} />
+                <StringArrayDisplay title="Publications" items={extractedData.publications} />
+                <StringArrayDisplay title="Presentations" items={extractedData.presentations} />
+                <HonorsDisplay honors={extractedData.honorsAndDistinctions} />
               </div>
             ) : (
               <p className="text-muted-foreground">No data available for this category.</p>
