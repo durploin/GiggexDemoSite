@@ -25,11 +25,6 @@ const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
-  // Parse the JSON data once
-  const parsedData = cvData?.metadata?.extractedData 
-    ? JSON.parse(cvData.metadata.extractedData)
-    : null;
-
   // Add AI Extraction as a special category
   const allCategories = [
     ...sortedCategories,
@@ -41,6 +36,21 @@ const MyCredentialsPage: FC = () => {
       displayOrder: 999
     }
   ];
+
+  // Split the extracted text into sections
+  const extractedText = cvData?.metadata?.extractedData || '';
+  const sections: Record<string, string> = {};
+
+  // Split by double newlines to separate sections
+  const sectionTexts = extractedText.split('\n\n');
+  sectionTexts.forEach(section => {
+    const colonIndex = section.indexOf(':');
+    if (colonIndex > -1) {
+      const title = section.substring(0, colonIndex).trim();
+      const content = section.substring(colonIndex + 1).trim();
+      sections[title] = content;
+    }
+  });
 
   return (
     <div className="container mx-auto px-4 py-6">
@@ -68,22 +78,22 @@ const MyCredentialsPage: FC = () => {
         <div className="h-px w-full bg-border mt-3" />
 
         {allCategories.map((category) => {
-          // Show the complete JSON data in the AI Extraction tab
+          // Show the complete text in the AI Extraction tab
           if (category.name === "AI Extraction") {
             return (
               <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
                 <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-                  {cvData?.metadata?.extractedData || 'No CV data available'}
+                  {extractedText || 'No CV data available'}
                 </div>
               </TabsContent>
             );
           }
 
-          // For each regular tab, show only its section from the parsed data
+          // For each regular tab, show only its matching section
           return (
             <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
               <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-                {parsedData?.[category.name] || `No data available for ${category.name}`}
+                {sections[category.name] || `No data available for ${category.name}`}
               </div>
             </TabsContent>
           );
