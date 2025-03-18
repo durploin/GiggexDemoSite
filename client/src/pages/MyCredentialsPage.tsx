@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCredentialForm } from '@/hooks/use-credential-form';
+import { mapCVtoCredentials } from '@/lib/mapCVData';
 
 interface CredentialCategory {
   id: number;
@@ -88,6 +89,27 @@ export const MyCredentialsPage: FC = () => {
     }
   });
 
+  // Query CV data
+  const { data: cvData } = useQuery({
+    queryKey: ['/api/documents/latest-cv'],
+    onSuccess: (data) => {
+      if (data?.metadata?.extractedData) {
+        const mappedData = mapCVtoCredentials(data.metadata.extractedData);
+        setPersonalInfo(prev => ({
+          ...prev,
+          workExperience: mappedData.workExperience,
+          education: mappedData.education,
+          skills: mappedData.skills,
+          certifications: mappedData.certifications,
+          researchExperience: mappedData.researchExperience,
+          publications: mappedData.publications,
+          presentations: mappedData.presentations,
+          honorsAndDistinctions: mappedData.honorsAndDistinctions
+        }));
+      }
+    }
+  });
+
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
   });
@@ -121,7 +143,106 @@ export const MyCredentialsPage: FC = () => {
 
         {sortedCategories.map((category) => (
           <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
-            {category.name === 'Research' ? (
+            {category.name === 'Professional Experience' ? (
+              <div className="space-y-8">
+                {/* Work Experience Section */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Work Experience</h3>
+                  {personalInfo.workExperience?.map((exp, index) => (
+                    <div key={index} className="border p-4 space-y-2">
+                      <div className="font-medium">{exp.title}</div>
+                      <div>{exp.company}</div>
+                      <div className="text-sm text-muted-foreground">{exp.duration}</div>
+                      <ul className="list-disc list-inside space-y-1">
+                        {exp.responsibilities.map((resp, idx) => (
+                          <li key={idx} className="text-sm">{resp}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Education Section */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Education</h3>
+                  {personalInfo.education?.map((edu, index) => (
+                    <div key={index} className="border p-4">
+                      <div className="font-medium">{edu.degree}</div>
+                      <div>{edu.institution}</div>
+                      <div className="text-sm text-muted-foreground">{edu.year}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Skills Section */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Skills</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {personalInfo.skills?.map((skill, index) => (
+                      <div key={index} className="bg-accent px-3 py-1 rounded-full text-sm">
+                        {skill}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Certifications Section */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Certifications</h3>
+                  <ul className="list-disc list-inside space-y-2">
+                    {personalInfo.certifications?.map((cert, index) => (
+                      <li key={index}>{cert}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Research Experience Section */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Research Experience</h3>
+                  {personalInfo.researchExperience?.map((research, index) => (
+                    <div key={index} className="border p-4 space-y-2">
+                      <div className="font-medium">{research.title}</div>
+                      <div>{research.institution}</div>
+                      <div className="text-sm text-muted-foreground">{research.duration}</div>
+                      <div>Supervisor: {research.supervisor}</div>
+                      <p className="text-sm">{research.description}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Publications Section */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Publications</h3>
+                  <ul className="list-disc list-inside space-y-2">
+                    {personalInfo.publications?.map((pub, index) => (
+                      <li key={index}>{pub}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Presentations Section */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Presentations</h3>
+                  <ul className="list-disc list-inside space-y-2">
+                    {personalInfo.presentations?.map((pres, index) => (
+                      <li key={index}>{pres}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Honors and Distinctions Section */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Honors and Distinctions</h3>
+                  {personalInfo.honorsAndDistinctions?.map((honor, index) => (
+                    <div key={index} className="border p-4">
+                      <div className="font-medium">{honor.title}</div>
+                      <div>{honor.organization}</div>
+                      <div className="text-sm text-muted-foreground">{honor.year}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : category.name === 'Research' ? (
               <div className="space-y-8">
                 <div>
                   <h3 className="text-lg font-semibold mb-2">Driver's License Data</h3>
