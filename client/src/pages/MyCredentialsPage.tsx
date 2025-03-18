@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCredentialForm } from '@/hooks/use-credential-form';
+import { CVData } from '@/types/cv';
 
 interface CredentialCategory {
   id: number;
@@ -14,6 +15,99 @@ interface CredentialCategory {
   displayOrder: number;
 }
 
+// Component to display arrays of strings
+const StringArrayDisplay: FC<{ title: string; items: string[] }> = ({ title, items }) => (
+  <div className="space-y-2">
+    <h3 className="font-semibold text-lg">{title}</h3>
+    {items.length > 0 ? (
+      <ul className="list-disc pl-5 space-y-1">
+        {items.map((item, index) => (
+          <li key={index}>{item}</li>
+        ))}
+      </ul>
+    ) : (
+      <p className="text-muted-foreground">No {title.toLowerCase()} found</p>
+    )}
+  </div>
+);
+
+// Component to display work experience
+const WorkExperienceDisplay: FC<{ experiences: CVData['workExperience'] }> = ({ experiences }) => (
+  <div className="space-y-4">
+    <h3 className="font-semibold text-lg">Work Experience</h3>
+    {experiences.length > 0 ? (
+      experiences.map((exp, index) => (
+        <div key={index} className="border p-4 space-y-2">
+          <h4 className="font-medium">{exp.title}</h4>
+          <p className="text-sm text-muted-foreground">{exp.company} • {exp.duration}</p>
+          <ul className="list-disc pl-5 space-y-1">
+            {exp.responsibilities.map((resp, idx) => (
+              <li key={idx} className="text-sm">{resp}</li>
+            ))}
+          </ul>
+        </div>
+      ))
+    ) : (
+      <p className="text-muted-foreground">No work experience found</p>
+    )}
+  </div>
+);
+
+// Component to display education
+const EducationDisplay: FC<{ education: CVData['education'] }> = ({ education }) => (
+  <div className="space-y-4">
+    <h3 className="font-semibold text-lg">Education</h3>
+    {education.length > 0 ? (
+      education.map((edu, index) => (
+        <div key={index} className="border p-4">
+          <h4 className="font-medium">{edu.degree}</h4>
+          <p className="text-sm text-muted-foreground">{edu.institution} • {edu.year}</p>
+        </div>
+      ))
+    ) : (
+      <p className="text-muted-foreground">No education records found</p>
+    )}
+  </div>
+);
+
+// Component to display research experience
+const ResearchDisplay: FC<{ research: CVData['researchExperience'] }> = ({ research }) => (
+  <div className="space-y-4">
+    <h3 className="font-semibold text-lg">Research Experience</h3>
+    {research.length > 0 ? (
+      research.map((res, index) => (
+        <div key={index} className="border p-4 space-y-2">
+          <h4 className="font-medium">{res.title}</h4>
+          <p className="text-sm text-muted-foreground">
+            {res.institution} • {res.duration}
+          </p>
+          <p className="text-sm">Supervisor: {res.supervisor}</p>
+          <p className="text-sm">{res.description}</p>
+        </div>
+      ))
+    ) : (
+      <p className="text-muted-foreground">No research experience found</p>
+    )}
+  </div>
+);
+
+// Component to display honors and distinctions
+const HonorsDisplay: FC<{ honors: CVData['honorsAndDistinctions'] }> = ({ honors }) => (
+  <div className="space-y-4">
+    <h3 className="font-semibold text-lg">Honors and Distinctions</h3>
+    {honors.length > 0 ? (
+      honors.map((honor, index) => (
+        <div key={index} className="border p-4">
+          <h4 className="font-medium">{honor.title}</h4>
+          <p className="text-sm text-muted-foreground">{honor.organization} • {honor.year}</p>
+        </div>
+      ))
+    ) : (
+      <p className="text-muted-foreground">No honors or distinctions found</p>
+    )}
+  </div>
+);
+
 export const MyCredentialsPage: FC = () => {
   const { personalInfo, setPersonalInfo } = useCredentialForm();
 
@@ -22,11 +116,10 @@ export const MyCredentialsPage: FC = () => {
     queryKey: ['/api/documents/latest-cv']
   });
 
-  // Query driver's license data
+  // Keep existing queries
   const { data: licenseData } = useQuery({
     queryKey: ['/api/documents/latest-license'],
     onSuccess: (data) => {
-      console.log('License data received:', data);
       if (data?.metadata) {
         const newState = {
           ...personalInfo,
@@ -42,17 +135,15 @@ export const MyCredentialsPage: FC = () => {
           zipCode: data.metadata.zipCode,
           sex: data.metadata.sex
         };
-        console.log('Setting new state:', newState);
         setPersonalInfo(newState);
       }
     }
   });
 
-  // Query passport data
+  // Keep other existing queries unchanged
   const { data: passportData } = useQuery({
     queryKey: ['/api/documents/latest-passport'],
     onSuccess: (data) => {
-      console.log('Passport data received:', data);
       if (data?.metadata) {
         setPersonalInfo(prev => ({
           ...prev,
@@ -64,11 +155,9 @@ export const MyCredentialsPage: FC = () => {
     }
   });
 
-  // Query state ID data
   const { data: stateIdData } = useQuery({
     queryKey: ['/api/documents/latest-state-id'],
     onSuccess: (data) => {
-      console.log('State ID data received:', data);
       if (data?.metadata) {
         setPersonalInfo(prev => ({
           ...prev,
@@ -82,11 +171,9 @@ export const MyCredentialsPage: FC = () => {
     }
   });
 
-  // Query military ID data
   const { data: militaryIdData } = useQuery({
     queryKey: ['/api/documents/latest-military-id'],
     onSuccess: (data) => {
-      console.log('Military ID data received:', data);
       if (data?.metadata) {
         setPersonalInfo(prev => ({
           ...prev,
@@ -145,6 +232,7 @@ export const MyCredentialsPage: FC = () => {
         {sortedCategories.map((category) => (
           <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
             {category.name === 'Identification' ? (
+              // Keep existing Identification tab content unchanged
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                   {/* Personal Information Fields */}
@@ -365,8 +453,25 @@ export const MyCredentialsPage: FC = () => {
                   </div>
                 </div>
               </div>
+            ) : category.name === 'Work History' ? (
+              <div className="space-y-8">
+                <WorkExperienceDisplay experiences={extractedData.workExperience} />
+                <EducationDisplay education={extractedData.education} />
+                <ResearchDisplay research={extractedData.researchExperience} />
+              </div>
+            ) : category.name === 'Qualifications' ? (
+              <div className="space-y-8">
+                <StringArrayDisplay title="Skills" items={extractedData.skills} />
+                <StringArrayDisplay title="Certifications" items={extractedData.certifications} />
+              </div>
+            ) : category.name === 'Publications & Presentations' ? (
+              <div className="space-y-8">
+                <StringArrayDisplay title="Publications" items={extractedData.publications} />
+                <StringArrayDisplay title="Presentations" items={extractedData.presentations} />
+                <HonorsDisplay honors={extractedData.honorsAndDistinctions} />
+              </div>
             ) : (
-              <p>No data available for this category.</p>
+              <p className="text-muted-foreground">No data available for this category.</p>
             )}
           </TabsContent>
         ))}
