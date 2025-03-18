@@ -36,7 +36,10 @@ const MyCredentialsPage: FC = () => {
       section.trim().startsWith(`${categoryName}:`)
     );
 
-    return sectionMatch ? sectionMatch.trim() : null;
+    if (!sectionMatch) return null;
+
+    // Remove the section header and return just the content
+    return sectionMatch.replace(`${categoryName}:`, '').trim();
   };
 
   // Add AI Extraction as a special category
