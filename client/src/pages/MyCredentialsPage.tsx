@@ -434,7 +434,7 @@ export const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
-  // Extract CV data from the metadata.extractedData
+  // Update the data extraction
   const extractedData = {
     workExperience: cvData?.metadata?.extractedData?.workExperience || [],
     education: cvData?.metadata?.extractedData?.education || [],
@@ -448,7 +448,8 @@ export const MyCredentialsPage: FC = () => {
     teachingExperience: cvData?.metadata?.extractedData?.teachingExperience || [],
     interests: cvData?.metadata?.extractedData?.interests || [],
     professionalActivities: cvData?.metadata?.extractedData?.professionalActivities || [],
-    additionalQualifications: cvData?.metadata?.extractedData?.additionalQualifications || []
+    additionalQualifications: cvData?.metadata?.extractedData?.additionalQualifications || [],
+    personalInfo: cvData?.metadata?.extractedData?.personalInfo || {}
   };
 
   // Debug logs
