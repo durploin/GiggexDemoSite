@@ -1,15 +1,31 @@
 import { CVData } from "@/types/cv";
 
-// Simple mapping function to convert CV data to the form fields
+// Maps CV data to the appropriate credential tabs
 export function mapCVtoCredentials(cvData: CVData) {
   return {
+    // Professional Experience tab
     workExperience: cvData.workExperience || [],
+
+    // Education tab
     education: cvData.education || [],
-    skills: cvData.skills || [],
+
+    // Certifications tab
     certifications: cvData.certifications || [],
+
+    // Professional References tab (using research experience as references)
     researchExperience: cvData.researchExperience || [],
+
+    // Research tab
     publications: cvData.publications || [],
     presentations: cvData.presentations || [],
-    honorsAndDistinctions: cvData.honorsAndDistinctions || []
+
+    // Professional Experience tab (additional recognition)
+    honorsAndDistinctions: cvData.honorsAndDistinctions || [],
+
+    // Skills are mapped to Professional Experience section
+    skills: cvData.skills || [],
+
+    // Any other sections go to otherSections
+    otherSections: cvData.otherSections || {}
   };
 }
