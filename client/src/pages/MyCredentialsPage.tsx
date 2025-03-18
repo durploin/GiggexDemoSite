@@ -1,4 +1,4 @@
-import { FC, useState } from 'react';
+import { FC } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
@@ -13,7 +13,7 @@ interface CredentialCategory {
 }
 
 const MyCredentialsPage: FC = () => {
-  const { personalInfo, setPersonalInfo } = useCredentialForm();
+  const { personalInfo } = useCredentialForm();
 
   const { data: cvData } = useQuery({
     queryKey: ['/api/documents/cv'],
@@ -42,11 +42,11 @@ const MyCredentialsPage: FC = () => {
   const allCategories = [
     ...sortedCategories,
     {
-      id: -1, // Special ID for our custom tab
+      id: -1,
       name: "AI Extraction",
       description: "Complete AI-extracted CV data",
       required: false,
-      displayOrder: 999 // Place it at the end
+      displayOrder: 999
     }
   ];
 
@@ -76,7 +76,6 @@ const MyCredentialsPage: FC = () => {
         <div className="h-px w-full bg-border mt-3" />
 
         {allCategories.map((category) => {
-          // Special handling for AI Extraction tab
           if (category.name === "AI Extraction") {
             return (
               <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
@@ -87,8 +86,9 @@ const MyCredentialsPage: FC = () => {
             );
           }
 
-          // For all other tabs, show their specific section
+          // Get the content for the current tab
           const sectionContent = getSectionContent(category.name);
+
           return (
             <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
               <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
