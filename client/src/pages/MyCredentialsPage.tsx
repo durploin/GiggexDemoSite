@@ -93,19 +93,28 @@ export const MyCredentialsPage: FC = () => {
   const { data: cvData } = useQuery({
     queryKey: ['/api/documents/latest-cv'],
     onSuccess: (data) => {
+      console.log('CV Data received:', data);
       if (data?.metadata?.extractedData) {
+        console.log('Extracted CV data:', data.metadata.extractedData);
         const mappedData = mapCVtoCredentials(data.metadata.extractedData);
-        setPersonalInfo(prev => ({
-          ...prev,
-          workExperience: mappedData.workExperience,
-          education: mappedData.education,
-          skills: mappedData.skills,
-          certifications: mappedData.certifications,
-          researchExperience: mappedData.researchExperience,
-          publications: mappedData.publications,
-          presentations: mappedData.presentations,
-          honorsAndDistinctions: mappedData.honorsAndDistinctions
-        }));
+        console.log('Mapped CV data:', mappedData);
+        setPersonalInfo(prev => {
+          const newState = {
+            ...prev,
+            workExperience: mappedData.workExperience,
+            education: mappedData.education,
+            skills: mappedData.skills,
+            certifications: mappedData.certifications,
+            researchExperience: mappedData.researchExperience,
+            publications: mappedData.publications,
+            presentations: mappedData.presentations,
+            honorsAndDistinctions: mappedData.honorsAndDistinctions
+          };
+          console.log('New personal info state:', newState);
+          return newState;
+        });
+      } else {
+        console.log('No CV data found in response');
       }
     }
   });
