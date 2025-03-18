@@ -461,22 +461,22 @@ export const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
-  // Extract CV data directly from the response structure
-  const extractedData = {
-    workExperience: cvData?.metadata?.extractedData?.workExperience || [],
-    education: cvData?.metadata?.extractedData?.education || [],
-    skills: cvData?.metadata?.extractedData?.skills || [],
-    certifications: cvData?.metadata?.extractedData?.certifications || [],
-    researchExperience: cvData?.metadata?.extractedData?.researchExperience || [],
-    publications: cvData?.metadata?.extractedData?.publications || [],
-    presentations: cvData?.metadata?.extractedData?.presentations || [],
-    honorsAndDistinctions: cvData?.metadata?.extractedData?.honorsAndDistinctions || [],
-    medicalEmployment: cvData?.metadata?.extractedData?.medicalEmployment || [],
-    teachingExperience: cvData?.metadata?.extractedData?.teachingExperience || [],
-    interests: cvData?.metadata?.extractedData?.interests || [],
-    professionalActivities: cvData?.metadata?.extractedData?.professionalActivities || [],
-    additionalQualifications: cvData?.metadata?.extractedData?.additionalQualifications || [],
-    personalInfo: cvData?.metadata?.extractedData?.personalInfo || {}
+  // Extract CV data correctly from the nested structure
+  const extractedData = cvData?.metadata?.extractedData || {
+    workExperience: [],
+    education: [],
+    skills: [],
+    certifications: [],
+    researchExperience: [],
+    publications: [],
+    presentations: [],
+    honorsAndDistinctions: [],
+    medicalEmployment: [],
+    teachingExperience: [],
+    interests: [],
+    professionalActivities: [],
+    additionalQualifications: [],
+    personalInfo: {}
   };
 
   // Debug logs
