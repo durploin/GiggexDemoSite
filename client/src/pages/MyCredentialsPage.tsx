@@ -717,34 +717,34 @@ export const MyCredentialsPage: FC = () => {
             ) : category.name === 'Education' ? (
               <div className="space-y-8">
                 <EducationDisplay education={extractedData.education} />
-                <StringArrayDisplay title="Academic Achievements" items={extractedData.academicAchievements} />
-                <StringArrayDisplay title="Educational Licenses" items={extractedData.educationalLicenses} />
+                <StringArrayDisplay title="Academic Achievements" items={extractedData.otherSections?.["Academic Achievements"]} />
+                <StringArrayDisplay title="Educational Licenses" items={extractedData.otherSections?.["Educational Licenses"]} />
               </div>
             ) : category.name === 'Professional Experience' ? (
               <div className="space-y-8">
                 <WorkExperienceDisplay title="General Work Experience" experiences={extractedData.workExperience} />
-                <WorkExperienceDisplay title="Medical Employment" experiences={extractedData.medicalEmployment} />
-                <WorkExperienceDisplay title="Teaching Experience" experiences={extractedData.teachingExperience} />
-                <StringArrayDisplay title="Clinical Experience" items={extractedData.clinicalExperience} />
-                <StringArrayDisplay title="Professional Memberships" items={extractedData.professionalMemberships} />
+                <WorkExperienceDisplay title="Medical Employment" experiences={extractedData.otherSections?.["Medical Employment"]} />
+                <WorkExperienceDisplay title="Teaching Experience" experiences={extractedData.otherSections?.["Teaching Experience"]} />
+                <StringArrayDisplay title="Clinical Experience" items={extractedData.otherSections?.["Clinical Experience"]} />
+                <StringArrayDisplay title="Professional Memberships" items={extractedData.otherSections?.["Professional Memberships"]} />
               </div>
             ) : category.name === 'Certifications' ? (
               <div className="space-y-8">
                 <StringArrayDisplay title="Certifications" items={extractedData.certifications} />
                 <StringArrayDisplay title="Skills" items={extractedData.skills} />
-                <StringArrayDisplay title="Professional Activities" items={extractedData.professionalActivities} />
-                <StringArrayDisplay title="Additional Qualifications" items={extractedData.additionalQualifications} />
-                <StringArrayDisplay title="Interests" items={extractedData.interests} />
-                <StringArrayDisplay title="Technical Skills" items={extractedData.technicalSkills} />
-                <StringArrayDisplay title="Languages" items={extractedData.languages} />
+                <StringArrayDisplay title="Professional Activities" items={extractedData.otherSections?.["Professional Activities"]} />
+                <StringArrayDisplay title="Additional Qualifications" items={extractedData.otherSections?.["Additional Qualifications"]} />
+                <StringArrayDisplay title="Interests" items={extractedData.otherSections?.["Interests"]} />
+                <StringArrayDisplay title="Technical Skills" items={extractedData.otherSections?.["Technical Skills"]} />
+                <StringArrayDisplay title="Languages" items={extractedData.otherSections?.["Languages"]} />
               </div>
             ) : category.name === 'Research' ? (
               <div className="space-y-8">
                 <ResearchDisplay research={extractedData.researchExperience} />
                 <StringArrayDisplay title="Publications" items={extractedData.publications} />
                 <StringArrayDisplay title="Presentations" items={extractedData.presentations} />
-                <StringArrayDisplay title="Research Grants" items={extractedData.researchGrants} />
-                <StringArrayDisplay title="Patents" items={extractedData.patents} />
+                <StringArrayDisplay title="Research Grants" items={extractedData.otherSections?.["Research Grants"]} />
+                <StringArrayDisplay title="Patents" items={extractedData.otherSections?.["Patents"]} />
                 <HonorsDisplay honors={extractedData.honorsAndDistinctions} />
               </div>
             ) : (
