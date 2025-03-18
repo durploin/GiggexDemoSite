@@ -26,9 +26,10 @@ export const MyCredentialsPage: FC = () => {
   const { data: licenseData } = useQuery({
     queryKey: ['/api/documents/latest-license'],
     onSuccess: (data) => {
+      console.log('License data received:', data);
       if (data?.metadata) {
-        setPersonalInfo(prev => ({
-          ...prev,
+        const newState = {
+          ...personalInfo,
           licenseNumber: data.metadata.documentNumber,
           firstName: data.metadata.firstName,
           lastName: data.metadata.lastName,
@@ -40,7 +41,9 @@ export const MyCredentialsPage: FC = () => {
           state: data.metadata.state,
           zipCode: data.metadata.zipCode,
           sex: data.metadata.sex
-        }));
+        };
+        console.log('Setting new state:', newState);
+        setPersonalInfo(newState);
       }
     }
   });
@@ -49,6 +52,7 @@ export const MyCredentialsPage: FC = () => {
   const { data: passportData } = useQuery({
     queryKey: ['/api/documents/latest-passport'],
     onSuccess: (data) => {
+      console.log('Passport data received:', data);
       if (data?.metadata) {
         setPersonalInfo(prev => ({
           ...prev,
@@ -64,6 +68,7 @@ export const MyCredentialsPage: FC = () => {
   const { data: stateIdData } = useQuery({
     queryKey: ['/api/documents/latest-state-id'],
     onSuccess: (data) => {
+      console.log('State ID data received:', data);
       if (data?.metadata) {
         setPersonalInfo(prev => ({
           ...prev,
@@ -81,6 +86,7 @@ export const MyCredentialsPage: FC = () => {
   const { data: militaryIdData } = useQuery({
     queryKey: ['/api/documents/latest-military-id'],
     onSuccess: (data) => {
+      console.log('Military ID data received:', data);
       if (data?.metadata) {
         setPersonalInfo(prev => ({
           ...prev,
