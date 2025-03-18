@@ -599,11 +599,33 @@ export const MyCredentialsPage: FC = () => {
           <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
             {category.name === 'Immigration' ? (
               <div>
-                <h3>Raw CV Data:</h3>
-                <pre className="whitespace-pre-wrap bg-muted p-4 rounded">
-                  {JSON.stringify(cvData, null, 2)}
-                </pre>
+                <h3 className="font-semibold text-xl mb-4">Immigration Status</h3>
+                {mappedData.immigrationStatus ? (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>Visa Type</Label>
+                        <p className="text-sm">{mappedData.immigrationStatus.visaType || 'Not specified'}</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Visa Expiry</Label>
+                        <p className="text-sm">{mappedData.immigrationStatus.visaExpiry || 'Not specified'}</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Work Authorization</Label>
+                        <p className="text-sm">{mappedData.immigrationStatus.workAuthorization || 'Not specified'}</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Country of Origin</Label>
+                        <p className="text-sm">{mappedData.immigrationStatus.countryOfOrigin || 'Not specified'}</p>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground">No immigration status information available.</p>
+                )}
               </div>
+
             ) : category.name === 'Identification' ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
@@ -830,25 +852,25 @@ export const MyCredentialsPage: FC = () => {
               <div className="space-y-8">
                 <CertificationDisplay title="Certifications" certifications={mappedData.certifications} />
                 <StringArrayDisplay title="Skills" items={mappedData.skills} />
-                <StringArrayDisplay title="Professional Activities" items={mappedData.professionalActivities} />
-                <StringArrayDisplay title="Additional Qualifications" items={mappedData.additionalQualifications} />
-                <StringArrayDisplay title="Interests" items={mappedData.interests} />
-              </div>
-            ) : category.name === 'Research' ? (
-              <div className="space-y-8">
-                <ResearchDisplay research={mappedData.researchExperience} />
-                <StringArrayDisplay title="Publications" items={mappedData.publications} />
-                <StringArrayDisplay title="Presentations" items={mappedData.presentations} />
-                <HonorsDisplay honors={mappedData.honorsAndDistinctions} />
-              </div>
-            ) : (
-              <p className="text-muted-foreground">No data available for this category.</p>
-            )}
-          </TabsContent>
-        ))}
-      </Tabs>
-    </div>
-  );
-};
+<StringArrayDisplay title="Professional Activities" items={mappedData.professionalActivities} />
+                    <StringArrayDisplay title="Additional Qualifications" items={mappedData.additionalQualifications} />
+                    <StringArrayDisplay title="Interests" items={mappedData.interests} />
+                  </div>
+                ) : category.name === 'Research' ? (
+                  <div className="space-y-8">
+                    <ResearchDisplay research={mappedData.researchExperience} />
+                    <StringArrayDisplay title="Publications" items={mappedData.publications} />
+                    <StringArrayDisplay title="Presentations" items={mappedData.presentations} />
+                    <HonorsDisplay honors={mappedData.honorsAndDistinctions} />
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground">No data available for this category.</p>
+                )}
+              </TabsContent>
+            ))}
+          </Tabs>
+        </div>
+      );
+    };
 
-export default MyCredentialsPage;
+    export default MyCredentialsPage;
