@@ -450,6 +450,9 @@ export const MyCredentialsPage: FC = () => {
 
   const { data: cvData } = useQuery({
     queryKey: ['/api/documents/cv'],
+    onSuccess: (data) => {
+      console.log('CV Data received:', data);
+    }
   });
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
@@ -458,9 +461,10 @@ export const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
-  // Extract data directly from cvData
+  // Just use the extractedData directly - it already has the structure we need
   const extractedData = cvData?.metadata?.extractedData || {};
 
+  // Debug logs
   console.log('Raw CV Data:', cvData);
   console.log('Extracted data structure:', extractedData);
 
@@ -499,8 +503,10 @@ export const MyCredentialsPage: FC = () => {
                 </pre>
               </div>
             ) : category.name === 'Identification' ? (
+              // Keep existing Identification tab content unchanged
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
+                  {/* Personal Information Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="firstName" className="text-xs">First Name</Label>
                     <Input
@@ -547,6 +553,7 @@ export const MyCredentialsPage: FC = () => {
                     />
                   </div>
 
+                  {/* Address Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="address1" className="text-xs">Address 1</Label>
                     <Input
@@ -593,6 +600,7 @@ export const MyCredentialsPage: FC = () => {
                     />
                   </div>
 
+                  {/* ID Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="licenseNumber" className="text-xs">License Number</Label>
                     <Input
@@ -639,6 +647,7 @@ export const MyCredentialsPage: FC = () => {
                     />
                   </div>
 
+                  {/* Military Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="rank" className="text-xs">Rank</Label>
                     <Input
@@ -667,6 +676,7 @@ export const MyCredentialsPage: FC = () => {
                     />
                   </div>
 
+                  {/* Physical Characteristics */}
                   <div className="space-y-0.5">
                     <Label htmlFor="stateIdNumber" className="text-xs">State ID Number</Label>
                     <Input
@@ -717,34 +727,26 @@ export const MyCredentialsPage: FC = () => {
             ) : category.name === 'Education' ? (
               <div className="space-y-8">
                 <EducationDisplay education={extractedData.education} />
-                <StringArrayDisplay title="Academic Achievements" items={extractedData.otherSections?.["Academic Achievements"]} />
-                <StringArrayDisplay title="Educational Licenses" items={extractedData.otherSections?.["Educational Licenses"]} />
               </div>
             ) : category.name === 'Professional Experience' ? (
               <div className="space-y-8">
                 <WorkExperienceDisplay title="General Work Experience" experiences={extractedData.workExperience} />
-                <WorkExperienceDisplay title="Medical Employment" experiences={extractedData.otherSections?.["Medical Employment"]} />
-                <WorkExperienceDisplay title="Teaching Experience" experiences={extractedData.otherSections?.["Teaching Experience"]} />
-                <StringArrayDisplay title="Clinical Experience" items={extractedData.otherSections?.["Clinical Experience"]} />
-                <StringArrayDisplay title="Professional Memberships" items={extractedData.otherSections?.["Professional Memberships"]} />
+                <WorkExperienceDisplay title="Medical Employment" experiences={extractedData.medicalEmployment} />
+                <WorkExperienceDisplay title="Teaching Experience" experiences={extractedData.teachingExperience} />
               </div>
             ) : category.name === 'Certifications' ? (
               <div className="space-y-8">
                 <StringArrayDisplay title="Certifications" items={extractedData.certifications} />
                 <StringArrayDisplay title="Skills" items={extractedData.skills} />
-                <StringArrayDisplay title="Professional Activities" items={extractedData.otherSections?.["Professional Activities"]} />
-                <StringArrayDisplay title="Additional Qualifications" items={extractedData.otherSections?.["Additional Qualifications"]} />
-                <StringArrayDisplay title="Interests" items={extractedData.otherSections?.["Interests"]} />
-                <StringArrayDisplay title="Technical Skills" items={extractedData.otherSections?.["Technical Skills"]} />
-                <StringArrayDisplay title="Languages" items={extractedData.otherSections?.["Languages"]} />
+                <StringArrayDisplay title="Professional Activities" items={extractedData.professionalActivities} />
+                <StringArrayDisplay title="Additional Qualifications" items={extractedData.additionalQualifications} />
+                <StringArrayDisplay title="Interests" items={extractedData.interests} />
               </div>
             ) : category.name === 'Research' ? (
               <div className="space-y-8">
                 <ResearchDisplay research={extractedData.researchExperience} />
                 <StringArrayDisplay title="Publications" items={extractedData.publications} />
                 <StringArrayDisplay title="Presentations" items={extractedData.presentations} />
-                <StringArrayDisplay title="Research Grants" items={extractedData.otherSections?.["Research Grants"]} />
-                <StringArrayDisplay title="Patents" items={extractedData.otherSections?.["Patents"]} />
                 <HonorsDisplay honors={extractedData.honorsAndDistinctions} />
               </div>
             ) : (
