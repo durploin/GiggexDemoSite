@@ -130,6 +130,8 @@ General Rules:
 - Only use the tabs listed above. If content doesn't clearly fit a tab, choose the closest match using content context.
 - Keep original text for each section. Do not modify, summarize, or rephrase it.
 - Make sure to denote the end of each tab heading with a ":"
+- Remove any bullet points or other list indicators from the CV text
+- Refrain from extraneous commentary about any actions you take to complete the task that might add to the actual extracted CV text.
 
 Examples of Common Mappings:
 - Identification: Name, email, phone, address, LinkedIn

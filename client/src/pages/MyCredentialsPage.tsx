@@ -31,6 +31,13 @@ const MyCredentialsPage: FC = () => {
   const allCategories = [
     ...sortedCategories,
     {
+      id: -2,
+      name: "Raw JSON",
+      description: "Raw JSON data from Azure Document Intelligence",
+      required: false,
+      displayOrder: 998
+    },
+    {
       id: -1,
       name: "AI Extraction",
       description: "Complete AI-extracted CV data",
@@ -86,6 +93,17 @@ const MyCredentialsPage: FC = () => {
         <div className="h-px w-full bg-border mt-3" />
 
         {allCategories.map((category) => {
+          // For the Raw JSON tab, show the complete metadata
+          if (category.name === "Raw JSON") {
+            return (
+              <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
+                <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
+                  {JSON.stringify(cvData?.metadata || {}, null, 2)}
+                </div>
+              </TabsContent>
+            );
+          }
+
           // For the AI Extraction tab, show the complete text
           if (category.name === "AI Extraction") {
             return (
