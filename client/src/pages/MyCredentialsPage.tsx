@@ -53,7 +53,10 @@ const MyCredentialsPage: FC = () => {
   ];
 
   // Get the raw text from the ChatGPT response
-  const extractedText = cvData?.metadata?.extractedData || '';
+  // Ensure we have a string, even if empty
+  const extractedText = typeof cvData?.metadata?.extractedData === 'string' 
+    ? cvData.metadata.extractedData 
+    : '';
 
   // Track which sections are being edited
   const [editingSection, setEditingSection] = useState<string | null>(null);
@@ -62,18 +65,20 @@ const MyCredentialsPage: FC = () => {
   // Object to store each section's content
   const sections: Record<string, string> = {};
 
-  // Split the text into sections (they're separated by double newlines)
-  const sectionTexts = extractedText.split('\n\n');
+  if (extractedText) {
+    // Split the text into sections (they're separated by double newlines)
+    const sectionTexts = extractedText.split('\n\n');
 
-  // For each section, get its title and content
-  sectionTexts.forEach(section => {
-    const colonIndex = section.indexOf(':');
-    if (colonIndex > -1) {
-      const title = section.substring(0, colonIndex).trim();
-      const content = section.substring(colonIndex + 1).trim();
-      sections[title] = content;
-    }
-  });
+    // For each section, get its title and content
+    sectionTexts.forEach(section => {
+      const colonIndex = section.indexOf(':');
+      if (colonIndex > -1) {
+        const title = section.substring(0, colonIndex).trim();
+        const content = section.substring(colonIndex + 1).trim();
+        sections[title] = content;
+      }
+    });
+  }
 
   // Handle starting edit mode
   const handleEdit = (categoryName: string, content: string) => {
