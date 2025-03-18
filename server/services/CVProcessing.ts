@@ -132,6 +132,7 @@ General Rules:
 - Make sure to denote the end of each tab heading with a ":"
 - Remove any bullet points or other list indicators from the CV text
 - Refrain from extraneous commentary about any actions you take to complete the task that might add to the actual extracted CV text.
+- Use intelligent inference to insert line breaks where appropriate for items like addresses or contact information
 
 Examples of Common Mappings:
 - Identification: Name, email, phone, address, LinkedIn
