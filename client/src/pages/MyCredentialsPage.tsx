@@ -478,26 +478,10 @@ export const MyCredentialsPage: FC = () => {
   });
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
+  const extractedData = cvData?.metadata?.extractedData;
 
-  // Safely access the extracted data with proper fallback
-  const extractedData = cvData?.metadata?.extractedData || {
-    workExperience: [],
-    education: [],
-    skills: [],
-    certifications: [],
-    researchExperience: [],
-    publications: [],
-    presentations: [],
-    honorsAndDistinctions: [],
-    medicalEmployment: [],
-    teachingExperience: [],
-    professionalActivities: [],
-    additionalQualifications: [],
-    interests: []
-  };
-
-  // Debug logs for development
-  console.log('CV Data structure:', cvData);
+  // Debug logs
+  console.log('CV Data:', cvData);
   console.log('Extracted data:', extractedData);
 
   return (
@@ -758,28 +742,28 @@ export const MyCredentialsPage: FC = () => {
               </div>
             ) : category.name === 'Education' ? (
               <div className="space-y-8">
-                <EducationDisplay education={extractedData.education || []} />
+                <EducationDisplay education={extractedData?.education ?? []} />
               </div>
             ) : category.name === 'Professional Experience' ? (
               <div className="space-y-8">
-                <WorkExperienceDisplay title="General Work Experience" experiences={extractedData.workExperience || []} />
-                <WorkExperienceDisplay title="Medical Employment" experiences={extractedData.medicalEmployment || []} />
-                <WorkExperienceDisplay title="Teaching Experience" experiences={extractedData.teachingExperience || []} />
+                <WorkExperienceDisplay title="General Work Experience" experiences={extractedData?.workExperience ?? []} />
+                <WorkExperienceDisplay title="Medical Employment" experiences={extractedData?.medicalEmployment ?? []} />
+                <WorkExperienceDisplay title="Teaching Experience" experiences={extractedData?.teachingExperience ?? []} />
               </div>
             ) : category.name === 'Certifications' ? (
               <div className="space-y-8">
-                <StringArrayDisplay title="Certifications" items={extractedData.certifications || []} />
-                <StringArrayDisplay title="Skills" items={extractedData.skills || []} />
-                <StringArrayDisplay title="Professional Activities" items={extractedData.professionalActivities || []} />
-                <StringArrayDisplay title="Additional Qualifications" items={extractedData.additionalQualifications || []} />
-                <StringArrayDisplay title="Interests" items={extractedData.interests || []} />
+                <StringArrayDisplay title="Certifications" items={extractedData?.certifications ?? []} />
+                <StringArrayDisplay title="Skills" items={extractedData?.skills ?? []} />
+                <StringArrayDisplay title="Professional Activities" items={extractedData?.professionalActivities ?? []} />
+                <StringArrayDisplay title="Additional Qualifications" items={extractedData?.additionalQualifications ?? []} />
+                <StringArrayDisplay title="Interests" items={extractedData?.interests ?? []} />
               </div>
             ) : category.name === 'Research' ? (
               <div className="space-y-8">
-                <ResearchDisplay research={extractedData.researchExperience || []} />
-                <StringArrayDisplay title="Publications" items={extractedData.publications || []} />
-                <StringArrayDisplay title="Presentations" items={extractedData.presentations || []} />
-                <HonorsDisplay honors={extractedData.honorsAndDistinctions || []} />
+                <ResearchDisplay research={extractedData?.researchExperience ?? []} />
+                <StringArrayDisplay title="Publications" items={extractedData?.publications ?? []} />
+                <StringArrayDisplay title="Presentations" items={extractedData?.presentations ?? []} />
+                <HonorsDisplay honors={extractedData?.honorsAndDistinctions ?? []} />
               </div>
             ) : (
               <p className="text-muted-foreground">No data available for this category.</p>
