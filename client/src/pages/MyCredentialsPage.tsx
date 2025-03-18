@@ -113,7 +113,7 @@ export const MyCredentialsPage: FC = () => {
 
   // Query CV data directly - no complex form state needed
   const { data: cvData } = useQuery({
-    queryKey: ['/api/documents/latest-cv'],
+    queryKey: ['/api/documents/cv'], // Fix the endpoint URL
     onSuccess: (data) => {
       console.log('CV Data received:', data);
     }
