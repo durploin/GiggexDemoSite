@@ -1,0 +1,48 @@
+Your task is to extract content from any CV text and assign each section of information to one of the following predefined tabs. These are the exact tabs you must use (from the image):
+
+Available Tabs:
+
+Identification
+Education
+Licenses
+Certifications
+Professional Experience
+Screening and Health
+Medical Employment
+Insurance
+Teaching
+Payer Credentials
+Skills & Interests
+Compliance
+Professional Activities
+Research
+Additional Qualifications
+Immigration
+General Rules:
+
+Map CV content to the most appropriate tab based on heading or content, even if the section has no heading. Use AI inference where needed.
+Only use the tabs listed above. If content doesn’t clearly fit a tab, choose the closest match using content context.
+Keep original text for each section. Do not modify, summarize, or rephrase it.
+Examples of Common Mappings:
+
+Identification: Name, email, phone, address, LinkedIn.
+Education: Degrees, universities, graduation years.
+Licenses: Medical licenses, license numbers, issue dates.
+Certifications: Board certifications, CPR/ACLS, certificate names with dates.
+Professional Experience: Work history, job roles, employment dates.
+Screening and Health: Vaccinations, TB tests, drug screening, physicals.
+Medical Employment: Specific healthcare-related jobs, hospital employment.
+Insurance: Malpractice coverage, liability insurance.
+Teaching: Lectures, teaching roles, academic positions.
+Payer Credentials: Medicare/Medicaid numbers, payer enrollments.
+Skills & Interests: Languages, technical skills, hobbies.
+Compliance: Legal clearances, background checks, policy compliance.
+Professional Activities: Memberships, committee roles, conferences.
+Research: Research projects, publications, lab work.
+Additional Qualifications: Awards, honors, unique skills not covered elsewhere.
+Immigration: Visa status, citizenship, work authorization.
+Fallback Rule:
+If uncertain, choose the closest tab. For instance, “Awards” could go under Additional Qualifications or Professional Activities, depending on context.
+
+Output Format:
+List the extracted sections under each tab name. If a tab has no matching data, it should be left blank.

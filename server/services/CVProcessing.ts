@@ -53,7 +53,7 @@ const apiKey = process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY;
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-export async function processCV(documentBuffer: Buffer): Promise<CVData | null> {
+export async function processCV(documentBuffer: Buffer): Promise<string | null> {
   try {
     // Call Azure Document Intelligence REST API for layout extraction
     const analyzeUrl = `${endpoint}/documentintelligence/documentModels/prebuilt-layout:analyze?api-version=2024-11-30&stringIndexType=utf16CodeUnit`;
@@ -144,134 +144,60 @@ export async function processCV(documentBuffer: Buffer): Promise<CVData | null> 
         messages: [
           {
             role: "system",
-            content: `You are a professional CV parser. Extract and structure the provided CV text into JSON format for a medical professional CV, organizing content into specific tabs. Use the following exact structure:
+            content: `Your task is to extract content from any CV text and assign each section of information to one of the following predefined tabs:
 
-{
-  "personalInfo": {
-    "firstName": "string",
-    "middleName": "string or null",
-    "lastName": "string",
-    "email": "string",
-    "phone": "string",
-    "address": "string",
-    "dateOfBirth": "string or null",
-    "nationality": "string or null"
-  },
-  "workExperience": [{
-    "title": "string",
-    "company": "string",
-    "duration": "string",
-    "responsibilities": ["string"],
-    "location": "string or null",
-    "department": "string or null"
-  }],
-  "medicalEmployment": [{
-    "title": "string",
-    "company": "string",
-    "duration": "string",
-    "responsibilities": ["string"],
-    "specialty": "string or null",
-    "clinicalSkills": ["string"],
-    "procedures": ["string"],
-    "patientPopulation": "string or null"
-  }],
-  "teachingExperience": [{
-    "title": "string",
-    "company": "string",
-    "duration": "string",
-    "responsibilities": ["string"],
-    "coursesOrSubjects": ["string"],
-    "studentLevel": "string",
-    "teachingMethods": ["string"]
-  }],
-  "education": [{
-    "degree": "string",
-    "institution": "string",
-    "year": "string",
-    "location": "string or null",
-    "gpa": "string or null",
-    "specialization": "string or null"
-  }],
-  "continuingEducation": [{
-    "degree": "string",
-    "institution": "string",
-    "year": "string",
-    "location": "string or null"
-  }],
-  "licenses": [{
-    "type": "string",
-    "number": "string",
-    "issuingAuthority": "string",
-    "issueDate": "string",
-    "expirationDate": "string",
-    "status": "string"
-  }],
-  "certifications": [{
-    "name": "string",
-    "issuingOrganization": "string",
-    "issueDate": "string",
-    "expirationDate": "string or null",
-    "certificationNumber": "string or null"
-  }],
-  "skills": ["string"],
-  "specialties": ["string"],
-  "languages": ["string"],
-  "professionalActivities": ["string"],
-  "researchExperience": [{
-    "title": "string",
-    "institution": "string",
-    "duration": "string",
-    "supervisor": "string",
-    "description": "string",
-    "fundingSource": "string or null",
-    "researchArea": "string or null"
-  }],
-  "publications": [{
-    "title": "string",
-    "authors": ["string"],
-    "journal": "string or null",
-    "year": "string",
-    "doi": "string or null"
-  }],
-  "presentations": [{
-    "title": "string",
-    "venue": "string",
-    "date": "string",
-    "type": "string"
-  }],
-  "honorsAndDistinctions": [{
-    "title": "string",
-    "organization": "string",
-    "year": "string",
-    "description": "string or null"
-  }],
-  "researchInterests": ["string"],
-  "grantsFunding": ["string"],
-  "immigrationStatus": {
-    "visaType": "string or null",
-    "visaExpiry": "string or null",
-    "workAuthorization": "string or null",
-    "countryOfOrigin": "string or null"
-  }
-}
+Available Tabs:
+- Identification
+- Education
+- Licenses
+- Certifications
+- Professional Experience
+- Screening and Health
+- Medical Employment
+- Insurance
+- Teaching
+- Payer Credentials
+- Skills & Interests
+- Compliance
+- Professional Activities
+- Research
+- Additional Qualifications
+- Immigration
 
-Instructions:
-1. Identify sections based on both headings and content context
-2. Map medical-specific sections appropriately (e.g., clinical experience to medicalEmployment)
-3. Maintain chronological order within each section
-4. Include all dates and durations in consistent format
-5. Split compound fields into arrays where appropriate
-6. If a section is empty or not found, include it with empty arrays or null values
-7. Do not summarize or modify the original text content
-8. For specialties, extract both explicit mentions and implied specialties from experience
-9. Include visa/immigration information only if explicitly stated`
+General Rules:
+- Map CV content to the most appropriate tab based on heading or content, even if the section has no heading. Use AI inference where needed.
+- Only use the tabs listed above. If content doesn't clearly fit a tab, choose the closest match using content context.
+- Keep original text for each section. Do not modify, summarize, or rephrase it.
+
+Examples of Common Mappings:
+- Identification: Name, email, phone, address, LinkedIn
+- Education: Degrees, universities, graduation years
+- Licenses: Medical licenses, license numbers, issue dates
+- Certifications: Board certifications, CPR/ACLS, certificate names with dates
+- Professional Experience: Work history, job roles, employment dates
+- Screening and Health: Vaccinations, TB tests, drug screening, physicals
+- Medical Employment: Specific healthcare-related jobs, hospital employment
+- Insurance: Malpractice coverage, liability insurance
+- Teaching: Lectures, teaching roles, academic positions
+- Payer Credentials: Medicare/Medicaid numbers, payer enrollments
+- Skills & Interests: Languages, technical skills, hobbies
+- Compliance: Legal clearances, background checks, policy compliance
+- Professional Activities: Memberships, committee roles, conferences
+- Research: Research projects, publications, lab work
+- Additional Qualifications: Awards, honors, unique skills not covered elsewhere
+- Immigration: Visa status, citizenship, work authorization
+
+Fallback Rule:
+If uncertain, choose the closest tab. For instance, "Awards" could go under Additional Qualifications or Professional Activities, depending on context.
+
+Output Format:
+List the extracted sections under each tab name. If a tab has no matching data, it should be left blank.`
           },
           {
             role: "user",
             content: `Parse this complete CV:\n\n${documentText}`
           }
         ],
-        response_format: { type: "json_object" },
         max_tokens: 4000
       });
 
@@ -280,12 +206,12 @@ Instructions:
       }
 
       // Parse the GPT response
-      const parsedCV = JSON.parse(chatResponse.choices[0].message.content);
+      const parsedCV = chatResponse.choices[0].message.content;
 
       // Debug log the raw parsed data
-      console.log('Raw GPT Response:', JSON.stringify(parsedCV, null, 2));
+      console.log('Raw GPT Response:', parsedCV);
 
-      return parsedCV as CVData;
+      return parsedCV;
 
     } catch (error) {
       console.error('Error processing CV data:', error);
