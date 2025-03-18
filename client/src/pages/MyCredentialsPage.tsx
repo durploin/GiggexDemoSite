@@ -445,10 +445,13 @@ const HonorsDisplay: FC<{ honors: CVData['honorsAndDistinctions'] }> = ({ honors
   );
 };
 
+// Component to display research experience with edit functionality
+
 export const MyCredentialsPage: FC = () => {
   const { personalInfo, setPersonalInfo } = useCredentialForm();
 
-  const { data: cvData } = useQuery({
+  // Simply get the CV data
+  const { data: cvData = {} } = useQuery({
     queryKey: ['/api/documents/cv'],
   });
 
@@ -457,12 +460,6 @@ export const MyCredentialsPage: FC = () => {
   });
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
-
-  // Access the extracted data directly
-  const extractedData = cvData || {};
-
-  // Debug log to see the data structure
-  console.log('CV Data structure:', extractedData);
 
   return (
     <div className="container mx-auto px-4 py-6">
@@ -498,252 +495,23 @@ export const MyCredentialsPage: FC = () => {
                   {JSON.stringify(cvData, null, 2)}
                 </pre>
               </div>
-            ) : category.name === 'Identification' ? (
-              // Keep existing Identification tab content unchanged
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                  {/* Personal Information Fields */}
-                  <div className="space-y-0.5">
-                    <Label htmlFor="firstName" className="text-xs">First Name</Label>
-                    <Input
-                      id="firstName"
-                      value={personalInfo.firstName}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, firstName: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="middleName" className="text-xs">Middle Name</Label>
-                    <Input
-                      id="middleName"
-                      value={personalInfo.middleName}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, middleName: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="lastName" className="text-xs">Last Name</Label>
-                    <Input
-                      id="lastName"
-                      value={personalInfo.lastName}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, lastName: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="dateOfBirth" className="text-xs">Date of Birth</Label>
-                    <Input
-                      id="dateOfBirth"
-                      value={personalInfo.dateOfBirth}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, dateOfBirth: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="sex" className="text-xs">Sex</Label>
-                    <Input
-                      id="sex"
-                      value={personalInfo.sex}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, sex: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-
-                  {/* Address Fields */}
-                  <div className="space-y-0.5">
-                    <Label htmlFor="address1" className="text-xs">Address 1</Label>
-                    <Input
-                      id="address1"
-                      value={personalInfo.address1}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, address1: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="address2" className="text-xs">Address 2</Label>
-                    <Input
-                      id="address2"
-                      value={personalInfo.address2}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, address2: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="city" className="text-xs">City</Label>
-                    <Input
-                      id="city"
-                      value={personalInfo.city}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, city: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="state" className="text-xs">State</Label>
-                    <Input
-                      id="state"
-                      value={personalInfo.state}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, state: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="zipCode" className="text-xs">Zip Code</Label>
-                    <Input
-                      id="zipCode"
-                      value={personalInfo.zipCode}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, zipCode: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-
-                  {/* ID Fields */}
-                  <div className="space-y-0.5">
-                    <Label htmlFor="licenseNumber" className="text-xs">License Number</Label>
-                    <Input
-                      id="licenseNumber"
-                      value={personalInfo.licenseNumber}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, licenseNumber: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="passportNumber" className="text-xs">Passport Number</Label>
-                    <Input
-                      id="passportNumber"
-                      value={personalInfo.passportNumber}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, passportNumber: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="nationality" className="text-xs">Nationality</Label>
-                    <Input
-                      id="nationality"
-                      value={personalInfo.nationality}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, nationality: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="issuingCountry" className="text-xs">Issuing Country</Label>
-                    <Input
-                      id="issuingCountry"
-                      value={personalInfo.issuingCountry}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, issuingCountry: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="militaryIdNumber" className="text-xs">Military ID Number</Label>
-                    <Input
-                      id="militaryIdNumber"
-                      value={personalInfo.militaryIdNumber}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, militaryIdNumber: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-
-                  {/* Military Fields */}
-                  <div className="space-y-0.5">
-                    <Label htmlFor="rank" className="text-xs">Rank</Label>
-                    <Input
-                      id="rank"
-                      value={personalInfo.rank}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, rank: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="branch" className="text-xs">Branch</Label>
-                    <Input
-                      id="branch"
-                      value={personalInfo.branch}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, branch: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="bloodType" className="text-xs">Blood Type</Label>
-                    <Input
-                      id="bloodType"
-                      value={personalInfo.bloodType}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, bloodType: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-
-                  {/* Physical Characteristics */}
-                  <div className="space-y-0.5">
-                    <Label htmlFor="stateIdNumber" className="text-xs">State ID Number</Label>
-                    <Input
-                      id="stateIdNumber"
-                      value={personalInfo.stateIdNumber}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, stateIdNumber: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="height" className="text-xs">Height</Label>
-                    <Input
-                      id="height"
-                      value={personalInfo.height}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, height: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="weight" className="text-xs">Weight</Label>
-                    <Input
-                      id="weight"
-                      value={personalInfo.weight}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, weight: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="eyeColor" className="text-xs">Eye Color</Label>
-                    <Input
-                      id="eyeColor"
-                      value={personalInfo.eyeColor}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, eyeColor: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label htmlFor="hairColor" className="text-xs">Hair Color</Label>
-                    <Input
-                      id="hairColor"
-                      value={personalInfo.hairColor}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, hairColor: e.target.value }))}
-                      className="rounded-none h-8"
-                    />
-                  </div>
-                </div>
-              </div>
             ) : category.name === 'Education' ? (
               <div className="space-y-8">
-                <EducationDisplay education={extractedData.education || []} />
+                <EducationDisplay education={cvData.education} />
               </div>
             ) : category.name === 'Professional Experience' ? (
               <div className="space-y-8">
-                <WorkExperienceDisplay title="General Work Experience" experiences={extractedData.workExperience || []} />
-                <WorkExperienceDisplay title="Medical Employment" experiences={extractedData.medicalEmployment || []} />
-                <WorkExperienceDisplay title="Teaching Experience" experiences={extractedData.teachingExperience || []} />
+                <WorkExperienceDisplay title="Work Experience" experiences={cvData.workExperience} />
               </div>
             ) : category.name === 'Certifications' ? (
               <div className="space-y-8">
-                <StringArrayDisplay title="Certifications" items={extractedData.certifications || []} />
-                <StringArrayDisplay title="Skills" items={extractedData.skills || []} />
-                <StringArrayDisplay title="Professional Activities" items={extractedData.professionalActivities || []} />
-                <StringArrayDisplay title="Additional Qualifications" items={extractedData.additionalQualifications || []} />
-                <StringArrayDisplay title="Interests" items={extractedData.interests || []} />
+                <StringArrayDisplay title="Certifications" items={cvData.certifications} />
+                <StringArrayDisplay title="Skills" items={cvData.skills} />
               </div>
             ) : category.name === 'Research' ? (
               <div className="space-y-8">
-                <ResearchDisplay research={extractedData.researchExperience || []} />
-                <StringArrayDisplay title="Publications" items={extractedData.publications || []} />
-                <StringArrayDisplay title="Presentations" items={extractedData.presentations || []} />
-                <HonorsDisplay honors={extractedData.honorsAndDistinctions || []} />
+                <ResearchDisplay research={cvData.researchExperience} />
+                <StringArrayDisplay title="Publications" items={cvData.publications} />
               </div>
             ) : (
               <p className="text-muted-foreground">No data available for this category.</p>
