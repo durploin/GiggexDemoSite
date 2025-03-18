@@ -8,6 +8,27 @@ import { useCredentialForm } from '@/hooks/use-credential-form';
 import { CVData } from '@/types/cv';
 import { Button } from "@/components/ui/button";
 
+interface CVResponse {
+  url: string;
+  metadata?: {
+    extractedData?: {
+      workExperience?: any[];
+      education?: any[];
+      skills?: string[];
+      certifications?: string[];
+      researchExperience?: any[];
+      publications?: string[];
+      presentations?: string[];
+      honorsAndDistinctions?: any[];
+      medicalEmployment?: any[];
+      teachingExperience?: any[];
+      professionalActivities?: string[];
+      additionalQualifications?: string[];
+      interests?: string[];
+    };
+  };
+}
+
 interface CredentialCategory {
   id: number;
   name: string;
@@ -446,13 +467,10 @@ const HonorsDisplay: FC<{ honors: CVData['honorsAndDistinctions'] }> = ({ honors
 };
 
 export const MyCredentialsPage: FC = () => {
-  const { personalInfo, setPersonalInfo } = useCredentialForm();
+  const { personalInfo, updateField } = useCredentialForm();
 
-  const { data: cvData } = useQuery({
-    queryKey: ['/api/documents/cv'],
-    onSuccess: (data) => {
-      console.log('CV Data received:', data);
-    }
+  const { data: cvData } = useQuery<CVResponse>({
+    queryKey: ['/api/documents/cv']
   });
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
@@ -461,12 +479,26 @@ export const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
-  // Just use the extractedData directly - it already has the structure we need
-  const extractedData = cvData?.metadata?.extractedData || {};
+  // Safely access the extracted data with proper fallback
+  const extractedData = cvData?.metadata?.extractedData || {
+    workExperience: [],
+    education: [],
+    skills: [],
+    certifications: [],
+    researchExperience: [],
+    publications: [],
+    presentations: [],
+    honorsAndDistinctions: [],
+    medicalEmployment: [],
+    teachingExperience: [],
+    professionalActivities: [],
+    additionalQualifications: [],
+    interests: []
+  };
 
-  // Debug logs
-  console.log('Raw CV Data:', cvData);
-  console.log('Extracted data structure:', extractedData);
+  // Debug logs for development
+  console.log('CV Data structure:', cvData);
+  console.log('Extracted data:', extractedData);
 
   return (
     <div className="container mx-auto px-4 py-6">
@@ -512,7 +544,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="firstName"
                       value={personalInfo.firstName}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, firstName: e.target.value }))}
+                      onChange={(e) => updateField('firstName', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -521,7 +553,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="middleName"
                       value={personalInfo.middleName}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, middleName: e.target.value }))}
+                      onChange={(e) => updateField('middleName', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -530,7 +562,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="lastName"
                       value={personalInfo.lastName}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, lastName: e.target.value }))}
+                      onChange={(e) => updateField('lastName', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -539,7 +571,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="dateOfBirth"
                       value={personalInfo.dateOfBirth}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, dateOfBirth: e.target.value }))}
+                      onChange={(e) => updateField('dateOfBirth', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -548,7 +580,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="sex"
                       value={personalInfo.sex}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, sex: e.target.value }))}
+                      onChange={(e) => updateField('sex', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -559,7 +591,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="address1"
                       value={personalInfo.address1}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, address1: e.target.value }))}
+                      onChange={(e) => updateField('address1', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -568,7 +600,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="address2"
                       value={personalInfo.address2}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, address2: e.target.value }))}
+                      onChange={(e) => updateField('address2', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -577,7 +609,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="city"
                       value={personalInfo.city}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, city: e.target.value }))}
+                      onChange={(e) => updateField('city', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -586,7 +618,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="state"
                       value={personalInfo.state}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, state: e.target.value }))}
+                      onChange={(e) => updateField('state', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -595,7 +627,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="zipCode"
                       value={personalInfo.zipCode}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, zipCode: e.target.value }))}
+                      onChange={(e) => updateField('zipCode', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -606,7 +638,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="licenseNumber"
                       value={personalInfo.licenseNumber}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, licenseNumber: e.target.value }))}
+                      onChange={(e) => updateField('licenseNumber', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -615,7 +647,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="passportNumber"
                       value={personalInfo.passportNumber}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, passportNumber: e.target.value }))}
+                      onChange={(e) => updateField('passportNumber', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -624,7 +656,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="nationality"
                       value={personalInfo.nationality}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, nationality: e.target.value }))}
+                      onChange={(e) => updateField('nationality', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -633,7 +665,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="issuingCountry"
                       value={personalInfo.issuingCountry}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, issuingCountry: e.target.value }))}
+                      onChange={(e) => updateField('issuingCountry', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -642,7 +674,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="militaryIdNumber"
                       value={personalInfo.militaryIdNumber}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, militaryIdNumber: e.target.value }))}
+                      onChange={(e) => updateField('militaryIdNumber', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -653,7 +685,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="rank"
                       value={personalInfo.rank}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, rank: e.target.value }))}
+                      onChange={(e) => updateField('rank', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -662,7 +694,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="branch"
                       value={personalInfo.branch}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, branch: e.target.value }))}
+                      onChange={(e) => updateField('branch', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -671,7 +703,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="bloodType"
                       value={personalInfo.bloodType}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, bloodType: e.target.value }))}
+                      onChange={(e) => updateField('bloodType', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -682,7 +714,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="stateIdNumber"
                       value={personalInfo.stateIdNumber}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, stateIdNumber: e.target.value }))}
+                      onChange={(e) => updateField('stateIdNumber', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -691,7 +723,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="height"
                       value={personalInfo.height}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, height: e.target.value }))}
+                      onChange={(e) => updateField('height', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -700,7 +732,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="weight"
                       value={personalInfo.weight}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, weight: e.target.value }))}
+                      onChange={(e) => updateField('weight', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -709,7 +741,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="eyeColor"
                       value={personalInfo.eyeColor}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, eyeColor: e.target.value }))}
+                      onChange={(e) => updateField('eyeColor', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -718,7 +750,7 @@ export const MyCredentialsPage: FC = () => {
                     <Input
                       id="hairColor"
                       value={personalInfo.hairColor}
-                      onChange={(e) => setPersonalInfo(prev => ({ ...prev, hairColor: e.target.value }))}
+                      onChange={(e) => updateField('hairColor', e.target.value)}
                       className="rounded-none h-8"
                     />
                   </div>
@@ -726,28 +758,28 @@ export const MyCredentialsPage: FC = () => {
               </div>
             ) : category.name === 'Education' ? (
               <div className="space-y-8">
-                <EducationDisplay education={extractedData.education} />
+                <EducationDisplay education={extractedData.education || []} />
               </div>
             ) : category.name === 'Professional Experience' ? (
               <div className="space-y-8">
-                <WorkExperienceDisplay title="General Work Experience" experiences={extractedData.workExperience} />
-                <WorkExperienceDisplay title="Medical Employment" experiences={extractedData.medicalEmployment} />
-                <WorkExperienceDisplay title="Teaching Experience" experiences={extractedData.teachingExperience} />
+                <WorkExperienceDisplay title="General Work Experience" experiences={extractedData.workExperience || []} />
+                <WorkExperienceDisplay title="Medical Employment" experiences={extractedData.medicalEmployment || []} />
+                <WorkExperienceDisplay title="Teaching Experience" experiences={extractedData.teachingExperience || []} />
               </div>
             ) : category.name === 'Certifications' ? (
               <div className="space-y-8">
-                <StringArrayDisplay title="Certifications" items={extractedData.certifications} />
-                <StringArrayDisplay title="Skills" items={extractedData.skills} />
-                <StringArrayDisplay title="Professional Activities" items={extractedData.professionalActivities} />
-                <StringArrayDisplay title="Additional Qualifications" items={extractedData.additionalQualifications} />
-                <StringArrayDisplay title="Interests" items={extractedData.interests} />
+                <StringArrayDisplay title="Certifications" items={extractedData.certifications || []} />
+                <StringArrayDisplay title="Skills" items={extractedData.skills || []} />
+                <StringArrayDisplay title="Professional Activities" items={extractedData.professionalActivities || []} />
+                <StringArrayDisplay title="Additional Qualifications" items={extractedData.additionalQualifications || []} />
+                <StringArrayDisplay title="Interests" items={extractedData.interests || []} />
               </div>
             ) : category.name === 'Research' ? (
               <div className="space-y-8">
-                <ResearchDisplay research={extractedData.researchExperience} />
-                <StringArrayDisplay title="Publications" items={extractedData.publications} />
-                <StringArrayDisplay title="Presentations" items={extractedData.presentations} />
-                <HonorsDisplay honors={extractedData.honorsAndDistinctions} />
+                <ResearchDisplay research={extractedData.researchExperience || []} />
+                <StringArrayDisplay title="Publications" items={extractedData.publications || []} />
+                <StringArrayDisplay title="Presentations" items={extractedData.presentations || []} />
+                <HonorsDisplay honors={extractedData.honorsAndDistinctions || []} />
               </div>
             ) : (
               <p className="text-muted-foreground">No data available for this category.</p>
