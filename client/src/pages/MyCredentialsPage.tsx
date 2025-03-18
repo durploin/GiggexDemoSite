@@ -549,19 +549,24 @@ interface CredentialCategory {
 export const MyCredentialsPage: FC = () => {
   const { personalInfo, setPersonalInfo } = useCredentialForm();
 
-  const { data: documents = [] } = useQuery({
+  // Query for getting all documents
+  const { data: documents = [], refetch } = useQuery({
     queryKey: ['/api/documents'],
+    refetchInterval: 5000, // Refresh every 5 seconds to catch new uploads
   });
 
+  // Get the latest CV document
   const latestCV = documents
     .filter(doc => doc.document_type === 'cv')
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
 
+  // Get the raw extracted data and mapped data
   const extractedData = latestCV?.metadata?.extractedData || {};
   const mappedData = mapCVtoCredentials(extractedData);
 
-  console.log('Raw CV Document:', latestCV);
-  console.log('Extracted data structure:', extractedData);
+  // Debug logs
+  console.log('Latest CV Document:', latestCV);
+  console.log('Raw extracted data:', extractedData);
   console.log('Mapped credential data:', mappedData);
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
@@ -599,33 +604,11 @@ export const MyCredentialsPage: FC = () => {
           <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
             {category.name === 'Immigration' ? (
               <div>
-                <h3 className="font-semibold text-xl mb-4">Immigration Status</h3>
-                {mappedData.immigrationStatus ? (
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label>Visa Type</Label>
-                        <p className="text-sm">{mappedData.immigrationStatus.visaType || 'Not specified'}</p>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Visa Expiry</Label>
-                        <p className="text-sm">{mappedData.immigrationStatus.visaExpiry || 'Not specified'}</p>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Work Authorization</Label>
-                        <p className="text-sm">{mappedData.immigrationStatus.workAuthorization || 'Not specified'}</p>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Country of Origin</Label>
-                        <p className="text-sm">{mappedData.immigrationStatus.countryOfOrigin || 'Not specified'}</p>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-muted-foreground">No immigration status information available.</p>
-                )}
+                <h3 className="font-semibold text-xl mb-4">Raw CV Data</h3>
+                <pre className="whitespace-pre-wrap bg-muted p-4 rounded-md overflow-auto max-h-[500px]">
+                  {JSON.stringify(extractedData, null, 2)}
+                </pre>
               </div>
-
             ) : category.name === 'Identification' ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
@@ -852,25 +835,25 @@ export const MyCredentialsPage: FC = () => {
               <div className="space-y-8">
                 <CertificationDisplay title="Certifications" certifications={mappedData.certifications} />
                 <StringArrayDisplay title="Skills" items={mappedData.skills} />
-<StringArrayDisplay title="Professional Activities" items={mappedData.professionalActivities} />
-                    <StringArrayDisplay title="Additional Qualifications" items={mappedData.additionalQualifications} />
-                    <StringArrayDisplay title="Interests" items={mappedData.interests} />
-                  </div>
-                ) : category.name === 'Research' ? (
-                  <div className="space-y-8">
-                    <ResearchDisplay research={mappedData.researchExperience} />
-                    <StringArrayDisplay title="Publications" items={mappedData.publications} />
-                    <StringArrayDisplay title="Presentations" items={mappedData.presentations} />
-                    <HonorsDisplay honors={mappedData.honorsAndDistinctions} />
-                  </div>
-                ) : (
-                  <p className="text-muted-foreground">No data available for this category.</p>
-                )}
-              </TabsContent>
-            ))}
-          </Tabs>
-        </div>
-      );
-    };
+                <StringArrayDisplay title="Professional Activities" items={mappedData.professionalActivities} />
+                <StringArrayDisplay title="Additional Qualifications" items={mappedData.additionalQualifications} />
+                <StringArrayDisplay title="Interests" items={mappedData.interests} />
+              </div>
+            ) : category.name === 'Research' ? (
+              <div className="space-y-8">
+                <ResearchDisplay research={mappedData.researchExperience} />
+                <StringArrayDisplay title="Publications" items={mappedData.publications.map(p => p ? `${p.title} (${p.year})` : '')} />
+                <StringArrayDisplay title="Presentations" items={mappedData.presentations.map(p => p ? `${p.title} - ${p.venue} (${p.date})` : '')} />
+                <HonorsDisplay honors={mappedData.honorsAndDistinctions} />
+              </div>
+) : (
+              <p className="text-muted-foreground">No data available for this category.</p>
+            )}
+          </TabsContent>
+        ))}
+      </Tabs>
+    </div>
+  );
+};
 
-    export default MyCredentialsPage;
+export default MyCredentialsPage;
