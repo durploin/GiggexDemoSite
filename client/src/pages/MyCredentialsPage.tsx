@@ -450,21 +450,12 @@ export const MyCredentialsPage: FC = () => {
   const { data: cvData } = useQuery({
     queryKey: ['/api/documents/cv']
   });
+
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
   });
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
-
-  // Debug logs
-  console.log('CV Data:', cvData);
-  console.log('Extracted data:', cvData?.metadata?.extractedData);
-
-  if (!cvData?.metadata?.extractedData) {
-    return <div>Loading credentials...</div>;
-  }
-
-  const { extractedData } = cvData.metadata;
 
   return (
     <div className="container mx-auto px-4 py-6">
@@ -501,10 +492,8 @@ export const MyCredentialsPage: FC = () => {
                 </pre>
               </div>
             ) : category.name === 'Identification' ? (
-              // Keep existing Identification tab content unchanged
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
-                  {/* Personal Information Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="firstName" className="text-xs">First Name</Label>
                     <Input
@@ -551,7 +540,6 @@ export const MyCredentialsPage: FC = () => {
                     />
                   </div>
 
-                  {/* Address Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="address1" className="text-xs">Address 1</Label>
                     <Input
@@ -598,7 +586,6 @@ export const MyCredentialsPage: FC = () => {
                     />
                   </div>
 
-                  {/* ID Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="licenseNumber" className="text-xs">License Number</Label>
                     <Input
@@ -645,7 +632,6 @@ export const MyCredentialsPage: FC = () => {
                     />
                   </div>
 
-                  {/* Military Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="rank" className="text-xs">Rank</Label>
                     <Input
@@ -674,7 +660,6 @@ export const MyCredentialsPage: FC = () => {
                     />
                   </div>
 
-                  {/* Physical Characteristics */}
                   <div className="space-y-0.5">
                     <Label htmlFor="stateIdNumber" className="text-xs">State ID Number</Label>
                     <Input
@@ -724,28 +709,28 @@ export const MyCredentialsPage: FC = () => {
               </div>
             ) : category.name === 'Education' ? (
               <div className="space-y-8">
-                <EducationDisplay education={extractedData.education} />
+                <EducationDisplay education={cvData?.metadata?.extractedData?.education || []} />
               </div>
             ) : category.name === 'Professional Experience' ? (
               <div className="space-y-8">
-                <WorkExperienceDisplay title="General Work Experience" experiences={extractedData.workExperience} />
-                <WorkExperienceDisplay title="Medical Employment" experiences={extractedData.medicalEmployment} />
-                <WorkExperienceDisplay title="Teaching Experience" experiences={extractedData.teachingExperience} />
+                <WorkExperienceDisplay title="General Work Experience" experiences={cvData?.metadata?.extractedData?.workExperience || []} />
+                <WorkExperienceDisplay title="Medical Employment" experiences={cvData?.metadata?.extractedData?.medicalEmployment || []} />
+                <WorkExperienceDisplay title="Teaching Experience" experiences={cvData?.metadata?.extractedData?.teachingExperience || []} />
               </div>
             ) : category.name === 'Certifications' ? (
               <div className="space-y-8">
-                <StringArrayDisplay title="Certifications" items={extractedData.certifications} />
-                <StringArrayDisplay title="Skills" items={extractedData.skills} />
-                <StringArrayDisplay title="Professional Activities" items={extractedData.professionalActivities} />
-                <StringArrayDisplay title="Additional Qualifications" items={extractedData.additionalQualifications} />
-                <StringArrayDisplay title="Interests" items={extractedData.interests} />
+                <StringArrayDisplay title="Certifications" items={cvData?.metadata?.extractedData?.certifications || []} />
+                <StringArrayDisplay title="Skills" items={cvData?.metadata?.extractedData?.skills || []} />
+                <StringArrayDisplay title="Professional Activities" items={cvData?.metadata?.extractedData?.professionalActivities || []} />
+                <StringArrayDisplay title="Additional Qualifications" items={cvData?.metadata?.extractedData?.additionalQualifications || []} />
+                <StringArrayDisplay title="Interests" items={cvData?.metadata?.extractedData?.interests || []} />
               </div>
             ) : category.name === 'Research' ? (
               <div className="space-y-8">
-                <ResearchDisplay research={extractedData.researchExperience} />
-                <StringArrayDisplay title="Publications" items={extractedData.publications} />
-                <StringArrayDisplay title="Presentations" items={extractedData.presentations} />
-                <HonorsDisplay honors={extractedData.honorsAndDistinctions} />
+                <ResearchDisplay research={cvData?.metadata?.extractedData?.researchExperience || []} />
+                <StringArrayDisplay title="Publications" items={cvData?.metadata?.extractedData?.publications || []} />
+                <StringArrayDisplay title="Presentations" items={cvData?.metadata?.extractedData?.presentations || []} />
+                <HonorsDisplay honors={cvData?.metadata?.extractedData?.honorsAndDistinctions || []} />
               </div>
             ) : (
               <p className="text-muted-foreground">No data available for this category.</p>
