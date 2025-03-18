@@ -30,12 +30,20 @@ const MyCredentialsPage: FC = () => {
     if (!cvData?.metadata?.extractedData) return null;
 
     const sections = cvData.metadata.extractedData.split(/(?=^[A-Z][a-zA-Z\s&]+:)/m);
+
+    // Match the exact section titles from the ChatGPT output
+    const matchSection = {
+      'Medical Employment': 'Medical Employment:',
+      'Insurance': 'Insurance Endowments:',
+      // add other exact matches if needed
+    }[categoryName] || `${categoryName}:`;
+
     const sectionMatch = sections.find(section => 
-      section.trim().startsWith(`${categoryName}:`)
+      section.trim().startsWith(matchSection)
     );
 
     if (!sectionMatch) return null;
-    return sectionMatch.replace(`${categoryName}:`, '').trim();
+    return sectionMatch.replace(matchSection, '').trim();
   };
 
   // Add AI Extraction as a special category
@@ -86,7 +94,6 @@ const MyCredentialsPage: FC = () => {
             );
           }
 
-          // Get the content for the current tab
           const sectionContent = getSectionContent(category.name);
 
           return (
