@@ -450,9 +450,6 @@ export const MyCredentialsPage: FC = () => {
 
   const { data: cvData } = useQuery({
     queryKey: ['/api/documents/cv'],
-    onSuccess: (data) => {
-      console.log('CV Data received:', data);
-    }
   });
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
@@ -461,10 +458,9 @@ export const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
-  // Just use the extractedData directly - it already has the structure we need
+  // Extract data directly from cvData
   const extractedData = cvData?.metadata?.extractedData || {};
 
-  // Debug logs
   console.log('Raw CV Data:', cvData);
   console.log('Extracted data structure:', extractedData);
 
@@ -503,10 +499,8 @@ export const MyCredentialsPage: FC = () => {
                 </pre>
               </div>
             ) : category.name === 'Identification' ? (
-              // Keep existing Identification tab content unchanged
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
-                  {/* Personal Information Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="firstName" className="text-xs">First Name</Label>
                     <Input
@@ -553,7 +547,6 @@ export const MyCredentialsPage: FC = () => {
                     />
                   </div>
 
-                  {/* Address Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="address1" className="text-xs">Address 1</Label>
                     <Input
@@ -600,7 +593,6 @@ export const MyCredentialsPage: FC = () => {
                     />
                   </div>
 
-                  {/* ID Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="licenseNumber" className="text-xs">License Number</Label>
                     <Input
@@ -647,7 +639,6 @@ export const MyCredentialsPage: FC = () => {
                     />
                   </div>
 
-                  {/* Military Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="rank" className="text-xs">Rank</Label>
                     <Input
@@ -676,7 +667,6 @@ export const MyCredentialsPage: FC = () => {
                     />
                   </div>
 
-                  {/* Physical Characteristics */}
                   <div className="space-y-0.5">
                     <Label htmlFor="stateIdNumber" className="text-xs">State ID Number</Label>
                     <Input
@@ -727,12 +717,16 @@ export const MyCredentialsPage: FC = () => {
             ) : category.name === 'Education' ? (
               <div className="space-y-8">
                 <EducationDisplay education={extractedData.education} />
+                <StringArrayDisplay title="Academic Achievements" items={extractedData.academicAchievements} />
+                <StringArrayDisplay title="Educational Licenses" items={extractedData.educationalLicenses} />
               </div>
             ) : category.name === 'Professional Experience' ? (
               <div className="space-y-8">
                 <WorkExperienceDisplay title="General Work Experience" experiences={extractedData.workExperience} />
                 <WorkExperienceDisplay title="Medical Employment" experiences={extractedData.medicalEmployment} />
                 <WorkExperienceDisplay title="Teaching Experience" experiences={extractedData.teachingExperience} />
+                <StringArrayDisplay title="Clinical Experience" items={extractedData.clinicalExperience} />
+                <StringArrayDisplay title="Professional Memberships" items={extractedData.professionalMemberships} />
               </div>
             ) : category.name === 'Certifications' ? (
               <div className="space-y-8">
@@ -741,12 +735,16 @@ export const MyCredentialsPage: FC = () => {
                 <StringArrayDisplay title="Professional Activities" items={extractedData.professionalActivities} />
                 <StringArrayDisplay title="Additional Qualifications" items={extractedData.additionalQualifications} />
                 <StringArrayDisplay title="Interests" items={extractedData.interests} />
+                <StringArrayDisplay title="Technical Skills" items={extractedData.technicalSkills} />
+                <StringArrayDisplay title="Languages" items={extractedData.languages} />
               </div>
             ) : category.name === 'Research' ? (
               <div className="space-y-8">
                 <ResearchDisplay research={extractedData.researchExperience} />
                 <StringArrayDisplay title="Publications" items={extractedData.publications} />
                 <StringArrayDisplay title="Presentations" items={extractedData.presentations} />
+                <StringArrayDisplay title="Research Grants" items={extractedData.researchGrants} />
+                <StringArrayDisplay title="Patents" items={extractedData.patents} />
                 <HonorsDisplay honors={extractedData.honorsAndDistinctions} />
               </div>
             ) : (
