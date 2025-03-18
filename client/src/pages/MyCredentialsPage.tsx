@@ -52,15 +52,12 @@ const MyCredentialsPage: FC = () => {
     }
   ];
 
-  // Get the raw text from the ChatGPT response
-  // Ensure we have a string, even if empty
-  const extractedText = typeof cvData?.metadata?.extractedData === 'string' 
-    ? cvData.metadata.extractedData 
-    : '';
-
   // Track which sections are being edited
   const [editingSection, setEditingSection] = useState<string | null>(null);
   const [editedContent, setEditedContent] = useState<string>('');
+
+  // Get the raw text from the ChatGPT response from cvData
+  const extractedText = cvData?.extractedText || '';
 
   // Object to store each section's content
   const sections: Record<string, string> = {};
