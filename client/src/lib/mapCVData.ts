@@ -1,36 +1,7 @@
 import { CVData } from "@/types/cv";
 
-export interface MappedCVData {
-  workExperience: Array<{
-    title: string;
-    company: string;
-    duration: string;
-    responsibilities: string[];
-  }>;
-  education: Array<{
-    degree: string;
-    institution: string;
-    year: string;
-  }>;
-  skills: string[];
-  certifications: string[];
-  researchExperience: Array<{
-    title: string;
-    duration: string;
-    description: string;
-    supervisor: string;
-    institution: string;
-  }>;
-  publications: string[];
-  presentations: string[];
-  honorsAndDistinctions: Array<{
-    title: string;
-    organization: string;
-    year: string;
-  }>;
-}
-
-export function mapCVtoCredentials(cvData: CVData): MappedCVData {
+// Simple mapping function to convert CV data to the form fields
+export function mapCVtoCredentials(cvData: CVData) {
   return {
     workExperience: cvData.workExperience || [],
     education: cvData.education || [],

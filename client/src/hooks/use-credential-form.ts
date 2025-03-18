@@ -1,5 +1,32 @@
 import { useState } from 'react';
 
+export interface WorkExperience {
+  title: string;
+  company: string;
+  duration: string;
+  responsibilities: string[];
+}
+
+export interface Education {
+  degree: string;
+  institution: string;
+  year: string;
+}
+
+export interface HonorAndDistinction {
+  title: string;
+  organization: string;
+  year: string;
+}
+
+export interface ResearchExperience {
+  title: string;
+  institution: string;
+  duration: string;
+  supervisor: string;
+  description: string;
+}
+
 interface PersonalInfo {
   // Common fields across different IDs
   firstName: string;
@@ -33,6 +60,16 @@ interface PersonalInfo {
   weight: string;
   eyeColor: string;
   hairColor: string;
+
+  // CV Data
+  workExperience?: WorkExperience[];
+  education?: Education[];
+  skills?: string[];
+  certifications?: string[];
+  researchExperience?: ResearchExperience[];
+  publications?: string[];
+  presentations?: string[];
+  honorsAndDistinctions?: HonorAndDistinction[];
 }
 
 export function useCredentialForm() {
@@ -67,7 +104,17 @@ export function useCredentialForm() {
     height: '',
     weight: '',
     eyeColor: '',
-    hairColor: ''
+    hairColor: '',
+
+    // CV Data - Initialize to empty arrays or undefined
+    workExperience: [],
+    education: [],
+    skills: [],
+    certifications: [],
+    researchExperience: [],
+    publications: [],
+    presentations: [],
+    honorsAndDistinctions: []
   });
 
   const updateField = (field: keyof PersonalInfo, value: string) => {
