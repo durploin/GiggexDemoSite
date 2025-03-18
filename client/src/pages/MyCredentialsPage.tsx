@@ -435,23 +435,25 @@ export const MyCredentialsPage: FC = () => {
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
   // Extract CV data from the metadata.extractedData
-  const extractedData = cvData?.metadata?.extractedData || {
-    workExperience: [],
-    education: [],
-    skills: [],
-    certifications: [],
-    researchExperience: [],
-    publications: [],
-    presentations: [],
-    honorsAndDistinctions: [],
-    medicalEmployment: [],
-    teachingExperience: [],
-    interests: [],
-    professionalActivities: [],
-    additionalQualifications: []
+  const extractedData = {
+    workExperience: cvData?.metadata?.extractedData?.workExperience || [],
+    education: cvData?.metadata?.extractedData?.education || [],
+    skills: cvData?.metadata?.extractedData?.skills || [],
+    certifications: cvData?.metadata?.extractedData?.certifications || [],
+    researchExperience: cvData?.metadata?.extractedData?.researchExperience || [],
+    publications: cvData?.metadata?.extractedData?.publications || [],
+    presentations: cvData?.metadata?.extractedData?.presentations || [],
+    honorsAndDistinctions: cvData?.metadata?.extractedData?.honorsAndDistinctions || [],
+    medicalEmployment: cvData?.metadata?.extractedData?.medicalEmployment || [],
+    teachingExperience: cvData?.metadata?.extractedData?.teachingExperience || [],
+    interests: cvData?.metadata?.extractedData?.interests || [],
+    professionalActivities: cvData?.metadata?.extractedData?.professionalActivities || [],
+    additionalQualifications: cvData?.metadata?.extractedData?.additionalQualifications || []
   };
 
-  console.log('Extracted CV data:', extractedData);
+  // Debug logs
+  console.log('Raw CV Data:', cvData);
+  console.log('Extracted data structure:', extractedData);
 
   return (
     <div className="container mx-auto px-4 py-6">
@@ -480,16 +482,15 @@ export const MyCredentialsPage: FC = () => {
 
         {sortedCategories.map((category) => (
           <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
-            {category.name === 'Immigration' && (
+            {category.name === 'Immigration' ? (
               <div>
                 <h3>Raw CV Data:</h3>
                 <pre className="whitespace-pre-wrap bg-muted p-4 rounded">
                   {JSON.stringify(cvData, null, 2)}
                 </pre>
               </div>
-            )}
-            {category.name === 'Identification' ? (
-              // Keep existing Identification tab content
+            ) : category.name === 'Identification' ? (
+              // Keep existing Identification tab content unchanged
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                   {/* Personal Information Fields */}
@@ -716,40 +717,29 @@ export const MyCredentialsPage: FC = () => {
               </div>
             ) : category.name === 'Professional Experience' ? (
               <div className="space-y-8">
+                <h3 className="font-semibold text-xl mb-6">General Work Experience</h3>
                 <WorkExperienceDisplay experiences={extractedData.workExperience} />
-                <ResearchDisplay research={extractedData.researchExperience} />
+
+                <h3 className="font-semibold text-xl mt-8 mb-6">Medical Employment</h3>
+                <WorkExperienceDisplay experiences={extractedData.medicalEmployment} />
+
+                <h3 className="font-semibold text-xl mt-8 mb-6">Teaching Experience</h3>
+                <WorkExperienceDisplay experiences={extractedData.teachingExperience} />
               </div>
             ) : category.name === 'Certifications' ? (
               <div className="space-y-8">
                 <StringArrayDisplay title="Certifications" items={extractedData.certifications} />
                 <StringArrayDisplay title="Skills" items={extractedData.skills} />
+                <StringArrayDisplay title="Professional Activities" items={extractedData.professionalActivities} />
+                <StringArrayDisplay title="Additional Qualifications" items={extractedData.additionalQualifications} />
+                <StringArrayDisplay title="Interests" items={extractedData.interests} />
               </div>
             ) : category.name === 'Research' ? (
               <div className="space-y-8">
+                <ResearchDisplay research={extractedData.researchExperience} />
                 <StringArrayDisplay title="Publications" items={extractedData.publications} />
                 <StringArrayDisplay title="Presentations" items={extractedData.presentations} />
                 <HonorsDisplay honors={extractedData.honorsAndDistinctions} />
-              </div>
-            ) : category.name === 'Medical Employment' ? (
-              <div className="space-y-8">
-                <WorkExperienceDisplay experiences={extractedData.medicalEmployment} />
-              </div>
-            ) : category.name === 'Teaching' ? (
-              <div className="space-y-8">
-                <WorkExperienceDisplay experiences={extractedData.teachingExperience} />
-              </div>
-            ) : category.name === 'Skills & Interests' ? (
-              <div className="space-y-8">
-                <StringArrayDisplay title="Skills" items={extractedData.skills} />
-                <StringArrayDisplay title="Interests" items={extractedData.interests} />
-              </div>
-            ) : category.name === 'Professional Activities' ? (
-              <div className="space-y-8">
-                <StringArrayDisplay title="Professional Activities" items={extractedData.professionalActivities} />
-              </div>
-            ) : category.name === 'Additional Qualifications' ? (
-              <div className="space-y-8">
-                <StringArrayDisplay title="Additional Qualifications" items={extractedData.additionalQualifications} />
               </div>
             ) : (
               <p className="text-muted-foreground">No data available for this category.</p>
