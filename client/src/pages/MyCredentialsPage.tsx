@@ -7,14 +7,7 @@ import { Label } from "@/components/ui/label";
 import { useCredentialForm } from '@/hooks/use-credential-form';
 import { CVData } from '@/types/cv';
 import { Button } from "@/components/ui/button";
-
-interface CredentialCategory {
-  id: number;
-  name: string;
-  description: string | null;
-  required: boolean;
-  displayOrder: number;
-}
+import { mapCVtoCredentials } from '@/lib/mapCVData';
 
 // Component to display arrays of strings with edit functionality
 const StringArrayDisplay: FC<{ title: string; items: string[] }> = ({ title, items = [] }) => {
@@ -180,7 +173,6 @@ const CertificationDisplay: FC<{ title: string; certifications: CVData['certific
   );
 };
 
-// Component to display work experience with edit functionality
 const WorkExperienceDisplay: FC<{ title?: string; experiences: CVData['workExperience'] }> = ({ title = "Work Experience", experiences = [] }) => {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editedExperience, setEditedExperience] = useState<any>(null);
@@ -292,7 +284,6 @@ const WorkExperienceDisplay: FC<{ title?: string; experiences: CVData['workExper
   );
 };
 
-// Component to display education with edit functionality
 const EducationDisplay: FC<{ education: CVData['education'] }> = ({ education = [] }) => {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editedEducation, setEditedEducation] = useState<any>(null);
@@ -373,7 +364,6 @@ const EducationDisplay: FC<{ education: CVData['education'] }> = ({ education = 
   );
 };
 
-// Component to display research experience with edit functionality
 const ResearchDisplay: FC<{ research: CVData['researchExperience'] }> = ({ research = [] }) => {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editedResearch, setEditedResearch] = useState<any>(null);
@@ -468,7 +458,6 @@ const ResearchDisplay: FC<{ research: CVData['researchExperience'] }> = ({ resea
   );
 };
 
-// Component to display honors and distinctions with edit functionality
 const HonorsDisplay: FC<{ honors: CVData['honorsAndDistinctions'] }> = ({ honors = [] }) => {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editedHonor, setEditedHonor] = useState<any>(null);
@@ -549,28 +538,37 @@ const HonorsDisplay: FC<{ honors: CVData['honorsAndDistinctions'] }> = ({ honors
   );
 };
 
+interface CredentialCategory {
+  id: number;
+  name: string;
+  description: string | null;
+  required: boolean;
+  displayOrder: number;
+}
+
 export const MyCredentialsPage: FC = () => {
   const { personalInfo, setPersonalInfo } = useCredentialForm();
 
-  const { data: cvData } = useQuery({
-    queryKey: ['/api/documents/cv'],
-    onSuccess: (data) => {
-      console.log('CV Data received:', data);
-    }
+  const { data: documents = [] } = useQuery({
+    queryKey: ['/api/documents'],
   });
+
+  const latestCV = documents
+    .filter(doc => doc.document_type === 'cv')
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
+
+  const extractedData = latestCV?.metadata?.extractedData || {};
+  const mappedData = mapCVtoCredentials(extractedData);
+
+  console.log('Raw CV Document:', latestCV);
+  console.log('Extracted data structure:', extractedData);
+  console.log('Mapped credential data:', mappedData);
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
   });
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
-
-  // Just use the extractedData directly - it already has the structure we need
-  const extractedData = cvData?.metadata?.extractedData || {};
-
-  // Debug logs
-  console.log('Raw CV Data:', cvData);
-  console.log('Extracted data structure:', extractedData);
 
   return (
     <div className="container mx-auto px-4 py-6">
@@ -607,10 +605,8 @@ export const MyCredentialsPage: FC = () => {
                 </pre>
               </div>
             ) : category.name === 'Identification' ? (
-              // Keep existing Identification tab content unchanged
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
-                  {/* Personal Information Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="firstName" className="text-xs">First Name</Label>
                     <Input
@@ -656,8 +652,6 @@ export const MyCredentialsPage: FC = () => {
                       className="rounded-none h-8"
                     />
                   </div>
-
-                  {/* Address Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="address1" className="text-xs">Address 1</Label>
                     <Input
@@ -703,8 +697,6 @@ export const MyCredentialsPage: FC = () => {
                       className="rounded-none h-8"
                     />
                   </div>
-
-                  {/* ID Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="licenseNumber" className="text-xs">License Number</Label>
                     <Input
@@ -750,8 +742,6 @@ export const MyCredentialsPage: FC = () => {
                       className="rounded-none h-8"
                     />
                   </div>
-
-                  {/* Military Fields */}
                   <div className="space-y-0.5">
                     <Label htmlFor="rank" className="text-xs">Rank</Label>
                     <Input
@@ -779,8 +769,6 @@ export const MyCredentialsPage: FC = () => {
                       className="rounded-none h-8"
                     />
                   </div>
-
-                  {/* Physical Characteristics */}
                   <div className="space-y-0.5">
                     <Label htmlFor="stateIdNumber" className="text-xs">State ID Number</Label>
                     <Input
@@ -830,28 +818,28 @@ export const MyCredentialsPage: FC = () => {
               </div>
             ) : category.name === 'Education' ? (
               <div className="space-y-8">
-                <EducationDisplay education={extractedData.education} />
+                <EducationDisplay education={mappedData.education} />
               </div>
             ) : category.name === 'Professional Experience' ? (
               <div className="space-y-8">
-                <WorkExperienceDisplay title="General Work Experience" experiences={extractedData.workExperience} />
-                <WorkExperienceDisplay title="Medical Employment" experiences={extractedData.medicalEmployment} />
-                <WorkExperienceDisplay title="Teaching Experience" experiences={extractedData.teachingExperience} />
+                <WorkExperienceDisplay title="General Work Experience" experiences={mappedData.workExperience} />
+                <WorkExperienceDisplay title="Medical Employment" experiences={mappedData.medicalEmployment} />
+                <WorkExperienceDisplay title="Teaching Experience" experiences={mappedData.teachingExperience} />
               </div>
             ) : category.name === 'Certifications' ? (
               <div className="space-y-8">
-                <CertificationDisplay title="Certifications" certifications={extractedData.certifications} />
-                <StringArrayDisplay title="Skills" items={extractedData.skills} />
-                <StringArrayDisplay title="Professional Activities" items={extractedData.professionalActivities} />
-                <StringArrayDisplay title="Additional Qualifications" items={extractedData.additionalQualifications} />
-                <StringArrayDisplay title="Interests" items={extractedData.interests} />
+                <CertificationDisplay title="Certifications" certifications={mappedData.certifications} />
+                <StringArrayDisplay title="Skills" items={mappedData.skills} />
+                <StringArrayDisplay title="Professional Activities" items={mappedData.professionalActivities} />
+                <StringArrayDisplay title="Additional Qualifications" items={mappedData.additionalQualifications} />
+                <StringArrayDisplay title="Interests" items={mappedData.interests} />
               </div>
             ) : category.name === 'Research' ? (
               <div className="space-y-8">
-                <ResearchDisplay research={extractedData.researchExperience} />
-                <StringArrayDisplay title="Publications" items={extractedData.publications} />
-                <StringArrayDisplay title="Presentations" items={extractedData.presentations} />
-                <HonorsDisplay honors={extractedData.honorsAndDistinctions} />
+                <ResearchDisplay research={mappedData.researchExperience} />
+                <StringArrayDisplay title="Publications" items={mappedData.publications} />
+                <StringArrayDisplay title="Presentations" items={mappedData.presentations} />
+                <HonorsDisplay honors={mappedData.honorsAndDistinctions} />
               </div>
             ) : (
               <p className="text-muted-foreground">No data available for this category.</p>
