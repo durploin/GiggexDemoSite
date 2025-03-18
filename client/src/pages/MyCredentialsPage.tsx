@@ -289,7 +289,7 @@ const HonorsDisplay: FC<{ honors: CVData['honorsAndDistinctions']; onUpdate?: (h
 );
 
 
-export const MyCredentialsPage: FC = () => {
+const MyCredentialsPage: FC = () => {
   const { personalInfo, setPersonalInfo } = useCredentialForm();
   const [extractedData, setExtractedData] = useState<CVData>({
     education: [],
@@ -308,7 +308,10 @@ export const MyCredentialsPage: FC = () => {
     onSuccess: (data) => {
       console.log('CV Data received:', data);
       if (data?.metadata?.extractedData) {
+        console.log('Setting extracted data:', data.metadata.extractedData);
         setExtractedData(data.metadata.extractedData);
+      } else {
+        console.log('No extracted data found in:', data);
       }
     }
   });
@@ -629,3 +632,9 @@ export const MyCredentialsPage: FC = () => {
 };
 
 export default MyCredentialsPage;
+
+type CredentialCategory = {
+    id: number;
+    name: string;
+    displayOrder: number;
+};
