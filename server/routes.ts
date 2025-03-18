@@ -739,7 +739,8 @@ export function registerRoutes(app: Express): Server {
 
         res.json({
           url: pdfUrl,
-          mimeType: document.mime_type
+          mimeType: document.mime_type,
+          metadata: document.metadata // Add this line to include the extracted data
         });
 
       } catch (error) {
