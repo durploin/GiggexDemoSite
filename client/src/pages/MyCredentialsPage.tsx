@@ -76,6 +76,110 @@ const StringArrayDisplay: FC<{ title: string; items: string[] }> = ({ title, ite
   );
 };
 
+const CertificationDisplay: FC<{ title: string; certifications: CVData['certifications'] }> = ({ title, certifications = [] }) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedCertifications, setEditedCertifications] = useState(certifications);
+
+  if (isEditing) {
+    return (
+      <div className="space-y-4 p-4 border rounded-md">
+        <div className="flex justify-between items-center">
+          <h3 className="font-semibold text-lg">{title}</h3>
+          <div className="space-x-2">
+            <Button variant="outline" size="sm" onClick={() => setIsEditing(false)}>Cancel</Button>
+            <Button size="sm" onClick={() => {
+              certifications = editedCertifications;
+              setIsEditing(false);
+            }}>Save</Button>
+          </div>
+        </div>
+        {editedCertifications.map((cert, index) => (
+          <div key={index} className="space-y-2">
+            <Input
+              value={cert.name}
+              onChange={(e) => {
+                const newCerts = [...editedCertifications];
+                newCerts[index] = { ...newCerts[index], name: e.target.value };
+                setEditedCertifications(newCerts);
+              }}
+              placeholder="Certification Name"
+              className="mb-2"
+            />
+            <Input
+              value={cert.issuingOrganization}
+              onChange={(e) => {
+                const newCerts = [...editedCertifications];
+                newCerts[index] = { ...newCerts[index], issuingOrganization: e.target.value };
+                setEditedCertifications(newCerts);
+              }}
+              placeholder="Issuing Organization"
+              className="mb-2"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <Input
+                value={cert.issueDate}
+                onChange={(e) => {
+                  const newCerts = [...editedCertifications];
+                  newCerts[index] = { ...newCerts[index], issueDate: e.target.value };
+                  setEditedCertifications(newCerts);
+                }}
+                placeholder="Issue Date"
+              />
+              <Input
+                value={cert.expirationDate || ''}
+                onChange={(e) => {
+                  const newCerts = [...editedCertifications];
+                  newCerts[index] = { ...newCerts[index], expirationDate: e.target.value };
+                  setEditedCertifications(newCerts);
+                }}
+                placeholder="Expiration Date (Optional)"
+              />
+            </div>
+          </div>
+        ))}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setEditedCertifications([...editedCertifications, {
+            name: '',
+            issuingOrganization: '',
+            issueDate: '',
+            expirationDate: '',
+            certificationNumber: ''
+          }])}
+        >
+          Add Certification
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 p-4 border rounded-md">
+      <div className="flex justify-between items-center">
+        <h3 className="font-semibold text-lg">{title}</h3>
+        <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>Edit</Button>
+      </div>
+      {certifications && certifications.length > 0 ? (
+        <div className="space-y-4">
+          {certifications.map((cert, index) => (
+            <div key={index} className="p-3 bg-muted rounded-md">
+              <h4 className="font-medium">{cert.name}</h4>
+              <p className="text-sm text-muted-foreground">
+                {cert.issuingOrganization}
+                {cert.issueDate && ` • Issued: ${cert.issueDate}`}
+                {cert.expirationDate && ` • Expires: ${cert.expirationDate}`}
+              </p>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="text-muted-foreground text-sm">No certifications found</p>
+      )}
+    </div>
+  );
+};
+
 // Component to display work experience with edit functionality
 const WorkExperienceDisplay: FC<{ title?: string; experiences: CVData['workExperience'] }> = ({ title = "Work Experience", experiences = [] }) => {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -736,7 +840,7 @@ export const MyCredentialsPage: FC = () => {
               </div>
             ) : category.name === 'Certifications' ? (
               <div className="space-y-8">
-                <StringArrayDisplay title="Certifications" items={extractedData.certifications} />
+                <CertificationDisplay title="Certifications" certifications={extractedData.certifications} />
                 <StringArrayDisplay title="Skills" items={extractedData.skills} />
                 <StringArrayDisplay title="Professional Activities" items={extractedData.professionalActivities} />
                 <StringArrayDisplay title="Additional Qualifications" items={extractedData.additionalQualifications} />
