@@ -562,6 +562,13 @@ const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
+  // Add detailed console logs to see the structure
+  console.log('Full CV Data:', cvData);
+  console.log('CV Data type:', typeof cvData);
+  if (cvData) {
+    console.log('CV Data keys:', Object.keys(cvData));
+  }
+
   return (
     <div className="container mx-auto px-4 py-6">
       <Tabs defaultValue={sortedCategories[0]?.id.toString() || "1"} className="w-full">
@@ -591,7 +598,7 @@ const MyCredentialsPage: FC = () => {
           <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
             {category.name === 'Immigration' ? (
                 <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-                  {cvData?.processedText || 'No CV data available'}
+                  <pre>{JSON.stringify(cvData, null, 2)}</pre>
                 </div>
               ) : (
                 <p className="text-muted-foreground">This tab will be updated in the next step.</p>
