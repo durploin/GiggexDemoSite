@@ -129,6 +129,7 @@ General Rules:
 - Map CV content to the most appropriate tab based on heading or content, even if the section has no heading. Use AI inference where needed.
 - Only use the tabs listed above. If content doesn't clearly fit a tab, choose the closest match using content context.
 - Keep original text for each section. Do not modify, summarize, or rephrase it.
+- Make sure to denote the end of each tab heading with a ":"
 
 Examples of Common Mappings:
 - Identification: Name, email, phone, address, LinkedIn
