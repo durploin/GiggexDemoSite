@@ -1,49 +1,100 @@
 import { CVData } from "@/types/cv";
 
-// Comprehensive mapping function to convert CV data to the form fields
-export function mapCVtoCredentials(cvData: CVData) {
-  return {
-    // Professional Experience tab
-    workExperience: [
-      ...(cvData.workExperience || []),
-      ...(cvData.medicalEmployment || []),
-      ...(cvData.teachingExperience || [])
-    ],
-
-    // Education tab
-    education: [
-      ...(cvData.education || []),
-      ...(cvData.continuingEducation || [])
-    ],
-
-    // Certifications tab
-    licenses: cvData.licenses || [],
-    certifications: cvData.certifications || [],
-    skills: cvData.skills || [],
-    specialties: cvData.specialties || [],
-    languages: cvData.languages || [],
-    professionalActivities: cvData.professionalActivities || [],
-
-    // Research tab
-    researchExperience: cvData.researchExperience || [],
-    publications: cvData.publications || [],
-    presentations: cvData.presentations || [],
-    honorsAndDistinctions: cvData.honorsAndDistinctions || [],
-    researchInterests: cvData.researchInterests || [],
-    grantsFunding: cvData.grantsFunding || [],
-
-    // Immigration tab
-    immigrationStatus: cvData.immigrationStatus || {
-      visaType: null,
-      visaExpiry: null,
-      workAuthorization: null,
-      countryOfOrigin: null
-    },
-
-    // Add additional qualifications from all relevant sections
-    additionalQualifications: [
-      ...(cvData.additionalQualifications || []),
-      ...(cvData.professionalActivities || [])
-    ]
+// Maps ChatGPT extracted CV sections to credential categories
+export function mapCVtoCredentials(cvData: Record<string, any>) {
+  // Initialize mapped data structure matching credential categories
+  const mappedData: Record<string, string> = {
+    "Identification": "",
+    "Professional Experience": "",
+    "Education": "",
+    "Licenses": "",
+    "Certifications": "",
+    "Professional References": "",
+    "Health Records": "",
+    "Screening and Health": "",
+    "Insurance": "",
+    "Payer Credentials": "",
+    "Compliance": "",
+    "Research": "",
+    "Immigration": ""
   };
+
+  // Process each section from the raw CV data
+  Object.entries(cvData).forEach(([key, value]) => {
+    // Skip if value is null or undefined
+    if (!value) return;
+
+    const valueStr = Array.isArray(value) ? value.join('\n') : String(value);
+
+    // Map sections to corresponding credential categories
+    switch (key) {
+      case "personalInformation":
+        mappedData["Identification"] += `Personal Information:\n${valueStr}\n\n`;
+        break;
+      case "workExperience":
+      case "medicalEmployment":
+      case "teachingExperience":
+        mappedData["Professional Experience"] += `${key}:\n${valueStr}\n\n`;
+        break;
+      case "education":
+      case "continuingEducation":
+        mappedData["Education"] += `${key}:\n${valueStr}\n\n`;
+        break;
+      case "licenses":
+      case "stateRegistrations":
+        mappedData["Licenses"] += `${key}:\n${valueStr}\n\n`;
+        break;
+      case "certifications":
+      case "specialties":
+      case "skills":
+        mappedData["Certifications"] += `${key}:\n${valueStr}\n\n`;
+        break;
+      case "references":
+      case "professionalReferences":
+        mappedData["Professional References"] += `${key}:\n${valueStr}\n\n`;
+        break;
+      case "healthRecords":
+      case "immunizations":
+        mappedData["Health Records"] += `${key}:\n${valueStr}\n\n`;
+        break;
+      case "screeningResults":
+      case "physicalExams":
+        mappedData["Screening and Health"] += `${key}:\n${valueStr}\n\n`;
+        break;
+      case "insuranceInfo":
+      case "malpracticeInsurance":
+        mappedData["Insurance"] += `${key}:\n${valueStr}\n\n`;
+        break;
+      case "npiNumber":
+      case "medicareEnrollment":
+      case "medicaidEnrollment":
+        mappedData["Payer Credentials"] += `${key}:\n${valueStr}\n\n`;
+        break;
+      case "complianceTraining":
+      case "hipaaTraining":
+      case "oshaTraining":
+        mappedData["Compliance"] += `${key}:\n${valueStr}\n\n`;
+        break;
+      case "researchExperience":
+      case "publications":
+      case "presentations":
+      case "clinicalTrials":
+        mappedData["Research"] += `${key}:\n${valueStr}\n\n`;
+        break;
+      case "visaStatus":
+      case "workAuthorization":
+      case "immigrationDocuments":
+        mappedData["Immigration"] += `${key}:\n${valueStr}\n\n`;
+        break;
+    }
+  });
+
+  // Clean up empty sections
+  Object.keys(mappedData).forEach(key => {
+    if (!mappedData[key]) {
+      mappedData[key] = `No data available for ${key}`;
+    }
+  });
+
+  return mappedData;
 }
