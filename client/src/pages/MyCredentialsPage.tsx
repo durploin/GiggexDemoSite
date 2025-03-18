@@ -1,12 +1,8 @@
-import { FC, useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { FC } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { useCredentialForm } from '@/hooks/use-credential-form';
-import { Button } from "@/components/ui/button";
-import { Pencil, Check, X } from "lucide-react";
-import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/hooks/use-toast";
 
 interface CredentialCategory {
   id: number;
@@ -18,8 +14,6 @@ interface CredentialCategory {
 
 const MyCredentialsPage: FC = () => {
   const { personalInfo } = useCredentialForm();
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
 
   // Get the CV data that contains the ChatGPT response
   const { data: cvData } = useQuery({
@@ -33,7 +27,7 @@ const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
-  // Add Raw JSON and AI Extraction as special categories at the end
+  // Add AI Extraction as a special category at the end
   const allCategories = [
     ...sortedCategories,
     {
@@ -52,68 +46,26 @@ const MyCredentialsPage: FC = () => {
     }
   ];
 
-  // Track which sections are being edited
-  const [editingSection, setEditingSection] = useState<string | null>(null);
-  const [editedContent, setEditedContent] = useState<string>('');
-
-  // Get the raw text from the ChatGPT response from cvData
-  const extractedText = cvData?.extractedText || '';
+  // Get the raw text from the ChatGPT response
+  const extractedText = cvData?.metadata?.extractedData || '';
 
   // Object to store each section's content
   const sections: Record<string, string> = {};
 
-  if (extractedText) {
-    // Split the text into sections (they're separated by double newlines)
-    const sectionTexts = extractedText.split('\n\n');
+  // Split the text into sections (they're separated by double newlines)
+  const sectionTexts = extractedText.split('\n\n');
 
-    // For each section, get its title and content
-    sectionTexts.forEach(section => {
-      const colonIndex = section.indexOf(':');
-      if (colonIndex > -1) {
-        const title = section.substring(0, colonIndex).trim();
-        const content = section.substring(colonIndex + 1).trim();
-        sections[title] = content;
-      }
-    });
-  }
-
-  // Handle starting edit mode
-  const handleEdit = (categoryName: string, content: string) => {
-    setEditingSection(categoryName);
-    setEditedContent(content);
-  };
-
-  // Handle saving edits
-  const handleSave = async (categoryName: string) => {
-    try {
-      // Here you would typically make an API call to save the changes
-      // For now, we'll just update the local state
-      sections[categoryName] = editedContent;
-
-      toast({
-        title: "Changes saved",
-        description: "Your edits have been saved successfully."
-      });
-
-      setEditingSection(null);
-      setEditedContent('');
-
-      // Invalidate queries to refresh the data
-      queryClient.invalidateQueries({ queryKey: ['/api/documents/cv'] });
-    } catch (error) {
-      toast({
-        title: "Error saving changes",
-        description: "Failed to save your edits. Please try again.",
-        variant: "destructive"
-      });
+  // For each section, get its title and content
+  sectionTexts.forEach(section => {
+    const colonIndex = section.indexOf(':');
+    if (colonIndex > -1) {
+      // Everything before the colon is the title
+      const title = section.substring(0, colonIndex).trim();
+      // Everything after the colon is the content
+      const content = section.substring(colonIndex + 1).trim();
+      sections[title] = content;
     }
-  };
-
-  // Handle canceling edits
-  const handleCancel = () => {
-    setEditingSection(null);
-    setEditedContent('');
-  };
+  });
 
   return (
     <div className="container mx-auto px-4 py-6">
@@ -163,58 +115,11 @@ const MyCredentialsPage: FC = () => {
             );
           }
 
-          // For each regular tab, show editable section content
-          const isEditing = editingSection === category.name;
-          const content = sections[category.name];
-
+          // For each regular tab, show only its matching section
           return (
             <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
-              <div className="bg-muted p-4 rounded-md">
-                <div className="flex items-start justify-between gap-4">
-                  {isEditing ? (
-                    <div className="flex-1">
-                      <Textarea
-                        value={editedContent}
-                        onChange={(e) => setEditedContent(e.target.value)}
-                        className="min-h-[200px] font-mono text-sm"
-                      />
-                      <div className="flex items-center gap-2 mt-4">
-                        <Button
-                          size="sm"
-                          onClick={() => handleSave(category.name)}
-                          className="flex items-center gap-1"
-                        >
-                          <Check className="w-4 h-4" />
-                          Save
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={handleCancel}
-                          className="flex items-center gap-1"
-                        >
-                          <X className="w-4 h-4" />
-                          Cancel
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="whitespace-pre-wrap font-mono text-sm flex-1">
-                        {content || `No data available for ${category.name}`}
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleEdit(category.name, content || '')}
-                        className="flex items-center gap-1"
-                      >
-                        <Pencil className="w-4 h-4" />
-                        Edit
-                      </Button>
-                    </>
-                  )}
-                </div>
+              <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
+                {sections[category.name] || `No data available for ${category.name}`}
               </div>
             </TabsContent>
           );
