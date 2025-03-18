@@ -438,12 +438,17 @@ export const MyCredentialsPage: FC = () => {
   const extractedData = cvData?.metadata?.extractedData || {
     education: [],
     workExperience: [],
+    medicalEmployment: [], // New section
+    teachingExperience: [], // New section
     skills: [],
+    interests: [], // New section
     certifications: [],
     researchExperience: [],
     publications: [],
     presentations: [],
-    honorsAndDistinctions: []
+    honorsAndDistinctions: [],
+    professionalActivities: [], // New section
+    additionalQualifications: [] // New section
   };
 
   return (
@@ -722,6 +727,27 @@ export const MyCredentialsPage: FC = () => {
                 <StringArrayDisplay title="Publications" items={extractedData.publications} />
                 <StringArrayDisplay title="Presentations" items={extractedData.presentations} />
                 <HonorsDisplay honors={extractedData.honorsAndDistinctions} />
+              </div>
+            ) : category.name === 'Medical Employment' ? (
+              <div className="space-y-8">
+                <WorkExperienceDisplay experiences={extractedData.medicalEmployment} />
+              </div>
+            ) : category.name === 'Teaching' ? (
+              <div className="space-y-8">
+                <WorkExperienceDisplay experiences={extractedData.teachingExperience} />
+              </div>
+            ) : category.name === 'Skills & Interests' ? (
+              <div className="space-y-8">
+                <StringArrayDisplay title="Skills" items={extractedData.skills} />
+                <StringArrayDisplay title="Interests" items={extractedData.interests} />
+              </div>
+            ) : category.name === 'Professional Activities' ? (
+              <div className="space-y-8">
+                <StringArrayDisplay title="Professional Activities" items={extractedData.professionalActivities} />
+              </div>
+            ) : category.name === 'Additional Qualifications' ? (
+              <div className="space-y-8">
+                <StringArrayDisplay title="Additional Qualifications" items={extractedData.additionalQualifications} />
               </div>
             ) : (
               <p className="text-muted-foreground">No data available for this category.</p>
