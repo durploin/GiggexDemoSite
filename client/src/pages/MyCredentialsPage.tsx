@@ -549,10 +549,10 @@ interface CredentialCategory {
 export const MyCredentialsPage: FC = () => {
   const { personalInfo, setPersonalInfo } = useCredentialForm();
 
-  // Query for getting all documents
+  // Query for getting all documents with shorter polling interval
   const { data: documents = [], refetch } = useQuery({
     queryKey: ['/api/documents'],
-    refetchInterval: 5000, // Refresh every 5 seconds to catch new uploads
+    refetchInterval: 2000, // Poll every 2 seconds to catch new uploads faster
   });
 
   // Get the latest CV document
@@ -560,14 +560,18 @@ export const MyCredentialsPage: FC = () => {
     .filter(doc => doc.document_type === 'cv')
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
 
-  // Get the raw extracted data and mapped data
+  // Get the raw extracted data from metadata
   const extractedData = latestCV?.metadata?.extractedData || {};
+
+  // Map the extracted data to our credential structure
   const mappedData = mapCVtoCredentials(extractedData);
 
   // Debug logs
   console.log('Latest CV Document:', latestCV);
   console.log('Raw extracted data:', extractedData);
   console.log('Mapped credential data:', mappedData);
+  console.log('All documents:', documents);
+  console.log('Latest CV metadata:', latestCV?.metadata);
 
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
@@ -578,19 +582,16 @@ export const MyCredentialsPage: FC = () => {
   return (
     <div className="container mx-auto px-4 py-6">
       <Tabs defaultValue={sortedCategories[0]?.id.toString() || "1"} className="w-full">
-        <TabsList className="w-full h-auto flex-wrap gap-3 justify-start bg-transparent p-0 mb-0">
+        <TabsList className="w-full h-auto flex-wrap gap-3 justify-start bg-transparent p-0">
           {sortedCategories.map((category) => (
             <TabsTrigger
               key={category.id}
               value={category.id.toString()}
               className={cn(
-                "border-2 rounded-none",
-                "px-4 py-2",
-                "hover:bg-accent hover:text-accent-foreground",
-                "data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary",
-                "data-[state=active]:shadow-none",
-                "transition-colors",
-                "whitespace-nowrap"
+                "data-[state=active]:bg-primary",
+                "data-[state=active]:text-primary-foreground",
+                "border-2",
+                "rounded-none"
               )}
             >
               {category.name}
@@ -604,9 +605,9 @@ export const MyCredentialsPage: FC = () => {
           <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
             {category.name === 'Immigration' ? (
               <div>
-                <h3 className="font-semibold text-xl mb-4">Raw CV Data</h3>
+                <h3 className="font-semibold text-xl mb-4">Raw CV Data:</h3>
                 <pre className="whitespace-pre-wrap bg-muted p-4 rounded-md overflow-auto max-h-[500px]">
-                  {JSON.stringify(extractedData, null, 2)}
+                  {JSON.stringify(latestCV?.metadata || {}, null, 2)}
                 </pre>
               </div>
             ) : category.name === 'Identification' ? (
@@ -842,11 +843,11 @@ export const MyCredentialsPage: FC = () => {
             ) : category.name === 'Research' ? (
               <div className="space-y-8">
                 <ResearchDisplay research={mappedData.researchExperience} />
-                <StringArrayDisplay title="Publications" items={mappedData.publications.map(p => p ? `${p.title} (${p.year})` : '')} />
-                <StringArrayDisplay title="Presentations" items={mappedData.presentations.map(p => p ? `${p.title} - ${p.venue} (${p.date})` : '')} />
+                <StringArrayDisplay title="Publications" items={mappedData.publications.map(p => `${p.title} (${p.year})`)} />
+                <StringArrayDisplay title="Presentations" items={mappedData.presentations.map(p => `${p.title} - ${p.venue} (${p.date})`)} />
                 <HonorsDisplay honors={mappedData.honorsAndDistinctions} />
               </div>
-) : (
+            ) : (
               <p className="text-muted-foreground">No data available for this category.</p>
             )}
           </TabsContent>
