@@ -25,21 +25,29 @@ const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
-  // Function to get section content based on category name
+  // Simple function to get section content - no regex, just basic string operations
   const getSectionContent = (categoryName: string) => {
     if (!cvData?.metadata?.extractedData) return null;
 
-    const sections = cvData.metadata.extractedData.split(/(?=^[A-Z][a-zA-Z\s&]+:)/m);
+    const fullText = cvData.metadata.extractedData;
+    const searchHeader = `${categoryName}:`;
 
-    // Find the section that starts with the exact category name
-    const sectionMatch = sections.find(section => 
-      section.trim().startsWith(`${categoryName}:`)
-    );
+    // Find the start of our section
+    const startIndex = fullText.indexOf(searchHeader);
+    if (startIndex === -1) return null;
 
-    if (!sectionMatch) return null;
+    // Get everything after our header
+    const afterHeader = fullText.substring(startIndex + searchHeader.length);
 
-    // Remove the section header and return just the content
-    return sectionMatch.replace(`${categoryName}:`, '').trim();
+    // Find the next section (starts with a capital letter followed by a colon)
+    const nextSectionMatch = afterHeader.match(/\n[A-Z][^:]*:/);
+
+    // If there's a next section, only take content up to that point
+    const content = nextSectionMatch 
+      ? afterHeader.substring(0, nextSectionMatch.index)
+      : afterHeader;
+
+    return content.trim();
   };
 
   // Add AI Extraction as a special category
