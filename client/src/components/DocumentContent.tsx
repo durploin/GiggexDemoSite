@@ -10,20 +10,44 @@ interface Props {
   autoScroll?: boolean;
 }
 
+interface DocumentData {
+  metadata: {
+    processingMetadata?: {
+      endTime: string;
+    };
+    version?: string;
+  };
+  extractedData: {
+    firstName?: string;
+    lastName?: string;
+    dateOfBirth?: string;
+    documentNumber?: string;
+    streetAddress?: string;
+    address?: string;
+    city?: string;
+    state?: string;
+    zipCode?: string;
+    thumbnailInfo?: {
+      path: string;
+    };
+    thumbnailError?: string;
+  };
+}
+
 const DocumentContent: FC<Props> = ({ documentId, autoScroll = false }) => {
   const contentRef = useRef<HTMLDivElement>(null);
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error } = useQuery<DocumentData>({
     queryKey: [`/api/documents/${documentId}/content`],
     enabled: !!documentId,
   });
 
   // Auto-scroll effect
   useEffect(() => {
-    if (autoScroll && contentRef.current && data?.content) {
+    if (autoScroll && contentRef.current && data?.extractedData) {
       contentRef.current.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [data?.content, autoScroll]);
+  }, [data?.extractedData, autoScroll]);
 
   if (isLoading) {
     return (

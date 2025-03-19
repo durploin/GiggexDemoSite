@@ -4,7 +4,6 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { useCredentialForm } from '@/hooks/use-credential-form';
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Check, X, Edit2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -15,6 +14,14 @@ interface CredentialCategory {
   description: string | null;
   required: boolean;
   displayOrder: number;
+}
+
+interface CVMetadata {
+  extractedData: string;
+  processingMetadata?: {
+    endTime: string;
+  };
+  version?: string;
 }
 
 interface EditingState {
@@ -30,7 +37,7 @@ const MyCredentialsPage: FC = () => {
   const [editedContent, setEditedContent] = useState<string>("");
 
   // Get the CV data that contains the ChatGPT response
-  const { data: cvData } = useQuery({
+  const { data: cvData } = useQuery<{ metadata: CVMetadata }>({
     queryKey: ['/api/documents/cv'],
   });
 
@@ -60,24 +67,26 @@ const MyCredentialsPage: FC = () => {
     }
   ];
 
-  // Get the raw text from the ChatGPT response
-  const extractedText = cvData?.metadata?.extractedData || '';
+  // Get the raw text from the ChatGPT response with proper type checking
+  const extractedText: string = cvData?.metadata?.extractedData || '';
 
   // Object to store each section's content as arrays of lines
   const sections: Record<string, string[]> = {};
 
-  // Split the text into sections (they're separated by double newlines)
-  const sectionTexts = extractedText.split('\n\n');
+  if (extractedText) {
+    // Split the text into sections (they're separated by double newlines)
+    const sectionTexts = extractedText.split('\n\n');
 
-  // For each section, get its title and content
-  sectionTexts.forEach(section => {
-    const colonIndex = section.indexOf(':');
-    if (colonIndex > -1) {
-      const title = section.substring(0, colonIndex).trim();
-      const content = section.substring(colonIndex + 1).trim();
-      sections[title] = content.split('\n').map(line => line.trim()).filter(Boolean);
-    }
-  });
+    // For each section, get its title and content
+    sectionTexts.forEach((section: string) => {
+      const colonIndex = section.indexOf(':');
+      if (colonIndex > -1) {
+        const title = section.substring(0, colonIndex).trim();
+        const content = section.substring(colonIndex + 1).trim();
+        sections[title] = content.split('\n').map(line => line.trim()).filter(Boolean);
+      }
+    });
+  }
 
   // Update credential line mutation
   const updateCredentialMutation = useMutation({
