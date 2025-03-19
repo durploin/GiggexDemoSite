@@ -37,7 +37,7 @@ const MyCredentialsPage: FC = () => {
   const [editedContent, setEditedContent] = useState<string>("");
 
   // Get the CV data that contains the ChatGPT response
-  const { data: cvData } = useQuery<{ metadata: CVMetadata }>({
+  const { data: cvData } = useQuery({
     queryKey: ['/api/documents/cv'],
   });
 
@@ -67,18 +67,17 @@ const MyCredentialsPage: FC = () => {
     }
   ];
 
-  // Get the raw text from the ChatGPT response with proper type checking
-  const extractedText: string = cvData?.metadata?.extractedData || '';
-
   // Object to store each section's content as arrays of lines
   const sections: Record<string, string[]> = {};
 
-  if (extractedText) {
+  if (cvData?.metadata?.extractedData) {
+    const extractedText = cvData.metadata.extractedData;
+
     // Split the text into sections (they're separated by double newlines)
     const sectionTexts = extractedText.split('\n\n');
 
     // For each section, get its title and content
-    sectionTexts.forEach((section: string) => {
+    sectionTexts.forEach(section => {
       const colonIndex = section.indexOf(':');
       if (colonIndex > -1) {
         const title = section.substring(0, colonIndex).trim();
@@ -228,48 +227,54 @@ const MyCredentialsPage: FC = () => {
 
         <div className="h-px w-full bg-border mt-3" />
 
-        {allCategories.map((category) => {
-          // For the Raw JSON tab, show the complete metadata
-          if (category.name === "Raw JSON") {
+        {cvData?.metadata?.extractedData ? (
+          allCategories.map((category) => {
+            // For the Raw JSON tab, show the complete metadata
+            if (category.name === "Raw JSON") {
+              return (
+                <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
+                  <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
+                    {JSON.stringify(cvData?.metadata || {}, null, 2)}
+                  </div>
+                </TabsContent>
+              );
+            }
+
+            // For the AI Extraction tab, show the complete text
+            if (category.name === "AI Extraction") {
+              return (
+                <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
+                  <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
+                    {cvData?.metadata?.extractedData || 'No CV data available'}
+                  </div>
+                </TabsContent>
+              );
+            }
+
+            // For each regular tab, show its content with line-by-line edit capability
             return (
               <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
-                <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-                  {JSON.stringify(cvData?.metadata || {}, null, 2)}
+                <div className="space-y-4">
+                  {sections[category.name]?.length > 0 ? (
+                    <div className="bg-muted p-4 rounded-md divide-y divide-border">
+                      {sections[category.name].map((line, index) => 
+                        renderLine(category.name, line, index)
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-sm text-muted-foreground p-4">
+                      No data available for {category.name}
+                    </div>
+                  )}
                 </div>
               </TabsContent>
             );
-          }
-
-          // For the AI Extraction tab, show the complete text
-          if (category.name === "AI Extraction") {
-            return (
-              <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
-                <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-                  {extractedText || 'No CV data available'}
-                </div>
-              </TabsContent>
-            );
-          }
-
-          // For each regular tab, show its content with line-by-line edit capability
-          return (
-            <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
-              <div className="space-y-4">
-                {sections[category.name]?.length > 0 ? (
-                  <div className="bg-muted p-4 rounded-md divide-y divide-border">
-                    {sections[category.name].map((line, index) => 
-                      renderLine(category.name, line, index)
-                    )}
-                  </div>
-                ) : (
-                  <div className="text-sm text-muted-foreground p-4">
-                    No data available for {category.name}
-                  </div>
-                )}
-              </div>
-            </TabsContent>
-          );
-        })}
+          })
+        ) : (
+          <div className="flex items-center justify-center p-8">
+            <Loader2 className="h-8 w-8 animate-spin" />
+          </div>
+        )}
       </Tabs>
     </div>
   );
