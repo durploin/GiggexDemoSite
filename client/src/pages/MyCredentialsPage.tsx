@@ -4,7 +4,6 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { useCredentialForm } from '@/hooks/use-credential-form';
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Check, X, Edit2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -26,7 +25,6 @@ interface CVData {
   metadata?: {
     extractedData?: string;
     azureResponse?: Record<string, any>;
-    gptResponse?: string;
   };
 }
 
@@ -69,7 +67,7 @@ const MyCredentialsPage: FC = () => {
   ];
 
   // Get the processed text from the ChatGPT response
-  const extractedText = cvData?.metadata?.gptResponse || '';
+  const extractedText = cvData?.metadata?.extractedData || '';
 
   // Object to store each section's content as arrays of lines
   const sections: Record<string, string[]> = {};
@@ -246,7 +244,7 @@ const MyCredentialsPage: FC = () => {
             return (
               <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
                 <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-                  {cvData?.metadata?.gptResponse || 'No CV data available'}
+                  {cvData?.metadata?.extractedData || 'No CV data available'}
                 </div>
               </TabsContent>
             );

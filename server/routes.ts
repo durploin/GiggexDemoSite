@@ -737,10 +737,15 @@ export function registerRoutes(app: Express): Server {
 
         console.log('Generated SAS URL for CV document');
 
+        // Return the document metadata including both Azure and GPT responses
         res.json({
           url: pdfUrl,
           mimeType: document.mime_type,
-          metadata: document.metadata // Add this line to include the extracted data
+          metadata: {
+            processingStatus: document.metadata?.processingStatus,
+            azureResponse: document.metadata?.azureResponse,
+            extractedData: document.metadata?.extractedData // This is the GPT response that drives the tabs
+          }
         });
 
       } catch (error) {
@@ -965,12 +970,11 @@ export function registerRoutes(app: Express): Server {
         .innerJoin(specialties, eq(userSpecialties.specialtyId, specialties.id))
         .where(eq(userSpecialties.userId, req.user.id));
 
-      //Get User Shift Types
+      //Get User ShiftTypes
       const userShiftTypesList = await db
         .select({
           id: shiftTypes.id,
-          name: shiftTypes.name,
-          code: shiftTypes.code,
+          name: shiftTypes.name,          code: shiftTypes.code,
           isPrimary: userShiftTypes.isPrimary,
         })
         .from(userShiftTypes)

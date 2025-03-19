@@ -55,8 +55,10 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
         console.log('Military ID data extracted:', extractedData);
         break;
       case 'cv':
-        extractedData = await processCV(documentBuffer);
-        console.log('CV data extracted:', extractedData);
+        const gptResponse = await processCV(documentBuffer);
+        console.log('CV data extracted:', gptResponse);
+
+        extractedData = gptResponse;
         break;
       default:
         extractedData = {
