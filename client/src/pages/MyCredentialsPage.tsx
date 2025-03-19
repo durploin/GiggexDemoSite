@@ -246,7 +246,7 @@ const MyCredentialsPage: FC = () => {
               return (
                 <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
                   <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-                    {JSON.stringify(cvData?.metadata?.extractedData || 'No CV data available', null, 2)}
+                    {cvData?.metadata?.extractedData || 'No CV data available'}
                   </div>
                 </TabsContent>
               );
