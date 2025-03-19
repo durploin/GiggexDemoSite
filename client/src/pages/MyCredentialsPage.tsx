@@ -46,17 +46,11 @@ const MyCredentialsPage: FC = () => {
 
         <div className="h-px w-full bg-border mt-3" />
 
-        {cvData?.metadata?.parsedFields?.experience ? (
-          <TabsContent value="-1" className="mt-6">
-            <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-              {cvData.metadata.parsedFields.experience[0].responsibilities.join('\n')}
-            </div>
-          </TabsContent>
-        ) : (
-          <div className="flex items-center justify-center p-8">
-            <Loader2 className="h-8 w-8 animate-spin" />
+        <TabsContent value="-1" className="mt-6">
+          <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
+            {cvData?.metadata?.extractedData || 'No CV data available'}
           </div>
-        )}
+        </TabsContent>
       </Tabs>
     </div>
   );
