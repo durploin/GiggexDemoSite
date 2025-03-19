@@ -25,6 +25,8 @@ interface EditingState {
 interface CVData {
   metadata?: {
     extractedData?: string;
+    azureResponse?: Record<string, any>;
+    gptResponse?: string;
   };
 }
 
@@ -35,7 +37,7 @@ const MyCredentialsPage: FC = () => {
   const [editing, setEditing] = useState<EditingState | null>(null);
   const [editedContent, setEditedContent] = useState<string>("");
 
-  // Get the CV data that contains the ChatGPT response
+  // Get both Azure and GPT-processed CV data
   const { data: cvData = {} as CVData } = useQuery<CVData>({
     queryKey: ['/api/documents/cv'],
   });
@@ -47,7 +49,7 @@ const MyCredentialsPage: FC = () => {
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
-  // Add AI Extraction as a special category at the end
+  // Add special categories for raw data viewing
   const allCategories = [
     ...sortedCategories,
     {
@@ -60,30 +62,32 @@ const MyCredentialsPage: FC = () => {
     {
       id: -1,
       name: "AI Extraction",
-      description: "Complete AI-extracted CV data",
+      description: "Complete AI-extracted CV data from ChatGPT",
       required: false,
       displayOrder: 999
     }
   ];
 
-  // Get the raw text from the ChatGPT response
-  const extractedText = cvData?.metadata?.extractedData || '';
+  // Get the processed text from the ChatGPT response
+  const extractedText = cvData?.metadata?.gptResponse || '';
 
   // Object to store each section's content as arrays of lines
   const sections: Record<string, string[]> = {};
 
-  // Split the text into sections (they're separated by double newlines)
-  const sectionTexts = extractedText.split('\n\n');
+  if (extractedText) {
+    // Split the text into sections (they're separated by double newlines)
+    const sectionTexts = extractedText.split('\n\n');
 
-  // For each section, get its title and content
-  sectionTexts.forEach((section: string) => {
-    const colonIndex = section.indexOf(':');
-    if (colonIndex > -1) {
-      const title = section.substring(0, colonIndex).trim();
-      const content = section.substring(colonIndex + 1).trim();
-      sections[title] = content.split('\n').map((line: string) => line.trim()).filter(Boolean);
-    }
-  });
+    // For each section, get its title and content
+    sectionTexts.forEach((section: string) => {
+      const colonIndex = section.indexOf(':');
+      if (colonIndex > -1) {
+        const title = section.substring(0, colonIndex).trim();
+        const content = section.substring(colonIndex + 1).trim();
+        sections[title] = content.split('\n').map((line: string) => line.trim()).filter(Boolean);
+      }
+    });
+  }
 
   // Update credential line mutation
   const updateCredentialMutation = useMutation({
@@ -226,23 +230,23 @@ const MyCredentialsPage: FC = () => {
         <div className="h-px w-full bg-border mt-3" />
 
         {allCategories.map((category) => {
-          // For the Raw JSON tab, show the complete metadata
+          // For the Raw JSON tab, show the Azure Document Intelligence response
           if (category.name === "Raw JSON") {
             return (
               <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
                 <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-                  {JSON.stringify(cvData?.metadata || {}, null, 2)}
+                  {JSON.stringify(cvData?.metadata?.azureResponse || {}, null, 2)}
                 </div>
               </TabsContent>
             );
           }
 
-          // For the AI Extraction tab, show the complete text
+          // For the AI Extraction tab, show the complete ChatGPT response
           if (category.name === "AI Extraction") {
             return (
               <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
                 <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-                  {extractedText || 'No CV data available'}
+                  {cvData?.metadata?.gptResponse || 'No CV data available'}
                 </div>
               </TabsContent>
             );
