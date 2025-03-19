@@ -70,14 +70,12 @@ const MyCredentialsPage: FC = () => {
   // Object to store each section's content as arrays of lines
   const sections: Record<string, string[]> = {};
 
-  // Get the extracted text from the CV data
-  const extractedText = cvData?.metadata?.extractedData;
+  // Get the raw text from the ChatGPT response
+  const rawText = cvData?.metadata?.extractedData || '';
 
-  if (extractedText) {
-    // Split the text into sections (they're separated by double newlines)
-    const sectionTexts = extractedText.split('\n\n');
-
-    // For each section, get its title and content
+  // Only try to parse if we have text
+  if (rawText) {
+    const sectionTexts = rawText.split('\n\n');
     sectionTexts.forEach(section => {
       const colonIndex = section.indexOf(':');
       if (colonIndex > -1) {
