@@ -71,10 +71,12 @@ const MyCredentialsPage: FC = () => {
   const sections: Record<string, string[]> = {};
 
   // Get the raw text from the ChatGPT response
-  const rawText = cvData?.metadata?.extractedData || '';
+  const rawText = cvData?.metadata?.extractedData;
+  console.log('Raw CV Data:', rawText);
+  console.log('Type of CV Data:', typeof rawText);
 
   // Only try to parse if we have text
-  if (rawText) {
+  if (rawText && typeof rawText === 'string') {
     const sectionTexts = rawText.split('\n\n');
     sectionTexts.forEach(section => {
       const colonIndex = section.indexOf(':');
@@ -96,8 +98,8 @@ const MyCredentialsPage: FC = () => {
       const response = await fetch('/api/credentials/update', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          section, 
+        body: JSON.stringify({
+          section,
           content: updatedLines.join('\n')
         }),
       });
@@ -256,7 +258,7 @@ const MyCredentialsPage: FC = () => {
                 <div className="space-y-4">
                   {sections[category.name]?.length > 0 ? (
                     <div className="bg-muted p-4 rounded-md divide-y divide-border">
-                      {sections[category.name].map((line, index) => 
+                      {sections[category.name].map((line, index) =>
                         renderLine(category.name, line, index)
                       )}
                     </div>
