@@ -22,6 +22,12 @@ interface EditingState {
   lineIndex: number;
 }
 
+interface CVData {
+  metadata?: {
+    extractedData?: string;
+  };
+}
+
 const MyCredentialsPage: FC = () => {
   const { personalInfo } = useCredentialForm();
   const { toast } = useToast();
@@ -30,7 +36,7 @@ const MyCredentialsPage: FC = () => {
   const [editedContent, setEditedContent] = useState<string>("");
 
   // Get the CV data that contains the ChatGPT response
-  const { data: cvData } = useQuery({
+  const { data: cvData = {} as CVData } = useQuery<CVData>({
     queryKey: ['/api/documents/cv'],
   });
 
@@ -70,12 +76,12 @@ const MyCredentialsPage: FC = () => {
   const sectionTexts = extractedText.split('\n\n');
 
   // For each section, get its title and content
-  sectionTexts.forEach(section => {
+  sectionTexts.forEach((section: string) => {
     const colonIndex = section.indexOf(':');
     if (colonIndex > -1) {
       const title = section.substring(0, colonIndex).trim();
       const content = section.substring(colonIndex + 1).trim();
-      sections[title] = content.split('\n').map(line => line.trim()).filter(Boolean);
+      sections[title] = content.split('\n').map((line: string) => line.trim()).filter(Boolean);
     }
   });
 
