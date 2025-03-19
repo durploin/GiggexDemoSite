@@ -70,9 +70,10 @@ const MyCredentialsPage: FC = () => {
   // Object to store each section's content as arrays of lines
   const sections: Record<string, string[]> = {};
 
-  if (cvData?.metadata?.extractedData) {
-    const extractedText = cvData.metadata.extractedData;
+  // Get the extracted text from the CV data
+  const extractedText = cvData?.metadata?.extractedData;
 
+  if (extractedText) {
     // Split the text into sections (they're separated by double newlines)
     const sectionTexts = extractedText.split('\n\n');
 
@@ -229,7 +230,7 @@ const MyCredentialsPage: FC = () => {
 
         {cvData?.metadata?.extractedData ? (
           allCategories.map((category) => {
-            // For the Raw JSON tab, show the complete metadata
+            // For the Raw JSON tab
             if (category.name === "Raw JSON") {
               return (
                 <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
@@ -240,7 +241,7 @@ const MyCredentialsPage: FC = () => {
               );
             }
 
-            // For the AI Extraction tab, show the complete text
+            // For the AI Extraction tab
             if (category.name === "AI Extraction") {
               return (
                 <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
@@ -251,7 +252,7 @@ const MyCredentialsPage: FC = () => {
               );
             }
 
-            // For each regular tab, show its content with line-by-line edit capability
+            // For each regular tab
             return (
               <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
                 <div className="space-y-4">
