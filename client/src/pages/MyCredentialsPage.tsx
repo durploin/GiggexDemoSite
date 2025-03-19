@@ -5,7 +5,6 @@ import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 
 const MyCredentialsPage: FC = () => {
-  // Get the CV data that contains the ChatGPT response
   const { data: cvData } = useQuery({
     queryKey: ['/api/documents/cv'],
   });
