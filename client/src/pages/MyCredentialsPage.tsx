@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { useCredentialForm } from '@/hooks/use-credential-form';
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Check, X, Edit2 } from "lucide-react";
+import { Loader2, Check, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface CredentialCategory {
@@ -186,18 +186,14 @@ const MyCredentialsPage: FC = () => {
     }
 
     return (
-      <div key={index} className="relative group py-1">
-        <div className="font-mono text-sm whitespace-pre-wrap pr-12">
+      <div 
+        key={index} 
+        className="relative py-1 cursor-pointer hover:bg-accent/50 rounded px-2 transition-colors"
+        onClick={() => handleEdit(section, line, index)}
+      >
+        <div className="font-mono text-sm whitespace-pre-wrap">
           {line}
         </div>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="absolute top-1/2 right-2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity"
-          onClick={() => handleEdit(section, line, index)}
-        >
-          <Edit2 className="h-3 w-3" />
-        </Button>
       </div>
     );
   };
