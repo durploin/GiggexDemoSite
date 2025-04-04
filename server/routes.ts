@@ -950,6 +950,7 @@ export function registerRoutes(app: Express): Server {
           defaultLocationName: users.defaultLocationName,
           defaultRadius: users.defaultRadius,
           preferredShiftTypeId: users.preferredShiftTypeId,
+          preferred_city_id: users.preferred_city_id,
           role: users.role,
         })
         .from(users)
