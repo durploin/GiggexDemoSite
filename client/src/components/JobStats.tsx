@@ -26,58 +26,10 @@ interface Job {
   applications?: Array<{ status: string }>;
 }
 
-interface JobStatsProps {
-  lat?: number;
-  lng?: number;
-  radius?: number;
-  specialtyId?: number;
-  shift_type_id?: number;
-  hospital_id?: number;
-}
-
-export default function JobStats({
-  lat,
-  lng,
-  radius = 50,
-  specialtyId,
-  shift_type_id,
-  hospital_id,
-}: JobStatsProps) {
-  // Build query params to match JobList component
-  const buildQueryParams = () => {
-    const params = new URLSearchParams();
-
-    // Handle map-based search
-    if (lat && lng) {
-      params.append('lat', lat.toString());
-      params.append('lng', lng.toString());
-      params.append('radius', radius.toString());
-    }
-
-    // Handle filters
-    if (hospital_id) {
-      params.append('hospital_id', hospital_id.toString());
-    }
-
-    if (specialtyId) {
-      params.append('specialty_id', specialtyId.toString());
-    }
-
-    if (shift_type_id) {
-      params.append('shift_type_id', shift_type_id.toString());
-    }
-
-    return params.toString() ? params : null;
-  };
-
-  const queryParams = buildQueryParams();
-  const apiUrl = `/api/jobs${queryParams ? `?${queryParams}` : ''}`;
-
-  // Use the same endpoint as JobList with filters
+export default function JobStats() {
+  // Use the same endpoint as JobList
   const { data: jobs = [], isLoading } = useQuery<Job[]>({
-    queryKey: [apiUrl],
-    enabled: !!(lat && lng) || !!(hospital_id || specialtyId || shift_type_id),
-    staleTime: 30000,
+    queryKey: ['/api/jobs'],
   });
 
   if (isLoading) {
@@ -93,17 +45,6 @@ export default function JobStats({
             ))}
           </div>
         </div>
-      </div>
-    );
-  }
-  
-  // If there are no jobs matching the criteria
-  if (jobs.length === 0) {
-    return (
-      <div className="flex items-center justify-center h-[400px] text-center text-muted-foreground">
-        <p className="max-w-[250px] text-sm">
-          No jobs found matching your current filters.
-        </p>
       </div>
     );
   }

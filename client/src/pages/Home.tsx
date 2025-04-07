@@ -411,14 +411,7 @@ export default function Home() {
               )}
               {showStats && (
                 <div className="h-[250px] md:h-[400px]">
-                  <JobStats 
-                    lat={center?.lat}
-                    lng={center?.lng}
-                    radius={radius}
-                    specialtyId={selectedSpecialty === "all" ? undefined : parseInt(selectedSpecialty)}
-                    shift_type_id={selectedShiftTypeId === "all" ? undefined : parseInt(selectedShiftTypeId)}
-                    hospital_id={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
-                  />
+                  <JobStats />
                 </div>
               )}
             </CardContent>
