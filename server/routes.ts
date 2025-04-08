@@ -1302,7 +1302,7 @@ export function registerRoutes(app: Express): Server {
       } = req.query;
 
       // Build a list of conditions to AND together
-      const conditions: SQL[] = [eq(jobListings.status, 'active')];
+      const conditions: SQL[] = [eq(jobListings.status, 'open')];
       
       let jobsQuery = db
         .select({
