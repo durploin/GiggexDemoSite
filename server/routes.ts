@@ -203,12 +203,12 @@ export function registerRoutes(app: Express): Server {
       // After successful upload to blob storage
       if (req.file.mimetype === 'application/pdf') {
         try {
-          console.log('Generating thumbnail for PDF document:', document.id);
+          console.log('Creating placeholder for PDF document:', document.id);
           
           // Import the PDF thumbnail service
           const { generatePdfThumbnail } = await import('./services/pdfThumbnailService');
           
-          // Generate thumbnail directly from the PDF buffer
+          // Use placeholder approach instead of actual thumbnail generation
           const thumbnailPath = await generatePdfThumbnail(
             req.file.buffer,
             userId,
@@ -216,9 +216,9 @@ export function registerRoutes(app: Express): Server {
           );
           
           if (thumbnailPath) {
-            console.log('Successfully generated thumbnail:', thumbnailPath);
+            console.log('Successfully created placeholder path:', thumbnailPath);
             
-            // Update document metadata with thumbnail info
+            // Update document metadata with thumbnail path (even though no real thumbnail exists)
             await db.update(credentialDocuments)
               .set({
                 metadata: {
@@ -228,10 +228,10 @@ export function registerRoutes(app: Express): Server {
               })
               .where(eq(credentialDocuments.id, document.id));
           } else {
-            console.error('Failed to generate thumbnail for document:', document.id);
+            console.error('Failed to create placeholder for document:', document.id);
           }
         } catch (error) {
-          console.error('Error generating PDF thumbnail:', error);
+          console.error('Error processing PDF placeholder:', error);
         }
       }
 
