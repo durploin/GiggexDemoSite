@@ -408,11 +408,26 @@ function Documents() {
             onClick={() => setIsViewerOpen(true)}
           >
             {isPDF ? (
-              <img 
-                src="/pdf-icon.svg"
-                alt="PDF preview"
-                className="w-full h-full object-contain p-2"
-              />
+              document.metadata?.thumbnailPath ? (
+                // Show the generated PDF thumbnail if available
+                <img 
+                  src={`/api/documents/thumbnail/${document.id}`}
+                  alt="PDF thumbnail"
+                  className="w-full h-full object-contain"
+                  onError={(e) => {
+                    // Fallback to PDF icon if thumbnail loading fails
+                    (e.target as HTMLImageElement).src = "/pdf-icon.svg";
+                    (e.target as HTMLImageElement).className = "w-full h-full object-contain p-2";
+                  }}
+                />
+              ) : (
+                // Use the PDF icon as fallback
+                <img 
+                  src="/pdf-icon.svg"
+                  alt="PDF preview"
+                  className="w-full h-full object-contain p-2"
+                />
+              )
             ) : (
               <img 
                 src={urlData.url}

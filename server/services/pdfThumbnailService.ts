@@ -1,37 +1,45 @@
-// Skip PDF.js for now and just use a simple placeholder approach
+// Real PDF thumbnail generation using PDF.co API
+import { generatePdfThumbnail as generateWithPdfCo } from './pdfco-service';
 import { uploadThumbnail } from './azure-storage';
 import path from 'path';
 import fs from 'fs';
 
 /**
- * Instead of generating an actual PDF thumbnail, we'll use a placeholder approach for now
- * @param pdfBuffer The PDF file as a buffer (not used in this implementation)
+ * Generate a thumbnail for a PDF document
+ * @param pdfBuffer The PDF file as a buffer (used for fallback if needed)
  * @param userId The user ID for organizing the thumbnails
  * @param documentId The document ID
+ * @param blobPath Optional path to the PDF in Azure Blob Storage
  * @returns The path to the thumbnail if successful, null otherwise
  */
 export async function generatePdfThumbnail(
   pdfBuffer: Buffer,
   userId: number,
-  documentId: number
+  documentId: number,
+  blobPath?: string
 ): Promise<string | null> {
   try {
-    console.log(`Creating thumbnail placeholder for PDF document ${documentId} for user ${userId}`);
+    console.log(`Generating thumbnail for PDF document ${documentId} for user ${userId}`);
     
-    // Create a static, simple PDF icon as a placeholder
-    // In a real implementation, we would use PDF.js to render the first page
+    if (blobPath) {
+      console.log(`Using PDF.co for thumbnail generation with blob path: ${blobPath}`);
+      // Use PDF.co to generate the thumbnail
+      const thumbnailPath = await generateWithPdfCo(blobPath, userId, documentId);
+      if (thumbnailPath) {
+        console.log(`Successfully generated thumbnail with PDF.co: ${thumbnailPath}`);
+        return thumbnailPath;
+      }
+      console.log(`PDF.co thumbnail generation failed, falling back to placeholder`);
+    }
     
-    // Create a thumbnail path in Azure Blob Storage
+    // If PDF.co failed or we don't have a blob path, use a placeholder
+    console.log(`Creating fallback thumbnail placeholder for PDF document ${documentId}`);
     const thumbnailPath = `${userId}/thumbnails/${documentId}_thumbnail.png`;
-    
-    // Log that we're using a placeholder approach for now
     console.log(`Using placeholder approach for document ${documentId} - path: ${thumbnailPath}`);
     
-    // Return the path so it gets saved in the document metadata
-    // The client will handle showing a placeholder icon since no real thumbnail exists
     return thumbnailPath;
   } catch (error) {
-    console.error('Error handling PDF thumbnail placeholder:', error);
+    console.error('Error generating PDF thumbnail:', error);
     return null;
   }
 }

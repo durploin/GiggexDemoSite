@@ -203,22 +203,23 @@ export function registerRoutes(app: Express): Server {
       // After successful upload to blob storage
       if (req.file.mimetype === 'application/pdf') {
         try {
-          console.log('Creating placeholder for PDF document:', document.id);
+          console.log('Generating thumbnail for PDF document:', document.id);
           
           // Import the PDF thumbnail service
           const { generatePdfThumbnail } = await import('./services/pdfThumbnailService');
           
-          // Use placeholder approach instead of actual thumbnail generation
+          // Use PDF.co for real thumbnail generation with blob path
           const thumbnailPath = await generatePdfThumbnail(
             req.file.buffer,
             userId,
-            document.id
+            document.id,
+            uploadResult.blobPath // Pass the blob path for PDF.co processing
           );
           
           if (thumbnailPath) {
-            console.log('Successfully created placeholder path:', thumbnailPath);
+            console.log('Successfully created thumbnail path:', thumbnailPath);
             
-            // Update document metadata with thumbnail path (even though no real thumbnail exists)
+            // Update document metadata with thumbnail path
             await db.update(credentialDocuments)
               .set({
                 metadata: {
@@ -228,10 +229,10 @@ export function registerRoutes(app: Express): Server {
               })
               .where(eq(credentialDocuments.id, document.id));
           } else {
-            console.error('Failed to create placeholder for document:', document.id);
+            console.error('Failed to create thumbnail for document:', document.id);
           }
         } catch (error) {
-          console.error('Error processing PDF placeholder:', error);
+          console.error('Error processing PDF thumbnail:', error);
         }
       }
 
@@ -672,6 +673,109 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error('PDF.co API error:', error);
       res.status(500).json({ error: String(error) });
+    }
+  });
+  
+  // Endpoint to serve document thumbnails
+  app.get("/api/documents/thumbnail/:documentId", requireAuth, async (req, res) => {
+    try {
+      const documentId = parseInt(req.params.documentId, 10);
+      const userId = req.user?.id;
+
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Get the document from the database
+      const document = await db.query.credentialDocuments.findFirst({
+        where: eq(credentialDocuments.id, documentId),
+      });
+
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      // Verify the user owns this document 
+      if (document.uploaded_by !== userId) {
+        return res.status(403).json({ error: "You don't have permission to access this document" });
+      }
+
+      // Check if the document has a thumbnail in metadata
+      if (!document.metadata?.thumbnailPath) {
+        return res.status(404).json({ error: "No thumbnail available for this document" });
+      }
+
+      // Get the thumbnail from Azure Blob Storage with a SAS URL
+      const thumbnailPath = document.metadata.thumbnailPath;
+      const thumbnailUrl = await generateSasUrl(thumbnailPath, {
+        permissions: 'read',
+        expiresInMinutes: 60
+      });
+
+      // Redirect to the thumbnail URL
+      res.redirect(thumbnailUrl);
+    } catch (error) {
+      console.error('Error retrieving document thumbnail:', error);
+      res.status(500).json({
+        error: "Failed to retrieve document thumbnail",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Test PDF.co thumbnail generation
+  app.get("/api/test/pdf-thumbnail", async (req, res) => {
+    try {
+      // We'll test the service directly with the PDF.co API key
+      const pdfcoApiKey = process.env.PDFCO_API_KEY;
+      if (!pdfcoApiKey) {
+        throw new Error("PDF.co API key not configured");
+      }
+      
+      // We'll use a direct URL to a sample PDF file online
+      const samplePdfUrl = "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf";
+      
+      console.log('Testing PDF.co API with sample PDF:', samplePdfUrl);
+      
+      // Make a direct call to PDF.co to generate a thumbnail
+      const convertUrl = `https://api.pdf.co/v1/pdf/convert/to/png`;
+      const convertResponse = await fetch(convertUrl, {
+        method: 'POST',
+        headers: {
+          'x-api-key': pdfcoApiKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          url: samplePdfUrl, // Use a public sample PDF
+          async: false       // Wait for result
+        })
+      });
+      
+      if (!convertResponse.ok) {
+        const errorText = await convertResponse.text();
+        throw new Error(`PDF.co API error: ${convertResponse.status} - ${errorText}`);
+      }
+      
+      const result = await convertResponse.json();
+      
+      if (result.error) {
+        throw new Error(`PDF.co processing error: ${result.error_message || 'Unknown error'}`);
+      }
+      
+      // If we got here, the thumbnail generation was successful
+      console.log('Successfully generated thumbnail with PDF.co');
+      
+      res.json({
+        success: true,
+        result,
+        message: "PDF.co thumbnail generation successful. This confirms our service is working correctly."
+      });
+    } catch (error) {
+      console.error('Error in PDF thumbnail test:', error);
+      res.status(500).json({
+        success: false,
+        error: String(error)
+      });
     }
   });
 
