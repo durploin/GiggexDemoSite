@@ -70,31 +70,48 @@ const MyCredentialsPage: FC = () => {
     }
   ];
 
-  // Get the processed text from the ChatGPT response
-  // Handle both string and object formats for extractedData
-  const extractedText = typeof cvData?.metadata?.extractedData === 'string' 
-    ? cvData?.metadata?.extractedData 
-    : JSON.stringify(cvData?.metadata?.extractedData, null, 2) || '';
-
-  // Log the actual type for debugging
-  console.log('extractedData type:', typeof cvData?.metadata?.extractedData);
-  
   // Object to store each section's content as arrays of lines
   const sections: Record<string, string[]> = {};
-
-  if (extractedText) {
-    // Split the text into sections (they're separated by double newlines)
-    const sectionTexts = extractedText.split('\n\n');
-
-    // For each section, get its title and content
-    sectionTexts.forEach((section: string) => {
-      const colonIndex = section.indexOf(':');
-      if (colonIndex > -1) {
-        const title = section.substring(0, colonIndex).trim();
-        const content = section.substring(colonIndex + 1).trim();
-        sections[title] = content.split('\n').map((line: string) => line.trim()).filter(Boolean);
-      }
-    });
+  
+  // Log the actual type and content for debugging
+  console.log('extractedData type:', typeof cvData?.metadata?.extractedData);
+  console.log('extractedData content:', cvData?.metadata?.extractedData);
+  
+  if (cvData?.metadata?.extractedData) {
+    if (typeof cvData.metadata.extractedData === 'string') {
+      // Handle string format - split by double newlines
+      const extractedText = cvData.metadata.extractedData;
+      const sectionTexts = extractedText.split('\n\n');
+      
+      // For each section, get its title and content
+      sectionTexts.forEach((section: string) => {
+        const colonIndex = section.indexOf(':');
+        if (colonIndex > -1) {
+          const title = section.substring(0, colonIndex).trim();
+          const content = section.substring(colonIndex + 1).trim();
+          sections[title] = content.split('\n').map((line: string) => line.trim()).filter(Boolean);
+        }
+      });
+    } else if (typeof cvData.metadata.extractedData === 'object' && cvData.metadata.extractedData !== null) {
+      // Handle object format - assume each key is a section title
+      const extractedData = cvData.metadata.extractedData;
+      
+      // Process each section in the object
+      Object.entries(extractedData).forEach(([key, value]) => {
+        if (typeof value === 'string') {
+          // If value is a string, split it by lines
+          sections[key] = value.split('\n').map(line => line.trim()).filter(Boolean);
+        } else if (Array.isArray(value)) {
+          // If value is already an array, use it directly
+          sections[key] = value.map(item => 
+            typeof item === 'string' ? item.trim() : JSON.stringify(item)
+          ).filter(Boolean);
+        } else if (value && typeof value === 'object') {
+          // If value is a nested object, stringify it
+          sections[key] = [JSON.stringify(value, null, 2)];
+        }
+      });
+    }
   }
 
   // Update credential line mutation
