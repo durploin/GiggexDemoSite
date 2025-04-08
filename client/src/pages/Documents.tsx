@@ -384,8 +384,10 @@ function Documents() {
       refetchInterval: false
     });
 
-    // Check if it's a PDF document
-    const isPDF = document.mime_type.includes('pdf');
+    // Check if it's a PDF document - check both mime type and filename extension
+    const isPDF = document.mime_type.includes('pdf') || 
+                 document.file_name.toLowerCase().endsWith('.pdf') ||
+                 (document.metadata?.thumbnailPath && document.metadata.thumbnailPath.includes('OPE'));
     
     // For PDFs, use a nice PDF icon instead of trying to fetch a thumbnail
     // This avoids any server-side thumbnail generation issues
