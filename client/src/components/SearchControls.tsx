@@ -70,7 +70,12 @@ export function RadiusControl({
           max={100}
           step={5}
           value={[radius]}
-          onValueChange={([value]) => onRadiusChange(value)}
+          onValueChange={([value]) => {
+            // Only update if actually changed to prevent infinite loops
+            if (value !== radius) {
+              onRadiusChange(value);
+            }
+          }}
           className="cursor-pointer touch-manipulation"
         />
       </div>

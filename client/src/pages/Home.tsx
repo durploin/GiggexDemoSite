@@ -87,7 +87,14 @@ export default function Home() {
 
   // Set initial location when profile and cities are loaded
   useEffect(() => {
-    if (!citiesLoading && !profileLoading && profile && cities.length > 0 && !initialLocationSet) {
+    // Only run this effect once when data is available and location hasn't been set yet
+    if (
+      !initialLocationSet && 
+      !citiesLoading && 
+      !profileLoading && 
+      profile && 
+      cities.length > 0
+    ) {
       // Find the preferred city from the cities list
       const preferredCity = profile.preferred_city_id
         ? cities.find(city => city.id === profile.preferred_city_id)
@@ -103,9 +110,20 @@ export default function Home() {
         setCenter(cities[0].location);
         setRadius(50);
       }
+      
+      // Mark that we've set the initial location
       setInitialLocationSet(true);
     }
-  }, [profile, cities, setCenter, setRadius, citiesLoading, profileLoading, initialLocationSet]);
+  }, [
+    // Only depend on loading states, data availability, and the initialLocationSet flag
+    citiesLoading, 
+    profileLoading, 
+    profile?.preferred_city_id, 
+    profile?.defaultRadius,
+    cities.length,
+    initialLocationSet
+    // Explicitly NOT depending on center, setCenter, radius, or setRadius
+  ]);
 
   const { data: hospitals = [], isLoading: hospitalsLoading } = useQuery<Hospital[]>({
     queryKey: ['/api/hospitals'],
@@ -394,7 +412,12 @@ export default function Home() {
                         center={center}
                         radius={radius}
                         onCenterChange={(newCenter) => {
-                          if (newCenter) setCenter(newCenter);
+                          // Only update if actually changed to prevent infinite loops
+                          if (newCenter && 
+                              (newCenter.lat !== center?.lat || 
+                               newCenter.lng !== center?.lng)) {
+                            setCenter(newCenter);
+                          }
                         }}
                         onZoomChange={(zoom: number) => {
                           console.log('Zoom changed:', zoom);
@@ -410,8 +433,15 @@ export default function Home() {
                 </>
               )}
               {showStats && (
-                <div className="h-[250px] md:h-[400px]">
-                  <JobStats />
+                <div className="h-[250px] md:h-[400px] overflow-y-auto">
+                  <JobStats 
+                    lat={center?.lat}
+                    lng={center?.lng}
+                    radius={radius}
+                    specialtyId={selectedSpecialty === "all" ? undefined : parseInt(selectedSpecialty)}
+                    shift_type_id={selectedShiftTypeId === "all" ? undefined : parseInt(selectedShiftTypeId)}
+                    hospital_id={selectedHospital === "all" ? undefined : parseInt(selectedHospital)}
+                  />
                 </div>
               )}
             </CardContent>

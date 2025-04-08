@@ -1,6 +1,10 @@
 import { Card } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import { ChartPie, Building2, DollarSign, Moon } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
 
 interface Hospital {
   id: number;
@@ -26,11 +30,69 @@ interface Job {
   applications?: Array<{ status: string }>;
 }
 
-export default function JobStats() {
-  // Use the same endpoint as JobList
-  const { data: jobs = [], isLoading } = useQuery<Job[]>({
+interface JobStatsProps {
+  lat?: number;
+  lng?: number;
+  radius?: number;
+  specialtyId?: number;
+  shift_type_id?: number;
+  hospital_id?: number;
+}
+
+export default function JobStats({ 
+  lat, 
+  lng, 
+  radius = 50,
+  specialtyId,
+  shift_type_id,
+  hospital_id
+}: JobStatsProps) {
+  const [dataSource, setDataSource] = useState<'all' | 'filtered'>('filtered');
+  
+  // Query for all jobs
+  const { data: allJobs = [], isLoading: allJobsLoading } = useQuery<Job[]>({
     queryKey: ['/api/jobs'],
+    staleTime: 30000,
   });
+
+  // Build query params for filtered jobs
+  const buildQueryParams = () => {
+    const params = new URLSearchParams();
+    
+    if (lat && lng) {
+      params.append('lat', lat.toString());
+      params.append('lng', lng.toString());
+      params.append('radius', radius.toString());
+    }
+    
+    if (hospital_id) {
+      params.append('hospital_id', hospital_id.toString());
+    }
+    
+    if (specialtyId) {
+      params.append('specialty_id', specialtyId.toString());
+    }
+    
+    if (shift_type_id) {
+      params.append('shift_type_id', shift_type_id.toString());
+    }
+    
+    return params.toString();
+  };
+
+  const queryParams = buildQueryParams();
+  const filteredJobsQueryKey = queryParams ? `/api/jobs?${queryParams}` : '/api/jobs';
+
+  // Query for filtered jobs
+  const { data: filteredJobs = [], isLoading: filteredJobsLoading } = useQuery<Job[]>({
+    queryKey: [filteredJobsQueryKey],
+    enabled: dataSource === 'filtered',
+    staleTime: 30000,
+  });
+
+  // Determine which job set to use
+  const jobs = dataSource === 'all' ? allJobs : filteredJobs;
+  const isLoading = dataSource === 'all' ? allJobsLoading : filteredJobsLoading;
 
   if (isLoading) {
     return (
@@ -138,26 +200,45 @@ export default function JobStats() {
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-4">
-      {stats.map((stat) => (
-        <Card key={stat.title} className="p-4 flex items-start space-x-4">
-          <div className={`p-3 rounded-full ${stat.bgColor}`}>
-            <stat.Icon className={`h-5 w-5 ${stat.iconColor}`} />
+    <div className="space-y-4">
+      <div className="flex justify-center mb-4">
+        <RadioGroup className="flex space-x-4" value={dataSource} onValueChange={(val) => setDataSource(val as 'all' | 'filtered')}>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="filtered" id="filtered" />
+            <Label htmlFor="filtered" className="cursor-pointer">Filtered Jobs</Label>
           </div>
-          <div className="flex-1">
-            <p className="text-sm font-medium text-muted-foreground">{stat.title}</p>
-            {Array.isArray(stat.value) ? (
-              <div className="space-y-1 mt-1">
-                {stat.value.map((item, i) => (
-                  <p key={i} className="text-sm font-medium">{item}</p>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xl font-bold mt-1">{stat.value}</p>
-            )}
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="all" id="all" />
+            <Label htmlFor="all" className="cursor-pointer">All Jobs</Label>
           </div>
-        </Card>
-      ))}
+        </RadioGroup>
+      </div>
+      
+      <div className="grid grid-cols-2 gap-4">
+        {stats.map((stat) => (
+          <Card key={stat.title} className="p-4 flex items-start space-x-4">
+            <div className={`p-3 rounded-full ${stat.bgColor}`}>
+              <stat.Icon className={`h-5 w-5 ${stat.iconColor}`} />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-muted-foreground">{stat.title}</p>
+              {Array.isArray(stat.value) ? (
+                <div className="space-y-1 mt-1">
+                  {stat.value.length > 0 ? (
+                    stat.value.map((item, i) => (
+                      <p key={i} className="text-sm font-medium">{item}</p>
+                    ))
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No data available</p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xl font-bold mt-1">{stat.value}</p>
+              )}
+            </div>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }
