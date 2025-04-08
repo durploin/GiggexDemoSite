@@ -1301,6 +1301,9 @@ export function registerRoutes(app: Express): Server {
         shift_type_id
       } = req.query;
 
+      // Build a list of conditions to AND together
+      const conditions: SQL[] = [eq(jobListings.status, 'active')];
+      
       let jobsQuery = db
         .select({
           id: jobListings.id,
@@ -1329,13 +1332,12 @@ export function registerRoutes(app: Express): Server {
         })
         .from(jobListings)
         .innerJoin(hospitals, eq(jobListings.hospital_id, hospitals.id))
-        .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id))
-        .where(eq(jobListings.status, 'active'));
+        .leftJoin(shiftTypes, eq(jobListings.shift_type_id, shiftTypes.id));
 
       // Add location filter if coordinates are provided
       if (lat && lng) {
         const radiusInMeters = parseFloat(radius as string) * 1609.34;
-        jobsQuery = jobsQuery.where(
+        conditions.push(
           sql`ST_DWithin(
             ST_SetSRID(ST_MakePoint((${hospitals.location}->>'lng')::float, (${hospitals.location}->>'lat')::float), 4326)::geography,
             ST_SetSRID(ST_MakePoint(${parseFloat(lng as string)}, ${parseFloat(lat as string)}), 4326)::geography,
@@ -1349,7 +1351,7 @@ export function registerRoutes(app: Express): Server {
         console.log('Filtering by hospital:', hospital_id);
         const hospitalIdNum = parseInt(hospital_id as string);
         if (!isNaN(hospitalIdNum)) {
-          jobsQuery = jobsQuery.where(eq(jobListings.hospital_id, hospitalIdNum));
+          conditions.push(eq(jobListings.hospital_id, hospitalIdNum));
         }
       }
 
@@ -1368,7 +1370,7 @@ export function registerRoutes(app: Express): Server {
 
           if (specialty) {
             console.log('Found specialty name:', specialty.name);
-            jobsQuery = jobsQuery.where(eq(jobListings.specialty, specialty.name));
+            conditions.push(eq(jobListings.specialty, specialty.name));
           } else {
             console.log('No specialty found for ID:', specialtyIdNum);
           }
@@ -1380,9 +1382,12 @@ export function registerRoutes(app: Express): Server {
         console.log('Filtering by shift type:', shift_type_id);
         const shiftTypeIdNum = parseInt(shift_type_id as string);
         if (!isNaN(shiftTypeIdNum)) {
-          jobsQuery = jobsQuery.where(eq(jobListings.shift_type_id, shiftTypeIdNum));
+          conditions.push(eq(jobListings.shift_type_id, shiftTypeIdNum));
         }
       }
+      
+      // Apply all conditions with AND
+      jobsQuery = jobsQuery.where(and(...conditions));
 
       const jobs = await jobsQuery.orderBy(desc(jobListings.posted_at));
       console.log('Found jobs:', jobs.length, 'with filters:', {
