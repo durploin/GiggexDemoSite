@@ -21,11 +21,15 @@ interface EditingState {
   lineIndex: number;
 }
 
+interface CVMetadata {
+  azureResponse?: any;
+  extractedData?: any;
+  processingStatus?: string;
+}
+
 interface CVData {
-  metadata?: {
-    extractedData?: string;
-    azureResponse?: Record<string, any>;
-  };
+  url?: string;
+  metadata?: CVMetadata;
 }
 
 const MyCredentialsPage: FC = () => {
@@ -67,8 +71,14 @@ const MyCredentialsPage: FC = () => {
   ];
 
   // Get the processed text from the ChatGPT response
-  const extractedText = cvData?.metadata?.extractedData || '';
+  // Handle both string and object formats for extractedData
+  const extractedText = typeof cvData?.metadata?.extractedData === 'string' 
+    ? cvData?.metadata?.extractedData 
+    : JSON.stringify(cvData?.metadata?.extractedData, null, 2) || '';
 
+  // Log the actual type for debugging
+  console.log('extractedData type:', typeof cvData?.metadata?.extractedData);
+  
   // Object to store each section's content as arrays of lines
   const sections: Record<string, string[]> = {};
 
@@ -237,10 +247,15 @@ const MyCredentialsPage: FC = () => {
 
           // For the AI Extraction tab, show the complete ChatGPT response
           if (category.name === "AI Extraction") {
+            // Handle both string and object formats
+            const extractedDataDisplay = typeof cvData?.metadata?.extractedData === 'string'
+              ? cvData?.metadata?.extractedData
+              : JSON.stringify(cvData?.metadata?.extractedData, null, 2);
+            
             return (
               <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
                 <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-                  {cvData?.metadata?.extractedData || 'No CV data available'}
+                  {extractedDataDisplay || 'No CV data available'}
                 </div>
               </TabsContent>
             );
