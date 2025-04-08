@@ -384,14 +384,18 @@ function Documents() {
       refetchInterval: false
     });
 
-    // Use direct SAS URL for thumbnails
-    // Don't attempt to fetch thumbnails for now since we're using placeholder paths
-    // The server is storing a path but not actually uploading images
-    const thumbnailUrl = null;
+    // Check if it's a PDF document
+    const isPDF = document.mime_type.includes('pdf');
+    
+    // For PDFs, use a nice PDF icon instead of trying to fetch a thumbnail
+    // This avoids any server-side thumbnail generation issues
+    const thumbnailUrl = isPDF ? 
+      '/pdf-icon.svg' : // Use our custom PDF icon for PDF files
+      document.metadata?.thumbnailPath ? 
+        `/api/documents/thumbnail/${encodeURIComponent(document.metadata.thumbnailPath)}` : 
+        null;
 
     if (!urlData?.url) return null;
-
-    const isPDF = document.mime_type.includes('pdf');
     const previewStyle = "w-[160px] h-[100px] overflow-hidden border rounded-lg shadow-sm bg-white cursor-pointer";
 
     return (
@@ -402,17 +406,11 @@ function Documents() {
             onClick={() => setIsViewerOpen(true)}
           >
             {isPDF ? (
-              thumbnailUrl ? (
-                <img 
-                  src={thumbnailUrl}
-                  alt="PDF preview"
-                  className="w-full h-full object-contain"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center bg-muted">
-                  <FileText className="w-8 h-8 text-muted-foreground" />
-                </div>
-              )
+              <img 
+                src="/pdf-icon.svg"
+                alt="PDF preview"
+                className="w-full h-full object-contain p-2"
+              />
             ) : (
               <img 
                 src={urlData.url}
