@@ -176,16 +176,17 @@ export async function doesThumbnailExist(thumbnailPath: string): Promise<boolean
 }
 
 export async function uploadThumbnail(
-  thumbnailBuffer: Buffer,
-  originalBlobPath: string
+  thumbnailPath: string,
+  thumbnailBuffer: Buffer
 ): Promise<string> {
   try {
+    console.log('Uploading thumbnail to:', thumbnailPath);
+    
     const containerClient = blobServiceClient.getContainerClient(DEFAULT_CONTAINER);
-    const thumbnailPath = getThumbnailPath(originalBlobPath);
-
-    // Always create a new thumbnail for versioned documents
+    
+    // Upload the thumbnail
     const blockBlobClient = containerClient.getBlockBlobClient(thumbnailPath);
-
+    
     await blockBlobClient.upload(thumbnailBuffer, thumbnailBuffer.length, {
       blobHTTPHeaders: {
         blobContentType: 'image/png',
@@ -197,6 +198,22 @@ export async function uploadThumbnail(
   } catch (error) {
     console.error('Error uploading thumbnail:', error);
     throw new Error(`Failed to upload thumbnail: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+/**
+ * Upload a thumbnail using the original blob path to determine the thumbnail path
+ */
+export async function uploadThumbnailFromOriginal(
+  thumbnailBuffer: Buffer,
+  originalBlobPath: string
+): Promise<string> {
+  try {
+    const thumbnailPath = getThumbnailPath(originalBlobPath);
+    return await uploadThumbnail(thumbnailPath, thumbnailBuffer);
+  } catch (error) {
+    console.error('Error uploading thumbnail from original path:', error);
+    throw new Error(`Failed to upload thumbnail from original path: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 export async function deleteDocument(blobPath: string): Promise<{ deleted: boolean; error?: string }> {

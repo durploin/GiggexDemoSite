@@ -203,43 +203,21 @@ export function registerRoutes(app: Express): Server {
       // After successful upload to blob storage
       if (req.file.mimetype === 'application/pdf') {
         try {
-          const pdfcoApiKey = process.env.PDFCO_API_KEY;
-          if (!pdfcoApiKey) {
-            throw new Error("PDF.co API key not configured");
-          }
-
-          // Generate SAS URL for the uploaded PDF
-          const sasUrl = await generateSasUrl(uploadResult.blobPath, {
-            permissions: 'read',
-            expiresInMinutes: 60
-          });
-
-          // Call PDF.co API to convert first page to PNG
-          const convertUrl = `https://api.pdf.co/v1/pdf/convert/to/png`;
-          const convertResponse = await fetch(convertUrl, {
-            method: 'POST',
-            headers: {
-              'x-api-key': pdfcoApiKey,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              url: sasUrl,
-              pages: "1",
-              async: false
-            })
-          });
-
-          const convertResult = await convertResponse.json();
-          if (convertResult.error) {
-            console.error('PDF.co conversion error:', convertResult);
-          } else if (convertResult.url) {
-            // Download the generated PNG
-            const thumbnailResponse = await fetch(convertResult.url);
-            const thumbnailBuffer = Buffer.from(await thumbnailResponse.arrayBuffer());
-
-            // Upload thumbnail to blob storage -  Assuming uploadThumbnail function exists
-            const thumbnailPath = await uploadThumbnail(thumbnailBuffer, uploadResult.blobPath);
-
+          console.log('Generating thumbnail for PDF document:', document.id);
+          
+          // Import the PDF thumbnail service
+          const { generatePdfThumbnail } = await import('./services/pdfThumbnailService');
+          
+          // Generate thumbnail directly from the PDF buffer
+          const thumbnailPath = await generatePdfThumbnail(
+            req.file.buffer,
+            userId,
+            document.id
+          );
+          
+          if (thumbnailPath) {
+            console.log('Successfully generated thumbnail:', thumbnailPath);
+            
             // Update document metadata with thumbnail info
             await db.update(credentialDocuments)
               .set({
@@ -249,6 +227,8 @@ export function registerRoutes(app: Express): Server {
                 }
               })
               .where(eq(credentialDocuments.id, document.id));
+          } else {
+            console.error('Failed to generate thumbnail for document:', document.id);
           }
         } catch (error) {
           console.error('Error generating PDF thumbnail:', error);
