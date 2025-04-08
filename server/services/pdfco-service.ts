@@ -45,7 +45,7 @@ export async function generatePdfThumbnail(
     }
     
     // Step 2: Call PDF.co API to render the first page as an image
-    const pdfcoResponse = await fetch(`${PDFCO_API_BASE_URL}/pdf/convert/to/png`, {
+    const pdfcoResponse = await fetch(`${PDFCO_API_BASE_URL}/pdf/convert/to/jpg`, {
       method: 'POST',
       headers: {
         'x-api-key': PDFCO_API_KEY!,
@@ -54,20 +54,20 @@ export async function generatePdfThumbnail(
       body: JSON.stringify({
         url: pdfUrl,
         pages: '1', // Only first page
-        async: false,
-        profiles: [
-          {
-            resolution: 150, // Medium resolution is enough for thumbnails
-            color_mode: 'color',
-            output_type: 'jpg'
-          }
-        ]
+        async: 'false', // String format as required by PDF.co API
+        // Simple parameters based on PDF.co API requirements
+        resolution: '150', // String format as required by PDF.co API
+        inline: 'false' // String format as required by PDF.co API
       })
     });
     
     if (!pdfcoResponse.ok) {
       const errorText = await pdfcoResponse.text();
       console.error(`PDF.co API error: ${pdfcoResponse.status} - ${errorText}`);
+      console.error('Request details:', {
+        url: pdfUrl,
+        apiEndpoint: `${PDFCO_API_BASE_URL}/pdf/convert/to/jpg`
+      });
       return null;
     }
     
@@ -79,6 +79,7 @@ export async function generatePdfThumbnail(
     
     if (result.error || !result.urls?.[0]) {
       console.error(`PDF.co processing error: ${result.error_message || 'Unknown error'}`);
+      console.error('Result object:', JSON.stringify(result));
       return null;
     }
     
@@ -121,6 +122,11 @@ export async function generatePdfThumbnail(
     return thumbnailPath;
   } catch (error) {
     console.error('Error generating PDF thumbnail:', error);
+    // Log more context about what stage failed
+    if (error instanceof Error) {
+      console.error('Error message:', error.message);
+      console.error('Error stack:', error.stack);
+    }
     return null;
   }
 }

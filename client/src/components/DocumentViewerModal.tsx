@@ -1,12 +1,13 @@
 import * as React from "react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Document, Page, pdfjs } from "react-pdf";
 import { ZoomIn, ZoomOut, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useState, useEffect } from "react";
 
-// Initialize PDF.js worker
-pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
+// Manual initialization of PDF.js worker
+pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
 
 interface DocumentViewerModalProps {
   isOpen: boolean;
@@ -64,6 +65,7 @@ function DocumentViewerModal({
       setPosition({ x: 0, y: 0 });
     }}>
       <DialogContent className="max-w-[90vw] max-h-[90vh] p-0">
+        <DialogTitle className="sr-only">Document Viewer</DialogTitle>
         <div className="fixed top-4 right-4 z-50 flex gap-2">
           <Button variant="outline" size="icon" onClick={handleZoomIn}>
             <ZoomIn className="h-4 w-4" />
