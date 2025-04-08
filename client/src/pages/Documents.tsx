@@ -384,14 +384,29 @@ function Documents() {
       refetchInterval: false
     });
 
+    // Use direct SAS URL for thumbnails
     const { data: thumbnailUrl } = useQuery({
       queryKey: [`/api/documents/${document.id}/thumbnail`],
       enabled: document.mime_type === 'application/pdf' && 
               document.metadata?.thumbnailPath !== undefined,
       queryFn: async () => {
-        const response = await fetch(`/api/documents/thumbnail/${document.metadata?.thumbnailPath}`);
-        if (!response.ok) throw new Error('Failed to fetch thumbnail');
-        return response.url;
+        try {
+          console.log('Fetching thumbnail for:', document.id, document.metadata?.thumbnailPath);
+          
+          // Request a SAS URL through our API endpoint
+          const response = await fetch(`/api/documents/thumbnail/${encodeURIComponent(document.metadata?.thumbnailPath || '')}`);
+          
+          if (!response.ok) {
+            console.error('Failed to fetch thumbnail:', response.status, response.statusText);
+            throw new Error('Failed to fetch thumbnail');
+          }
+          
+          // For redirects, use the final URL
+          return response.url;
+        } catch (error) {
+          console.error('Error fetching thumbnail:', error);
+          throw error;
+        }
       }
     });
 
