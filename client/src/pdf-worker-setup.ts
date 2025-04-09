@@ -1,13 +1,14 @@
 import { pdfjs } from "react-pdf";
 
-// Configure PDF.js to use a CDN-hosted worker
-// This resolves CORS and worker availability issues
-pdfjs.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.8.69/build/pdf.worker.min.js';
+// Completely disable worker to avoid CORS issues
+// This is the most compatible solution for our environment
+pdfjs.GlobalWorkerOptions.workerSrc = '';
 
-// Initialize with the CMaps URL for international character support
-pdfjs.GlobalWorkerOptions.workerPort = null;
+// Important: Disable the worker to allow PDF rendering in the main thread
+// @ts-ignore - This property exists in the PDF.js library but may not be in the TypeScript definitions
+pdfjs.disableWorker = true;
 
 export default function setupPdfWorker() {
-  console.log("PDF.js worker configured with CDN source");
+  console.log("PDF.js worker disabled for maximum compatibility");
   return true;
 }
