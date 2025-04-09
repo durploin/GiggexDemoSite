@@ -1,14 +1,16 @@
 import * as React from "react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Document, Page, pdfjs } from "react-pdf";
-import { ZoomIn, ZoomOut, X } from "lucide-react";
+import { ZoomIn, ZoomOut, X, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 
-// Use fake worker to avoid CORS and worker loading issues
-// This is generally not recommended for production but works reliably in our environment
-import "../pdf-worker-setup";
+// Import the worker configuration
+import setupPdfWorker from "../pdf-worker-setup";
+
+// Initialize PDF.js once when the app starts
+setupPdfWorker();
 
 interface DocumentViewerModalProps {
   isOpen: boolean;
@@ -36,8 +38,7 @@ function DocumentViewerModal({
     if (isOpen && isPDF) {
       console.log('Opening PDF document:', { 
         url: documentUrl,
-        mimeType,
-        workerSrc: pdfjs.GlobalWorkerOptions.workerSrc
+        mimeType
       });
     }
   }, [isOpen, documentUrl, mimeType, isPDF]);
