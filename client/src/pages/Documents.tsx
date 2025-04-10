@@ -376,7 +376,7 @@ function Documents() {
     ].includes(type);
   };
 
-  const DocumentPreview: FC<{ document: Document, versionCount?: number }> = ({ document, versionCount = 0 }) => {
+  const DocumentPreview: FC<{ document: Document }> = ({ document }) => {
     const [isViewerOpen, setIsViewerOpen] = React.useState(false);
     const { data: urlData } = useQuery({
       queryKey: [`/api/documents/${document.id}/url`],
@@ -400,27 +400,13 @@ function Documents() {
     if (!urlData?.url) return null;
     const previewStyle = "w-[160px] h-[100px] overflow-hidden border rounded-lg shadow-sm bg-white cursor-pointer";
 
-    // Get version from the filename if available
-    const getVersionFromFilename = () => {
-      const match = document.file_name.match(/v(\d+)/i);
-      return match ? parseInt(match[1]) : 1;
-    };
-
-    const version = getVersionFromFilename();
-    const showVersionBadge = versionCount > 0 || version > 1;
-
     return (
       <div className="flex-none">
         <div className="flex items-start gap-2">
           <div 
-            className={previewStyle + " relative"}
+            className={previewStyle}
             onClick={() => setIsViewerOpen(true)}
           >
-            {showVersionBadge && (
-              <div className="absolute top-1 right-1 z-10 bg-primary text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-semibold shadow-sm">
-                {version > 1 ? version : versionCount + 1}
-              </div>
-            )}
             
             {isPDF ? (
               document.metadata?.thumbnailPath ? (
@@ -495,11 +481,10 @@ function Documents() {
       >
         <div className="pl-6 flex flex-col gap-4">
           <div className="space-y-4">
-            {docs.map((doc, index) => (
+            {docs.map((doc) => (
               <DocumentPreview 
                 key={doc.id} 
-                document={doc} 
-                versionCount={index > 0 ? docs.length - 1 : 0} 
+                document={doc}
               />
             ))}
           </div>
