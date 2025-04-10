@@ -148,55 +148,105 @@ const MyCredentialsPage: FC = () => {
 
   if (extractedText) {
     try {
-      // Create predefined sections from common credential categories
+      // Create predefined sections to match database categories
       const predefinedSections = [
-        "Personal Information",
         "Identification",
-        "Education", 
-        "Certifications", 
-        "Licenses", 
-        "Experience", 
-        "Skills", 
-        "References", 
-        "Contact Information"
+        "Education",
+        "Licenses",
+        "Certifications",
+        "Professional Experience",
+        "Screening and Health",
+        "Medical Employment",
+        "Insurance",
+        "Teaching",
+        "Payer Credentials",
+        "Skills & Interests",
+        "Compliance",
+        "Professional Activities",
+        "Research",
+        "Additional Qualifications",
+        "Immigration"
       ];
       
       predefinedSections.forEach(section => {
         sections[section] = [];
       });
       
-      // Identification is a special case - it contains all the ID documents
-      if (extractedText.includes('Identification:')) {
-        const startIndex = extractedText.indexOf('Identification:');
-        const idSection = extractedText.substring(startIndex);
-        // Either stop at next section or end of text
-        const nextSectionIndex = predefinedSections
-          .filter(s => s !== 'Identification' && idSection.includes(`\n\n${s}:`))
-          .map(s => idSection.indexOf(`\n\n${s}:`))
-          .filter(idx => idx > 0)
-          .sort((a, b) => a - b)[0] || idSection.length;
-          
-        const idContent = idSection.substring('Identification:'.length, nextSectionIndex).trim();
-        sections["Identification"] = idContent.split('\n').map(line => line.trim()).filter(Boolean);
-      }
+      // Find all section positions first
+      const sectionPositions: {[key: string]: {start: number, end: number}} = {};
       
-      // For all other sections, extract normally
-      predefinedSections.filter(s => s !== 'Identification').forEach(sectionName => {
+      // First pass: find all section start positions
+      predefinedSections.forEach(sectionName => {
         const sectionHeader = `${sectionName}:`;
-        if (extractedText.includes(sectionHeader)) {
-          const startIndex = extractedText.indexOf(sectionHeader);
-          const sectionText = extractedText.substring(startIndex);
-          // Either stop at next section or end of text
-          const nextSectionIndex = predefinedSections
-            .filter(s => s !== sectionName && sectionText.includes(`\n\n${s}:`))
-            .map(s => sectionText.indexOf(`\n\n${s}:`))
-            .filter(idx => idx > 0)
-            .sort((a, b) => a - b)[0] || sectionText.length;
-            
-          const content = sectionText.substring(sectionHeader.length, nextSectionIndex).trim();
-          sections[sectionName] = content.split('\n').map(line => line.trim()).filter(Boolean);
+        const sectionStart = extractedText.indexOf(sectionHeader);
+        
+        if (sectionStart !== -1) {
+          sectionPositions[sectionName] = {
+            start: sectionStart,
+            end: extractedText.length // Default end position, will update in second pass
+          };
         }
       });
+      
+      // Second pass: determine end positions based on the next section start
+      const sortedSectionNames = Object.keys(sectionPositions).sort(
+        (a, b) => sectionPositions[a].start - sectionPositions[b].start
+      );
+      
+      for (let i = 0; i < sortedSectionNames.length; i++) {
+        const currentSection = sortedSectionNames[i];
+        const nextSection = sortedSectionNames[i + 1];
+        
+        if (nextSection) {
+          sectionPositions[currentSection].end = sectionPositions[nextSection].start;
+        }
+      }
+      
+      // Extract content for each section
+      Object.entries(sectionPositions).forEach(([sectionName, {start, end}]) => {
+        const sectionHeaderLength = `${sectionName}:`.length;
+        const content = extractedText.substring(start + sectionHeaderLength, end).trim();
+        sections[sectionName] = content.split('\n').map(line => line.trim()).filter(Boolean);
+      });
+      
+      // Special case for handling unknown or unlisted sections
+      // If we find text that looks like "SectionName: content" but isn't in our predefined list
+      const regex = /\n([A-Z][A-Za-z\s&]+):\s*(.*?)(?=\n[A-Z][A-Za-z\s&]+:|$)/gs;
+      let match;
+      
+      while ((match = regex.exec(extractedText)) !== null) {
+        const possibleSectionName = match[1].trim();
+        
+        // Check if this section wasn't already processed
+        if (!predefinedSections.includes(possibleSectionName) && match[2]) {
+          // Try to map this section to one of our categories
+          let mappedSectionName = possibleSectionName;
+          
+          // Map common alternative names to our categories
+          if (/experience|employment|work history/i.test(possibleSectionName)) {
+            mappedSectionName = "Professional Experience";
+          } else if (/education|academic|university|college|school/i.test(possibleSectionName)) {
+            mappedSectionName = "Education";
+          } else if (/certification|certified|certificate/i.test(possibleSectionName)) {
+            mappedSectionName = "Certifications";
+          } else if (/license|licensed/i.test(possibleSectionName)) {
+            mappedSectionName = "Licenses";
+          } else if (/skill|proficienc|expertise|abilit/i.test(possibleSectionName)) {
+            mappedSectionName = "Skills & Interests";
+          }
+          
+          // Only add if it maps to one of our predefined sections
+          if (predefinedSections.includes(mappedSectionName)) {
+            const content = match[2].trim();
+            if (content) {
+              sections[mappedSectionName] = [
+                ...(sections[mappedSectionName] || []),
+                ...content.split('\n').map(line => line.trim()).filter(Boolean)
+              ];
+            }
+          }
+        }
+      }
       
       console.log('Processed sections:', Object.keys(sections).filter(s => sections[s].length > 0));
     } catch (error) {

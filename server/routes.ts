@@ -660,15 +660,27 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "No CV document found" });
       }
       
-      // Get all identification documents for the user
-      const idDocs = await db
-        .select()
-        .from(credentialDocuments)
-        .where(and(
-          eq(credentialDocuments.uploaded_by, userId),
-          inArray(credentialDocuments.document_type, ['driver_lic', 'passport', 'military_id', 'state_id'])
-        ))
-        .orderBy(desc(credentialDocuments.created_at));
+      // Get only the most recent version of each identification document type
+      // First, get all document types the user has
+      const docTypes = ['driver_lic', 'passport', 'military_id', 'state_id'];
+      
+      // Get the most recent version of each document type
+      const idDocsPromises = docTypes.map(async (docType) => {
+        const [mostRecent] = await db
+          .select()
+          .from(credentialDocuments)
+          .where(and(
+            eq(credentialDocuments.uploaded_by, userId),
+            eq(credentialDocuments.document_type, docType)
+          ))
+          .orderBy(desc(credentialDocuments.created_at))
+          .limit(1);
+          
+        return mostRecent;
+      });
+      
+      // Wait for all promises and filter out undefined values
+      const idDocs = (await Promise.all(idDocsPromises)).filter(Boolean);
       
       if (idDocs.length === 0) {
         return res.status(200).json({ 
