@@ -1,6 +1,6 @@
 import { db } from "@db";
 import { credentialDocuments } from "@db/schema";
-import { eq } from "drizzle-orm";
+import { eq, and, inArray, desc } from "drizzle-orm";
 import { processDriverLicense } from "./driverLicenseProcessing";
 import { processPassport } from "./passportProcessing";
 import { processStateId } from "./stateIdProcessing";
