@@ -58,7 +58,12 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
         const gptResponse = await processCV(documentBuffer);
         console.log('CV data extracted:', gptResponse);
 
-        extractedData = gptResponse;
+        // Make sure the extractedData is properly structured
+        extractedData = {
+          processingStatus: 'completed',
+          documentType: 'cv',
+          extractedData: gptResponse
+        };
         break;
       default:
         extractedData = {
