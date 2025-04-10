@@ -1,13 +1,9 @@
 import * as React from "react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Document, Page } from "react-pdf";
-import { ZoomIn, ZoomOut, X, FileText } from "lucide-react";
+import { ZoomIn, ZoomOut, X, FileText, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
-
-// Import our PDF setup
-import "../pdf-worker-setup";
 
 interface DocumentViewerModalProps {
   isOpen: boolean;
@@ -26,18 +22,28 @@ function DocumentViewerModal({
   const [isDragging, setIsDragging] = React.useState(false);
   const [position, setPosition] = React.useState({ x: 0, y: 0 });
   const [startPosition, setStartPosition] = React.useState({ x: 0, y: 0 });
-  const [useFallback, setUseFallback] = useState(false);
-  const [pdfError, setPdfError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   const isPDF = mimeType?.toLowerCase().includes('pdf');
-
+  
   // Log document details for debugging
   useEffect(() => {
-    if (isOpen && isPDF) {
-      console.log('Opening PDF document:', { 
+    if (isOpen) {
+      console.log('Opening document:', { 
         url: documentUrl,
-        mimeType
+        mimeType,
+        isPDF
       });
+      
+      // Reset loading state when a new document is opened
+      setIsLoading(true);
+      
+      // Simulate loading completion
+      const timer = setTimeout(() => {
+        setIsLoading(false);
+      }, 1000);
+      
+      return () => clearTimeout(timer);
     }
   }, [isOpen, documentUrl, mimeType, isPDF]);
 
@@ -69,56 +75,9 @@ function DocumentViewerModal({
   const handleZoomOut = () => {
     setScale(prev => Math.max(prev - 0.2, 0.5));
   };
-
-  // Render PDF content
-  const renderPdfContent = () => {
-    if (useFallback) {
-      return (
-        <div className="flex flex-col items-center justify-center h-full gap-4 p-8">
-          <iframe 
-            src={`${documentUrl}#view=FitH`} 
-            className="w-full h-[80vh]" 
-            title="PDF Document"
-          />
-        </div>
-      );
-    }
-
-    return (
-      <Document
-        file={documentUrl}
-        loading={<div className="flex items-center justify-center h-full">Loading PDF...</div>}
-        onLoadError={(error) => {
-          console.error("Error loading PDF:", error);
-          setPdfError(error.message);
-          // Auto-switch to fallback after error
-          setUseFallback(true);
-        }}
-        error={
-          <div className="flex flex-col items-center justify-center h-full gap-4 p-8 text-center">
-            <p className="text-destructive font-semibold">Failed to load PDF file.</p>
-            <p className="text-sm text-muted-foreground">{pdfError || "Please try again or contact support."}</p>
-            <Button 
-              onClick={() => setUseFallback(true)}
-              variant="outline"
-            >
-              <FileText className="mr-2 h-4 w-4" />
-              Use Alternative Viewer
-            </Button>
-          </div>
-        }
-      >
-        <Page 
-          pageNumber={1} 
-          scale={1}
-          error={
-            <div className="flex items-center justify-center h-full p-6 text-destructive">
-              Failed to render PDF page.
-            </div>
-          }
-        />
-      </Document>
-    );
+  
+  const handleDownload = () => {
+    window.open(documentUrl, '_blank');
   };
 
   return (
@@ -137,6 +96,9 @@ function DocumentViewerModal({
           <Button variant="outline" size="icon" onClick={handleZoomOut}>
             <ZoomOut className="h-4 w-4" />
           </Button>
+          <Button variant="outline" size="icon" onClick={handleDownload} title="Download Document">
+            <Download className="h-4 w-4" />
+          </Button>
           <Button variant="outline" size="icon" onClick={onClose}>
             <X className="h-4 w-4" />
           </Button>
@@ -149,24 +111,38 @@ function DocumentViewerModal({
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
         >
-          <div 
-            className={cn(
-              "absolute transition-transform duration-0",
-              isDragging ? "cursor-grabbing" : "cursor-grab"
-            )}
-            style={{
-              transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`
-            }}
-          >
-            {isPDF ? renderPdfContent() : (
-              <img 
-                src={documentUrl} 
-                alt="Document preview"
-                className="max-w-none"
-                draggable={false}
-              />
-            )}
-          </div>
+          {isLoading ? (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="animate-pulse text-muted-foreground">Loading document...</div>
+            </div>
+          ) : (
+            <div 
+              className={cn(
+                "absolute transition-transform duration-0",
+                isDragging ? "cursor-grabbing" : "cursor-grab"
+              )}
+              style={{
+                transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`
+              }}
+            >
+              {isPDF ? (
+                <iframe 
+                  src={`${documentUrl}#view=FitH`}
+                  className="w-[800px] h-[90vh] border-0"
+                  title="PDF Document"
+                  onLoad={() => setIsLoading(false)}
+                />
+              ) : (
+                <img 
+                  src={documentUrl} 
+                  alt="Document preview"
+                  className="max-w-none"
+                  draggable={false}
+                  onLoad={() => setIsLoading(false)}
+                />
+              )}
+            </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>
