@@ -682,21 +682,41 @@ export function registerRoutes(app: Express): Server {
       // Wait for all promises and filter out undefined values
       const idDocs = (await Promise.all(idDocsPromises)).filter(Boolean);
       
-      if (idDocs.length === 0) {
-        return res.status(200).json({ 
-          message: "No identification documents found to merge with CV",
-          cvId: cvDocument.id
-        });
-      }
-      
       // Get the CV blob path to download it
       const cvBlobPath = cvDocument.storage_path || cvDocument.blob_path;
       if (!cvBlobPath) {
         return res.status(404).json({ error: "CV blob path not found" });
       }
       
-      // Import the helper functions from documentProcessing service
+      // Generate SAS URL for the CV
+      const sasUrl = await generateSasUrl(cvBlobPath, {
+        permissions: 'read',
+        expiresInMinutes: 60
+      });
+      
+      console.log('Generated SAS URL for CV reprocessing');
+      
+      // Download the CV file
+      const fileResponse = await fetch(sasUrl);
+      if (!fileResponse.ok) {
+        throw new Error(`Failed to download CV: ${fileResponse.status} ${fileResponse.statusText}`);
+      }
+      
+      const fileBuffer = await fileResponse.arrayBuffer();
+      console.log('Downloaded CV file, size:', fileBuffer.byteLength);
+      
+      // Import the helper functions
       const { formatIdentificationData } = await import('./services/documentProcessing');
+      const { processCV } = await import('./services/CVProcessing');
+      
+      // Process the CV with ChatGPT to extract all sections
+      const processedCV = await processCV(Buffer.from(fileBuffer));
+      
+      if (!processedCV) {
+        throw new Error('Failed to process CV with ChatGPT');
+      }
+      
+      console.log('CV processed successfully with ChatGPT');
       
       // Create a consolidated identification section
       let idSection = "";
@@ -714,55 +734,45 @@ export function registerRoutes(app: Express): Server {
         }
       }
       
+      // Combine CV data with identification info
+      let finalCvData = processedCV;
+      
       // If we have identification data, update the CV
       if (idSection) {
-        let gptResponse = cvDocument.metadata?.extractedData;
-        
-        if (typeof gptResponse === 'string') {
-          // Check if there's already an Identification section
-          if (!gptResponse.includes("Identification:")) {
-            // Add the Identification section at the beginning
-            gptResponse = `Identification:\n${idSection}\n\n${gptResponse}`;
-          } else {
-            // Replace the existing Identification section
-            const parts = gptResponse.split(/Identification\s*:/);
-            if (parts.length > 1) {
-              // Find the end of the Identification section
-              const restParts = parts[1].split(/\n\n[A-Za-z]+\s*:/);
-              // Reconstruct the GPT response with the new Identification section
-              gptResponse = `Identification:\n${idSection}\n\n${parts[0]}${restParts.slice(1).join('\n\n')}`;
-            }
-          }
-          
-          // Update the CV document with the new content
-          await db.update(credentialDocuments)
-            .set({
-              metadata: {
-                ...cvDocument.metadata,
-                extractedData: gptResponse,
-                lastReprocessed: new Date().toISOString()
-              },
-              updated_at: new Date(),
-            })
-            .where(eq(credentialDocuments.id, cvDocument.id));
-            
-          return res.status(200).json({ 
-            success: true, 
-            message: "CV has been updated with identification data",
-            cvId: cvDocument.id
-          });
+        // Check if there's already an Identification section
+        if (!finalCvData.includes("Identification:")) {
+          // Add the Identification section at the beginning
+          finalCvData = `Identification:\n${idSection}\n\n${finalCvData}`;
         } else {
-          return res.status(400).json({ 
-            error: "CV document has invalid or missing extracted data",
-            cvId: cvDocument.id
-          });
+          // Replace the existing Identification section
+          const parts = finalCvData.split(/Identification\s*:/);
+          if (parts.length > 1) {
+            // Find the end of the Identification section
+            const restParts = parts[1].split(/\n\n[A-Za-z]+\s*:/);
+            // Reconstruct the GPT response with the new Identification section
+            finalCvData = `Identification:\n${idSection}\n\n${parts[0]}${restParts.slice(1).join('\n\n')}`;
+          }
         }
-      } else {
-        return res.status(200).json({ 
-          message: "No valid identification data found to merge with CV",
-          cvId: cvDocument.id
-        });
       }
+      
+      // Update the CV document with the new content
+      await db.update(credentialDocuments)
+        .set({
+          metadata: {
+            ...cvDocument.metadata,
+            extractedData: finalCvData,
+            lastReprocessed: new Date().toISOString(),
+            processingStatus: 'completed'
+          },
+          updated_at: new Date(),
+        })
+        .where(eq(credentialDocuments.id, cvDocument.id));
+        
+      return res.status(200).json({ 
+        success: true, 
+        message: "CV has been reprocessed with identification data",
+        cvId: cvDocument.id
+      });
       
     } catch (error) {
       console.error('Error reprocessing CV with identification data:', error);
