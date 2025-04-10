@@ -133,28 +133,72 @@ const MyCredentialsPage: FC = () => {
     }
   ];
 
+  // Debug the CV data object
+  console.log('CV Data received:', cvData);
+  
   // Get the raw text from the ChatGPT response
   const extractedText = typeof cvData?.metadata?.extractedData === 'string' 
     ? cvData?.metadata?.extractedData 
     : '';
+    
+  console.log('Extracted text:', extractedText ? extractedText.substring(0, 100) + '...' : 'No extracted text');
 
   // Object to store each section's content as arrays of lines
   const sections: Record<string, string[]> = {};
 
   if (extractedText) {
     try {
-      // Split the text into sections (they're separated by double newlines)
-      const sectionTexts = extractedText.split('\n\n');
-
-      // For each section, get its title and content
-      sectionTexts.forEach(section => {
-        const colonIndex = section.indexOf(':');
-        if (colonIndex > -1) {
-          const title = section.substring(0, colonIndex).trim();
-          const content = section.substring(colonIndex + 1).trim();
-          sections[title] = content.split('\n').map(line => line.trim()).filter(Boolean);
+      // Create predefined sections from common credential categories
+      const predefinedSections = [
+        "Personal Information",
+        "Identification",
+        "Education", 
+        "Certifications", 
+        "Licenses", 
+        "Experience", 
+        "Skills", 
+        "References", 
+        "Contact Information"
+      ];
+      
+      predefinedSections.forEach(section => {
+        sections[section] = [];
+      });
+      
+      // Identification is a special case - it contains all the ID documents
+      if (extractedText.includes('Identification:')) {
+        const startIndex = extractedText.indexOf('Identification:');
+        const idSection = extractedText.substring(startIndex);
+        // Either stop at next section or end of text
+        const nextSectionIndex = predefinedSections
+          .filter(s => s !== 'Identification' && idSection.includes(`\n\n${s}:`))
+          .map(s => idSection.indexOf(`\n\n${s}:`))
+          .filter(idx => idx > 0)
+          .sort((a, b) => a - b)[0] || idSection.length;
+          
+        const idContent = idSection.substring('Identification:'.length, nextSectionIndex).trim();
+        sections["Identification"] = idContent.split('\n').map(line => line.trim()).filter(Boolean);
+      }
+      
+      // For all other sections, extract normally
+      predefinedSections.filter(s => s !== 'Identification').forEach(sectionName => {
+        const sectionHeader = `${sectionName}:`;
+        if (extractedText.includes(sectionHeader)) {
+          const startIndex = extractedText.indexOf(sectionHeader);
+          const sectionText = extractedText.substring(startIndex);
+          // Either stop at next section or end of text
+          const nextSectionIndex = predefinedSections
+            .filter(s => s !== sectionName && sectionText.includes(`\n\n${s}:`))
+            .map(s => sectionText.indexOf(`\n\n${s}:`))
+            .filter(idx => idx > 0)
+            .sort((a, b) => a - b)[0] || sectionText.length;
+            
+          const content = sectionText.substring(sectionHeader.length, nextSectionIndex).trim();
+          sections[sectionName] = content.split('\n').map(line => line.trim()).filter(Boolean);
         }
       });
+      
+      console.log('Processed sections:', Object.keys(sections).filter(s => sections[s].length > 0));
     } catch (error) {
       console.error('Error processing CV data:', error);
     }
