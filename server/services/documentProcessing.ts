@@ -74,26 +74,32 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
         console.log('Default document processing:', extractedData);
     }
 
-    // Update document record with analysis information
-    console.log('Updating document record with metadata:', {
+    // Get the current document to preserve existing metadata
+    const currentDocument = await db.query.credentialDocuments.findFirst({
+      where: eq(credentialDocuments.id, documentId)
+    });
+
+    if (!currentDocument) {
+      throw new Error(`Document not found with ID: ${documentId}`);
+    }
+
+    // Prepare the updated metadata while preserving existing fields
+    const updatedMetadata = {
+      ...currentDocument.metadata,
       processingStatus: 'completed',
       extractedData,
       processingMetadata: {
         ...processingMetadata,
         endTime: new Date().toISOString()
       }
-    });
+    };
 
+    console.log('Updating document record with metadata:', updatedMetadata);
+
+    // Update the document with the preserved and new metadata
     await db.update(credentialDocuments)
       .set({
-        metadata: {
-          processingStatus: 'completed',
-          extractedData,
-          processingMetadata: {
-            ...processingMetadata,
-            endTime: new Date().toISOString()
-          }
-        },
+        metadata: updatedMetadata,
         updated_at: new Date(),
       })
       .where(eq(credentialDocuments.id, documentId));
