@@ -1,4 +1,4 @@
-import { DocumentFieldType } from "@azure-rest/ai-document-intelligence";
+import { DocumentField } from "@azure-rest/ai-document-intelligence";
 import OpenAI from "openai";
 
 if (!process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || !process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY) {
