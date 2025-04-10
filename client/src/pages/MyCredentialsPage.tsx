@@ -42,6 +42,13 @@ const MyCredentialsPage: FC = () => {
   // Get both Azure and GPT-processed CV data
   const { data: cvData = {} as CVData, isLoading: isCVLoading } = useQuery<CVData>({
     queryKey: ['/api/documents/cv'],
+    queryFn: async () => {
+      const response = await fetch('/api/documents/cv');
+      if (!response.ok) {
+        throw new Error('Failed to fetch CV data');
+      }
+      return response.json();
+    }
   });
 
   // Get the categories that will become our tabs
