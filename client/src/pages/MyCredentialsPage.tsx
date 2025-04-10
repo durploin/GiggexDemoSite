@@ -262,11 +262,11 @@ const MyCredentialsPage: FC = () => {
             return (
               <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
                 <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-                  <h3 className="text-md font-semibold mb-2">Complete Metadata Object:</h3>
-                  {JSON.stringify(cvData?.metadata || {}, null, 2)}
+                  <h3 className="text-md font-semibold mb-2">Complete CV Response Data:</h3>
+                  {JSON.stringify(cvData, null, 2)}
                   
-                  <h3 className="text-md font-semibold mt-6 mb-2">Azure Response:</h3>
-                  {JSON.stringify(cvData?.metadata?.azureResponse || {}, null, 2)}
+                  <h3 className="text-md font-semibold mt-6 mb-2">Complete Metadata Object:</h3>
+                  {JSON.stringify(cvData?.metadata, null, 2)}
                 </div>
               </TabsContent>
             );
@@ -274,73 +274,44 @@ const MyCredentialsPage: FC = () => {
 
           // For the AI Extraction tab, show the complete ChatGPT response
           if (category.name === "AI Extraction") {
-            const extractedDataDisplay = typeof cvData?.metadata?.extractedData === 'string'
-              ? cvData?.metadata?.extractedData
-              : JSON.stringify(cvData?.metadata?.extractedData, null, 2);
-              
-            // Check for CV data processing status
-            const isProcessing = cvData?.metadata?.processingStatus === 'uploading' || 
-                               cvData?.metadata?.processingStatus === 'processing';
-            
             return (
               <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
-                {isCVLoading ? (
-                  <div className="flex items-center justify-center p-8">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                    <span className="ml-2">Loading CV data...</span>
-                  </div>
-                ) : isProcessing ? (
-                  <div className="flex flex-col items-center justify-center p-8">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary mb-2" />
-                    <span className="text-center">Your CV is being processed. This may take a minute...</span>
-                    <span className="text-center text-sm text-muted-foreground mt-1">
-                      The CV data will automatically appear when processing is complete.
-                    </span>
-                  </div>
-                ) : (
-                  <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-                    {extractedDataDisplay || 'No CV data available. Please upload a CV document.'}
-                  </div>
-                )}
+                <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
+                  <h3 className="text-md font-semibold mb-2">Raw extractedData property:</h3>
+                  <pre>
+                    {typeof cvData?.metadata?.extractedData === 'string'
+                      ? cvData?.metadata?.extractedData 
+                      : JSON.stringify(cvData?.metadata?.extractedData, null, 2)}
+                  </pre>
+                  
+                  <h3 className="text-md font-semibold mt-6 mb-2">Processing Status:</h3>
+                  <pre>
+                    {cvData?.metadata?.processingStatus || 'unknown'}
+                  </pre>
+                </div>
               </TabsContent>
             );
           }
 
-          // For each regular tab, show its content with line-by-line edit capability
-          // Check for CV data processing status
-          const isProcessing = cvData?.metadata?.processingStatus === 'uploading' || 
-                             cvData?.metadata?.processingStatus === 'processing';
-                             
+          // For each regular tab, show its content with line-by-line edit capability            
           return (
             <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
-              {isCVLoading ? (
-                <div className="flex items-center justify-center p-8">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                  <span className="ml-2">Loading CV data...</span>
-                </div>
-              ) : isProcessing ? (
-                <div className="flex flex-col items-center justify-center p-8">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary mb-2" />
-                  <span className="text-center">Your CV is being processed. This may take a minute...</span>
-                  <span className="text-center text-sm text-muted-foreground mt-1">
-                    The CV data will automatically appear when processing is complete.
-                  </span>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {sections[category.name]?.length > 0 ? (
-                    <div className="bg-muted p-4 rounded-md divide-y divide-border">
-                      {sections[category.name].map((line, index) => 
-                        renderLine(category.name, line, index)
-                      )}
-                    </div>
-                  ) : (
-                    <div className="text-sm text-muted-foreground p-4">
-                      No data available for {category.name}
-                    </div>
-                  )}
-                </div>
-              )}
+              <div className="space-y-4">
+                <div className="text-sm font-semibold">Tab name: {category.name}</div>
+                <div className="text-xs mb-2">Processing status: {cvData?.metadata?.processingStatus || 'unknown'}</div>
+                
+                {sections[category.name]?.length > 0 ? (
+                  <div className="bg-muted p-4 rounded-md divide-y divide-border">
+                    {sections[category.name].map((line, index) => 
+                      renderLine(category.name, line, index)
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-sm text-muted-foreground p-4">
+                    No data available for {category.name}
+                  </div>
+                )}
+              </div>
             </TabsContent>
           );
         })}
