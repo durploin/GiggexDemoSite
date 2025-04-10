@@ -71,19 +71,13 @@ function DocumentViewerModal({
           )}
           
           {isPDF ? (
-            <object
-              data={documentUrl}
-              type="application/pdf"
-              className="w-full h-full"
+            <iframe 
+              src={`https://docs.google.com/viewer?url=${encodeURIComponent(documentUrl)}&embedded=true&chrome=false&disablePopups=true`}
+              className="w-full h-full border-0"
+              title="PDF Document"
               onLoad={() => setIsLoading(false)}
-            >
-              <iframe 
-                src={documentUrl}
-                className="w-full h-full border-0"
-                title="PDF Document"
-                onLoad={() => setIsLoading(false)}
-              />
-            </object>
+              style={{ background: 'white' }}
+            />
           ) : (
             <div className="flex items-center justify-center h-full">
               <img 
