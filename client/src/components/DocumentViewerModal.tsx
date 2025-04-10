@@ -47,9 +47,23 @@ function DocumentViewerModal({
     window.open(documentUrl, '_blank');
   };
 
+  const handleDialogChange = (open: boolean) => {
+    // Only call onClose when explicitly closing
+    if (!open) {
+      onClose();
+    }
+  };
+  
+  // This stops propagation of toast close events
+  const handleContainerClick = (e: React.MouseEvent) => {
+    if (e.target instanceof HTMLElement && e.target.hasAttribute('toast-close')) {
+      e.stopPropagation();
+    }
+  };
+
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-[95vw] max-h-[95vh] p-0">
+    <Dialog open={isOpen} onOpenChange={handleDialogChange}>
+      <DialogContent className="max-w-[95vw] max-h-[95vh] p-0" onClick={handleContainerClick}>
         <DialogTitle className="sr-only">Document Viewer</DialogTitle>
         <DialogDescription className="sr-only">View your document in this popup window.</DialogDescription>
         
@@ -58,7 +72,7 @@ function DocumentViewerModal({
           <Button variant="outline" size="icon" onClick={handleDownload} title="Download Document">
             <Download className="h-4 w-4" />
           </Button>
-          <Button variant="outline" size="icon" onClick={onClose}>
+          <Button variant="outline" size="icon" onClick={onClose} className="document-close-btn">
             <X className="h-4 w-4" />
           </Button>
         </div>
