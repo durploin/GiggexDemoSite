@@ -1,4 +1,4 @@
-import { FC, useState, useEffect } from 'react';
+import { FC, useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
@@ -79,11 +79,14 @@ const MyCredentialsPage: FC = () => {
   });
 
   // Use useEffect instead of onSuccess for compatibility with this version of react-query
+  // But use a ref to prevent infinite loop
+  const hasTriggeredReprocess = useRef(false);
+  
   useEffect(() => {
     // If we have CV data and it doesn't have recent "lastReprocessed" timestamp
     // or if extraction is complete but no identification information,
     // then reprocess it with the latest identification documents
-    if (cvData?.metadata?.processingStatus === 'completed') {
+    if (!hasTriggeredReprocess.current && cvData?.metadata?.processingStatus === 'completed') {
       const lastReprocessed = cvData?.metadata?.lastReprocessed;
       const hasIdentificationSection = cvData?.metadata?.extractedData && 
         typeof cvData.metadata.extractedData === 'string' && 
@@ -97,7 +100,8 @@ const MyCredentialsPage: FC = () => {
       console.log("CV reprocessing check:", { shouldReprocess, hasIdentificationSection });
       
       if (shouldReprocess || !hasIdentificationSection) {
-        console.log("Triggering CV reprocess");
+        console.log("Triggering CV reprocess - once only");
+        hasTriggeredReprocess.current = true;
         reprocessCvMutation.mutate();
       }
     }
@@ -271,8 +275,36 @@ const MyCredentialsPage: FC = () => {
     );
   };
 
+  const handleManualReprocess = () => {
+    hasTriggeredReprocess.current = true;
+    reprocessCvMutation.mutate();
+    toast({
+      title: "Processing CV",
+      description: "Your CV is being updated with the latest identification data...",
+    });
+  };
+
   return (
     <div className="container mx-auto px-4 py-6">
+      <div className="flex justify-between items-center mb-4">
+        <h1 className="text-2xl font-bold">My Credentials</h1>
+        <Button 
+          onClick={handleManualReprocess}
+          disabled={reprocessCvMutation.isPending}
+        >
+          {reprocessCvMutation.isPending ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Processing...
+            </>
+          ) : (
+            <>
+              Update CV with ID Data
+            </>
+          )}
+        </Button>
+      </div>
+      
       <Tabs defaultValue={sortedCategories[0]?.id.toString() || "1"} className="w-full">
         <TabsList className="w-full h-auto flex-wrap gap-3 justify-start bg-transparent p-0 mb-0">
           {allCategories.map((category) => (
