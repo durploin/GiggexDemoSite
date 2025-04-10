@@ -342,12 +342,29 @@ const MyCredentialsPage: FC = () => {
     const isEditing = editing?.section === section && editing?.lineIndex === index;
 
     if (isEditing) {
+      // Calculate approximate number of lines in the content
+      const lineCount = editedContent.split('\n').length;
+      // Set a reasonable min height based on line count, with a minimum of 80px
+      const minHeight = Math.max(lineCount * 24, 80);
+      
       return (
         <div key={index} className="relative space-y-2">
           <Textarea
-            className="min-h-[60px] font-mono text-sm w-full resize-none"
+            className="font-mono text-sm w-full resize-vertical"
+            style={{ minHeight: `${minHeight}px` }}
+            autoFocus
             value={editedContent}
-            onChange={(e) => setEditedContent(e.target.value)}
+            onChange={(e) => {
+              setEditedContent(e.target.value);
+              // Auto-resize the textarea based on content
+              e.target.style.height = 'auto';
+              e.target.style.height = `${Math.max(e.target.scrollHeight, minHeight)}px`;
+            }}
+            onFocus={(e) => {
+              // Set initial height when focused
+              e.target.style.height = 'auto';
+              e.target.style.height = `${Math.max(e.target.scrollHeight, minHeight)}px`;
+            }}
           />
           <div className="flex gap-2 justify-end">
             <Button
