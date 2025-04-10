@@ -130,56 +130,67 @@ function Documents() {
       case 'state_id': return 'state_id';
       case 'military_id': return 'military_id';
       case 'cv': return 'cv';
-      case 'medical_license': return 'medical_license';
-      case 'compact_license': return 'compact_license';
-      case 'board_verification': return 'board_verification';
-      case 'controlled_substance': return 'controlled_substance';
-      case 'board_cert': return 'board_cert';
-      case 'cpr_cert': return 'cpr_cert';
-      case 'bls_cert': return 'bls_cert';
-      case 'acls_cert': return 'acls_cert';
-      case 'pals_cert': return 'pals_cert';
-      case 'nrp_cert': return 'nrp_cert';
-      case 'tncc_cert': return 'tncc_cert';
-      case 'specialty_cert': return 'specialty_cert';
-      case 'employment_verification': return 'employment_verification';
-      case 'reference_letter': return 'reference';
-      case 'case_logs': return 'case_logs';
-      case 'health_record': return 'health_record';
-      case 'vaccination': return 'vaccination';
-      case 'diploma': return 'diploma';
-      case 'transcript': return 'transcript';
+      // Using the correct database codes for licenses
+      case 'medical_license': return 'med_lic';
+      case 'compact_license': return 'nurse_lic'; // Using state nursing license as equivalent
+      case 'board_verification': return 'prof_reg'; // Using professional registration as equivalent
+      case 'controlled_substance': return 'cs_lic';
+      case 'board_cert': return 'clin_comp'; // Using clinical competency as equivalent
+      // Other certifications
+      case 'cpr_cert': return 'clin_comp'; // Map to clinical competency
+      case 'bls_cert': return 'clin_comp';
+      case 'acls_cert': return 'clin_comp';
+      case 'pals_cert': return 'clin_comp';
+      case 'nrp_cert': return 'clin_comp';
+      case 'tncc_cert': return 'clin_comp';
+      case 'specialty_cert': return 'clin_comp';
+      // Employment documents
+      case 'employment_verification': return 'emp_ver';
+      case 'reference_letter': return 'ref_letter';
+      case 'case_logs': return 'proc_log';
+      // Health records
+      case 'health_record': return 'immun_rec';
+      case 'vaccination': return 'immun_rec';
+      // Education
+      case 'diploma': return 'cv'; // No exact match, use CV category
+      case 'transcript': return 'cv'; // No exact match, use CV category
+      // Health screening
       case 'tb_test': return 'tb_test';
-      case 'chest_xray': return 'chest_xray';
-      case 'hep_b': return 'hep_b';
-      case 'mmr': return 'mmr';
-      case 'varicella': return 'varicella';
-      case 'tdap': return 'tdap';
-      case 'flu': return 'flu';
-      case 'covid19': return 'covid19';
+      case 'chest_xray': return 'immun_rec';
+      case 'hep_b': return 'immun_rec';
+      case 'mmr': return 'immun_rec';
+      case 'varicella': return 'immun_rec';
+      case 'tdap': return 'immun_rec';
+      case 'flu': return 'immun_rec';
+      case 'covid19': return 'immun_rec';
       case 'drug_screen': return 'drug_screen';
-      case 'n95_fit': return 'n95_fit';
-      case 'physical_exam': return 'physical_exam';
-      case 'malpractice_insurance': return 'malpractice_insurance';
-      case 'certificate_of_insurance': return 'certificate_of_insurance';
-      case 'npi': return 'npi';
-      case 'medicare_medicaid': return 'medicare_medicaid';
-      case 'dea_cert': return 'dea_cert';
-      case 'state_medicaid': return 'state_medicaid';
-      case 'hipaa': return 'hipaa';
-      case 'osha': return 'osha';
-      case 'fraud_waste_abuse': return 'fraud_waste_abuse';
-      case 'workplace_safety': return 'workplace_safety';
-      case 'sexual_harassment': return 'sexual_harassment';
-      case 'published_articles': return 'published_articles';
-      case 'clinical_trials': return 'clinical_trials';
-      case 'irb_approvals': return 'irb_approvals';
-      case 'visa': return 'visa';
-      case 'ead': return 'ead';
-      case 'green_card': return 'green_card';
+      case 'n95_fit': return 'immun_rec';
+      case 'physical_exam': return 'immun_rec';
+      // Insurance
+      case 'malpractice_insurance': return 'ins_claim';
+      case 'certificate_of_insurance': return 'cov_ver';
+      // Credentials
+      case 'npi': return 'prof_reg';
+      case 'medicare_medicaid': return 'prof_reg';
+      case 'dea_cert': return 'dea_lic';
+      case 'state_medicaid': return 'prof_reg';
+      // Compliance
+      case 'hipaa': return 'bg_check'; // No exact match
+      case 'osha': return 'bg_check'; // No exact match
+      case 'fraud_waste_abuse': return 'bg_check'; // No exact match
+      case 'workplace_safety': return 'bg_check'; // No exact match
+      case 'sexual_harassment': return 'bg_check'; // No exact match
+      // Research
+      case 'published_articles': return 'cv'; // No exact match
+      case 'clinical_trials': return 'cv'; // No exact match
+      case 'irb_approvals': return 'cv'; // No exact match
+      // Immigration
+      case 'visa': return 'prof_reg';
+      case 'ead': return 'prof_reg';
+      case 'green_card': return 'prof_reg';
       case 'ssn': return 'ssn';
-      case 'credential_eval': return 'credential_eval';
-      default: return 'driver_lic';
+      case 'credential_eval': return 'cv';
+      default: return 'prof_reg';
     }
   };
 
