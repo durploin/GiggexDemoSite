@@ -126,12 +126,27 @@ function DocumentViewerModal({
               }}
             >
               {isPDF ? (
-                <iframe 
-                  src={`${documentUrl}#view=FitH`}
-                  className="w-[800px] h-[90vh] border-0"
-                  title="PDF Document"
-                  onLoad={() => setIsLoading(false)}
-                />
+                <div className="flex flex-col items-center justify-center gap-4 p-8">
+                  <p className="text-lg font-medium">PDF Document</p>
+                  <p className="text-sm text-muted-foreground">PDF viewing in the app is currently unavailable</p>
+                  <Button 
+                    onClick={handleDownload} 
+                    className="mt-4"
+                    variant="default"
+                  >
+                    <Download className="mr-2 h-4 w-4" />
+                    Open PDF in New Tab
+                  </Button>
+                  <img 
+                    src={documentUrl.replace('.pdf', '.png').replace('.PDF', '.png') || '/placeholder-pdf.png'} 
+                    alt="PDF Thumbnail" 
+                    className="max-w-xs mt-4 border rounded shadow-sm"
+                    onError={(e) => {
+                      const target = e.target as HTMLImageElement;
+                      target.style.display = 'none';
+                    }}
+                  />
+                </div>
               ) : (
                 <img 
                   src={documentUrl} 
