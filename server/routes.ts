@@ -219,11 +219,20 @@ export function registerRoutes(app: Express): Server {
           if (thumbnailPath) {
             console.log('Successfully created thumbnail path:', thumbnailPath);
             
-            // Update document metadata with thumbnail path
+            // Get the current document with updated metadata from processing
+            const currentDoc = await db.query.credentialDocuments.findFirst({
+              where: eq(credentialDocuments.id, document.id)
+            });
+
+            if (!currentDoc) {
+              throw new Error(`Document not found with ID: ${document.id}`);
+            }
+
+            // Update document metadata with thumbnail path while preserving other metadata
             await db.update(credentialDocuments)
               .set({
                 metadata: {
-                  ...document.metadata,
+                  ...currentDoc.metadata,
                   thumbnailPath
                 }
               })
