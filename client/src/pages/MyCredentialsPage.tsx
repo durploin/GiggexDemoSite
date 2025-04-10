@@ -205,7 +205,31 @@ const MyCredentialsPage: FC = () => {
       // Extract content for each section
       Object.entries(sectionPositions).forEach(([sectionName, {start, end}]) => {
         const sectionHeaderLength = `${sectionName}:`.length;
-        const content = extractedText.substring(start + sectionHeaderLength, end).trim();
+        
+        // Get the section content
+        let content = extractedText.substring(start + sectionHeaderLength, end).trim();
+        
+        // For the Identification section, filter out any education-related content
+        if (sectionName === "Identification") {
+          // Split by double newline which usually separates subsections
+          const subSections = content.split(/\n\n+/);
+          
+          // Filter out anything that looks like education information
+          const filteredSubSections = subSections.filter(subsection => {
+            const lowerSubsection = subsection.toLowerCase();
+            return !(
+              lowerSubsection.includes("education") || 
+              lowerSubsection.includes("college") || 
+              lowerSubsection.includes("university") || 
+              lowerSubsection.includes("degree") ||
+              lowerSubsection.includes("diploma") ||
+              lowerSubsection.includes("school")
+            );
+          });
+          
+          content = filteredSubSections.join('\n\n');
+        }
+        
         sections[sectionName] = content.split('\n').map(line => line.trim()).filter(Boolean);
       });
       
