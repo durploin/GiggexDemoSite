@@ -1,4 +1,4 @@
-import { FC, useState } from 'react';
+import { FC, useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
@@ -76,27 +76,32 @@ const MyCredentialsPage: FC = () => {
     queryKey: ['/api/documents/cv'],
     refetchOnWindowFocus: true,
     refetchInterval: 5000, // Refetch every 5 seconds while processing
-    onSuccess: (data) => {
-      // If we have CV data and it doesn't have recent "lastReprocessed" timestamp
-      // or if extraction is complete but no identification information,
-      // then reprocess it with the latest identification documents
-      if (data?.metadata?.processingStatus === 'completed') {
-        const lastReprocessed = data?.metadata?.lastReprocessed;
-        const hasIdentificationSection = data?.metadata?.extractedData && 
-          typeof data.metadata.extractedData === 'string' && 
-          data.metadata.extractedData.includes('Identification:');
-        
-        const now = new Date();
-        const reprocessThreshold = 1000 * 60 * 60; // 1 hour
-        const shouldReprocess = !lastReprocessed || 
-          (now.getTime() - new Date(lastReprocessed).getTime() > reprocessThreshold);
-        
-        if (shouldReprocess || !hasIdentificationSection) {
-          reprocessCvMutation.mutate();
-        }
+  });
+
+  // Use useEffect instead of onSuccess for compatibility with this version of react-query
+  useEffect(() => {
+    // If we have CV data and it doesn't have recent "lastReprocessed" timestamp
+    // or if extraction is complete but no identification information,
+    // then reprocess it with the latest identification documents
+    if (cvData?.metadata?.processingStatus === 'completed') {
+      const lastReprocessed = cvData?.metadata?.lastReprocessed;
+      const hasIdentificationSection = cvData?.metadata?.extractedData && 
+        typeof cvData.metadata.extractedData === 'string' && 
+        cvData.metadata.extractedData.includes('Identification:');
+      
+      const now = new Date();
+      const reprocessThreshold = 1000 * 60 * 60; // 1 hour
+      const shouldReprocess = !lastReprocessed || 
+        (now.getTime() - (lastReprocessed ? new Date(lastReprocessed).getTime() : 0) > reprocessThreshold);
+      
+      console.log("CV reprocessing check:", { shouldReprocess, hasIdentificationSection });
+      
+      if (shouldReprocess || !hasIdentificationSection) {
+        console.log("Triggering CV reprocess");
+        reprocessCvMutation.mutate();
       }
     }
-  });
+  }, [cvData, reprocessCvMutation]);
 
   // Get the categories that will become our tabs
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
