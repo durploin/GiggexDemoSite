@@ -73,17 +73,13 @@ const MyCredentialsPage: FC = () => {
   // Object to store each section's content as arrays of lines
   const sections: Record<string, string[]> = {};
   
-  // Log the actual type and content for debugging
   console.log('extractedData type:', typeof cvData?.metadata?.extractedData);
   console.log('extractedData content:', cvData?.metadata?.extractedData);
   
-  // Handle the extractedData which could be nested inside an object after our fix
-  const actualExtractedData = cvData?.metadata?.extractedData?.extractedData || cvData?.metadata?.extractedData;
-  
-  if (actualExtractedData) {
-    if (typeof actualExtractedData === 'string') {
+  if (cvData?.metadata?.extractedData) {
+    if (typeof cvData.metadata.extractedData === 'string') {
       // Handle string format - split by double newlines
-      const extractedText = actualExtractedData;
+      const extractedText = cvData.metadata.extractedData;
       const sectionTexts = extractedText.split('\n\n');
       
       // For each section, get its title and content
@@ -95,9 +91,9 @@ const MyCredentialsPage: FC = () => {
           sections[title] = content.split('\n').map((line: string) => line.trim()).filter(Boolean);
         }
       });
-    } else if (typeof actualExtractedData === 'object' && actualExtractedData !== null) {
+    } else if (typeof cvData.metadata.extractedData === 'object' && cvData.metadata.extractedData !== null) {
       // Handle object format - assume each key is a section title
-      const extractedData = actualExtractedData;
+      const extractedData = cvData.metadata.extractedData;
       
       // Process each section in the object
       Object.entries(extractedData).forEach(([key, value]) => {
@@ -271,11 +267,9 @@ const MyCredentialsPage: FC = () => {
 
           // For the AI Extraction tab, show the complete ChatGPT response
           if (category.name === "AI Extraction") {
-            // Handle both string and object formats, and handle nested extractedData after our fix
-            const realExtractedData = cvData?.metadata?.extractedData?.extractedData || cvData?.metadata?.extractedData;
-            const extractedDataDisplay = typeof realExtractedData === 'string'
-              ? realExtractedData
-              : JSON.stringify(realExtractedData, null, 2);
+            const extractedDataDisplay = typeof cvData?.metadata?.extractedData === 'string'
+              ? cvData?.metadata?.extractedData
+              : JSON.stringify(cvData?.metadata?.extractedData, null, 2);
               
             // Check for CV data processing status
             const isProcessing = cvData?.metadata?.processingStatus === 'uploading' || 
