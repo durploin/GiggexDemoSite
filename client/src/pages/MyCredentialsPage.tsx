@@ -22,6 +22,16 @@ interface EditingState {
   lineIndex: number;
 }
 
+interface CVData {
+  url: string;
+  metadata?: {
+    extractedData?: string | object;
+    processingStatus?: string;
+    thumbnailPath?: string;
+    [key: string]: any;
+  };
+}
+
 const MyCredentialsPage: FC = () => {
   const { personalInfo } = useCredentialForm();
   const { toast } = useToast();
@@ -30,7 +40,7 @@ const MyCredentialsPage: FC = () => {
   const [editedContent, setEditedContent] = useState<string>("");
 
   // Get the CV data that contains the ChatGPT response
-  const { data: cvData, refetch: refetchCvData } = useQuery({
+  const { data: cvData, refetch: refetchCvData } = useQuery<CVData>({
     queryKey: ['/api/documents/cv'],
     refetchOnWindowFocus: true,
     refetchInterval: 5000, // Refetch every 5 seconds while processing
@@ -63,28 +73,36 @@ const MyCredentialsPage: FC = () => {
   ];
 
   // Get the raw text from the ChatGPT response
-  const extractedText = cvData?.metadata?.extractedData || '';
+  const extractedText = typeof cvData?.metadata?.extractedData === 'string' 
+    ? cvData?.metadata?.extractedData 
+    : '';
 
   // Object to store each section's content as arrays of lines
   const sections: Record<string, string[]> = {};
 
-  // Split the text into sections (they're separated by double newlines)
-  const sectionTexts = extractedText.split('\n\n');
+  if (extractedText) {
+    try {
+      // Split the text into sections (they're separated by double newlines)
+      const sectionTexts = extractedText.split('\n\n');
 
-  // For each section, get its title and content
-  sectionTexts.forEach(section => {
-    const colonIndex = section.indexOf(':');
-    if (colonIndex > -1) {
-      const title = section.substring(0, colonIndex).trim();
-      const content = section.substring(colonIndex + 1).trim();
-      sections[title] = content.split('\n').map(line => line.trim()).filter(Boolean);
+      // For each section, get its title and content
+      sectionTexts.forEach(section => {
+        const colonIndex = section.indexOf(':');
+        if (colonIndex > -1) {
+          const title = section.substring(0, colonIndex).trim();
+          const content = section.substring(colonIndex + 1).trim();
+          sections[title] = content.split('\n').map(line => line.trim()).filter(Boolean);
+        }
+      });
+    } catch (error) {
+      console.error('Error processing CV data:', error);
     }
-  });
+  }
 
   // Update credential line mutation
   const updateCredentialMutation = useMutation({
     mutationFn: async ({ section, content, lineIndex }: { section: string; content: string; lineIndex: number }) => {
-      const currentLines = sections[section];
+      const currentLines = sections[section] || [];
       const updatedLines = [...currentLines];
       updatedLines[lineIndex] = content;
 
