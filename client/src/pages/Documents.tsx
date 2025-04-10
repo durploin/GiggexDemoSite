@@ -376,7 +376,7 @@ function Documents() {
     ].includes(type);
   };
 
-  const DocumentPreview: FC<{ document: Document }> = ({ document }) => {
+  const DocumentPreview: FC<{ document: Document, versionCount?: number }> = ({ document, versionCount = 0 }) => {
     const [isViewerOpen, setIsViewerOpen] = React.useState(false);
     const { data: urlData } = useQuery({
       queryKey: [`/api/documents/${document.id}/url`],
@@ -404,9 +404,15 @@ function Documents() {
       <div className="flex-none">
         <div className="flex items-start gap-2">
           <div 
-            className={previewStyle}
+            className={previewStyle + " relative"}
             onClick={() => setIsViewerOpen(true)}
           >
+            {versionCount > 0 && (
+              <div className="absolute top-1 right-1 z-10 bg-primary text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-semibold shadow-sm">
+                {versionCount + 1}
+              </div>
+            )}
+            
             {isPDF ? (
               document.metadata?.thumbnailPath ? (
                 // Show the generated PDF thumbnail if available
@@ -480,8 +486,12 @@ function Documents() {
       >
         <div className="pl-6 flex flex-col gap-4">
           <div className="space-y-4">
-            {docs.map((doc) => (
-              <DocumentPreview key={doc.id} document={doc} />
+            {docs.map((doc, index) => (
+              <DocumentPreview 
+                key={doc.id} 
+                document={doc} 
+                versionCount={index > 0 ? docs.length - 1 : 0} 
+              />
             ))}
           </div>
 
