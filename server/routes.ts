@@ -825,11 +825,7 @@ export function registerRoutes(app: Express): Server {
         res.json({
           url: pdfUrl,
           mimeType: document.mime_type,
-          metadata: {
-            processingStatus: document.metadata?.processingStatus,
-            azureResponse: document.metadata?.azureResponse,
-            extractedData: document.metadata?.extractedData // This is the GPT response that drives the tabs
-          }
+          metadata: document.metadata || {} // Return the complete metadata object
         });
 
       } catch (error) {

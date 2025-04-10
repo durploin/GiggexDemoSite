@@ -30,8 +30,10 @@ const MyCredentialsPage: FC = () => {
   const [editedContent, setEditedContent] = useState<string>("");
 
   // Get the CV data that contains the ChatGPT response
-  const { data: cvData } = useQuery({
+  const { data: cvData, refetch: refetchCvData } = useQuery({
     queryKey: ['/api/documents/cv'],
+    refetchOnWindowFocus: true,
+    refetchInterval: 5000, // Refetch every 5 seconds while processing
   });
 
   // Get the categories that will become our tabs
