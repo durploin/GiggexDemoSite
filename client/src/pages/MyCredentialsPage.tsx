@@ -77,10 +77,13 @@ const MyCredentialsPage: FC = () => {
   console.log('extractedData type:', typeof cvData?.metadata?.extractedData);
   console.log('extractedData content:', cvData?.metadata?.extractedData);
   
-  if (cvData?.metadata?.extractedData) {
-    if (typeof cvData.metadata.extractedData === 'string') {
+  // Handle the extractedData which could be nested inside an object after our fix
+  const actualExtractedData = cvData?.metadata?.extractedData?.extractedData || cvData?.metadata?.extractedData;
+  
+  if (actualExtractedData) {
+    if (typeof actualExtractedData === 'string') {
       // Handle string format - split by double newlines
-      const extractedText = cvData.metadata.extractedData;
+      const extractedText = actualExtractedData;
       const sectionTexts = extractedText.split('\n\n');
       
       // For each section, get its title and content
@@ -92,9 +95,9 @@ const MyCredentialsPage: FC = () => {
           sections[title] = content.split('\n').map((line: string) => line.trim()).filter(Boolean);
         }
       });
-    } else if (typeof cvData.metadata.extractedData === 'object' && cvData.metadata.extractedData !== null) {
+    } else if (typeof actualExtractedData === 'object' && actualExtractedData !== null) {
       // Handle object format - assume each key is a section title
-      const extractedData = cvData.metadata.extractedData;
+      const extractedData = actualExtractedData;
       
       // Process each section in the object
       Object.entries(extractedData).forEach(([key, value]) => {
@@ -251,11 +254,15 @@ const MyCredentialsPage: FC = () => {
         <div className="h-px w-full bg-border mt-3" />
 
         {allCategories.map((category) => {
-          // For the Raw JSON tab, show the Azure Document Intelligence response
+          // For the Raw JSON tab, show the complete metadata response (debugging)
           if (category.name === "Raw JSON") {
             return (
               <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
                 <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
+                  <h3 className="text-md font-semibold mb-2">Complete Metadata Object:</h3>
+                  {JSON.stringify(cvData?.metadata || {}, null, 2)}
+                  
+                  <h3 className="text-md font-semibold mt-6 mb-2">Azure Response:</h3>
                   {JSON.stringify(cvData?.metadata?.azureResponse || {}, null, 2)}
                 </div>
               </TabsContent>
@@ -264,10 +271,11 @@ const MyCredentialsPage: FC = () => {
 
           // For the AI Extraction tab, show the complete ChatGPT response
           if (category.name === "AI Extraction") {
-            // Handle both string and object formats
-            const extractedDataDisplay = typeof cvData?.metadata?.extractedData === 'string'
-              ? cvData?.metadata?.extractedData
-              : JSON.stringify(cvData?.metadata?.extractedData, null, 2);
+            // Handle both string and object formats, and handle nested extractedData after our fix
+            const realExtractedData = cvData?.metadata?.extractedData?.extractedData || cvData?.metadata?.extractedData;
+            const extractedDataDisplay = typeof realExtractedData === 'string'
+              ? realExtractedData
+              : JSON.stringify(realExtractedData, null, 2);
               
             // Check for CV data processing status
             const isProcessing = cvData?.metadata?.processingStatus === 'uploading' || 
