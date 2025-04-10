@@ -377,18 +377,14 @@ const MyCredentialsPage: FC = () => {
     }
 
     return (
-      <div key={index} className="relative group py-1">
-        <div className="font-mono text-sm whitespace-pre-wrap pr-12">
+      <div 
+        key={index} 
+        className="relative group py-1 cursor-pointer hover:bg-muted/60 transition-colors"
+        onClick={() => handleEdit(section, line, index)}
+      >
+        <div className="font-mono text-sm whitespace-pre-wrap">
           {line}
         </div>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="absolute top-1/2 right-2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity"
-          onClick={() => handleEdit(section, line, index)}
-        >
-          <Edit2 className="h-3 w-3" />
-        </Button>
       </div>
     );
   };
