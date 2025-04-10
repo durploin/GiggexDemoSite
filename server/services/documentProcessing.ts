@@ -55,15 +55,13 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
         console.log('Military ID data extracted:', extractedData);
         break;
       case 'cv':
+        // Get the CV data from OpenAI's GPT
         const gptResponse = await processCV(documentBuffer);
-        console.log('CV data extracted:', gptResponse);
-
-        // Properly structure the extractedData for CV - this is critical for CV processing to work
-        extractedData = {
-          processingStatus: 'completed',
-          documentType: 'cv',
-          extractedData: gptResponse
-        };
+        console.log('CV data extracted (length):', gptResponse?.length || 0);
+        
+        // For CV documents, the extracted data is the GPT response text
+        // Store it directly in extractedData, not in a nested structure
+        extractedData = gptResponse;
         break;
       default:
         extractedData = {
