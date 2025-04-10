@@ -400,6 +400,15 @@ function Documents() {
     if (!urlData?.url) return null;
     const previewStyle = "w-[160px] h-[100px] overflow-hidden border rounded-lg shadow-sm bg-white cursor-pointer";
 
+    // Get version from the filename if available
+    const getVersionFromFilename = () => {
+      const match = document.file_name.match(/v(\d+)/i);
+      return match ? parseInt(match[1]) : 1;
+    };
+
+    const version = getVersionFromFilename();
+    const showVersionBadge = versionCount > 0 || version > 1;
+
     return (
       <div className="flex-none">
         <div className="flex items-start gap-2">
@@ -407,9 +416,9 @@ function Documents() {
             className={previewStyle + " relative"}
             onClick={() => setIsViewerOpen(true)}
           >
-            {versionCount > 0 && (
+            {showVersionBadge && (
               <div className="absolute top-1 right-1 z-10 bg-primary text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-semibold shadow-sm">
-                {versionCount + 1}
+                {version > 1 ? version : versionCount + 1}
               </div>
             )}
             
