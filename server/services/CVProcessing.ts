@@ -1,4 +1,4 @@
-import { DocumentFieldType } from "@azure-rest/ai-document-intelligence";
+import { DocumentField } from "@azure-rest/ai-document-intelligence";
 import OpenAI from "openai";
 
 if (!process.env.AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT || !process.env.AZURE_DOCUMENT_INTELLIGENCE_KEY) {
@@ -100,7 +100,6 @@ export async function processCV(documentBuffer: Buffer): Promise<string | null> 
     }
 
     try {
-      console.log('Sending text to GPT for processing...');
       const chatResponse = await openai.chat.completions.create({
         model: "gpt-4",
         messages: [
@@ -174,7 +173,7 @@ Remember to format your response with each tab as a heading followed by the cont
       }
 
       const parsedCV = chatResponse.choices[0].message.content;
-      console.log('GPT Response received:', parsedCV);
+      console.log('Raw GPT Response:', parsedCV);
 
       return parsedCV;
 
