@@ -129,6 +129,7 @@ function Documents() {
       case 'passport': return 'passport';
       case 'state_id': return 'state_id';
       case 'military_id': return 'military_id';
+      // Always keep 'cv' as 'cv' - this is special and needs to match exactly for CV processing
       case 'cv': return 'cv';
       // Using the correct database codes for licenses
       case 'medical_license': return 'med_lic';
