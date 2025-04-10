@@ -4,8 +4,9 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { useCredentialForm } from '@/hooks/use-credential-form';
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Check, X } from "lucide-react";
+import { Loader2, Check, X, Edit2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface CredentialCategory {
@@ -21,17 +22,6 @@ interface EditingState {
   lineIndex: number;
 }
 
-interface CVMetadata {
-  azureResponse?: any;
-  extractedData?: any;
-  processingStatus?: string;
-}
-
-interface CVData {
-  url?: string;
-  metadata?: CVMetadata;
-}
-
 const MyCredentialsPage: FC = () => {
   const { personalInfo } = useCredentialForm();
   const { toast } = useToast();
@@ -39,26 +29,19 @@ const MyCredentialsPage: FC = () => {
   const [editing, setEditing] = useState<EditingState | null>(null);
   const [editedContent, setEditedContent] = useState<string>("");
 
-  // Get both Azure and GPT-processed CV data
-  const { data: cvData = {} as CVData, isLoading: isCVLoading } = useQuery<CVData>({
+  // Get the CV data that contains the ChatGPT response
+  const { data: cvData } = useQuery({
     queryKey: ['/api/documents/cv'],
-    queryFn: async () => {
-      const response = await fetch('/api/documents/cv');
-      if (!response.ok) {
-        throw new Error('Failed to fetch CV data');
-      }
-      return response.json();
-    }
   });
 
   // Get the categories that will become our tabs
-  const { data: categories = [], isLoading: isCategoriesLoading } = useQuery<CredentialCategory[]>({
+  const { data: categories = [] } = useQuery<CredentialCategory[]>({
     queryKey: ['/api/credential-categories'],
   });
 
   const sortedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
-  // Add special categories for raw data viewing
+  // Add AI Extraction as a special category at the end
   const allCategories = [
     ...sortedCategories,
     {
@@ -71,54 +54,30 @@ const MyCredentialsPage: FC = () => {
     {
       id: -1,
       name: "AI Extraction",
-      description: "Complete AI-extracted CV data from ChatGPT",
+      description: "Complete AI-extracted CV data",
       required: false,
       displayOrder: 999
     }
   ];
 
+  // Get the raw text from the ChatGPT response
+  const extractedText = cvData?.metadata?.extractedData || '';
+
   // Object to store each section's content as arrays of lines
   const sections: Record<string, string[]> = {};
-  
-  console.log('extractedData type:', typeof cvData?.metadata?.extractedData);
-  console.log('extractedData content:', cvData?.metadata?.extractedData);
-  
-  if (cvData?.metadata?.extractedData) {
-    if (typeof cvData.metadata.extractedData === 'string') {
-      // Handle string format - split by double newlines
-      const extractedText = cvData.metadata.extractedData;
-      const sectionTexts = extractedText.split('\n\n');
-      
-      // For each section, get its title and content
-      sectionTexts.forEach((section: string) => {
-        const colonIndex = section.indexOf(':');
-        if (colonIndex > -1) {
-          const title = section.substring(0, colonIndex).trim();
-          const content = section.substring(colonIndex + 1).trim();
-          sections[title] = content.split('\n').map((line: string) => line.trim()).filter(Boolean);
-        }
-      });
-    } else if (typeof cvData.metadata.extractedData === 'object' && cvData.metadata.extractedData !== null) {
-      // Handle object format - assume each key is a section title
-      const extractedData = cvData.metadata.extractedData;
-      
-      // Process each section in the object
-      Object.entries(extractedData).forEach(([key, value]) => {
-        if (typeof value === 'string') {
-          // If value is a string, split it by lines
-          sections[key] = value.split('\n').map(line => line.trim()).filter(Boolean);
-        } else if (Array.isArray(value)) {
-          // If value is already an array, use it directly
-          sections[key] = value.map(item => 
-            typeof item === 'string' ? item.trim() : JSON.stringify(item)
-          ).filter(Boolean);
-        } else if (value && typeof value === 'object') {
-          // If value is a nested object, stringify it
-          sections[key] = [JSON.stringify(value, null, 2)];
-        }
-      });
+
+  // Split the text into sections (they're separated by double newlines)
+  const sectionTexts = extractedText.split('\n\n');
+
+  // For each section, get its title and content
+  sectionTexts.forEach(section => {
+    const colonIndex = section.indexOf(':');
+    if (colonIndex > -1) {
+      const title = section.substring(0, colonIndex).trim();
+      const content = section.substring(colonIndex + 1).trim();
+      sections[title] = content.split('\n').map(line => line.trim()).filter(Boolean);
     }
-  }
+  });
 
   // Update credential line mutation
   const updateCredentialMutation = useMutation({
@@ -219,14 +178,18 @@ const MyCredentialsPage: FC = () => {
     }
 
     return (
-      <div 
-        key={index} 
-        className="relative py-1 cursor-pointer hover:bg-accent/50 rounded px-2 transition-colors"
-        onClick={() => handleEdit(section, line, index)}
-      >
-        <div className="font-mono text-sm whitespace-pre-wrap">
+      <div key={index} className="relative group py-1">
+        <div className="font-mono text-sm whitespace-pre-wrap pr-12">
           {line}
         </div>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="absolute top-1/2 right-2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity"
+          onClick={() => handleEdit(section, line, index)}
+        >
+          <Edit2 className="h-3 w-3" />
+        </Button>
       </div>
     );
   };
@@ -257,49 +220,32 @@ const MyCredentialsPage: FC = () => {
         <div className="h-px w-full bg-border mt-3" />
 
         {allCategories.map((category) => {
-          // For the Raw JSON tab, show the complete metadata response (debugging)
+          // For the Raw JSON tab, show the complete metadata
           if (category.name === "Raw JSON") {
             return (
               <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
                 <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-                  <h3 className="text-md font-semibold mb-2">Complete CV Response Data:</h3>
-                  {JSON.stringify(cvData, null, 2)}
-                  
-                  <h3 className="text-md font-semibold mt-6 mb-2">Complete Metadata Object:</h3>
-                  {JSON.stringify(cvData?.metadata, null, 2)}
+                  {JSON.stringify(cvData?.metadata || {}, null, 2)}
                 </div>
               </TabsContent>
             );
           }
 
-          // For the AI Extraction tab, show the complete ChatGPT response
+          // For the AI Extraction tab, show the complete text
           if (category.name === "AI Extraction") {
             return (
               <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
                 <div className="whitespace-pre-wrap font-mono text-sm bg-muted p-4 rounded-md">
-                  <h3 className="text-md font-semibold mb-2">Raw extractedData property:</h3>
-                  <pre>
-                    {typeof cvData?.metadata?.extractedData === 'string'
-                      ? cvData?.metadata?.extractedData 
-                      : JSON.stringify(cvData?.metadata?.extractedData, null, 2)}
-                  </pre>
-                  
-                  <h3 className="text-md font-semibold mt-6 mb-2">Processing Status:</h3>
-                  <pre>
-                    {cvData?.metadata?.processingStatus || 'unknown'}
-                  </pre>
+                  {extractedText || 'No CV data available'}
                 </div>
               </TabsContent>
             );
           }
 
-          // For each regular tab, show its content with line-by-line edit capability            
+          // For each regular tab, show its content with line-by-line edit capability
           return (
             <TabsContent key={category.id} value={category.id.toString()} className="mt-6">
               <div className="space-y-4">
-                <div className="text-sm font-semibold">Tab name: {category.name}</div>
-                <div className="text-xs mb-2">Processing status: {cvData?.metadata?.processingStatus || 'unknown'}</div>
-                
                 {sections[category.name]?.length > 0 ? (
                   <div className="bg-muted p-4 rounded-md divide-y divide-border">
                     {sections[category.name].map((line, index) => 
