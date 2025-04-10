@@ -637,6 +637,130 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Endpoint to reprocess a CV with the latest identification documents
+  app.post('/api/documents/cv/reprocess', requireAuth, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      
+      // First, fetch the most recent CV document
+      const [cvDocument] = await db
+        .select()
+        .from(credentialDocuments)
+        .where(and(
+          eq(credentialDocuments.uploaded_by, userId),
+          eq(credentialDocuments.document_type, 'cv')
+        ))
+        .orderBy(desc(credentialDocuments.created_at))
+        .limit(1);
+      
+      if (!cvDocument) {
+        return res.status(404).json({ error: "No CV document found" });
+      }
+      
+      // Get all identification documents for the user
+      const idDocs = await db
+        .select()
+        .from(credentialDocuments)
+        .where(and(
+          eq(credentialDocuments.uploaded_by, userId),
+          inArray(credentialDocuments.document_type, ['driver_lic', 'passport', 'military_id', 'state_id'])
+        ))
+        .orderBy(desc(credentialDocuments.created_at));
+      
+      if (idDocs.length === 0) {
+        return res.status(200).json({ 
+          message: "No identification documents found to merge with CV",
+          cvId: cvDocument.id
+        });
+      }
+      
+      // Get the CV blob path to download it
+      const cvBlobPath = cvDocument.storage_path || cvDocument.blob_path;
+      if (!cvBlobPath) {
+        return res.status(404).json({ error: "CV blob path not found" });
+      }
+      
+      // Import the helper functions from documentProcessing service
+      const { formatIdentificationData } = await import('./services/documentProcessing');
+      
+      // Create a consolidated identification section
+      let idSection = "";
+      
+      for (const doc of idDocs) {
+        if (doc.metadata?.extractedData) {
+          const formattedData = await formatIdentificationData(
+            doc.document_type,
+            doc.metadata.extractedData
+          );
+          
+          if (formattedData) {
+            idSection += `${doc.document_type.toUpperCase()} Information:\n${formattedData}\n`;
+          }
+        }
+      }
+      
+      // If we have identification data, update the CV
+      if (idSection) {
+        let gptResponse = cvDocument.metadata?.extractedData;
+        
+        if (typeof gptResponse === 'string') {
+          // Check if there's already an Identification section
+          if (!gptResponse.includes("Identification:")) {
+            // Add the Identification section at the beginning
+            gptResponse = `Identification:\n${idSection}\n\n${gptResponse}`;
+          } else {
+            // Replace the existing Identification section
+            const parts = gptResponse.split(/Identification\s*:/);
+            if (parts.length > 1) {
+              // Find the end of the Identification section
+              const restParts = parts[1].split(/\n\n[A-Za-z]+\s*:/);
+              // Reconstruct the GPT response with the new Identification section
+              gptResponse = `Identification:\n${idSection}\n\n${parts[0]}${restParts.slice(1).join('\n\n')}`;
+            }
+          }
+          
+          // Update the CV document with the new content
+          await db.update(credentialDocuments)
+            .set({
+              metadata: {
+                ...cvDocument.metadata,
+                extractedData: gptResponse,
+                lastReprocessed: new Date().toISOString()
+              },
+              updated_at: new Date(),
+            })
+            .where(eq(credentialDocuments.id, cvDocument.id));
+            
+          return res.status(200).json({ 
+            success: true, 
+            message: "CV has been updated with identification data",
+            cvId: cvDocument.id
+          });
+        } else {
+          return res.status(400).json({ 
+            error: "CV document has invalid or missing extracted data",
+            cvId: cvDocument.id
+          });
+        }
+      } else {
+        return res.status(200).json({ 
+          message: "No valid identification data found to merge with CV",
+          cvId: cvDocument.id
+        });
+      }
+      
+    } catch (error) {
+      console.error('Error reprocessing CV with identification data:', error);
+      res.status(500).json({
+        error: "Failed to reprocess CV with identification data",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Update the PDF first page endpoint
   app.get("/api/pdf/first-page", async (req, res) => {
     try {

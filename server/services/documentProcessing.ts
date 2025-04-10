@@ -9,7 +9,7 @@ import { processCV } from "./CVProcessing";
 import { uploadDocument, uploadThumbnail, generateSasUrl } from './azure-storage';
 
 // Helper function to format identification data for display in the CV's Identification tab
-async function formatIdentificationData(docType: string, data: any): Promise<string> {
+export async function formatIdentificationData(docType: string, data: any): Promise<string> {
   let formattedData = "";
   
   switch(docType) {
@@ -74,13 +74,14 @@ async function formatIdentificationData(docType: string, data: any): Promise<str
 // Function to retrieve all identification documents for a user
 async function getUserIdentificationDocuments(userId: number) {
   // Get all identification documents for the user
-  const idDocs = await db.query.credentialDocuments.findMany({
-    where: (doc, { and, eq, inArray }) => and(
-      eq(doc.user_id, userId),
-      inArray(doc.document_type, ['driver_lic', 'passport', 'military_id', 'state_id'])
-    ),
-    orderBy: (doc, { desc }) => [desc(doc.created_at)]
-  });
+  const idDocs = await db
+    .select()
+    .from(credentialDocuments)
+    .where(and(
+      eq(credentialDocuments.uploaded_by, userId),
+      inArray(credentialDocuments.document_type, ['driver_lic', 'passport', 'military_id', 'state_id'])
+    ))
+    .orderBy(desc(credentialDocuments.created_at));
   
   return idDocs;
 }
@@ -139,7 +140,7 @@ export async function processDocument(documentId: number, documentBuffer: Buffer
         // After getting the CV data, check if there are identification documents
         // and add their data to the Identification section
         try {
-          const userId = document.user_id;
+          const userId = document.uploaded_by;
           const idDocs = await getUserIdentificationDocuments(userId);
           
           if (idDocs.length > 0) {

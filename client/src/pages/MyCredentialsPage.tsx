@@ -39,11 +39,63 @@ const MyCredentialsPage: FC = () => {
   const [editing, setEditing] = useState<EditingState | null>(null);
   const [editedContent, setEditedContent] = useState<string>("");
 
+  // Mutation for reprocessing the CV with the latest identification data
+  const reprocessCvMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch('/api/documents/cv/reprocess', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to reprocess CV');
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      console.log('CV reprocessed successfully:', data);
+      refetchCvData(); // Refresh CV data after reprocessing
+      toast({
+        title: "CV Updated",
+        description: "Your CV has been updated with the latest identification data.",
+        variant: "default",
+      });
+    },
+    onError: (error) => {
+      console.error('Error reprocessing CV:', error);
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to update your CV with identification data",
+        variant: "destructive",
+      });
+    }
+  });
+
   // Get the CV data that contains the ChatGPT response
   const { data: cvData, refetch: refetchCvData } = useQuery<CVData>({
     queryKey: ['/api/documents/cv'],
     refetchOnWindowFocus: true,
     refetchInterval: 5000, // Refetch every 5 seconds while processing
+    onSuccess: (data) => {
+      // If we have CV data and it doesn't have recent "lastReprocessed" timestamp
+      // or if extraction is complete but no identification information,
+      // then reprocess it with the latest identification documents
+      if (data?.metadata?.processingStatus === 'completed') {
+        const lastReprocessed = data?.metadata?.lastReprocessed;
+        const hasIdentificationSection = data?.metadata?.extractedData && 
+          typeof data.metadata.extractedData === 'string' && 
+          data.metadata.extractedData.includes('Identification:');
+        
+        const now = new Date();
+        const reprocessThreshold = 1000 * 60 * 60; // 1 hour
+        const shouldReprocess = !lastReprocessed || 
+          (now.getTime() - new Date(lastReprocessed).getTime() > reprocessThreshold);
+        
+        if (shouldReprocess || !hasIdentificationSection) {
+          reprocessCvMutation.mutate();
+        }
+      }
+    }
   });
 
   // Get the categories that will become our tabs
