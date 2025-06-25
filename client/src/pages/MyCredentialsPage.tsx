@@ -492,7 +492,9 @@ const MyCredentialsPage: FC = () => {
             )}
           </Button>
           
-          {cvData?.metadata?.unprocessedDocuments > 0 && (
+          {(cvData?.metadata?.unprocessedDocuments > 0 || 
+            (cvData?.metadata?.extractedData && 
+             cvData.metadata.extractedData.includes('"status": "stored"'))) && (
             <Button 
               variant="outline"
               onClick={handleProcessPending}
