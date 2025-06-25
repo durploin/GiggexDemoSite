@@ -98,3 +98,40 @@ export function mapCVtoCredentials(cvData: Record<string, any>) {
 
   return mappedData;
 }
+
+// Function to map CV data to credential sections from raw extracted text
+export function mapCVData(extractedText: string): Record<string, string[]> {
+  const sections: Record<string, string[]> = {
+    "Identification": [],
+    "Education": [],
+    "Licenses": [],
+    "Certifications": [],
+    "Professional Experience": [],
+    "Screening and Health": [],
+    "Medical Employment": [],
+    "Payer Credentials": [],
+    "Skills & Interests": [],
+    "Professional Activities": [],
+    "Additional Qualifications": [],
+    "Immigration": []
+  };
+
+  if (!extractedText) {
+    return sections;
+  }
+
+  // Split by section headers
+  const sectionRegex = /^([A-Za-z &]+):\s*$/gm;
+  const parts = extractedText.split(sectionRegex);
+  
+  for (let i = 1; i < parts.length; i += 2) {
+    const sectionName = parts[i].trim();
+    const content = parts[i + 1]?.trim();
+    
+    if (content && sections[sectionName]) {
+      sections[sectionName].push(content);
+    }
+  }
+
+  return sections;
+}
