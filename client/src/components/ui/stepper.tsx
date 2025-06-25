@@ -33,7 +33,7 @@ export function Step({
             "flex h-8 w-8 items-center justify-center rounded-full border-2",
             hasChildren && "cursor-pointer hover:bg-accent/10",
             isCompleted
-              ? "border-primary bg-primary text-primary-foreground"
+              ? "border-green-300 bg-green-100 text-green-600"
               : hasDocument
               ? "border-green-300 bg-green-100 text-green-600"
               : isActive
@@ -44,29 +44,14 @@ export function Step({
           role={hasChildren ? "button" : undefined}
           tabIndex={hasChildren ? 0 : undefined}
         >
-          {isCompleted ? (
-            <svg
-              className="h-5 w-5"
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-            >
-              <path
-                fillRule="evenodd"
-                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                clipRule="evenodd"
-              />
-            </svg>
-          ) : (
-            <span
-              className={cn(
-                "text-sm font-medium",
-                hasDocument ? "text-green-600" : isActive ? "text-primary" : "text-muted-foreground"
-              )}
-            >
-              •
-            </span>
-          )}
+          <span
+            className={cn(
+              "text-sm font-medium",
+              isCompleted || hasDocument ? "text-green-600" : isActive ? "text-primary" : "text-muted-foreground"
+            )}
+          >
+            •
+          </span>
         </div>
         <div className="ml-4 min-w-0 flex-1">
           <h3
