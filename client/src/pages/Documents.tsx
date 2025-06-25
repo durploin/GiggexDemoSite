@@ -595,7 +595,7 @@ function Documents() {
                 <Step
                   key={category.id}
                   title={category.name}
-                  isActive={true}
+                  isActive={false}
                   isCompleted={isCompleted}
                   description={category.description || undefined}
                 >

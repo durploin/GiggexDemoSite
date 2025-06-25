@@ -36,9 +36,7 @@ export function Step({
               ? "border-green-300 bg-green-100 text-green-600"
               : hasDocument
               ? "border-green-300 bg-green-100 text-green-600"
-              : isActive
-              ? "border-primary"
-              : "border-muted"
+              : "border-slate-300"
           )}
           onClick={() => hasChildren && setIsExpanded(!isExpanded)}
           role={hasChildren ? "button" : undefined}
@@ -47,7 +45,7 @@ export function Step({
           <span
             className={cn(
               "text-sm font-medium",
-              isCompleted || hasDocument ? "text-green-600" : isActive ? "text-primary" : "text-muted-foreground"
+              isCompleted || hasDocument ? "text-green-600" : "text-slate-500"
             )}
           >
             •
