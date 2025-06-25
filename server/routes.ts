@@ -637,6 +637,128 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // New endpoint to get consolidated credentials from all document sources
+  app.get('/api/credentials/consolidated', requireAuth, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Get all processed documents for the user
+      const documents = await db
+        .select()
+        .from(credentialDocuments)
+        .where(eq(credentialDocuments.uploaded_by, userId))
+        .orderBy(desc(credentialDocuments.created_at));
+
+      // Get the most recent CV document which should contain consolidated data
+      const [consolidatedCV] = await db
+        .select()
+        .from(credentialDocuments)
+        .where(and(
+          eq(credentialDocuments.uploaded_by, userId),
+          eq(credentialDocuments.document_type, 'cv')
+        ))
+        .orderBy(desc(credentialDocuments.created_at))
+        .limit(1);
+
+      let extractedData = "";
+      let blobPath = "";
+
+      if (consolidatedCV?.metadata?.extractedData) {
+        extractedData = consolidatedCV.metadata.extractedData;
+        blobPath = consolidatedCV.storage_path || consolidatedCV.blob_path || "";
+      }
+
+      // If no CV exists, consolidate data from individual documents
+      if (!extractedData) {
+        const consolidatedSections: Record<string, string[]> = {
+          "Identification": [],
+          "Education": [],
+          "Licenses": [],
+          "Certifications": [],
+          "Professional Experience": [],
+          "Screening and Health": [],
+          "Medical Employment": [],
+          "Insurance": [],
+          "Teaching": [],
+          "Payer Credentials": [],
+          "Skills & Interests": [],
+          "Compliance": [],
+          "Professional Activities": [],
+          "Research": [],
+          "Additional Qualifications": [],
+          "Immigration": []
+        };
+
+        // Collect data from all processed documents
+        for (const doc of documents) {
+          if (doc.metadata?.extractedData && doc.metadata.processingStatus === 'completed') {
+            const targetSection = mapDocumentTypeToSection(doc.document_type);
+            if (targetSection && consolidatedSections[targetSection]) {
+              consolidatedSections[targetSection].push(doc.metadata.extractedData);
+            }
+          }
+        }
+
+        // Create consolidated text
+        Object.entries(consolidatedSections).forEach(([section, lines]) => {
+          if (lines.length > 0) {
+            extractedData += `${section}:\n${lines.join('\n')}\n\n`;
+          }
+        });
+      }
+
+      // Generate SAS URL if we have a blob path
+      let sasUrl = "";
+      if (blobPath) {
+        sasUrl = await generateSasUrl(blobPath, {
+          permissions: 'read',
+          expiresInMinutes: 60
+        });
+      }
+
+      res.json({
+        url: sasUrl,
+        mimeType: consolidatedCV?.mime_type || 'application/pdf',
+        metadata: {
+          extractedData,
+          processingStatus: 'completed',
+          consolidatedData: true,
+          lastUpdated: new Date().toISOString()
+        }
+      });
+
+    } catch (error) {
+      console.error('Error fetching consolidated credentials:', error);
+      res.status(500).json({
+        error: "Failed to fetch consolidated credentials",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Helper function for mapping document types (moved from documentProcessing.ts for reuse)
+  function mapDocumentTypeToSection(documentType: string): string | null {
+    const mapping: Record<string, string> = {
+      'driver_lic': 'Identification',
+      'passport': 'Identification',
+      'state_id': 'Identification', 
+      'military_id': 'Identification',
+      'transcript': 'Education',
+      'diploma': 'Education',
+      'certificate': 'Education',
+      'license': 'Licenses',
+      'certification': 'Certifications',
+      'vaccination': 'Screening and Health',
+      'immunization': 'Screening and Health',
+      'health_record': 'Screening and Health'
+    };
+    
+    return mapping[documentType] || 'Additional Qualifications';
+  }
+
   // Endpoint to reprocess a CV with the latest identification documents
   app.post('/api/documents/cv/reprocess', requireAuth, async (req, res) => {
     try {

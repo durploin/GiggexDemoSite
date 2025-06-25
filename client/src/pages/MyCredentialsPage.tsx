@@ -54,10 +54,10 @@ const MyCredentialsPage: FC = () => {
     },
     onSuccess: (data) => {
       console.log('CV reprocessed successfully:', data);
-      refetchCvData(); // Refresh CV data after reprocessing
+      refetchCvData(); // Refresh consolidated credentials data after reprocessing
       toast({
-        title: "CV Updated",
-        description: "Your CV has been updated with the latest identification data.",
+        title: "Credentials Updated",
+        description: "Your credentials have been updated with the latest document data.",
         variant: "default",
       });
     },
@@ -71,9 +71,9 @@ const MyCredentialsPage: FC = () => {
     }
   });
 
-  // Get the CV data that contains the ChatGPT response
+  // Get consolidated credentials data from all document sources
   const { data: cvData, refetch: refetchCvData } = useQuery<CVData>({
-    queryKey: ['/api/documents/cv'],
+    queryKey: ['/api/credentials/consolidated'],
     refetchOnWindowFocus: true,
     refetchInterval: 5000, // Refetch every 5 seconds while processing
   });
@@ -410,8 +410,8 @@ const MyCredentialsPage: FC = () => {
     hasTriggeredReprocess.current = true;
     reprocessCvMutation.mutate();
     toast({
-      title: "Processing CV",
-      description: "Your CV is being updated with the latest identification data...",
+      title: "Processing Credentials", 
+      description: "Your credentials are being updated with data from all uploaded documents...",
     });
   };
 
@@ -446,7 +446,7 @@ const MyCredentialsPage: FC = () => {
             </>
           ) : (
             <>
-              Update CV with ID Data
+              Refresh All Credentials
             </>
           )}
         </Button>
