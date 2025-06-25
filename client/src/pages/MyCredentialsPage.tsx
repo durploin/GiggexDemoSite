@@ -340,6 +340,38 @@ const MyCredentialsPage: FC = () => {
         }
       }
       
+      // Extract Professional Experience from individual documents  
+      if (documents && documents.length > 0) {
+        documents.forEach(doc => {
+          if (doc.metadata?.extractedData && typeof doc.metadata.extractedData === 'string') {
+            const data = doc.metadata.extractedData;
+            
+            // Look for professional experience content
+            if (data.includes('Professional Experience:')) {
+              const lines = data.split('\n');
+              let inProfExp = false;
+              const profExpContent: string[] = [];
+              
+              for (const line of lines) {
+                if (line.trim() === 'Professional Experience:') {
+                  inProfExp = true;
+                  continue;
+                }
+                if (inProfExp && line.trim() && !line.includes(':')) {
+                  profExpContent.push(line.trim());
+                } else if (inProfExp && line.includes(':') && !line.includes('Professional Experience:')) {
+                  break;
+                }
+              }
+              
+              if (profExpContent.length > 0) {
+                sections['Professional Experience'].push(...profExpContent);
+              }
+            }
+          }
+        });
+      }
+
       console.log('Processed sections:', Object.keys(sections).filter(s => sections[s].length > 0));
     } catch (error) {
       console.error('Error processing CV data:', error);
