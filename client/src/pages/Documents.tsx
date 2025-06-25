@@ -463,20 +463,26 @@ function Documents() {
     const docTypes = getCategoryDocumentTypes(categoryName);
     if (docTypes.length === 0) return null;
 
+    // Separate completed and pending documents
+    const pendingDocs = docTypes.filter(type => getDocumentsOfType(type).length === 0);
+    const completedDocs = docTypes.filter(type => getDocumentsOfType(type).length > 0);
+
+    const allDocs = [...pendingDocs, ...completedDocs];
+
     return (
       <div className="mt-1 text-xs text-gray-600 leading-relaxed">
-        {docTypes.map((type, index) => {
+        {allDocs.map((type, index) => {
           const hasDocument = getDocumentsOfType(type).length > 0;
           const displayName = getDocumentTypeDisplayName(type);
           
           return (
             <span key={type} className="inline-flex items-center">
               {hasDocument ? (
-                <span className="text-green-600 font-medium">✓ {displayName}</span>
+                <span className="text-green-600">{displayName}</span>
               ) : (
-                <span className="text-gray-400">{displayName}</span>
+                <span className="text-gray-500 font-semibold">{displayName}</span>
               )}
-              {index < docTypes.length - 1 && <span className="mx-1">•</span>}
+              {index < allDocs.length - 1 && <span className="mx-1">•</span>}
             </span>
           );
         })}
