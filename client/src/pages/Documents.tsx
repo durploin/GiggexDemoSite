@@ -402,6 +402,93 @@ function Documents() {
     }
   };
 
+  const getDocumentTypeDisplayName = (type: DocumentType): string => {
+    const displayNames: Record<DocumentType, string> = {
+      'license': "Driver's License",
+      'passport': "Passport",
+      'state_id': "State ID",
+      'military_id': "Military ID",
+      'cv': "CV/Resume",
+      'medical_license': "Medical License",
+      'compact_license': "Compact License",
+      'board_verification': "Board Verification",
+      'controlled_substance': "Controlled Substance",
+      'board_cert': "Board Certification",
+      'cpr_cert': "CPR Certification",
+      'bls_cert': "BLS Certification",
+      'acls_cert': "ACLS Certification",
+      'pals_cert': "PALS Certification",
+      'nrp_cert': "NRP Certification",
+      'tncc_cert': "TNCC Certification",
+      'specialty_cert': "Specialty Certification",
+      'employment_verification': "Employment Verification",
+      'reference_letter': "Reference Letter",
+      'case_logs': "Case Logs",
+      'tb_test': "TB Test",
+      'chest_xray': "Chest X-ray",
+      'hep_b': "Hepatitis B",
+      'mmr': "MMR Vaccine",
+      'varicella': "Varicella Vaccine",
+      'tdap': "Tdap Vaccine",
+      'flu': "Flu Vaccine",
+      'covid19': "COVID-19 Vaccine",
+      'drug_screen': "Drug Screen",
+      'n95_fit': "N95 Fit Test",
+      'physical_exam': "Physical Exam",
+      'malpractice_insurance': "Malpractice Insurance",
+      'certificate_of_insurance': "Certificate of Insurance",
+      'npi': "NPI Number",
+      'medicare_medicaid': "Medicare/Medicaid",
+      'dea_cert': "DEA Certificate",
+      'state_medicaid': "State Medicaid",
+      'hipaa': "HIPAA Training",
+      'osha': "OSHA Training",
+      'fraud_waste_abuse': "Fraud, Waste & Abuse",
+      'workplace_safety': "Workplace Safety",
+      'sexual_harassment': "Sexual Harassment Training",
+      'published_articles': "Published Articles",
+      'clinical_trials': "Clinical Trials",
+      'irb_approvals': "IRB Approvals",
+      'visa': "Visa",
+      'ead': "Employment Authorization",
+      'green_card': "Green Card",
+      'ssn': "Social Security Verification",
+      'credential_eval': "Credential Evaluation"
+    };
+    return displayNames[type] || type;
+  };
+
+  const renderCategorySubItems = (categoryName: string) => {
+    const docTypes = getCategoryDocumentTypes(categoryName);
+    if (docTypes.length === 0) return null;
+
+    return (
+      <div className="mt-2 flex flex-wrap gap-1">
+        {docTypes.map((type) => {
+          const hasDocument = getDocumentsOfType(type).length > 0;
+          const displayName = getDocumentTypeDisplayName(type);
+          
+          return (
+            <span
+              key={type}
+              className={cn(
+                "inline-flex items-center px-2 py-1 rounded-full text-xs font-medium",
+                hasDocument
+                  ? "bg-green-100 text-green-700 border border-green-200"
+                  : "bg-gray-50 text-gray-600 border border-gray-200"
+              )}
+            >
+              {displayName}
+              {hasDocument && (
+                <span className="ml-1 w-1.5 h-1.5 bg-green-500 rounded-full"></span>
+              )}
+            </span>
+          );
+        })}
+      </div>
+    );
+  };
+
   // Check if identification section is completed (has documents with first/last name)
   const isIdentificationCompleted = () => {
     const identificationTypes: DocumentType[] = ['license', 'passport', 'state_id', 'military_id'];
@@ -649,11 +736,15 @@ function Documents() {
               return (
                 <Step
                   key={category.id}
-                  title={category.name}
+                  title={
+                    <div>
+                      <div>{category.name}</div>
+                      {renderCategorySubItems(category.name)}
+                    </div>
+                  }
                   isActive={false}
                   isCompleted={isCompleted}
                   isVisited={isVisited}
-                  description={category.description || undefined}
                 >
                 <div className="mt-2">
                   <div className="space-y-6">
