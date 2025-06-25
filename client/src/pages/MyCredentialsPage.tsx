@@ -391,6 +391,52 @@ const MyCredentialsPage: FC = () => {
                 sections['Education'].push(...educationContent);
               }
             }
+
+            // For BLS and certification documents, extract education-related content
+            if (doc.document_type === 'bls_cert' || doc.document_type === 'clin_comp' || 
+                doc.file_name.toLowerCase().includes('certification') ||
+                doc.file_name.toLowerCase().includes('bls')) {
+              
+              // Extract certifications content for Education tab
+              if (data.includes('Certifications:')) {
+                const lines = data.split('\n');
+                let inCertifications = false;
+                const certificationContent: string[] = [];
+                
+                for (const line of lines) {
+                  if (line.trim() === 'Certifications:') {
+                    inCertifications = true;
+                    continue;
+                  }
+                  if (inCertifications && line.trim() && !line.includes(':')) {
+                    certificationContent.push(line.trim());
+                  } else if (inCertifications && line.includes(':') && !line.includes('Certifications:')) {
+                    break;
+                  }
+                }
+                
+                if (certificationContent.length > 0) {
+                  sections['Education'].push(`Education from ${doc.file_name}:`, ...certificationContent);
+                }
+              }
+              
+              // Also add any general educational content from these documents
+              const educationLines = data.split('\n').filter(line => {
+                const lowerLine = line.toLowerCase();
+                return line.trim() && 
+                       !line.includes('Professional Experience:') && 
+                       !line.includes('Certifications:') &&
+                       (lowerLine.includes('program') || 
+                        lowerLine.includes('curriculum') || 
+                        lowerLine.includes('training') ||
+                        lowerLine.includes('course') ||
+                        lowerLine.includes('education'));
+              });
+              
+              if (educationLines.length > 0) {
+                sections['Education'].push(`Training from ${doc.file_name}:`, ...educationLines);
+              }
+            }
           } else if (!doc.metadata?.extractedData) {
             // Document hasn't been processed yet - add to appropriate section based on document type
             const docInfo = `${doc.file_name} (Document not yet processed)`;
