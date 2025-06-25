@@ -85,6 +85,7 @@ export function registerRoutes(app: Express): Server {
           verification_status: credentialDocuments.verification_status,
           created_at: credentialDocuments.created_at,
           updated_at: credentialDocuments.updated_at,
+          metadata: credentialDocuments.metadata
         })
         .from(credentialDocuments)
         .where(eq(credentialDocuments.uploaded_by, userId))
