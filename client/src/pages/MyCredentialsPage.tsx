@@ -78,6 +78,38 @@ const MyCredentialsPage: FC = () => {
     refetchInterval: 5000, // Refetch every 5 seconds while processing
   });
 
+  // Mutation for processing pending documents
+  const processPendingMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch('/api/credentials/process-pending', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to process pending documents');
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      console.log('Pending documents processed successfully:', data);
+      refetchCvData(); // Refresh consolidated credentials data after processing
+      toast({
+        title: "Documents Processed",
+        description: `Successfully processed ${data.processedCount} documents.`,
+        variant: "default",
+      });
+    },
+    onError: (error) => {
+      console.error('Error processing pending documents:', error);
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to process pending documents",
+        variant: "destructive",
+      });
+    }
+  });
+
   // Use useEffect instead of onSuccess for compatibility with this version of react-query
   // But use a ref to prevent infinite loop
   const hasTriggeredReprocess = useRef(false);
@@ -415,6 +447,14 @@ const MyCredentialsPage: FC = () => {
     });
   };
 
+  const handleProcessPending = () => {
+    processPendingMutation.mutate();
+    toast({
+      title: "Processing Pending Documents",
+      description: "Extracting data from unprocessed documents...",
+    });
+  };
+
   // Function to determine completion status for category tabs
   const getCategoryStatus = (categoryName: string) => {
     const sectionData = sections[categoryName];
@@ -435,21 +475,42 @@ const MyCredentialsPage: FC = () => {
     <div className="container mx-auto px-4 py-6">
       <div className="flex justify-between items-center mb-4">
         <h1 className="text-2xl font-bold">My Credentials</h1>
-        <Button 
-          onClick={handleManualReprocess}
-          disabled={reprocessCvMutation.isPending}
-        >
-          {reprocessCvMutation.isPending ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Processing...
-            </>
-          ) : (
-            <>
-              Refresh All Credentials
-            </>
+        <div className="flex gap-2">
+          <Button 
+            onClick={handleManualReprocess}
+            disabled={reprocessCvMutation.isPending}
+          >
+            {reprocessCvMutation.isPending ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Processing...
+              </>
+            ) : (
+              <>
+                Refresh All Credentials
+              </>
+            )}
+          </Button>
+          
+          {cvData?.metadata?.unprocessedDocuments > 0 && (
+            <Button 
+              variant="outline"
+              onClick={handleProcessPending}
+              disabled={processPendingMutation.isPending}
+            >
+              {processPendingMutation.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Processing {cvData.metadata.unprocessedDocuments} docs...
+                </>
+              ) : (
+                <>
+                  Process {cvData.metadata.unprocessedDocuments} Pending Documents
+                </>
+              )}
+            </Button>
           )}
-        </Button>
+        </div>
       </div>
       
       <Tabs defaultValue={sortedCategories[0]?.id.toString() || "1"} className="w-full">

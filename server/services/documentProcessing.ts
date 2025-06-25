@@ -475,7 +475,7 @@ function getMimeType(fileName: string): string {
 }
 
 // Consolidate all user credentials from various document sources
-async function consolidateUserCredentials(userId: number): Promise<void> {
+export async function consolidateUserCredentials(userId: number): Promise<void> {
   try {
     console.log(`Consolidating credentials for user ${userId}`);
     
