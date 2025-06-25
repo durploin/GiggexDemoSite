@@ -81,6 +81,50 @@ const MyCredentialsPage: FC = () => {
     cacheTime: 300000, // Cache for 5 minutes
   });
 
+  // Get individual documents for highlighting
+  const { data: documents = [] } = useQuery<any[]>({
+    queryKey: ['/api/documents'],
+  });
+
+  // Create comprehensive mapping of document types to categories
+  const categoryDocumentCount = documents.reduce((acc: Record<string, number>, doc: any) => {
+    const categoryMapping: Record<string, string> = {
+      // Education documents
+      'transcript': 'Education',
+      'diploma': 'Education',
+      
+      // Health and screening documents
+      'vaccination': 'Screening and Health',
+      'immunization': 'Screening and Health', 
+      'immun_rec': 'Screening and Health',
+      'hep_b': 'Screening and Health',
+      'n95_fit': 'Screening and Health',
+      'clinical_trials': 'Screening and Health',
+      
+      // Licenses  
+      'medical_license': 'Licenses',
+      'nursing_license': 'Licenses',
+      'med_lic': 'Licenses',
+      
+      // Certifications and clinical competencies
+      'clin_comp': 'Certifications',
+      'certification': 'Certifications',
+      'bls_cert': 'Certifications',
+      'acls_cert': 'Certifications',
+      'pals_cert': 'Certifications',
+      'nrp_cert': 'Certifications',
+      
+      // Compliance documents
+      'hipaa': 'Compliance'
+    };
+    
+    const category = categoryMapping[doc.document_type];
+    if (category) {
+      acc[category] = (acc[category] || 0) + 1;
+    }
+    return acc;
+  }, {});
+
   // Mutation for processing pending documents
   const processPendingMutation = useMutation({
     mutationFn: async () => {
@@ -449,18 +493,19 @@ const MyCredentialsPage: FC = () => {
 
   // Function to determine completion status for category tabs
   const getCategoryStatus = (categoryName: string) => {
-    const sectionData = sections[categoryName];
+    const hasDataFromCV = sections[categoryName] && sections[categoryName].length > 0;
+    const hasIndividualDocs = categoryDocumentCount[categoryName] > 0;
     
     // Skip special categories that don't represent actual content sections
     if (categoryName === "Raw JSON" || categoryName === "AI Extraction") {
       return "complete"; // Always show as complete since they have data if CV exists
     }
     
-    if (!sectionData || sectionData.length === 0) {
-      return "empty"; // Gray - no data
+    if (hasDataFromCV || hasIndividualDocs) {
+      return "complete"; // Green - has data from CV or individual documents
     }
     
-    return "complete"; // Green - has data
+    return "empty"; // Gray - no data
   };
 
   return (
