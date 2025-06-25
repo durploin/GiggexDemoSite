@@ -618,6 +618,41 @@ const MyCredentialsPage: FC = () => {
                       renderLine(category.name, line, index)
                     )}
                   </div>
+                ) : categoryDocumentCount[category.name] > 0 ? (
+                  <div className="space-y-3 p-4">
+                    <p className="text-green-600 font-medium">
+                      {categoryDocumentCount[category.name]} document{categoryDocumentCount[category.name] > 1 ? 's' : ''} uploaded in this category
+                    </p>
+                    {documents
+                      .filter(doc => {
+                        const categoryMapping: Record<string, string> = {
+                          'transcript': 'Education', 'diploma': 'Education',
+                          'vaccination': 'Screening and Health', 'immunization': 'Screening and Health', 
+                          'immun_rec': 'Screening and Health', 'hep_b': 'Screening and Health',
+                          'n95_fit': 'Screening and Health', 'clinical_trials': 'Screening and Health',
+                          'medical_license': 'Licenses', 'nursing_license': 'Licenses', 'med_lic': 'Licenses',
+                          'clin_comp': 'Certifications', 'certification': 'Certifications',
+                          'bls_cert': 'Certifications', 'acls_cert': 'Certifications',
+                          'pals_cert': 'Certifications', 'nrp_cert': 'Certifications',
+                          'hipaa': 'Compliance'
+                        };
+                        return categoryMapping[doc.document_type] === category.name;
+                      })
+                      .map(doc => (
+                        <div key={doc.id} className="p-3 border rounded-lg bg-gray-50">
+                          <p className="font-medium text-sm">{doc.file_name}</p>
+                          <p className="text-xs text-gray-600">Document Type: {doc.document_type}</p>
+                          <p className="text-xs text-gray-600">Uploaded: {new Date(doc.created_at).toLocaleDateString()}</p>
+                          {doc.metadata?.extractedData && (
+                            <div className="mt-2 text-xs text-gray-700 bg-white p-2 rounded border">
+                              <p className="font-medium">Extracted Content:</p>
+                              <p className="whitespace-pre-wrap">{doc.metadata.extractedData.substring(0, 300)}...</p>
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    }
+                  </div>
                 ) : (
                   <div className="text-sm text-muted-foreground p-4">
                     No data available for {category.name}
