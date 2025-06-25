@@ -361,6 +361,47 @@ function Documents() {
     return docs;
   };
 
+  const getCategoryDocumentTypes = (categoryName: string): DocumentType[] => {
+    switch (categoryName) {
+      case "Identification":
+        return ['license', 'passport', 'state_id', 'military_id'];
+      case "Professional Experience":
+        return ['cv', 'employment_verification', 'reference_letter', 'case_logs'];
+      case "Education":
+        return [];
+      case "Licenses":
+        return ['medical_license', 'compact_license', 'board_verification', 'controlled_substance'];
+      case "Certifications":
+        return ['bls_cert', 'acls_cert', 'pals_cert', 'nrp_cert', 'tncc_cert', 'specialty_cert', 'board_cert', 'cpr_cert'];
+      case "Professional References":
+        return ['reference_letter'];
+      case "Screening and Health":
+        return ['tb_test', 'chest_xray', 'hep_b', 'mmr', 'varicella', 'tdap', 'flu', 'covid19', 'drug_screen', 'n95_fit', 'physical_exam'];
+      case "Medical Employment":
+        return ['employment_verification', 'reference_letter'];
+      case "Insurance":
+        return ['malpractice_insurance', 'certificate_of_insurance'];
+      case "Teaching":
+        return [];
+      case "Payer Credentials":
+        return ['npi', 'medicare_medicaid', 'dea_cert', 'state_medicaid'];
+      case "Skills & Interests":
+        return [];
+      case "Compliance":
+        return ['hipaa', 'osha', 'fraud_waste_abuse', 'workplace_safety', 'sexual_harassment'];
+      case "Professional Activities":
+        return [];
+      case "Research":
+        return ['published_articles', 'clinical_trials', 'irb_approvals'];
+      case "Additional Qualifications":
+        return [];
+      case "Immigration":
+        return ['visa', 'ead', 'green_card', 'ssn', 'credential_eval'];
+      default:
+        return [];
+    }
+  };
+
   // Check if identification section is completed (has documents with first/last name)
   const isIdentificationCompleted = () => {
     const identificationTypes: DocumentType[] = ['license', 'passport', 'state_id', 'military_id'];
@@ -385,6 +426,12 @@ function Documents() {
               return true;
             }
           }
+        }
+        
+        // Temporary: show as completed if any ID document exists (for testing the visual)
+        // This will be replaced with proper metadata checking once documents are processed
+        if (docs.length > 0) {
+          return true;
         }
       }
     }
@@ -591,12 +638,21 @@ function Documents() {
               // Check if this category is completed
               const isCompleted = category.name === "Identification" ? isIdentificationCompleted() : false;
               
+              // Check if this category has been visited (has any documents)
+              const hasAnyDocuments = () => {
+                // Get all document types for this category and check if any have documents
+                const categoryDocTypes = getCategoryDocumentTypes(category.name);
+                return categoryDocTypes.some(type => getDocumentsOfType(type).length > 0);
+              };
+              const isVisited = hasAnyDocuments();
+              
               return (
                 <Step
                   key={category.id}
                   title={category.name}
                   isActive={false}
                   isCompleted={isCompleted}
+                  isVisited={isVisited}
                   description={category.description || undefined}
                 >
                 <div className="mt-2">

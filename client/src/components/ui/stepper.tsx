@@ -6,6 +6,7 @@ interface StepProps {
   description?: string
   isCompleted?: boolean
   isActive?: boolean
+  isVisited?: boolean
   hasSubSteps?: boolean
   hasDocument?: boolean
   children?: React.ReactNode
@@ -17,6 +18,7 @@ export function Step({
   description,
   isCompleted = false,
   isActive = false,
+  isVisited = false,
   hasSubSteps = false,
   hasDocument = false,
   children,
@@ -33,10 +35,12 @@ export function Step({
             "flex h-8 w-8 items-center justify-center rounded-full border-2",
             hasChildren && "cursor-pointer hover:bg-accent/10",
             isCompleted
-              ? "border-green-300 bg-green-100 text-green-600"
+              ? "border-green-500 bg-green-100 text-green-600"
               : hasDocument
-              ? "border-green-300 bg-green-100 text-green-600"
-              : "border-slate-300"
+              ? "border-green-500 bg-green-100 text-green-600"
+              : isVisited
+              ? "border-amber-500 bg-amber-100 text-amber-600"
+              : "border-gray-300 bg-gray-50 text-gray-400"
           )}
           onClick={() => hasChildren && setIsExpanded(!isExpanded)}
           role={hasChildren ? "button" : undefined}
@@ -45,7 +49,11 @@ export function Step({
           <span
             className={cn(
               "text-sm font-medium",
-              isCompleted || hasDocument ? "text-green-600" : "text-slate-500"
+              isCompleted || hasDocument 
+                ? "text-green-600" 
+                : isVisited 
+                ? "text-amber-600" 
+                : "text-gray-400"
             )}
           >
             •
