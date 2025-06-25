@@ -646,8 +646,11 @@ const MyCredentialsPage: FC = () => {
                           {doc.metadata?.extractedData && (
                             <div className="mt-2 text-xs text-gray-700 bg-white p-2 rounded border">
                               <p className="font-medium">Extracted Content:</p>
-                              <p className="whitespace-pre-wrap">{doc.metadata.extractedData.substring(0, 300)}...</p>
+                              <p className="whitespace-pre-wrap">{doc.metadata.extractedData.substring(0, 300)}{doc.metadata.extractedData.length > 300 ? '...' : ''}</p>
                             </div>
+                          )}
+                          {doc.metadata?.processingStatus && (
+                            <p className="text-xs text-blue-600 mt-1">Processing Status: {doc.metadata.processingStatus}</p>
                           )}
                         </div>
                       ))
