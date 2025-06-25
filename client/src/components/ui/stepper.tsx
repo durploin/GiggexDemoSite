@@ -29,7 +29,7 @@ export function Step({
 
   return (
     <div className={cn("relative", className)}>
-      <div className="flex items-center">
+      <div className="flex items-start">
         <div
           className={cn(
             "flex h-6 w-6 items-center justify-center rounded-full border-2 flex-shrink-0",
@@ -59,7 +59,7 @@ export function Step({
             •
           </span>
         </div>
-        <div className="ml-3 min-w-0 flex-1">
+        <div className="ml-3 min-w-0 flex-1 -mt-0.5">
           <h3
             className={cn(
               "text-sm font-medium leading-6",
