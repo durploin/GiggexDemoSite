@@ -587,13 +587,18 @@ function Documents() {
       <Card>
         <CardContent className="pt-6">
           <Stepper className="relative">
-            {categories?.map((category) => (
-              <Step
-                key={category.id}
-                title={category.name}
-                isActive={true}
-                description={category.description || undefined}
-              >
+            {categories?.map((category) => {
+              // Check if this category is completed
+              const isCompleted = category.name === "Identification" ? isIdentificationCompleted() : false;
+              
+              return (
+                <Step
+                  key={category.id}
+                  title={category.name}
+                  isActive={true}
+                  isCompleted={isCompleted}
+                  description={category.description || undefined}
+                >
                 <div className="mt-2">
                   <div className="space-y-6">
                     {category.name === "Identification" && (
@@ -706,8 +711,9 @@ function Documents() {
                     )}
                   </div>
                 </div>
-              </Step>
-            ))}
+                </Step>
+              );
+            })}
           </Stepper>
         </CardContent>
       </Card>
