@@ -340,7 +340,7 @@ const MyCredentialsPage: FC = () => {
         }
       }
       
-      // Extract Professional Experience from individual documents  
+      // Extract content from individual documents  
       if (documents && documents.length > 0) {
         documents.forEach(doc => {
           if (doc.metadata?.extractedData && typeof doc.metadata.extractedData === 'string') {
@@ -367,6 +367,41 @@ const MyCredentialsPage: FC = () => {
               if (profExpContent.length > 0) {
                 sections['Professional Experience'].push(...profExpContent);
               }
+            }
+
+            // Look for education content
+            if (data.includes('Education:')) {
+              const lines = data.split('\n');
+              let inEducation = false;
+              const educationContent: string[] = [];
+              
+              for (const line of lines) {
+                if (line.trim() === 'Education:') {
+                  inEducation = true;
+                  continue;
+                }
+                if (inEducation && line.trim() && !line.includes(':')) {
+                  educationContent.push(line.trim());
+                } else if (inEducation && line.includes(':') && !line.includes('Education:')) {
+                  break;
+                }
+              }
+              
+              if (educationContent.length > 0) {
+                sections['Education'].push(...educationContent);
+              }
+            }
+          } else if (!doc.metadata?.extractedData) {
+            // Document hasn't been processed yet - add to appropriate section based on document type
+            const docInfo = `${doc.file_name} (Document not yet processed)`;
+            
+            if (doc.document_type === 'academic_transcript' || doc.document_type === 'diploma' || 
+                doc.file_name.toLowerCase().includes('education') || 
+                doc.file_name.toLowerCase().includes('transcript') ||
+                doc.file_name.toLowerCase().includes('certification')) {
+              sections['Education'].push(docInfo);
+            } else if (doc.document_type === 'bls_cert' || doc.document_type === 'clin_comp') {
+              sections['Certifications'].push(docInfo);
             }
           }
         });
