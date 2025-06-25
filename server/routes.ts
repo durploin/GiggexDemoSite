@@ -932,6 +932,16 @@ export function registerRoutes(app: Express): Server {
       if (!cvDocument) {
         return res.status(404).json({ error: "No CV document found" });
       }
+
+      // Check if consolidation is locked
+      if (cvDocument.metadata?.consolidationLocked) {
+        console.log('CV consolidation locked - preserving consolidated data');
+        return res.json({
+          success: true,
+          message: 'CV processing skipped - consolidation locked',
+          cvId: cvDocument.id
+        });
+      }
       
       // Get only the most recent version of each identification document type
       // First, get all document types the user has
