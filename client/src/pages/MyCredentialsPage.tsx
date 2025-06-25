@@ -117,29 +117,18 @@ const MyCredentialsPage: FC = () => {
   const hasTriggeredReprocess = useRef(false);
   
   useEffect(() => {
-    // If we have CV data and it doesn't have recent "lastReprocessed" timestamp
-    // or if extraction is complete but no identification information,
-    // then reprocess it with the latest identification documents
-    if (!hasTriggeredReprocess.current && cvData?.metadata?.processingStatus === 'completed') {
-      const lastReprocessed = cvData?.metadata?.lastReprocessed;
-      const hasIdentificationSection = cvData?.metadata?.extractedData && 
-        typeof cvData.metadata.extractedData === 'string' && 
-        cvData.metadata.extractedData.includes('Identification:');
+    if (cvData?.metadata?.extractedData) {
+      const extractedText = cvData.metadata.extractedData;
+      console.log('Extracted text:', extractedText.substring(0, 100) + '...');
       
-      const now = new Date();
-      const reprocessThreshold = 1000 * 60 * 60; // 1 hour
-      const shouldReprocess = !lastReprocessed || 
-        (now.getTime() - (lastReprocessed ? new Date(lastReprocessed).getTime() : 0) > reprocessThreshold);
+      // Parse sections
+      const sections = mapCVData(extractedText);
+      console.log('Processed sections:', Object.keys(sections));
       
-      console.log("CV reprocessing check:", { shouldReprocess, hasIdentificationSection });
-      
-      if (shouldReprocess || !hasIdentificationSection) {
-        console.log("Triggering CV reprocess - once only");
-        hasTriggeredReprocess.current = true;
-        reprocessCvMutation.mutate();
-      }
+      // Never auto-reprocess to prevent data loss
+      console.log('CV reprocessing check:', { shouldReprocess: false, consolidationLocked: true });
     }
-  }, [cvData, reprocessCvMutation]);
+  }, [cvData?.metadata?.extractedData]);
 
   // Get the categories that will become our tabs
   const { data: categories = [] } = useQuery<CredentialCategory[]>({
