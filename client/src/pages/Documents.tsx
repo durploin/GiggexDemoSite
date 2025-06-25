@@ -369,7 +369,7 @@ function Documents() {
       case "Professional Experience":
         return ['cv', 'employment_verification', 'reference_letter', 'case_logs'];
       case "Education":
-        return ['diploma', 'transcripts', 'specialty_training'];
+        return ['diploma', 'transcript', 'specialty_cert'];
       case "Licenses":
         return ['medical_license', 'compact_license', 'board_verification', 'controlled_substance'];
       case "Certifications":
@@ -421,7 +421,7 @@ function Documents() {
       'pals_cert': "PALS Certification",
       'nrp_cert': "NRP Certification",
       'tncc_cert': "TNCC Certification",
-      'specialty_cert': "Specialty Certification",
+      'specialty_cert': "Specialty Training Certificates",
       'employment_verification': "Employment Verification",
       'reference_letter': "Reference Letter",
       'case_logs': "Case Logs",
@@ -456,8 +456,7 @@ function Documents() {
       'ssn': "Social Security Verification",
       'credential_eval': "Credential Evaluation",
       'diploma': "Diploma or Degree Certificate",
-      'transcripts': "Official Transcripts", 
-      'specialty_training': "Specialty Training Certificates"
+      'transcript': "Official Transcripts"
     };
     return displayNames[type] || type;
   };
