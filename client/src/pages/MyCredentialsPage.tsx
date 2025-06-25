@@ -415,6 +415,22 @@ const MyCredentialsPage: FC = () => {
     });
   };
 
+  // Function to determine completion status for category tabs
+  const getCategoryStatus = (categoryName: string) => {
+    const sectionData = sections[categoryName];
+    
+    // Skip special categories that don't represent actual content sections
+    if (categoryName === "Raw JSON" || categoryName === "AI Extraction") {
+      return "complete"; // Always show as complete since they have data if CV exists
+    }
+    
+    if (!sectionData || sectionData.length === 0) {
+      return "empty"; // Gray - no data
+    }
+    
+    return "complete"; // Green - has data
+  };
+
   return (
     <div className="container mx-auto px-4 py-6">
       <div className="flex justify-between items-center mb-4">
@@ -438,23 +454,33 @@ const MyCredentialsPage: FC = () => {
       
       <Tabs defaultValue={sortedCategories[0]?.id.toString() || "1"} className="w-full">
         <TabsList className="w-full h-auto flex-wrap gap-3 justify-start bg-transparent p-0 mb-0">
-          {allCategories.map((category) => (
-            <TabsTrigger
-              key={category.id}
-              value={category.id.toString()}
-              className={cn(
-                "border-2 rounded-none",
-                "px-4 py-2",
-                "hover:bg-accent hover:text-accent-foreground",
-                "data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary",
-                "data-[state=active]:shadow-none",
-                "transition-colors",
-                "whitespace-nowrap"
-              )}
-            >
-              {category.name}
-            </TabsTrigger>
-          ))}
+          {allCategories.map((category) => {
+            const status = getCategoryStatus(category.name);
+            const hasData = status === "complete";
+            
+            return (
+              <TabsTrigger
+                key={category.id}
+                value={category.id.toString()}
+                className={cn(
+                  "border-2 rounded-none px-4 py-2 transition-colors whitespace-nowrap",
+                  "data-[state=active]:shadow-none",
+                  // Border colors
+                  hasData ? "border-green-500" : "border-gray-300",
+                  // Inactive state colors
+                  hasData 
+                    ? "bg-green-50 text-green-700 hover:bg-green-100"
+                    : "hover:bg-accent hover:text-accent-foreground",
+                  // Active state colors
+                  hasData
+                    ? "data-[state=active]:bg-green-500 data-[state=active]:text-white data-[state=active]:border-green-500"
+                    : "data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary"
+                )}
+              >
+                {category.name}
+              </TabsTrigger>
+            );
+          })}
         </TabsList>
 
         <div className="h-px w-full bg-border mt-3" />
