@@ -529,6 +529,11 @@ export async function consolidateUserCredentials(userId: number): Promise<void> 
         }
         // Handle individual document extractions
         else if (typeof extractedData === 'string') {
+          // Skip basic storage metadata
+          if (extractedData.includes('"status": "stored"')) {
+            return;
+          }
+          
           // Determine which section this document should go into
           const targetSection = mapDocumentTypeToSection(doc.document_type);
           if (targetSection && consolidatedData[targetSection]) {

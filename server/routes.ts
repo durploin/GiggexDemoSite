@@ -735,7 +735,9 @@ export function registerRoutes(app: Express): Server {
 
         // Collect data from all processed documents
         for (const doc of documents) {
-          if (doc.metadata?.extractedData && doc.metadata.processingStatus === 'completed') {
+          if (doc.metadata?.extractedData && 
+              doc.metadata.processingStatus === 'completed' &&
+              !doc.metadata.extractedData.includes('"status": "stored"')) {
             const targetSection = mapDocumentTypeToSection(doc.document_type);
             if (targetSection && consolidatedSections[targetSection]) {
               consolidatedSections[targetSection].push(doc.metadata.extractedData);
@@ -743,12 +745,21 @@ export function registerRoutes(app: Express): Server {
           }
         }
 
-        // Create consolidated text
+        // Create consolidated text by combining CV data with individual documents
         Object.entries(consolidatedSections).forEach(([section, lines]) => {
           if (lines.length > 0) {
             extractedData += `${section}:\n${lines.join('\n')}\n\n`;
           }
         });
+        
+        // If we have consolidated data but no CV, create it from individual documents
+        if (!extractedData && consolidatedSections) {
+          Object.entries(consolidatedSections).forEach(([section, lines]) => {
+            if (lines.length > 0) {
+              extractedData += `${section}:\n${lines.join('\n')}\n\n`;
+            }
+          });
+        }
       }
 
       // Generate SAS URL if we have a blob path

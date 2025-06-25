@@ -76,6 +76,8 @@ const MyCredentialsPage: FC = () => {
     queryKey: ['/api/credentials/consolidated'],
     refetchOnWindowFocus: true,
     refetchInterval: 5000, // Refetch every 5 seconds while processing
+    staleTime: 0, // Always fetch fresh data
+    cacheTime: 0, // Don't cache the response
   });
 
   // Mutation for processing pending documents
