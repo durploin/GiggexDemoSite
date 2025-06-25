@@ -9,7 +9,8 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from 'date-fns';
 import { useLocation } from 'wouter';
 import React from 'react';
-import DocumentViewerModal from "@/components/DocumentViewerModal"; //Import the modal component
+import DocumentViewerModal from "@/components/DocumentViewerModal";
+import { cn } from '@/lib/utils';
 
 
 interface Category {
