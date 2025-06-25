@@ -361,6 +361,37 @@ function Documents() {
     return docs;
   };
 
+  // Check if identification section is completed (has documents with first/last name)
+  const isIdentificationCompleted = () => {
+    const identificationTypes: DocumentType[] = ['license', 'passport', 'state_id', 'military_id'];
+    
+    for (const type of identificationTypes) {
+      const docs = getDocumentsOfType(type);
+      for (const doc of docs) {
+        // Check if document has extracted data with first and last name
+        if (doc.metadata?.extractedData) {
+          const extractedData = doc.metadata.extractedData;
+          
+          // Check for firstName and lastName fields (for structured data)
+          if (extractedData.firstName && extractedData.lastName) {
+            return true;
+          }
+          
+          // Check for name patterns in text-based extracted data
+          if (typeof extractedData === 'string') {
+            const hasFirstName = /First\s*Name\s*:\s*\S+|Name\s*:\s*\S+\s+\S+/.test(extractedData);
+            const hasLastName = /Last\s*Name\s*:\s*\S+|Name\s*:\s*\S+\s+\S+/.test(extractedData);
+            if (hasFirstName && hasLastName) {
+              return true;
+            }
+          }
+        }
+      }
+    }
+    
+    return false;
+  };
+
   const allowsMultiple = (type: DocumentType): boolean => {
     return [
       'diploma',
