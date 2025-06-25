@@ -665,32 +665,9 @@ export function registerRoutes(app: Express): Server {
            doc.metadata.extractedData.includes('"status": "stored"'))))
       );
 
-      // Process unprocessed documents in background (don't wait)
+      // Don't auto-process in background to avoid data overwriting
       if (unprocessedDocs.length > 0) {
-        console.log(`Found ${unprocessedDocs.length} unprocessed documents, processing in background...`);
-        
-        // Process each unprocessed document asynchronously
-        unprocessedDocs.forEach(async (doc) => {
-          try {
-            // We need the original file buffer to reprocess
-            // For now, we'll mark them as needing reprocessing
-            const updatedMetadata = {
-              ...doc.metadata,
-              processingStatus: 'needs_reprocessing',
-              lastChecked: new Date().toISOString()
-            };
-
-            await db.update(credentialDocuments)
-              .set({
-                metadata: updatedMetadata,
-                updated_at: new Date()
-              })
-              .where(eq(credentialDocuments.id, doc.id));
-              
-          } catch (error) {
-            console.error(`Error marking document ${doc.id} for reprocessing:`, error);
-          }
-        });
+        console.log(`Found ${unprocessedDocs.length} unprocessed documents, available for manual processing`);
       }
 
       // Get the most recent CV document which should contain consolidated data

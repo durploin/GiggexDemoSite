@@ -74,10 +74,10 @@ const MyCredentialsPage: FC = () => {
   // Get consolidated credentials data from all document sources
   const { data: cvData, refetch: refetchCvData } = useQuery<CVData>({
     queryKey: ['/api/credentials/consolidated'],
-    refetchOnWindowFocus: true,
-    refetchInterval: 5000, // Refetch every 5 seconds while processing
-    staleTime: 0, // Always fetch fresh data
-    cacheTime: 0, // Don't cache the response
+    refetchOnWindowFocus: false, // Stop automatic refetching
+    refetchInterval: false, // Stop polling that's causing reprocessing
+    staleTime: 60000, // Cache for 1 minute
+    cacheTime: 300000, // Cache for 5 minutes
   });
 
   // Mutation for processing pending documents

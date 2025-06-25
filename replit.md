@@ -74,9 +74,16 @@ The application is configured for deployment on Google Cloud Run with:
 - **Database**: Neon PostgreSQL with connection pooling
 - **Static Assets**: Served through Express with Vite integration in development
 
+## Recent Changes
+
+- **June 25, 2025**: Fixed document consolidation system that was overwriting data during auto-reprocessing
+- **June 25, 2025**: Implemented comprehensive document extraction for education, vaccination, and license documents  
+- **June 25, 2025**: Added traffic light color coding to credential tabs showing completion status
+- **June 25, 2025**: Created unified credential display combining CV data with individual document uploads
+
 ## Changelog
 
-- June 25, 2025. Initial setup
+- June 25, 2025. Initial setup and comprehensive document processing implementation
 
 ## User Preferences
 
