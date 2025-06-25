@@ -464,25 +464,19 @@ function Documents() {
     if (docTypes.length === 0) return null;
 
     return (
-      <div className="mt-2 flex flex-wrap gap-1">
-        {docTypes.map((type) => {
+      <div className="mt-1 text-xs text-gray-600 leading-relaxed">
+        {docTypes.map((type, index) => {
           const hasDocument = getDocumentsOfType(type).length > 0;
           const displayName = getDocumentTypeDisplayName(type);
           
           return (
-            <span
-              key={type}
-              className={cn(
-                "inline-flex items-center px-2 py-1 rounded-full text-xs font-medium",
-                hasDocument
-                  ? "bg-green-100 text-green-700 border border-green-200"
-                  : "bg-gray-50 text-gray-600 border border-gray-200"
+            <span key={type} className="inline-flex items-center">
+              {hasDocument ? (
+                <span className="text-green-600 font-medium">✓ {displayName}</span>
+              ) : (
+                <span className="text-gray-400">{displayName}</span>
               )}
-            >
-              {displayName}
-              {hasDocument && (
-                <span className="ml-1 w-1.5 h-1.5 bg-green-500 rounded-full"></span>
-              )}
+              {index < docTypes.length - 1 && <span className="mx-1">•</span>}
             </span>
           );
         })}
