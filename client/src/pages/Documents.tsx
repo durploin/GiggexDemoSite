@@ -369,7 +369,7 @@ function Documents() {
       case "Professional Experience":
         return ['cv', 'employment_verification', 'reference_letter', 'case_logs'];
       case "Education":
-        return [];
+        return ['diploma', 'transcripts', 'specialty_training'];
       case "Licenses":
         return ['medical_license', 'compact_license', 'board_verification', 'controlled_substance'];
       case "Certifications":
@@ -454,7 +454,10 @@ function Documents() {
       'ead': "Employment Authorization",
       'green_card': "Green Card",
       'ssn': "Social Security Verification",
-      'credential_eval': "Credential Evaluation"
+      'credential_eval': "Credential Evaluation",
+      'diploma': "Diploma or Degree Certificate",
+      'transcripts': "Official Transcripts", 
+      'specialty_training': "Specialty Training Certificates"
     };
     return displayNames[type] || type;
   };
