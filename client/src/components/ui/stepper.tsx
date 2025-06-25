@@ -32,7 +32,7 @@ export function Step({
       <div className="flex items-center">
         <div
           className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-full border-2",
+            "flex h-6 w-6 items-center justify-center rounded-full border-2 flex-shrink-0",
             hasChildren && "cursor-pointer hover:bg-accent/10",
             isCompleted
               ? "border-green-500 bg-green-100 text-green-600"
@@ -48,7 +48,7 @@ export function Step({
         >
           <span
             className={cn(
-              "text-sm font-medium",
+              "text-xs font-medium",
               isCompleted || hasDocument 
                 ? "text-green-600" 
                 : isVisited 
@@ -59,7 +59,7 @@ export function Step({
             •
           </span>
         </div>
-        <div className="ml-4 min-w-0 flex-1">
+        <div className="ml-3 min-w-0 flex-1">
           <h3
             className={cn(
               "text-sm font-medium leading-6",
