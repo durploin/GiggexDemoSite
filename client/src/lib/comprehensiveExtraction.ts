@@ -1,4 +1,4 @@
-// Comprehensive document extraction system that intelligently categorizes ALL content
+// Comprehensive document extraction system that intelligently categorizes content from MOST RECENT uploads only
 export function extractAndCategorizeContent(documents: any[]): Record<string, string[]> {
   const sections: Record<string, string[]> = {
     "Identification": [],
@@ -23,7 +23,10 @@ export function extractAndCategorizeContent(documents: any[]): Record<string, st
 
   if (!documents || documents.length === 0) return sections;
 
-  documents.forEach(doc => {
+  // Filter to get only the MOST RECENT upload of each document type
+  const mostRecentDocuments = getMostRecentDocuments(documents);
+
+  mostRecentDocuments.forEach((doc: any) => {
     if (doc.metadata?.extractedData && typeof doc.metadata.extractedData === 'string') {
       const data = doc.metadata.extractedData;
       const lines = data.split('\n').map((line: string) => line.trim()).filter((line: string) => line);
@@ -39,7 +42,7 @@ export function extractAndCategorizeContent(documents: any[]): Record<string, st
             lowerLine.includes('passport') || lowerLine.includes('id number') ||
             lowerLine.includes('height:') || lowerLine.includes('weight:') ||
             lowerLine.includes('sex:') || lowerLine.includes('nationality:')) {
-          sections['Identification'].push(`${doc.file_name}: ${line}`);
+          sections['Identification'].push(line);
         }
         
         // PROFESSIONAL EXPERIENCE - Work history, employment, job roles
@@ -50,7 +53,7 @@ export function extractAndCategorizeContent(documents: any[]): Record<string, st
                  lowerLine.includes('clinic') || lowerLine.includes('nurse') ||
                  lowerLine.includes('medical') || lowerLine.includes('healthcare') ||
                  (lowerLine.includes('completed') && lowerLine.includes('evaluation'))) {
-          sections['Professional Experience'].push(`${doc.file_name}: ${line}`);
+          sections['Professional Experience'].push(line);
         }
         
         // EDUCATION - Degrees, schools, training programs, courses
@@ -61,7 +64,7 @@ export function extractAndCategorizeContent(documents: any[]): Record<string, st
                  lowerLine.includes('course') || lowerLine.includes('study') ||
                  lowerLine.includes('graduated') || lowerLine.includes('bachelor') ||
                  lowerLine.includes('master') || lowerLine.includes('diploma')) {
-          sections['Education'].push(`${doc.file_name}: ${line}`);
+          sections['Education'].push(line);
         }
         
         // LICENSES - Professional licenses, registrations, permit numbers
@@ -69,7 +72,7 @@ export function extractAndCategorizeContent(documents: any[]): Record<string, st
                  lowerLine.includes('permit') || lowerLine.includes('authorized') ||
                  lowerLine.includes('board') || lowerLine.includes('state license') ||
                  lowerLine.includes('medical license') || lowerLine.includes('rn license')) {
-          sections['Licenses'].push(`${doc.file_name}: ${line}`);
+          sections['Licenses'].push(line);
         }
         
         // CERTIFICATIONS - Professional certifications, CPR, BLS, ACLS, etc.
@@ -79,7 +82,7 @@ export function extractAndCategorizeContent(documents: any[]): Record<string, st
                  lowerLine.includes('certificate') || lowerLine.includes('specialty') ||
                  lowerLine.includes('board certified') || lowerLine.includes('credential') ||
                  lowerLine.includes('basic life support') || lowerLine.includes('aed')) {
-          sections['Certifications'].push(`${doc.file_name}: ${line}`);
+          sections['Certifications'].push(line);
         }
         
         // SCREENING AND HEALTH - Vaccinations, TB tests, drug screens, physicals
@@ -89,21 +92,21 @@ export function extractAndCategorizeContent(documents: any[]): Record<string, st
                  lowerLine.includes('physical') || lowerLine.includes('health check') ||
                  lowerLine.includes('hepatitis') || lowerLine.includes('flu shot') ||
                  lowerLine.includes('covid') || lowerLine.includes('screening')) {
-          sections['Screening and Health'].push(`${doc.file_name}: ${line}`);
+          sections['Screening and Health'].push(line);
         }
         
         // INSURANCE - Malpractice, liability, professional insurance
         else if (lowerLine.includes('insurance') || lowerLine.includes('malpractice') ||
                  lowerLine.includes('liability') || lowerLine.includes('coverage') ||
                  lowerLine.includes('policy') || lowerLine.includes('premium')) {
-          sections['Insurance'].push(`${doc.file_name}: ${line}`);
+          sections['Insurance'].push(line);
         }
         
         // PAYER CREDENTIALS - Medicare, Medicaid, NPI numbers
         else if (lowerLine.includes('medicare') || lowerLine.includes('medicaid') ||
                  lowerLine.includes('npi') || lowerLine.includes('provider number') ||
                  lowerLine.includes('enrollment') || lowerLine.includes('payer')) {
-          sections['Payer Credentials'].push(`${doc.file_name}: ${line}`);
+          sections['Payer Credentials'].push(line);
         }
         
         // PROFESSIONAL ACTIVITIES - Memberships, committees, conferences
@@ -111,7 +114,7 @@ export function extractAndCategorizeContent(documents: any[]): Record<string, st
                  lowerLine.includes('conference') || lowerLine.includes('association') ||
                  lowerLine.includes('society') || lowerLine.includes('board') ||
                  lowerLine.includes('organization') || lowerLine.includes('activity')) {
-          sections['Professional Activities'].push(`${doc.file_name}: ${line}`);
+          sections['Professional Activities'].push(line);
         }
         
         // RESEARCH - Publications, studies, clinical trials
@@ -119,14 +122,14 @@ export function extractAndCategorizeContent(documents: any[]): Record<string, st
                  lowerLine.includes('study') || lowerLine.includes('trial') ||
                  lowerLine.includes('paper') || lowerLine.includes('journal') ||
                  lowerLine.includes('abstract') || lowerLine.includes('presentation')) {
-          sections['Research'].push(`${doc.file_name}: ${line}`);
+          sections['Research'].push(line);
         }
         
         // IMMIGRATION - Visa status, work authorization
         else if (lowerLine.includes('visa') || lowerLine.includes('work authorization') ||
                  lowerLine.includes('citizenship') || lowerLine.includes('green card') ||
                  lowerLine.includes('immigration') || lowerLine.includes('passport')) {
-          sections['Immigration'].push(`${doc.file_name}: ${line}`);
+          sections['Immigration'].push(line);
         }
         
         // SKILLS & INTERESTS - Languages, technical skills, hobbies
@@ -134,7 +137,7 @@ export function extractAndCategorizeContent(documents: any[]): Record<string, st
                  lowerLine.includes('fluent') || lowerLine.includes('proficient') ||
                  lowerLine.includes('interest') || lowerLine.includes('hobby') ||
                  lowerLine.includes('software') || lowerLine.includes('technology')) {
-          sections['Skills & Interests'].push(`${doc.file_name}: ${line}`);
+          sections['Skills & Interests'].push(line);
         }
         
         // ADDITIONAL QUALIFICATIONS - Awards, honors, achievements
@@ -143,7 +146,7 @@ export function extractAndCategorizeContent(documents: any[]): Record<string, st
                  lowerLine.includes('scholarship') || lowerLine.includes('dean') ||
                  lowerLine.includes('magna') || lowerLine.includes('summa') ||
                  lowerLine.includes('distinction')) {
-          sections['Additional Qualifications'].push(`${doc.file_name}: ${line}`);
+          sections['Additional Qualifications'].push(line);
         }
         
         // If line contains meaningful content but doesn't match above, add to most relevant section
@@ -151,14 +154,14 @@ export function extractAndCategorizeContent(documents: any[]): Record<string, st
                  !line.includes('Uploaded:') && !line.includes('Type:')) {
           // Use document type as hint for categorization
           if (doc.document_type === 'bls_cert' || doc.document_type === 'clin_comp') {
-            sections['Certifications'].push(`${doc.file_name}: ${line}`);
+            sections['Certifications'].push(line);
           } else if (doc.document_type === 'academic_transcript' || doc.document_type === 'diploma') {
-            sections['Education'].push(`${doc.file_name}: ${line}`);
+            sections['Education'].push(line);
           } else if (doc.document_type === 'driver_lic' || doc.document_type === 'state_id' || doc.document_type === 'passport') {
-            sections['Identification'].push(`${doc.file_name}: ${line}`);
+            sections['Identification'].push(line);
           } else {
             // Default to Professional Experience for unclassified meaningful content
-            sections['Professional Experience'].push(`${doc.file_name}: ${line}`);
+            sections['Professional Experience'].push(line);
           }
         }
       });
@@ -181,4 +184,28 @@ export function extractAndCategorizeContent(documents: any[]): Record<string, st
   });
 
   return sections;
+}
+
+// Helper function to get only the most recent upload of each document type
+function getMostRecentDocuments(documents: any[]): any[] {
+  const documentTypeMap = new Map<string, any>();
+  
+  documents.forEach((doc: any) => {
+    const docType = doc.document_type || 'unknown';
+    const currentDoc = documentTypeMap.get(docType);
+    
+    if (!currentDoc) {
+      documentTypeMap.set(docType, doc);
+    } else {
+      // Compare upload dates - keep the most recent
+      const currentDate = new Date(currentDoc.uploaded_at || currentDoc.created_at || 0);
+      const newDate = new Date(doc.uploaded_at || doc.created_at || 0);
+      
+      if (newDate > currentDate) {
+        documentTypeMap.set(docType, doc);
+      }
+    }
+  });
+  
+  return Array.from(documentTypeMap.values());
 }
