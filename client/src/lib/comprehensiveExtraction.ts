@@ -1,0 +1,184 @@
+// Comprehensive document extraction system that intelligently categorizes ALL content
+export function extractAndCategorizeContent(documents: any[]): Record<string, string[]> {
+  const sections: Record<string, string[]> = {
+    "Identification": [],
+    "Professional Experience": [],
+    "Education": [],
+    "Licenses": [],
+    "Certifications": [],
+    "Professional References": [],
+    "Health Records": [],
+    "Screening and Health": [],
+    "Medical Employment": [],
+    "Insurance": [],
+    "Teaching": [],
+    "Payer Credentials": [],
+    "Skills & Interests": [],
+    "Compliance": [],
+    "Professional Activities": [],
+    "Research": [],
+    "Additional Qualifications": [],
+    "Immigration": []
+  };
+
+  if (!documents || documents.length === 0) return sections;
+
+  documents.forEach(doc => {
+    if (doc.metadata?.extractedData && typeof doc.metadata.extractedData === 'string') {
+      const data = doc.metadata.extractedData;
+      const lines = data.split('\n').map((line: string) => line.trim()).filter((line: string) => line);
+      
+      // Process each line with intelligent categorization
+      lines.forEach((line: string) => {
+        const lowerLine = line.toLowerCase();
+        
+        // IDENTIFICATION - Personal info, contact details, IDs
+        if (lowerLine.includes('name:') || lowerLine.includes('address:') || 
+            lowerLine.includes('phone:') || lowerLine.includes('email:') ||
+            lowerLine.includes('birth') || lowerLine.includes('license number') ||
+            lowerLine.includes('passport') || lowerLine.includes('id number') ||
+            lowerLine.includes('height:') || lowerLine.includes('weight:') ||
+            lowerLine.includes('sex:') || lowerLine.includes('nationality:')) {
+          sections['Identification'].push(`${doc.file_name}: ${line}`);
+        }
+        
+        // PROFESSIONAL EXPERIENCE - Work history, employment, job roles
+        else if (lowerLine.includes('experience') || lowerLine.includes('employment') ||
+                 lowerLine.includes('worked') || lowerLine.includes('position') ||
+                 lowerLine.includes('job') || lowerLine.includes('role') ||
+                 lowerLine.includes('years') || lowerLine.includes('hospital') ||
+                 lowerLine.includes('clinic') || lowerLine.includes('nurse') ||
+                 lowerLine.includes('medical') || lowerLine.includes('healthcare') ||
+                 (lowerLine.includes('completed') && lowerLine.includes('evaluation'))) {
+          sections['Professional Experience'].push(`${doc.file_name}: ${line}`);
+        }
+        
+        // EDUCATION - Degrees, schools, training programs, courses
+        else if (lowerLine.includes('education') || lowerLine.includes('degree') ||
+                 lowerLine.includes('university') || lowerLine.includes('college') ||
+                 lowerLine.includes('school') || lowerLine.includes('program') ||
+                 lowerLine.includes('curriculum') || lowerLine.includes('training') ||
+                 lowerLine.includes('course') || lowerLine.includes('study') ||
+                 lowerLine.includes('graduated') || lowerLine.includes('bachelor') ||
+                 lowerLine.includes('master') || lowerLine.includes('diploma')) {
+          sections['Education'].push(`${doc.file_name}: ${line}`);
+        }
+        
+        // LICENSES - Professional licenses, registrations, permit numbers
+        else if (lowerLine.includes('license') || lowerLine.includes('registration') ||
+                 lowerLine.includes('permit') || lowerLine.includes('authorized') ||
+                 lowerLine.includes('board') || lowerLine.includes('state license') ||
+                 lowerLine.includes('medical license') || lowerLine.includes('rn license')) {
+          sections['Licenses'].push(`${doc.file_name}: ${line}`);
+        }
+        
+        // CERTIFICATIONS - Professional certifications, CPR, BLS, ACLS, etc.
+        else if (lowerLine.includes('certification') || lowerLine.includes('certified') ||
+                 lowerLine.includes('cpr') || lowerLine.includes('bls') ||
+                 lowerLine.includes('acls') || lowerLine.includes('pals') ||
+                 lowerLine.includes('certificate') || lowerLine.includes('specialty') ||
+                 lowerLine.includes('board certified') || lowerLine.includes('credential') ||
+                 lowerLine.includes('basic life support') || lowerLine.includes('aed')) {
+          sections['Certifications'].push(`${doc.file_name}: ${line}`);
+        }
+        
+        // SCREENING AND HEALTH - Vaccinations, TB tests, drug screens, physicals
+        else if (lowerLine.includes('vaccination') || lowerLine.includes('immunization') ||
+                 lowerLine.includes('vaccine') || lowerLine.includes('tb test') ||
+                 lowerLine.includes('tuberculosis') || lowerLine.includes('drug screen') ||
+                 lowerLine.includes('physical') || lowerLine.includes('health check') ||
+                 lowerLine.includes('hepatitis') || lowerLine.includes('flu shot') ||
+                 lowerLine.includes('covid') || lowerLine.includes('screening')) {
+          sections['Screening and Health'].push(`${doc.file_name}: ${line}`);
+        }
+        
+        // INSURANCE - Malpractice, liability, professional insurance
+        else if (lowerLine.includes('insurance') || lowerLine.includes('malpractice') ||
+                 lowerLine.includes('liability') || lowerLine.includes('coverage') ||
+                 lowerLine.includes('policy') || lowerLine.includes('premium')) {
+          sections['Insurance'].push(`${doc.file_name}: ${line}`);
+        }
+        
+        // PAYER CREDENTIALS - Medicare, Medicaid, NPI numbers
+        else if (lowerLine.includes('medicare') || lowerLine.includes('medicaid') ||
+                 lowerLine.includes('npi') || lowerLine.includes('provider number') ||
+                 lowerLine.includes('enrollment') || lowerLine.includes('payer')) {
+          sections['Payer Credentials'].push(`${doc.file_name}: ${line}`);
+        }
+        
+        // PROFESSIONAL ACTIVITIES - Memberships, committees, conferences
+        else if (lowerLine.includes('member') || lowerLine.includes('committee') ||
+                 lowerLine.includes('conference') || lowerLine.includes('association') ||
+                 lowerLine.includes('society') || lowerLine.includes('board') ||
+                 lowerLine.includes('organization') || lowerLine.includes('activity')) {
+          sections['Professional Activities'].push(`${doc.file_name}: ${line}`);
+        }
+        
+        // RESEARCH - Publications, studies, clinical trials
+        else if (lowerLine.includes('research') || lowerLine.includes('publication') ||
+                 lowerLine.includes('study') || lowerLine.includes('trial') ||
+                 lowerLine.includes('paper') || lowerLine.includes('journal') ||
+                 lowerLine.includes('abstract') || lowerLine.includes('presentation')) {
+          sections['Research'].push(`${doc.file_name}: ${line}`);
+        }
+        
+        // IMMIGRATION - Visa status, work authorization
+        else if (lowerLine.includes('visa') || lowerLine.includes('work authorization') ||
+                 lowerLine.includes('citizenship') || lowerLine.includes('green card') ||
+                 lowerLine.includes('immigration') || lowerLine.includes('passport')) {
+          sections['Immigration'].push(`${doc.file_name}: ${line}`);
+        }
+        
+        // SKILLS & INTERESTS - Languages, technical skills, hobbies
+        else if (lowerLine.includes('skill') || lowerLine.includes('language') ||
+                 lowerLine.includes('fluent') || lowerLine.includes('proficient') ||
+                 lowerLine.includes('interest') || lowerLine.includes('hobby') ||
+                 lowerLine.includes('software') || lowerLine.includes('technology')) {
+          sections['Skills & Interests'].push(`${doc.file_name}: ${line}`);
+        }
+        
+        // ADDITIONAL QUALIFICATIONS - Awards, honors, achievements
+        else if (lowerLine.includes('award') || lowerLine.includes('honor') ||
+                 lowerLine.includes('achievement') || lowerLine.includes('recognition') ||
+                 lowerLine.includes('scholarship') || lowerLine.includes('dean') ||
+                 lowerLine.includes('magna') || lowerLine.includes('summa') ||
+                 lowerLine.includes('distinction')) {
+          sections['Additional Qualifications'].push(`${doc.file_name}: ${line}`);
+        }
+        
+        // If line contains meaningful content but doesn't match above, add to most relevant section
+        else if (line.length > 10 && !line.includes('Document') && !line.includes('Status:') && 
+                 !line.includes('Uploaded:') && !line.includes('Type:')) {
+          // Use document type as hint for categorization
+          if (doc.document_type === 'bls_cert' || doc.document_type === 'clin_comp') {
+            sections['Certifications'].push(`${doc.file_name}: ${line}`);
+          } else if (doc.document_type === 'academic_transcript' || doc.document_type === 'diploma') {
+            sections['Education'].push(`${doc.file_name}: ${line}`);
+          } else if (doc.document_type === 'driver_lic' || doc.document_type === 'state_id' || doc.document_type === 'passport') {
+            sections['Identification'].push(`${doc.file_name}: ${line}`);
+          } else {
+            // Default to Professional Experience for unclassified meaningful content
+            sections['Professional Experience'].push(`${doc.file_name}: ${line}`);
+          }
+        }
+      });
+      
+    } else if (!doc.metadata?.extractedData) {
+      // Document hasn't been processed yet - add placeholder
+      const docInfo = `${doc.file_name} (Processing required - content will appear here once extracted)`;
+      
+      // Categorize by document type
+      if (doc.document_type === 'academic_transcript' || doc.document_type === 'diploma') {
+        sections['Education'].push(docInfo);
+      } else if (doc.document_type === 'bls_cert' || doc.document_type === 'clin_comp') {
+        sections['Certifications'].push(docInfo);
+      } else if (doc.document_type === 'driver_lic' || doc.document_type === 'state_id' || doc.document_type === 'passport') {
+        sections['Identification'].push(docInfo);
+      } else {
+        sections['Professional Experience'].push(docInfo);
+      }
+    }
+  });
+
+  return sections;
+}

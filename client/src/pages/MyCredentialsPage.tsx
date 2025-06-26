@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Check, X, Edit2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { mapCVData } from '@/lib/mapCVData';
+import { extractAndCategorizeContent } from '@/lib/comprehensiveExtraction';
 
 interface CredentialCategory {
   id: number;
@@ -340,7 +341,17 @@ const MyCredentialsPage: FC = () => {
         }
       }
       
-      // Extract content from individual documents  
+      // Use comprehensive extraction system
+      const extractedSections = extractAndCategorizeContent(documents || []);
+      
+      // Merge with existing sections
+      Object.entries(extractedSections).forEach(([sectionName, content]) => {
+        if (content.length > 0) {
+          sections[sectionName] = [...(sections[sectionName] || []), ...content];
+        }
+      });
+
+      // LEGACY PROCESSING (keeping for CV data) - can be removed later
       if (documents && documents.length > 0) {
         documents.forEach(doc => {
           if (doc.metadata?.extractedData && typeof doc.metadata.extractedData === 'string') {
