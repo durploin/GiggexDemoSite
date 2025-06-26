@@ -167,8 +167,8 @@ export function extractAndCategorizeContent(documents: any[]): Record<string, st
       });
       
     } else if (!doc.metadata?.extractedData) {
-      // Document hasn't been processed yet - add placeholder
-      const docInfo = `${doc.file_name} (Processing required - content will appear here once extracted)`;
+      // Document hasn't been processed yet - add placeholder WITHOUT document name
+      const docInfo = `Document processing required - content will appear here once extracted`;
       
       // Categorize by document type
       if (doc.document_type === 'academic_transcript' || doc.document_type === 'diploma') {

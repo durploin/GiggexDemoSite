@@ -341,129 +341,15 @@ const MyCredentialsPage: FC = () => {
         }
       }
       
-      // Use comprehensive extraction system
+      // Use comprehensive extraction system ONLY
       const extractedSections = extractAndCategorizeContent(documents || []);
       
-      // Merge with existing sections
+      // Replace sections entirely with extracted content (no merging with legacy)
       Object.entries(extractedSections).forEach(([sectionName, content]) => {
         if (content.length > 0) {
-          sections[sectionName] = [...(sections[sectionName] || []), ...content];
+          sections[sectionName] = content;
         }
       });
-
-      // LEGACY PROCESSING (keeping for CV data) - can be removed later
-      if (documents && documents.length > 0) {
-        documents.forEach(doc => {
-          if (doc.metadata?.extractedData && typeof doc.metadata.extractedData === 'string') {
-            const data = doc.metadata.extractedData;
-            
-            // Look for professional experience content
-            if (data.includes('Professional Experience:')) {
-              const lines = data.split('\n');
-              let inProfExp = false;
-              const profExpContent: string[] = [];
-              
-              for (const line of lines) {
-                if (line.trim() === 'Professional Experience:') {
-                  inProfExp = true;
-                  continue;
-                }
-                if (inProfExp && line.trim() && !line.includes(':')) {
-                  profExpContent.push(line.trim());
-                } else if (inProfExp && line.includes(':') && !line.includes('Professional Experience:')) {
-                  break;
-                }
-              }
-              
-              if (profExpContent.length > 0) {
-                sections['Professional Experience'].push(...profExpContent);
-              }
-            }
-
-            // Look for education content
-            if (data.includes('Education:')) {
-              const lines = data.split('\n');
-              let inEducation = false;
-              const educationContent: string[] = [];
-              
-              for (const line of lines) {
-                if (line.trim() === 'Education:') {
-                  inEducation = true;
-                  continue;
-                }
-                if (inEducation && line.trim() && !line.includes(':')) {
-                  educationContent.push(line.trim());
-                } else if (inEducation && line.includes(':') && !line.includes('Education:')) {
-                  break;
-                }
-              }
-              
-              if (educationContent.length > 0) {
-                sections['Education'].push(...educationContent);
-              }
-            }
-
-            // For BLS and certification documents, extract education-related content
-            if (doc.document_type === 'bls_cert' || doc.document_type === 'clin_comp' || 
-                doc.file_name.toLowerCase().includes('certification') ||
-                doc.file_name.toLowerCase().includes('bls')) {
-              
-              // Extract certifications content for Education tab
-              if (data.includes('Certifications:')) {
-                const lines = data.split('\n');
-                let inCertifications = false;
-                const certificationContent: string[] = [];
-                
-                for (const line of lines) {
-                  if (line.trim() === 'Certifications:') {
-                    inCertifications = true;
-                    continue;
-                  }
-                  if (inCertifications && line.trim() && !line.includes(':')) {
-                    certificationContent.push(line.trim());
-                  } else if (inCertifications && line.includes(':') && !line.includes('Certifications:')) {
-                    break;
-                  }
-                }
-                
-                if (certificationContent.length > 0) {
-                  sections['Education'].push(`Education from ${doc.file_name}:`, ...certificationContent);
-                }
-              }
-              
-              // Also add any general educational content from these documents
-              const educationLines = data.split('\n').filter(line => {
-                const lowerLine = line.toLowerCase();
-                return line.trim() && 
-                       !line.includes('Professional Experience:') && 
-                       !line.includes('Certifications:') &&
-                       (lowerLine.includes('program') || 
-                        lowerLine.includes('curriculum') || 
-                        lowerLine.includes('training') ||
-                        lowerLine.includes('course') ||
-                        lowerLine.includes('education'));
-              });
-              
-              if (educationLines.length > 0) {
-                sections['Education'].push(`Training from ${doc.file_name}:`, ...educationLines);
-              }
-            }
-          } else if (!doc.metadata?.extractedData) {
-            // Document hasn't been processed yet - add to appropriate section based on document type
-            const docInfo = `${doc.file_name} (Document not yet processed)`;
-            
-            if (doc.document_type === 'academic_transcript' || doc.document_type === 'diploma' || 
-                doc.file_name.toLowerCase().includes('education') || 
-                doc.file_name.toLowerCase().includes('transcript') ||
-                doc.file_name.toLowerCase().includes('certification')) {
-              sections['Education'].push(docInfo);
-            } else if (doc.document_type === 'bls_cert' || doc.document_type === 'clin_comp') {
-              sections['Certifications'].push(docInfo);
-            }
-          }
-        });
-      }
-
       console.log('Processed sections:', Object.keys(sections).filter(s => sections[s].length > 0));
     } catch (error) {
       console.error('Error processing CV data:', error);
