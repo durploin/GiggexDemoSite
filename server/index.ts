@@ -63,7 +63,7 @@ app.use((req, res, next) => {
     }
 
     // Always use port 5000 and bind to all interfaces
-    const PORT = process.env.PORT || 5000;
+    const PORT = parseInt(process.env.PORT || '5000', 10);
     const HOST = '0.0.0.0';
 
     server.listen(PORT, HOST, () => {
