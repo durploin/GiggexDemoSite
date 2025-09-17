@@ -133,38 +133,51 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
             .setLngLat([avgLng, avgLat])
             .addTo(map.current!);
 
+          // Create popup content safely without innerHTML
+          const popupContainer = document.createElement('div');
+          popupContainer.style.maxWidth = '200px';
+
+          const headerDiv = document.createElement('div');
+          headerDiv.style.cssText = `
+            margin: 0 0 8px;
+            padding: 4px 8px;
+            background-color: #f3f4f6;
+            border-radius: 4px;
+            text-align: center;
+          `;
+
+          const headerH4 = document.createElement('h4');
+          headerH4.style.cssText = `
+            margin: 0;
+            font-size: 12px;
+            font-weight: 600;
+          `;
+          headerH4.textContent = `${groupHospitals.length} Hospitals : ${groupHospitals.length * 3} Jobs`;
+
+          const hospitalList = document.createElement('ul');
+          hospitalList.style.cssText = `
+            margin: 0;
+            padding-left: 16px;
+            font-size: 12px;
+            line-height: 1.4;
+          `;
+
+          groupHospitals.forEach(h => {
+            const listItem = document.createElement('li');
+            listItem.textContent = h.name; // Safe text insertion
+            hospitalList.appendChild(listItem);
+          });
+
+          headerDiv.appendChild(headerH4);
+          popupContainer.appendChild(headerDiv);
+          popupContainer.appendChild(hospitalList);
+
           const popup = new mapboxgl.Popup({
             offset: 25,
             closeButton: false,
             closeOnClick: false
           })
-            .setHTML(`
-              <div style="max-width: 200px;">
-                <div style="
-                  margin: 0 0 8px;
-                  padding: 4px 8px;
-                  background-color: #f3f4f6;
-                  border-radius: 4px;
-                  text-align: center;
-                ">
-                  <h4 style="
-                    margin: 0;
-                    font-size: 12px;
-                    font-weight: 600;
-                  ">
-                    ${groupHospitals.length} Hospitals : ${groupHospitals.length * 3} Jobs
-                  </h4>
-                </div>
-                <ul style="
-                  margin: 0;
-                  padding-left: 16px;
-                  font-size: 12px;
-                  line-height: 1.4;
-                ">
-                  ${groupHospitals.map(h => `<li>${h.name}</li>`).join('')}
-                </ul>
-              </div>
-            `);
+            .setDOMContent(popupContainer);
 
           // Show popup on hover
           el.addEventListener('mouseenter', () => {
@@ -220,28 +233,36 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
             .setLngLat([hospital.location.lng, hospital.location.lat])
             .addTo(map.current!);
 
+          // Create popup content safely without innerHTML
+          const popupContainer = document.createElement('div');
+          popupContainer.style.padding = '5px';
+
+          const contentDiv = document.createElement('div');
+          contentDiv.style.cssText = `
+            background-color: #f3f4f6;
+            border-radius: 4px;
+            padding: 4px 8px;
+            text-align: center;
+          `;
+
+          const hospitalNameH4 = document.createElement('h4');
+          hospitalNameH4.style.cssText = 'margin: 0; font-size: 12px; font-weight: 600;';
+          hospitalNameH4.textContent = hospital.name; // Safe text insertion
+
+          const jobsP = document.createElement('p');
+          jobsP.style.cssText = 'margin: 2px 0 0; font-size: 11px; color: #6b7280;';
+          jobsP.textContent = '3 Jobs Available';
+
+          contentDiv.appendChild(hospitalNameH4);
+          contentDiv.appendChild(jobsP);
+          popupContainer.appendChild(contentDiv);
+
           const popup = new mapboxgl.Popup({
             offset: 25,
             closeButton: false,
             closeOnClick: false
           })
-            .setHTML(`
-              <div style="padding: 5px;">
-                <div style="
-                  background-color: #f3f4f6;
-                  border-radius: 4px;
-                  padding: 4px 8px;
-                  text-align: center;
-                ">
-                  <h4 style="margin: 0; font-size: 12px; font-weight: 600;">
-                    ${hospital.name}
-                  </h4>
-                  <p style="margin: 2px 0 0; font-size: 11px; color: #6b7280;">
-                    3 Jobs Available
-                  </p>
-                </div>
-              </div>
-            `);
+            .setDOMContent(popupContainer);
 
           // Show popup on hover
           el.addEventListener('mouseenter', () => {
