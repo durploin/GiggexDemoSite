@@ -4,7 +4,7 @@ import { setupAuth } from "./auth";
 import express from "express";
 import { db } from "@db";
 import multer from "multer";
-import { sql, type SQL } from "drizzle-orm";
+import { sql, type SQL, eq, and, ne, desc, inArray, or, isNull } from "drizzle-orm";
 import {
   jobListings,
   users,
@@ -21,7 +21,6 @@ import {
   credentialDocuments,
   hospitalRatings
 } from "@db/schema";
-import { eq, and, ne, desc, inArray, or, isNull, sql } from "drizzle-orm";
 import { uploadDocument, generateSasUrl, deleteDocument } from "./services/azure-storage";
 import { processDocument } from "./services/documentProcessing";
 import path from "path";
