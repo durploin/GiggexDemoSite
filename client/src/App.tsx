@@ -10,7 +10,6 @@ import ApplicationsPage from "@/pages/ApplicationsPage";
 import JobApplicantsPage from "@/pages/JobApplicantsPage";
 import MyCredentialsPage from "@/pages/MyCredentialsPage";
 import Documents from "@/pages/Documents";
-import TestPage from "@/pages/TestPage";
 import SchedulePage from "@/pages/SchedulePage";
 import HospitalDetail from "@/pages/HospitalDetail";
 import { HospitalPortalLayout } from "@/components/layout/HospitalPortalLayout";
@@ -80,7 +79,6 @@ function App() {
               <Route path="/profile" component={ProfilePage} />
               <Route path="/credentials" component={MyCredentialsPage} />
               <Route path="/documents" component={Documents} />
-              <Route path="/test" component={TestPage} />
               <Route path="/hospitals/:id" component={HospitalDetail} />
               <Route path="/" component={Home} />
               <Route>

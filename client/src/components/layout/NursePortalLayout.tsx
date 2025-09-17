@@ -13,7 +13,6 @@ import {
   Settings,
   Award,
   FileText,
-  TestTube,
   Calendar,
   ScrollText,
   Receipt // Added icons for Contracts and Invoices
@@ -41,7 +40,6 @@ const menuItems = [
   { label: "My Documents", icon: FileText, href: "/documents" },
   { label: "My Credentials", icon: Award, href: "/credentials" },
   { label: "Preferences", icon: Settings, href: "/profile" },
-  { label: "Test Page", icon: TestTube, href: "/test" }
 ];
 
 export function NursePortalLayout({ children }: { children: React.ReactNode }) {
