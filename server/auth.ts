@@ -116,12 +116,15 @@ export async function createTestUsers() {
 
     console.log('Test users creation completed successfully');
     
-    // Set up rossulnurse with complete profile data if enabled
-    const seedRossulnurse = process.env.SEED_ROSSULNURSE === 'true' || process.env.NODE_ENV !== 'production';
-    if (seedRossulnurse) {
+    // Set up rossulnurse with complete profile data whenever rossulnurse user exists
+    const rossulnurseExists = await db.query.users.findFirst({
+      where: eq(users.username, 'rossulnurse')
+    });
+    
+    if (rossulnurseExists) {
       await ensureRossulnurse();
     } else {
-      console.log('Skipping rossulnurse profile setup (set SEED_ROSSULNURSE=true to enable)');
+      console.log('rossulnurse user not found, skipping profile setup');
     }
   } catch (error) {
     console.error('Error creating test users:', error);
