@@ -42,8 +42,9 @@ export async function createTestUsers() {
       console.log('Created SF General Hospital');
     }
 
-    // Special password for rossulnurse
-    const rossulnursePassword = await bcrypt.hash('$bluemonkIES5!', SALT_ROUNDS);
+    // Use environment variable for demo user password or default for development
+    const demoPassword = process.env.DEMO_USER_PASSWORD || '1234';
+    const rossulnursePassword = await bcrypt.hash(demoPassword, SALT_ROUNDS);
 
     const testUsers = [
       {
@@ -268,8 +269,15 @@ async function upsertDemoCredentials(userId: number) {
 
 export function setupAuth(app: Express) {
   const MemoryStore = createMemoryStore(session);
+  
+  // Use strong session secret from environment or generate warning
+  const sessionSecret = process.env.SESSION_SECRET || process.env.REPL_ID;
+  if (!sessionSecret) {
+    console.warn('WARNING: No SESSION_SECRET provided, using fallback. Set SESSION_SECRET environment variable for production.');
+  }
+  
   const sessionSettings: session.SessionOptions = {
-    secret: process.env.REPL_ID || "giggex-secret",
+    secret: sessionSecret || "development-only-secret-change-in-production",
     resave: false,
     saveUninitialized: false,
     cookie: {
