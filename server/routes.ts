@@ -19,7 +19,9 @@ import {
   userShiftTypes,
   credentialCategories,
   credentialDocuments,
-  hospitalRatings
+  hospitalRatings,
+  contracts,
+  invoices
 } from "@db/schema";
 import { uploadDocument, generateSasUrl, deleteDocument } from "./services/azure-storage";
 import { processDocument } from "./services/documentProcessing";
@@ -2126,6 +2128,86 @@ export function registerRoutes(app: Express): Server {
       console.error('Error withdrawing application:', error);
       res.status(500).json({
         error: "Failed to withdraw application",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get user's contracts
+  app.get("/api/contracts", requireAuth, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "User ID not found" });
+      }
+
+      const userContracts = await db
+        .select({
+          id: contracts.id,
+          hospitalId: contracts.hospitalId,
+          hospitalName: hospitals.name,
+          contractNumber: contracts.contractNumber,
+          title: contracts.title,
+          startDate: contracts.startDate,
+          endDate: contracts.endDate,
+          hourlyRate: contracts.hourlyRate,
+          hoursPerWeek: contracts.hoursPerWeek,
+          status: contracts.status,
+          contractType: contracts.contractType,
+          signedDate: contracts.signedDate,
+          createdAt: contracts.createdAt
+        })
+        .from(contracts)
+        .leftJoin(hospitals, eq(contracts.hospitalId, hospitals.id))
+        .where(eq(contracts.userId, userId))
+        .orderBy(desc(contracts.createdAt));
+
+      res.json(userContracts);
+    } catch (error) {
+      console.error('Error fetching contracts:', error);
+      res.status(500).json({
+        error: "Failed to fetch contracts",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Get user's invoices
+  app.get("/api/invoices", requireAuth, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "User ID not found" });
+      }
+
+      const userInvoices = await db
+        .select({
+          id: invoices.id,
+          contractId: invoices.contractId,
+          contractNumber: contracts.contractNumber,
+          hospitalName: hospitals.name,
+          invoiceNumber: invoices.invoiceNumber,
+          amount: invoices.amount,
+          hoursWorked: invoices.hoursWorked,
+          dateFrom: invoices.dateFrom,
+          dateTo: invoices.dateTo,
+          status: invoices.status,
+          issuedDate: invoices.issuedDate,
+          dueDate: invoices.dueDate,
+          paidDate: invoices.paidDate,
+          notes: invoices.notes
+        })
+        .from(invoices)
+        .leftJoin(contracts, eq(invoices.contractId, contracts.id))
+        .leftJoin(hospitals, eq(contracts.hospitalId, hospitals.id))
+        .where(eq(invoices.userId, userId))
+        .orderBy(desc(invoices.issuedDate));
+
+      res.json(userInvoices);
+    } catch (error) {
+      console.error('Error fetching invoices:', error);
+      res.status(500).json({
+        error: "Failed to fetch invoices",
         details: error instanceof Error ? error.message : String(error)
       });
     }
