@@ -2100,26 +2100,22 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid application ID" });
       }
 
-      // Find the application and ensure it belongs to the user
-      const application = await db.query.jobApplications.findFirst({
-        where: and(
-          eq(jobApplications.id, applicationId),
-          eq(jobApplications.applicant_id, req.user?.id!)
-        )
-      });
-
-      if (!application) {
-        return res.status(404).json({ error: "Application not found" });
-      }
-
-      // Update the application status to withdrawn
-      await db
+      // Update application status and verify ownership in one operation
+      const updated = await db
         .update(jobApplications)
         .set({
           status: 'withdrawn',
           updated_at: new Date()
         })
-        .where(eq(jobApplications.id, applicationId));
+        .where(and(
+          eq(jobApplications.id, applicationId),
+          eq(jobApplications.applicant_id, req.user?.id!)
+        ))
+        .returning({ id: jobApplications.id });
+
+      if (updated.length === 0) {
+        return res.status(404).json({ error: "Application not found" });
+      }
 
       res.json({
         success: true,
