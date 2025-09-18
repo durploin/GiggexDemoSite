@@ -14,8 +14,6 @@ export const verificationStatusEnum = pgEnum('verification_status', ['pending', 
 export const documentTypeEnum = pgEnum('document_type', ['license', 'certification', 'education', 'employment', 'health_record', 'reference', 'other', 'cv']);
 export const locationTypeEnum = pgEnum('location_type', ['main', 'satellite', 'clinic', 'temporary']);
 export const interviewTypeEnum = pgEnum('interview_type', ['phone', 'video', 'in_person', 'group']);
-export const contractStatusEnum = pgEnum('contract_status', ['draft', 'active', 'completed', 'terminated', 'suspended']);
-export const invoiceStatusEnum = pgEnum('invoice_status', ['draft', 'sent', 'paid', 'overdue', 'cancelled']);
 
 // Table definitions
 export const shiftTypes = pgTable("shift_types", {
@@ -294,43 +292,6 @@ export const userShiftTypes = pgTable("user_shifttypes", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const contracts = pgTable("contracts", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  hospitalId: integer("hospital_id").notNull().references(() => hospitals.id),
-  jobListingId: integer("job_listing_id").references(() => jobListings.id),
-  contractNumber: text("contract_number").notNull().unique(),
-  title: text("title").notNull(),
-  startDate: timestamp("start_date").notNull(),
-  endDate: timestamp("end_date"),
-  hourlyRate: decimal("hourly_rate", { precision: 10, scale: 2 }).notNull(),
-  hoursPerWeek: integer("hours_per_week").notNull().default(40),
-  status: contractStatusEnum("status").notNull().default('draft'),
-  contractType: text("contract_type").notNull().default('temporary'),
-  terms: text("terms"),
-  signedDate: timestamp("signed_date"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
-export const invoices = pgTable("invoices", {
-  id: serial("id").primaryKey(),
-  contractId: integer("contract_id").notNull().references(() => contracts.id),
-  userId: integer("user_id").notNull().references(() => users.id),
-  invoiceNumber: text("invoice_number").notNull().unique(),
-  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
-  hoursWorked: decimal("hours_worked", { precision: 8, scale: 2 }).notNull(),
-  dateFrom: timestamp("date_from").notNull(),
-  dateTo: timestamp("date_to").notNull(),
-  status: invoiceStatusEnum("status").notNull().default('draft'),
-  issuedDate: timestamp("issued_date").defaultNow().notNull(),
-  dueDate: timestamp("due_date").notNull(),
-  paidDate: timestamp("paid_date"),
-  notes: text("notes"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
 // Schema validation
 export const insertCredentialCategorySchema = createInsertSchema(credentialCategories);
 export const selectCredentialCategorySchema = createSelectSchema(credentialCategories);
@@ -351,13 +312,3 @@ export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
 export type InsertUser = typeof users.$inferInsert;
 export type SelectUser = typeof users.$inferSelect;
-
-export const insertContractSchema = createInsertSchema(contracts);
-export const selectContractSchema = createSelectSchema(contracts);
-export type InsertContract = typeof contracts.$inferInsert;
-export type SelectContract = typeof contracts.$inferSelect;
-
-export const insertInvoiceSchema = createInsertSchema(invoices);
-export const selectInvoiceSchema = createSelectSchema(invoices);
-export type InsertInvoice = typeof invoices.$inferInsert;
-export type SelectInvoice = typeof invoices.$inferSelect;
