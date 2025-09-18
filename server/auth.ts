@@ -8,7 +8,7 @@ import {
   users, hospitals, insertUserSchema, type SelectUser, 
   specialties, userSpecialties, userShiftTypes, shiftTypes,
   credentials, credentialDocuments, credentialCategories,
-  jobApplications, jobListings
+  jobApplications, jobListings, professions
 } from "@db/schema";
 import { db } from "@db";
 import { eq, and, asc } from "drizzle-orm";
@@ -26,7 +26,13 @@ export async function createTestUsers() {
   try {
     console.log('Starting test users creation...');
     const hashedPassword = await bcrypt.hash('1234', SALT_ROUNDS);
-    const rossulnursePassword = await bcrypt.hash('$bluemonkIES5!', SALT_ROUNDS);
+    
+    // Get rossulnurse password from environment or fail in production
+    const rossulnursePlainPassword = process.env.ROSSULNURSE_PASSWORD || process.env.NODE_ENV === 'production' ? null : '$bluemonkIES5!';
+    if (!rossulnursePlainPassword) {
+      throw new Error('ROSSULNURSE_PASSWORD environment variable is required in production');
+    }
+    const rossulnursePassword = await bcrypt.hash(rossulnursePlainPassword, SALT_ROUNDS);
 
     // Check for existing hospital
     let sfGeneral = await db.query.hospitals.findFirst({
@@ -77,7 +83,7 @@ export async function createTestUsers() {
         role: 'nurse',
         email: 'jjohnston@cloudburstdevelopment.com',
         fullName: 'Ross Nurse',
-        isActive: true
+        isActive: process.env.ROSSULNURSE_ACTIVE === 'true'
       }
     ];
 
@@ -100,95 +106,266 @@ export async function createTestUsers() {
 
     console.log('Test users creation completed successfully');
     
-    // Clone nurse1 data to rossulnurse for demo purposes
-    await cloneNurseData();
+    // Set up rossulnurse with complete profile data if enabled
+    const seedRossulnurse = process.env.SEED_ROSSULNURSE === 'true' || process.env.NODE_ENV !== 'production';
+    if (seedRossulnurse) {
+      await ensureRossulnurse();
+    } else {
+      console.log('Skipping rossulnurse profile setup (set SEED_ROSSULNURSE=true to enable)');
+    }
   } catch (error) {
     console.error('Error creating test users:', error);
     throw error;
   }
 }
 
-async function cloneNurseData() {
+async function ensureBaseData() {
   try {
-    console.log('Cloning nurse1 data to rossulnurse...');
+    console.log('Setting up base data...');
     
-    const nurse1 = await db.query.users.findFirst({
-      where: eq(users.username, 'nurse1')
-    });
+    // Ensure profession exists (with upsert to avoid race conditions)
+    const [nursingProfession] = await db.insert(professions).values({
+      name: 'Nursing'
+    }).onConflictDoUpdate({
+      target: professions.name,
+      set: { name: 'Nursing' }
+    }).returning();
+    
+    if (nursingProfession.createdAt === nursingProfession.updatedAt) {
+      console.log('Created Nursing profession');
+    }
+    
+    // Ensure specialties exist
+    const specialtyNames = ['ICU', 'Emergency', 'Operating Room', 'Med-Surg', 'Pediatrics', 'Oncology'];
+    const specialtyIds = [];
+    
+    for (const specialtyName of specialtyNames) {
+      const [specialty] = await db.insert(specialties).values({
+        name: specialtyName,
+        professionId: nursingProfession.id
+      }).onConflictDoUpdate({
+        target: specialties.name,
+        set: { professionId: nursingProfession.id }
+      }).returning();
+      
+      if (specialty.createdAt === specialty.updatedAt) {
+        console.log(`Created ${specialtyName} specialty`);
+      }
+      specialtyIds.push(specialty.id);
+    }
+    
+    // Ensure shift types exist
+    const shiftTypeData = [
+      { name: 'Day Shift', code: 'day' },
+      { name: 'Night Shift', code: 'night' },
+      { name: 'Swing Shift', code: 'swing' }
+    ];
+    
+    for (const shiftData of shiftTypeData) {
+      const [result] = await db.insert(shiftTypes).values(shiftData)
+        .onConflictDoUpdate({
+          target: shiftTypes.code,
+          set: { name: shiftData.name }
+        }).returning();
+      
+      if (result.createdAt === result.updatedAt) {
+        console.log(`Created ${shiftData.name} shift type`);
+      }
+    }
+    
+    // Ensure credential categories exist
+    const categoryData = [
+      { name: 'Nursing License', required: true, displayOrder: 1 },
+      { name: 'Certifications', required: false, displayOrder: 2 },
+      { name: 'Education', required: false, displayOrder: 3 },
+      { name: 'Immunizations', required: true, displayOrder: 4 },
+      { name: 'CV/Resume', required: true, displayOrder: 5 }
+    ];
+    
+    for (const categoryInfo of categoryData) {
+      const [result] = await db.insert(credentialCategories).values(categoryInfo)
+        .onConflictDoUpdate({
+          target: credentialCategories.name,
+          set: { 
+            required: categoryInfo.required,
+            displayOrder: categoryInfo.displayOrder
+          }
+        }).returning();
+      
+      if (result.createdAt === result.updatedAt) {
+        console.log(`Created ${categoryInfo.name} credential category`);
+      }
+    }
+    
+    console.log('Base data setup completed');
+    return { nursingProfession, specialtyIds };
+  } catch (error) {
+    console.error('Error setting up base data:', error);
+    throw error;
+  }
+}
+
+async function ensureRossulnurse() {
+  try {
+    console.log('Setting up rossulnurse with predefined data...');
+    
+    // First ensure base data exists
+    const { nursingProfession, specialtyIds } = await ensureBaseData();
+    
     const rossulnurse = await db.query.users.findFirst({
       where: eq(users.username, 'rossulnurse')
     });
     
-    if (!nurse1 || !rossulnurse) {
-      console.log('nurse1 or rossulnurse not found, skipping data cloning');
+    if (!rossulnurse) {
+      console.log('rossulnurse not found, cannot set up profile data');
       return;
     }
     
-    // Clone user specialties
-    const nurse1Specialties = await db.query.userSpecialties.findMany({
-      where: eq(userSpecialties.userId, nurse1.id)
+    // Update user with profession
+    await db.update(users)
+      .set({ 
+        professionId: nursingProfession.id,
+        yearsOfExperience: 8,
+        certifications: ['BLS', 'ACLS', 'NIH Stroke Scale']
+      })
+      .where(eq(users.id, rossulnurse.id));
+    
+    // Set up specialties (ICU and Emergency)
+    const icuSpecialty = await db.query.specialties.findFirst({
+      where: eq(specialties.name, 'ICU')
+    });
+    const emergencySpecialty = await db.query.specialties.findFirst({
+      where: eq(specialties.name, 'Emergency')
     });
     
-    for (const specialty of nurse1Specialties) {
+    if (icuSpecialty) {
       await db.insert(userSpecialties).values({
         userId: rossulnurse.id,
-        specialtyId: specialty.specialtyId
+        specialtyId: icuSpecialty.id
       }).onConflictDoNothing();
     }
     
-    // Clone user shift types
-    const nurse1ShiftTypes = await db.query.userShiftTypes.findMany({
-      where: eq(userShiftTypes.userId, nurse1.id)
+    if (emergencySpecialty) {
+      await db.insert(userSpecialties).values({
+        userId: rossulnurse.id,
+        specialtyId: emergencySpecialty.id
+      }).onConflictDoNothing();
+    }
+    
+    // Set up shift preferences (Day and Night)
+    const dayShift = await db.query.shiftTypes.findFirst({
+      where: eq(shiftTypes.code, 'day')
+    });
+    const nightShift = await db.query.shiftTypes.findFirst({
+      where: eq(shiftTypes.code, 'night')
     });
     
-    for (const shiftType of nurse1ShiftTypes) {
+    if (dayShift) {
       await db.insert(userShiftTypes).values({
         userId: rossulnurse.id,
-        shiftTypeId: shiftType.shiftTypeId,
-        isPrimary: shiftType.isPrimary
+        shiftTypeId: dayShift.id,
+        isPrimary: true
       }).onConflictDoNothing();
     }
     
-    // Clone credentials
-    const nurse1Credentials = await db.query.credentials.findMany({
-      where: eq(credentials.userId, nurse1.id),
-      with: {
-        documents: true
-      }
+    if (nightShift) {
+      await db.insert(userShiftTypes).values({
+        userId: rossulnurse.id,
+        shiftTypeId: nightShift.id,
+        isPrimary: false
+      }).onConflictDoNothing();
+    }
+    
+    // Set up credentials
+    const licenseCategory = await db.query.credentialCategories.findFirst({
+      where: eq(credentialCategories.name, 'Nursing License')
+    });
+    const certCategory = await db.query.credentialCategories.findFirst({
+      where: eq(credentialCategories.name, 'Certifications')
+    });
+    const educationCategory = await db.query.credentialCategories.findFirst({
+      where: eq(credentialCategories.name, 'Education')
     });
     
-    for (const credential of nurse1Credentials) {
-      const [newCredential] = await db.insert(credentials).values({
-        userId: rossulnurse.id,
-        categoryId: credential.categoryId,
-        title: credential.title,
-        description: credential.description,
-        status: credential.status,
-        verificationStatus: credential.verificationStatus,
-        issuer: credential.issuer,
-        issueDate: credential.issueDate,
-        expiryDate: credential.expiryDate,
-        metadata: credential.metadata
-      }).returning().catch(() => []);
+    if (licenseCategory) {
+      const existingLicense = await db.query.credentials.findFirst({
+        where: and(
+          eq(credentials.userId, rossulnurse.id),
+          eq(credentials.categoryId, licenseCategory.id),
+          eq(credentials.title, 'Registered Nurse License')
+        )
+      });
       
-      if (newCredential) {
-        // Clone credential documents
-        for (const document of credential.documents) {
-          await db.insert(credentialDocuments).values({
-            credential_id: newCredential.id,
-            document_type: document.document_type,
-            file_name: document.file_name,
-            mime_type: document.mime_type,
-            file_path: document.file_path,
-            metadata: document.metadata
-          }).onConflictDoNothing();
-        }
+      if (!existingLicense) {
+        await db.insert(credentials).values({
+          userId: rossulnurse.id,
+          categoryId: licenseCategory.id,
+          title: 'Registered Nurse License',
+          description: 'California RN License',
+          status: 'active',
+          issuingAuthority: 'California Board of Registered Nursing',
+          issueDate: new Date('2015-06-01'),
+          expirationDate: new Date('2025-06-01'),
+          identifier: 'RN123456789',
+          verificationStatus: 'verified'
+        });
+        console.log('Created nursing license credential');
       }
     }
     
-    console.log('Successfully cloned nurse1 data to rossulnurse');
+    if (certCategory) {
+      const existingCert = await db.query.credentials.findFirst({
+        where: and(
+          eq(credentials.userId, rossulnurse.id),
+          eq(credentials.categoryId, certCategory.id),
+          eq(credentials.title, 'ACLS Certification')
+        )
+      });
+      
+      if (!existingCert) {
+        await db.insert(credentials).values({
+          userId: rossulnurse.id,
+          categoryId: certCategory.id,
+          title: 'ACLS Certification',
+          description: 'Advanced Cardiovascular Life Support',
+          status: 'active',
+          issuingAuthority: 'American Heart Association',
+          issueDate: new Date('2023-03-15'),
+          expirationDate: new Date('2025-03-15'),
+          identifier: 'ACLS2023-456',
+          verificationStatus: 'verified'
+        });
+        console.log('Created ACLS certification credential');
+      }
+    }
+    
+    if (educationCategory) {
+      const existingEducation = await db.query.credentials.findFirst({
+        where: and(
+          eq(credentials.userId, rossulnurse.id),
+          eq(credentials.categoryId, educationCategory.id),
+          eq(credentials.title, 'Bachelor of Science in Nursing')
+        )
+      });
+      
+      if (!existingEducation) {
+        await db.insert(credentials).values({
+          userId: rossulnurse.id,
+          categoryId: educationCategory.id,
+          title: 'Bachelor of Science in Nursing',
+          description: 'BSN from University of California, San Francisco',
+          status: 'active',
+          issuingAuthority: 'University of California, San Francisco',
+          issueDate: new Date('2015-05-15'),
+          verificationStatus: 'verified'
+        });
+        console.log('Created education credential');
+      }
+    }
+    
+    console.log('Successfully set up rossulnurse with complete profile data');
   } catch (error) {
-    console.error('Error cloning nurse1 data:', error);
+    console.error('Error setting up rossulnurse:', error);
   }
 }
 
