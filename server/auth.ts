@@ -27,8 +27,9 @@ export async function createTestUsers() {
     console.log('Starting test users creation...');
     const hashedPassword = await bcrypt.hash('1234', SALT_ROUNDS);
     
-    // Get rossulnurse password from environment or fail in production
-    const rossulnursePlainPassword = process.env.ROSSULNURSE_PASSWORD || process.env.NODE_ENV === 'production' ? null : '$bluemonkIES5!';
+    // Get rossulnurse password from environment or use default in development
+    const rossulnursePlainPassword = process.env.ROSSULNURSE_PASSWORD ?? 
+      (process.env.NODE_ENV === 'production' ? null : '$bluemonkIES5!');
     if (!rossulnursePlainPassword) {
       throw new Error('ROSSULNURSE_PASSWORD environment variable is required in production');
     }
@@ -50,42 +51,51 @@ export async function createTestUsers() {
     }
 
 
-    const testUsers = [
-      {
-        username: 'admin',
-        password: hashedPassword,
-        role: 'hospital_recruiter',
-        hospitalId: sfGeneral.id,
-        isActive: false
-      },
-      {
-        username: 'recruiter', 
-        password: hashedPassword,
-        role: 'hospital_recruiter',
-        hospitalId: sfGeneral.id,
-        isActive: false
-      },
-      {
-        username: 'nurse1',
-        password: hashedPassword,
-        role: 'nurse',
-        isActive: false
-      },
-      {
-        username: 'nurse2',
-        password: hashedPassword,
-        role: 'nurse',
-        isActive: false
-      },
-      {
-        username: 'rossulnurse',
-        password: rossulnursePassword,
-        role: 'nurse',
-        email: 'jjohnston@cloudburstdevelopment.com',
-        fullName: 'Ross Nurse',
-        isActive: process.env.ROSSULNURSE_ACTIVE === 'true'
-      }
-    ];
+    const testUsers = [];
+    
+    // Only create test users in development
+    if (process.env.NODE_ENV !== 'production') {
+      testUsers.push(
+        {
+          username: 'admin',
+          password: hashedPassword,
+          role: 'hospital_recruiter',
+          hospitalId: sfGeneral.id,
+          isActive: false
+        },
+        {
+          username: 'recruiter', 
+          password: hashedPassword,
+          role: 'hospital_recruiter',
+          hospitalId: sfGeneral.id,
+          isActive: false
+        },
+        {
+          username: 'nurse1',
+          password: hashedPassword,
+          role: 'nurse',
+          isActive: false
+        },
+        {
+          username: 'nurse2',
+          password: hashedPassword,
+          role: 'nurse',
+          isActive: false
+        }
+      );
+    }
+    
+    // Always create rossulnurse (but inactive by default in production)
+    testUsers.push({
+      username: 'rossulnurse',
+      password: rossulnursePassword,
+      role: 'nurse',
+      email: 'jjohnston@cloudburstdevelopment.com',
+      fullName: 'Ross Nurse',
+      isActive: process.env.NODE_ENV === 'production' 
+        ? process.env.ROSSULNURSE_ACTIVE === 'true'  // Inactive by default in production
+        : process.env.ROSSULNURSE_ACTIVE !== 'false'  // Active by default in development
+    });
 
     for (const userData of testUsers) {
       const existingUser = await db.query.users.findFirst({
@@ -525,7 +535,7 @@ export function setupAuth(app: Express) {
   });
 
   app.post("/api/login", (req, res, next) => {
-    console.log('Login request received:', req.body);
+    console.log('Login request received for username:', req.body.username);
     passport.authenticate("local", (err: any, user: Express.User, info: IVerifyOptions) => {
       if (err) {
         console.error('Login error:', err);
