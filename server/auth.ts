@@ -162,7 +162,7 @@ async function ensureBaseData() {
     }
     
     // Ensure specialties exist
-    const specialtyNames = ['ICU', 'Emergency', 'Operating Room', 'Med-Surg', 'Pediatrics', 'Oncology'];
+    const specialtyNames = ['ICU', 'Emergency', 'Operating Room', 'Med-Surg', 'Pediatrics', 'Oncology', 'Home Health', 'OB/Labor'];
     const specialtyIds = [];
     
     for (const specialtyName of specialtyNames) {
@@ -184,7 +184,9 @@ async function ensureBaseData() {
     const shiftTypeData = [
       { name: 'Day Shift', code: 'day' },
       { name: 'Night Shift', code: 'night' },
-      { name: 'Swing Shift', code: 'swing' }
+      { name: 'Swing Shift', code: 'swing' },
+      { name: 'Rotating', code: 'rotating' },
+      { name: 'Call', code: 'on_call' }
     ];
     
     for (const shiftData of shiftTypeData) {
@@ -256,50 +258,49 @@ async function ensureRossulnurse() {
       })
       .where(eq(users.id, rossulnurse.id));
     
-    // Set up specialties (ICU and Emergency)
-    const icuSpecialty = await db.query.specialties.findFirst({
-      where: eq(specialties.name, 'ICU')
-    });
-    const emergencySpecialty = await db.query.specialties.findFirst({
-      where: eq(specialties.name, 'Emergency')
-    });
+    // Set up specialties (match development: Emergency, Home Health, ICU, OB/Labor)
+    const requiredSpecialties = ['Emergency', 'Home Health', 'ICU', 'OB/Labor'];
     
-    if (icuSpecialty) {
-      await db.insert(userSpecialties).values({
-        userId: rossulnurse.id,
-        specialtyId: icuSpecialty.id
-      }).onConflictDoNothing();
+    for (const specialtyName of requiredSpecialties) {
+      const specialty = await db.query.specialties.findFirst({
+        where: eq(specialties.name, specialtyName)
+      });
+      
+      if (specialty) {
+        await db.insert(userSpecialties).values({
+          userId: rossulnurse.id,
+          specialtyId: specialty.id
+        }).onConflictDoNothing();
+        console.log(`Added ${specialtyName} specialty to rossulnurse`);
+      } else {
+        console.warn(`Specialty ${specialtyName} not found`);
+      }
     }
     
-    if (emergencySpecialty) {
-      await db.insert(userSpecialties).values({
-        userId: rossulnurse.id,
-        specialtyId: emergencySpecialty.id
-      }).onConflictDoNothing();
-    }
+    // Set up shift preferences (match development: Day primary, Rotating primary, others non-primary)
+    const shiftPreferences = [
+      { code: 'day', isPrimary: true },
+      { code: 'rotating', isPrimary: true },
+      { code: 'on_call', isPrimary: false },
+      { code: 'night', isPrimary: false },
+      { code: 'swing', isPrimary: false }
+    ];
     
-    // Set up shift preferences (Day and Night)
-    const dayShift = await db.query.shiftTypes.findFirst({
-      where: eq(shiftTypes.code, 'day')
-    });
-    const nightShift = await db.query.shiftTypes.findFirst({
-      where: eq(shiftTypes.code, 'night')
-    });
-    
-    if (dayShift) {
-      await db.insert(userShiftTypes).values({
-        userId: rossulnurse.id,
-        shiftTypeId: dayShift.id,
-        isPrimary: true
-      }).onConflictDoNothing();
-    }
-    
-    if (nightShift) {
-      await db.insert(userShiftTypes).values({
-        userId: rossulnurse.id,
-        shiftTypeId: nightShift.id,
-        isPrimary: false
-      }).onConflictDoNothing();
+    for (const shiftPref of shiftPreferences) {
+      const shift = await db.query.shiftTypes.findFirst({
+        where: eq(shiftTypes.code, shiftPref.code)
+      });
+      
+      if (shift) {
+        await db.insert(userShiftTypes).values({
+          userId: rossulnurse.id,
+          shiftTypeId: shift.id,
+          isPrimary: shiftPref.isPrimary
+        }).onConflictDoNothing();
+        console.log(`Added ${shift.name} shift preference (primary: ${shiftPref.isPrimary}) to rossulnurse`);
+      } else {
+        console.warn(`Shift type ${shiftPref.code} not found`);
+      }
     }
     
     // Set up credentials
