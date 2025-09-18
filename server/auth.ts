@@ -6,7 +6,7 @@ import createMemoryStore from "memorystore";
 import bcrypt from "bcrypt";
 import { users, hospitals, insertUserSchema, type SelectUser } from "@db/schema";
 import { db } from "@db";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 
 const SALT_ROUNDS = 10;
 
@@ -122,12 +122,12 @@ export function setupAuth(app: Express) {
         const [user] = await db
           .select()
           .from(users)
-          .where(eq(users.username, username))
+          .where(and(eq(users.username, username), eq(users.isActive, true)))
           .limit(1);
 
         if (!user) {
-          console.log('User not found:', username);
-          return done(null, false, { message: "Incorrect username." });
+          console.log('User not found or inactive:', username);
+          return done(null, false, { message: "Account not found or inactive." });
         }
 
         console.log('Found user:', username, 'comparing passwords...');
@@ -156,8 +156,13 @@ export function setupAuth(app: Express) {
       const [user] = await db
         .select()
         .from(users)
-        .where(eq(users.id, id))
+        .where(and(eq(users.id, id), eq(users.isActive, true)))
         .limit(1);
+
+      // If user is not found (inactive or doesn't exist), clear the session
+      if (!user) {
+        return done(null, false);
+      }
 
       done(null, user);
     } catch (err) {
