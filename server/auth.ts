@@ -25,15 +25,21 @@ declare global {
 export async function createTestUsers() {
   try {
     console.log('Starting test users creation...');
+    console.log('Environment:', process.env.NODE_ENV);
     const hashedPassword = await bcrypt.hash('1234', SALT_ROUNDS);
     
     // Get rossulnurse password from environment or use default in development
     const rossulnursePlainPassword = process.env.ROSSULNURSE_PASSWORD ?? 
       (process.env.NODE_ENV === 'production' ? null : '$bluemonkIES5!');
+    
     if (!rossulnursePlainPassword) {
-      throw new Error('ROSSULNURSE_PASSWORD environment variable is required in production');
+      console.log('ROSSULNURSE_PASSWORD not set in production - skipping rossulnurse creation');
+      console.log('Set ROSSULNURSE_PASSWORD and ROSSULNURSE_ACTIVE=true to create rossulnurse in production');
+      return;
     }
+    
     const rossulnursePassword = await bcrypt.hash(rossulnursePlainPassword, SALT_ROUNDS);
+    console.log('ROSSULNURSE_PASSWORD found, creating rossulnurse user...');
 
     // Check for existing hospital
     let sfGeneral = await db.query.hospitals.findFirst({
@@ -86,15 +92,22 @@ export async function createTestUsers() {
     }
     
     // Always create rossulnurse (but inactive by default in production)
+    const isRossulnurseActive = process.env.NODE_ENV === 'production' 
+      ? process.env.ROSSULNURSE_ACTIVE === 'true'  // Inactive by default in production
+      : process.env.ROSSULNURSE_ACTIVE !== 'false';  // Active by default in development
+    
+    console.log('rossulnurse will be active:', isRossulnurseActive);
+    if (process.env.NODE_ENV === 'production' && !isRossulnurseActive) {
+      console.log('rossulnurse will be INACTIVE in production. Set ROSSULNURSE_ACTIVE=true to activate.');
+    }
+    
     testUsers.push({
       username: 'rossulnurse',
       password: rossulnursePassword,
       role: 'nurse',
       email: 'jjohnston@cloudburstdevelopment.com',
       fullName: 'Ross Nurse',
-      isActive: process.env.NODE_ENV === 'production' 
-        ? process.env.ROSSULNURSE_ACTIVE === 'true'  // Inactive by default in production
-        : process.env.ROSSULNURSE_ACTIVE !== 'false'  // Active by default in development
+      isActive: isRossulnurseActive
     });
 
     for (const userData of testUsers) {
