@@ -2101,14 +2101,12 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Find the application and ensure it belongs to the user
-      const [application] = await db
-        .select()
-        .from(jobApplications)
-        .where(and(
+      const application = await db.query.jobApplications.findFirst({
+        where: and(
           eq(jobApplications.id, applicationId),
           eq(jobApplications.applicant_id, req.user?.id!)
-        ))
-        .limit(1);
+        )
+      });
 
       if (!application) {
         return res.status(404).json({ error: "Application not found" });
