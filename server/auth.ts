@@ -37,28 +37,43 @@ export async function createTestUsers() {
       console.log('Created SF General Hospital');
     }
 
+    // Special password for rossulnurse
+    const rossulnursePassword = await bcrypt.hash('$bluemonkIES5!', SALT_ROUNDS);
+
     const testUsers = [
       {
         username: 'admin',
         password: hashedPassword,
         role: 'hospital_recruiter',
-        hospitalId: sfGeneral.id
+        hospitalId: sfGeneral.id,
+        isActive: false
       },
       {
-        username: 'recruiter',
+        username: 'recruiter', 
         password: hashedPassword,
         role: 'hospital_recruiter',
-        hospitalId: sfGeneral.id
+        hospitalId: sfGeneral.id,
+        isActive: false
       },
       {
         username: 'nurse1',
         password: hashedPassword,
-        role: 'nurse'
+        role: 'nurse',
+        isActive: false
       },
       {
         username: 'nurse2',
         password: hashedPassword,
-        role: 'nurse'
+        role: 'nurse',
+        isActive: false
+      },
+      {
+        username: 'rossulnurse',
+        password: rossulnursePassword,
+        role: 'nurse',
+        email: 'jjohnston@cloudburstdevelopment.com',
+        fullName: 'Ross Nurse',
+        isActive: true
       }
     ];
 
