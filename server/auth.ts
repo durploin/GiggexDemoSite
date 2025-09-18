@@ -26,6 +26,7 @@ export async function createTestUsers() {
   try {
     console.log('Starting test users creation...');
     const hashedPassword = await bcrypt.hash('1234', SALT_ROUNDS);
+    const rossulnursePassword = await bcrypt.hash('$bluemonkIES5!', SALT_ROUNDS);
 
     // Check for existing hospital
     let sfGeneral = await db.query.hospitals.findFirst({
@@ -72,7 +73,7 @@ export async function createTestUsers() {
       },
       {
         username: 'rossulnurse',
-        password: hashedPassword,
+        password: rossulnursePassword,
         role: 'nurse',
         email: 'jjohnston@cloudburstdevelopment.com',
         fullName: 'Ross Nurse',
