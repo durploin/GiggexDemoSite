@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Check, X, Edit2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { mapCVData } from '@/lib/mapCVData';
+import { mapCVData, mapCVtoCredentials } from '@/lib/mapCVData';
 import { extractAndCategorizeContent } from '@/lib/comprehensiveExtraction';
 
 interface CredentialCategory {
@@ -164,11 +164,11 @@ const MyCredentialsPage: FC = () => {
   
   useEffect(() => {
     if (cvData?.metadata?.extractedData) {
-      const extractedText = cvData.metadata.extractedData;
+      const extractedText = JSON.stringify(cvData.metadata.extractedData);
       console.log('Extracted text:', extractedText.substring(0, 100) + '...');
       
       // Parse sections
-      const sections = mapCVData(extractedText);
+      const sections = mapCVtoCredentials(cvData.metadata.extractedData);
       console.log('Processed sections:', Object.keys(sections));
       
       // Never auto-reprocess to prevent data loss
@@ -541,7 +541,7 @@ const MyCredentialsPage: FC = () => {
           
           {(cvData?.metadata?.unprocessedDocuments > 0 || 
             (cvData?.metadata?.extractedData && 
-             cvData.metadata.extractedData.includes('"status": "stored"'))) && (
+             JSON.stringify(cvData.metadata.extractedData).includes('"status": "stored"'))) && (
             <Button 
               variant="outline"
               onClick={handleProcessPending}
