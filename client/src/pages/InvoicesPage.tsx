@@ -1,7 +1,7 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Receipt, Calendar, DollarSign, Clock, MapPin, Building2, FileText } from 'lucide-react';
+import { useState, useEffect } from 'react';
 
 interface Invoice {
   id: number;
@@ -291,103 +291,101 @@ const calculateDaysRange = (dateFrom: string, dateTo: string) => {
   return diffDays + 1;
 };
 
-export default function InvoicesPage() {
+interface InvoiceCardProps {
+  invoice: Invoice;
+  expandAll: boolean;
+}
+
+function InvoiceCard({ invoice, expandAll }: InvoiceCardProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  useEffect(() => {
+    setIsExpanded(expandAll);
+  }, [expandAll]);
+
+  const toggleCard = (e: React.MouseEvent) => {
+    if (!(e.target instanceof HTMLButtonElement)) {
+      setIsExpanded(!isExpanded);
+    }
+  };
+
   return (
-    <div className="container mx-auto py-6 space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold">My Invoices</h1>
-          <p className="text-muted-foreground mt-1">Track your billing and payment history</p>
+    <div
+      className="border rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
+      onClick={toggleCard}
+    >
+      <div className="px-4 py-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-medium">{invoice.period} Invoice</h3>
+              <span className="text-sm font-medium text-primary">
+                {formatCurrency(invoice.amount)}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 mt-1">
+              <p className="text-xs text-muted-foreground">{invoice.hospitalName}</p>
+              <Badge className={getStatusColor(invoice.status)}>
+                <span className="mr-1">{getStatusIcon(invoice.status)}</span>
+                {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
+              </Badge>
+            </div>
+          </div>
+          <div className="flex flex-col items-end gap-1">
+            <span className="px-2.5 py-0.5 text-xs rounded-full bg-blue-50 text-blue-600">
+              {invoice.invoiceNumber}
+            </span>
+            <span className="px-2.5 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
+              {invoice.contractNumber}
+            </span>
+          </div>
         </div>
-        <Button variant="outline">
-          <Receipt className="mr-2 h-4 w-4" />
-          Download All
-        </Button>
-      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {fakeInvoices.map((invoice) => (
-          <Card key={invoice.id} className="hover:shadow-lg transition-all duration-200 border-l-4 border-l-primary/20">
-            <CardHeader className="pb-3">
-              <div className="flex justify-between items-start mb-2">
-                <Badge className={getStatusColor(invoice.status)}>
-                  <span className="mr-1">{getStatusIcon(invoice.status)}</span>
-                  {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
-                </Badge>
-                <span className="text-xs text-muted-foreground">{invoice.invoiceNumber}</span>
-              </div>
-              <CardTitle className="text-lg leading-tight flex items-center gap-2">
-                <FileText className="h-5 w-5" />
-                {invoice.period} Invoice
-              </CardTitle>
-              <div className="flex items-center text-sm text-muted-foreground mt-1">
-                <Building2 className="h-4 w-4 mr-1" />
-                {invoice.hospitalName}
-              </div>
-              <div className="flex items-center text-sm text-muted-foreground">
-                <MapPin className="h-4 w-4 mr-1" />
-                {invoice.location}
-              </div>
-              <div className="text-xs text-muted-foreground">
-                Contract: {invoice.contractNumber}
-              </div>
-            </CardHeader>
-            
-            <CardContent className="space-y-4">
-              <div className="text-center bg-primary/5 rounded-lg p-3">
-                <div className="text-2xl font-bold text-primary">{formatCurrency(invoice.amount)}</div>
-                <div className="text-sm text-muted-foreground">Total Amount</div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <div className="flex items-center space-x-2">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    <div>
-                      <p className="text-lg font-semibold">{invoice.hoursWorked}h</p>
-                      <p className="text-xs text-muted-foreground">Hours Worked</p>
-                    </div>
-                  </div>
+        {isExpanded && (
+          <div className="pt-4">
+            <div className="space-y-3">
+              <div className="grid gap-2">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Building2 className="h-3.5 w-3.5" />
+                  <span>{invoice.hospitalName}</span>
                 </div>
-                
-                <div>
-                  <div className="flex items-center space-x-2">
-                    <DollarSign className="h-4 w-4 text-muted-foreground" />
-                    <div>
-                      <p className="text-lg font-semibold">${invoice.hourlyRate}/hr</p>
-                      <p className="text-xs text-muted-foreground">Rate</p>
-                    </div>
-                  </div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <MapPin className="h-3.5 w-3.5" />
+                  <span>{invoice.location}</span>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Clock className="h-3.5 w-3.5" />
+                  <span>{invoice.hoursWorked} hours worked</span>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <DollarSign className="h-3.5 w-3.5" />
+                  <span>${invoice.hourlyRate}/hr</span>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <div className="flex items-center space-x-2">
-                  <Calendar className="h-4 w-4 text-muted-foreground" />
-                  <div className="text-sm">
-                    <span className="font-medium">Period:</span> {new Date(invoice.dateFrom).toLocaleDateString()} - {new Date(invoice.dateTo).toLocaleDateString()}
-                  </div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Calendar className="h-3.5 w-3.5" />
+                  <span>Period: {new Date(invoice.dateFrom).toLocaleDateString()} - {new Date(invoice.dateTo).toLocaleDateString()}</span>
                 </div>
-                
-                <div className="text-xs text-muted-foreground ml-6">
+                <div className="text-xs text-muted-foreground ml-5">
                   {calculateDaysRange(invoice.dateFrom, invoice.dateTo)} days
                 </div>
-
-                <div className="flex items-center space-x-2">
-                  <Calendar className="h-4 w-4 text-muted-foreground" />
-                  <div className="text-sm">
-                    <span className="font-medium">Due:</span> {new Date(invoice.dueDate).toLocaleDateString()}
-                  </div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Calendar className="h-3.5 w-3.5" />
+                  <span>Issued: {new Date(invoice.issuedDate).toLocaleDateString()}</span>
                 </div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Calendar className="h-3.5 w-3.5" />
+                  <span>Due: {new Date(invoice.dueDate).toLocaleDateString()}</span>
+                </div>
+                {invoice.paidDate && (
+                  <div className="flex items-center gap-2 text-xs text-green-600">
+                    <Calendar className="h-3.5 w-3.5" />
+                    <span>Paid: {new Date(invoice.paidDate).toLocaleDateString()}</span>
+                  </div>
+                )}
               </div>
-
-              {invoice.paidDate && (
-                <div className="bg-green-50 border border-green-200 rounded-lg p-2">
-                  <div className="text-sm text-green-800">
-                    <span className="font-medium">✓ Paid:</span> {new Date(invoice.paidDate).toLocaleDateString()}
-                  </div>
-                </div>
-              )}
 
               {invoice.notes && (
                 <div className="bg-gray-50 border rounded-lg p-2">
@@ -397,11 +395,51 @@ export default function InvoicesPage() {
                 </div>
               )}
 
-              <div className="text-xs text-muted-foreground pt-2 border-t">
-                Issued: {new Date(invoice.issuedDate).toLocaleDateString()}
+              <div className="pt-2 border-t">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm font-medium text-muted-foreground">Total Amount</span>
+                  <span className="text-lg font-bold text-primary">{formatCurrency(invoice.amount)}</span>
+                </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function InvoicesPage() {
+  const [expandAll, setExpandAll] = useState(false);
+  
+  return (
+    <div className="container mx-auto py-6 space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold">My Invoices</h1>
+          <p className="text-muted-foreground mt-1">Track your billing and payment history</p>
+        </div>
+        <div className="flex gap-2">
+          <Button 
+            variant="outline"
+            onClick={() => setExpandAll(!expandAll)}
+          >
+            {expandAll ? 'Collapse All' : 'Expand All'}
+          </Button>
+          <Button variant="outline">
+            <Receipt className="mr-2 h-4 w-4" />
+            Download All
+          </Button>
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        {fakeInvoices.map((invoice) => (
+          <InvoiceCard 
+            key={invoice.id} 
+            invoice={invoice} 
+            expandAll={expandAll}
+          />
         ))}
       </div>
     </div>
