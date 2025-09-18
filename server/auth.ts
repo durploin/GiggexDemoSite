@@ -108,6 +108,12 @@ export async function createTestUsers() {
 
 export async function seedRossulnurseData() {
   try {
+    // Only seed demo data if explicitly enabled
+    if (process.env.ENABLE_DEMO_SEEDING !== 'true') {
+      console.log('Demo seeding disabled, skipping');
+      return;
+    }
+    
     console.log('Starting rossulnurse demo data seeding...');
     
     // Get rossulnurse user
@@ -120,97 +126,133 @@ export async function seedRossulnurseData() {
       return;
     }
     
-    // Check if rossulnurse already has demo data
-    const existingCredentials = await db.query.credentials.findFirst({
-      where: eq(credentials.userId, rossulnurse.id)
+    // Ensure required lookup tables have data
+    await ensureLookupTables();
+    
+    // Upsert specialties for rossulnurse
+    await upsertUserSpecialties(rossulnurse.id);
+    
+    // Upsert shift preferences for rossulnurse  
+    await upsertUserShiftTypes(rossulnurse.id);
+    
+    // Upsert demo credentials for rossulnurse
+    await upsertDemoCredentials(rossulnurse.id);
+    
+    console.log('Demo data seeding completed for rossulnurse');
+  } catch (error) {
+    console.error('Error seeding rossulnurse demo data:', error);
+    // Don't throw - this is non-critical for app functionality
+  }
+}
+
+async function ensureLookupTables() {
+  // Ensure specialties exist
+  const requiredSpecialties = ['Critical Care', 'Emergency Medicine'];
+  for (const specialtyName of requiredSpecialties) {
+    await db.insert(specialties).values({ name: specialtyName }).onConflictDoNothing();
+  }
+  
+  // Ensure shift types exist
+  const requiredShiftTypes = ['Night', 'Rotating', 'Day'];
+  for (const shiftName of requiredShiftTypes) {
+    await db.insert(shiftTypes).values({ name: shiftName }).onConflictDoNothing();
+  }
+  
+  // Ensure credential categories exist
+  const requiredCategories = ['Identification', 'Education', 'Licenses', 'Certifications', 'Professional Experience'];
+  for (const categoryName of requiredCategories) {
+    await db.insert(credentialCategories).values({ name: categoryName }).onConflictDoNothing();
+  }
+}
+
+async function upsertUserSpecialties(userId: number) {
+  const criticalCareSpecialty = await db.query.specialties.findFirst({
+    where: eq(specialties.name, 'Critical Care')
+  });
+  const emergencySpecialty = await db.query.specialties.findFirst({
+    where: eq(specialties.name, 'Emergency Medicine')
+  });
+  
+  if (criticalCareSpecialty) {
+    await db.insert(userSpecialties).values({
+      userId,
+      specialtyId: criticalCareSpecialty.id
+    }).onConflictDoNothing();
+  }
+  
+  if (emergencySpecialty) {
+    await db.insert(userSpecialties).values({
+      userId,
+      specialtyId: emergencySpecialty.id
+    }).onConflictDoNothing();
+  }
+}
+
+async function upsertUserShiftTypes(userId: number) {
+  const nightShift = await db.query.shiftTypes.findFirst({
+    where: eq(shiftTypes.name, 'Night')
+  });
+  const rotatingShift = await db.query.shiftTypes.findFirst({
+    where: eq(shiftTypes.name, 'Rotating')
+  });
+  
+  if (nightShift) {
+    await db.insert(userShiftTypes).values({
+      userId,
+      shiftTypeId: nightShift.id,
+      isPrimary: false
+    }).onConflictDoNothing();
+  }
+  
+  if (rotatingShift) {
+    await db.insert(userShiftTypes).values({
+      userId,
+      shiftTypeId: rotatingShift.id,
+      isPrimary: true
+    }).onConflictDoNothing();
+  }
+}
+
+async function upsertDemoCredentials(userId: number) {
+  const credentialData = [
+    { name: 'Identification', data: 'Name: Elizabeth Glynn, BSN, RN\nEmail: betsy.glynn1@gmail.com\nPhone: 631.560.5226\nLicense: NY RN 123456' },
+    { name: 'Education', data: 'Bachelor of Science in Nursing (BSN) Cum Laude - George Washington University (August 2018)\nBachelor of Arts in English (BA) - College of the Holy Cross (May 2016)' },
+    { name: 'Licenses', data: 'New York State RN License #123456\nExpires: 12/31/2025\nStatus: Active' },
+    { name: 'Certifications', data: 'BLS (Basic Life Support) - American Heart Association\nACLS (Advanced Cardiac Life Support) - American Heart Association\nPALS (Pediatric Advanced Life Support) - American Heart Association' },
+    { name: 'Professional Experience', data: 'Critical Care Nurse - Mount Sinai Hospital (2019-Present)\nEmergency Department Nurse - NYU Langone (2018-2019)\n5+ years of experience in high-acuity settings' }
+  ];
+  
+  for (const credData of credentialData) {
+    const category = await db.query.credentialCategories.findFirst({
+      where: eq(credentialCategories.name, credData.name)
     });
     
-    if (existingCredentials) {
-      console.log('Rossulnurse already has demo data, skipping seeding');
-      return;
-    }
-    
-    console.log('Creating demo data for rossulnurse...');
-    
-    // Add user specialties (Critical Care and Emergency Medicine)
-    const criticalCareSpecialty = await db.query.specialties.findFirst({
-      where: eq(specialties.name, 'Critical Care')
-    });
-    const emergencySpecialty = await db.query.specialties.findFirst({
-      where: eq(specialties.name, 'Emergency Medicine')
-    });
-    
-    if (criticalCareSpecialty) {
-      await db.insert(userSpecialties).values({
-        userId: rossulnurse.id,
-        specialtyId: criticalCareSpecialty.id
-      }).onConflictDoNothing();
-    }
-    
-    if (emergencySpecialty) {
-      await db.insert(userSpecialties).values({
-        userId: rossulnurse.id,
-        specialtyId: emergencySpecialty.id
-      }).onConflictDoNothing();
-    }
-    
-    // Add shift preferences
-    const nightShift = await db.query.shiftTypes.findFirst({
-      where: eq(shiftTypes.name, 'Night')
-    });
-    const rotatingShift = await db.query.shiftTypes.findFirst({
-      where: eq(shiftTypes.name, 'Rotating')
-    });
-    
-    if (nightShift) {
-      await db.insert(userShiftTypes).values({
-        userId: rossulnurse.id,
-        shiftTypeId: nightShift.id,
-        isPrimary: false
-      }).onConflictDoNothing();
-    }
-    
-    if (rotatingShift) {
-      await db.insert(userShiftTypes).values({
-        userId: rossulnurse.id,
-        shiftTypeId: rotatingShift.id,
-        isPrimary: true
-      }).onConflictDoNothing();
-    }
-    
-    // Create demo credentials across different categories
-    const credentialCategs = await db.query.credentialCategories.findMany();
-    const createdCredentials = [];
-    
-    // Create demo credentials for key categories
-    const credentialData = [
-      { name: 'Identification', data: 'Name: Elizabeth Glynn, BSN, RN\nEmail: betsy.glynn1@gmail.com\nPhone: 631.560.5226\nLicense: NY RN 123456' },
-      { name: 'Education', data: 'Bachelor of Science in Nursing (BSN) Cum Laude - George Washington University (August 2018)\nBachelor of Arts in English (BA) - College of the Holy Cross (May 2016)' },
-      { name: 'Licenses', data: 'New York State RN License #123456\nExpires: 12/31/2025\nStatus: Active' },
-      { name: 'Certifications', data: 'BLS (Basic Life Support) - American Heart Association\nACLS (Advanced Cardiac Life Support) - American Heart Association\nPALS (Pediatric Advanced Life Support) - American Heart Association' },
-      { name: 'Professional Experience', data: 'Critical Care Nurse - Mount Sinai Hospital (2019-Present)\nEmergency Department Nurse - NYU Langone (2018-2019)\n5+ years of experience in high-acuity settings' }
-    ];
-    
-    for (const credData of credentialData) {
-      const category = credentialCategs.find(cat => cat.name === credData.name);
-      if (category) {
+    if (category) {
+      // Check if this specific credential already exists
+      const existingCredential = await db.query.credentials.findFirst({
+        where: and(
+          eq(credentials.userId, userId),
+          eq(credentials.categoryId, category.id),
+          eq(credentials.data, credData.data)
+        )
+      });
+      
+      if (!existingCredential) {
         const [credential] = await db.insert(credentials).values({
-          userId: rossulnurse.id,
+          userId,
           categoryId: category.id,
           data: credData.data,
           status: 'active',
           verificationStatus: 'verified'
         }).returning();
         
-        createdCredentials.push(credential);
-        
-        // Create a demo document for this credential
+        // Create a demo document metadata-only (no actual file)
         await db.insert(credentialDocuments).values({
           credentialId: credential.id,
           documentType: 'cv',
-          filename: `${credData.name.toLowerCase().replace(' ', '_')}_demo.pdf`,
+          filename: `${credData.name.toLowerCase().replace(/\s+/g, '_')}_demo.pdf`,
           mimeType: 'application/pdf',
-          filePath: `demo/${credData.name.toLowerCase().replace(' ', '_')}.pdf`,
+          filePath: null, // No actual file - metadata only
           metadata: {
             extractedData: {
               category: credData.name,
@@ -221,11 +263,6 @@ export async function seedRossulnurseData() {
         });
       }
     }
-    
-    console.log(`Created ${createdCredentials.length} demo credentials and documents for rossulnurse`);
-  } catch (error) {
-    console.error('Error seeding rossulnurse demo data:', error);
-    // Don't throw - this is non-critical for app functionality
   }
 }
 
