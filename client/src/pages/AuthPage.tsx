@@ -62,14 +62,13 @@ export default function AuthPage() {
       const result = await login({
         username: values.username,
         password: values.password,
-        rememberMe: values.rememberMe,
       });
 
       if (!result.ok) {
         toast({
           variant: "destructive",
           title: "Login failed",
-          description: "Please try password: '1234' for test accounts",
+          description: "Invalid username or password. Please try again.",
         });
       }
     } catch (error) {
