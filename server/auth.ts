@@ -139,6 +139,9 @@ export async function seedRossulnurseData() {
     // Upsert demo credentials for rossulnurse
     await upsertDemoCredentials(rossulnurse.id);
     
+    // Upsert demo job applications for rossulnurse
+    await upsertDemoJobApplications(rossulnurse.id);
+    
     console.log('Demo data seeding completed for rossulnurse');
   } catch (error) {
     console.error('Error seeding rossulnurse demo data:', error);
@@ -265,6 +268,49 @@ async function upsertDemoCredentials(userId: number) {
       }
     }
   }
+}
+
+async function upsertDemoJobApplications(userId: number) {
+  // Check if rossulnurse already has applications
+  const existingApplications = await db.query.jobApplications.findMany({
+    where: eq(jobApplications.applicantId, userId)
+  });
+  
+  if (existingApplications.length > 0) {
+    console.log(`Rossulnurse already has ${existingApplications.length} job applications, skipping demo applications`);
+    return;
+  }
+  
+  // Get some sample job listings for demo applications
+  const jobListings = await db.query.jobListings.findMany({
+    where: eq(jobListings.isDeleted, false),
+    limit: 3,
+    orderBy: [jobListings.postedAt]
+  });
+  
+  const applicationStatuses = ['pending', 'under_review', 'rejected'];
+  const coverLetters = [
+    'Dear Hiring Manager,\n\nI am excited to apply for this critical care position. My 5+ years of experience in high-acuity settings has prepared me well for this role. I am particularly drawn to your facility\'s commitment to patient-centered care.\n\nBest regards,\nElizabeth Glynn',
+    'Hello,\n\nI am interested in this emergency medicine position. My background includes extensive experience in fast-paced emergency departments, and I hold current certifications in BLS, ACLS, and PALS.\n\nThank you for your consideration,\nElizabeth Glynn',
+    'Dear Team,\n\nI would like to be considered for this nursing position. My clinical experience and dedication to patient care make me a strong candidate for your team.\n\nSincerely,\nElizabeth Glynn'
+  ];
+  
+  // Create demo applications for different job listings
+  for (let i = 0; i < Math.min(jobListings.length, 3); i++) {
+    const jobListing = jobListings[i];
+    const status = applicationStatuses[i];
+    const coverLetter = coverLetters[i];
+    
+    await db.insert(jobApplications).values({
+      applicantId: userId,
+      jobListingId: jobListing.id,
+      status,
+      coverLetter,
+      appliedAt: new Date(Date.now() - (i + 1) * 24 * 60 * 60 * 1000) // Applied 1-3 days ago
+    }).onConflictDoNothing();
+  }
+  
+  console.log(`Created ${Math.min(jobListings.length, 3)} demo job applications for rossulnurse`);
 }
 
 export function setupAuth(app: Express) {
