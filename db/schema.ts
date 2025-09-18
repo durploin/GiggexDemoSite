@@ -67,6 +67,7 @@ export const users = pgTable("users", {
   defaultRadius: integer("default_radius").default(50),
   preferred_city_id: integer("preferred_city_id").references(() => cities.id),
   preferredShiftTypeId: integer("preferred_shift_type_id").references(() => shiftTypes.id),
+  isActive: boolean("is_active").notNull().default(true),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
