@@ -4,7 +4,12 @@ import { type Express } from "express";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 import bcrypt from "bcrypt";
-import { users, hospitals, insertUserSchema, type SelectUser } from "@db/schema";
+import { 
+  users, hospitals, insertUserSchema, type SelectUser, 
+  specialties, userSpecialties, userShiftTypes, shiftTypes,
+  credentials, credentialDocuments, credentialCategories,
+  jobApplications, jobListings
+} from "@db/schema";
 import { db } from "@db";
 import { eq, and } from "drizzle-orm";
 
@@ -101,6 +106,129 @@ export async function createTestUsers() {
   }
 }
 
+export async function seedRossulnurseData() {
+  try {
+    console.log('Starting rossulnurse demo data seeding...');
+    
+    // Get rossulnurse user
+    const rossulnurse = await db.query.users.findFirst({
+      where: eq(users.username, 'rossulnurse')
+    });
+    
+    if (!rossulnurse) {
+      console.log('Rossulnurse not found, skipping demo data seeding');
+      return;
+    }
+    
+    // Check if rossulnurse already has demo data
+    const existingCredentials = await db.query.credentials.findFirst({
+      where: eq(credentials.userId, rossulnurse.id)
+    });
+    
+    if (existingCredentials) {
+      console.log('Rossulnurse already has demo data, skipping seeding');
+      return;
+    }
+    
+    console.log('Creating demo data for rossulnurse...');
+    
+    // Add user specialties (Critical Care and Emergency Medicine)
+    const criticalCareSpecialty = await db.query.specialties.findFirst({
+      where: eq(specialties.name, 'Critical Care')
+    });
+    const emergencySpecialty = await db.query.specialties.findFirst({
+      where: eq(specialties.name, 'Emergency Medicine')
+    });
+    
+    if (criticalCareSpecialty) {
+      await db.insert(userSpecialties).values({
+        userId: rossulnurse.id,
+        specialtyId: criticalCareSpecialty.id
+      }).onConflictDoNothing();
+    }
+    
+    if (emergencySpecialty) {
+      await db.insert(userSpecialties).values({
+        userId: rossulnurse.id,
+        specialtyId: emergencySpecialty.id
+      }).onConflictDoNothing();
+    }
+    
+    // Add shift preferences
+    const nightShift = await db.query.shiftTypes.findFirst({
+      where: eq(shiftTypes.name, 'Night')
+    });
+    const rotatingShift = await db.query.shiftTypes.findFirst({
+      where: eq(shiftTypes.name, 'Rotating')
+    });
+    
+    if (nightShift) {
+      await db.insert(userShiftTypes).values({
+        userId: rossulnurse.id,
+        shiftTypeId: nightShift.id,
+        isPrimary: false
+      }).onConflictDoNothing();
+    }
+    
+    if (rotatingShift) {
+      await db.insert(userShiftTypes).values({
+        userId: rossulnurse.id,
+        shiftTypeId: rotatingShift.id,
+        isPrimary: true
+      }).onConflictDoNothing();
+    }
+    
+    // Create demo credentials across different categories
+    const credentialCategs = await db.query.credentialCategories.findMany();
+    const createdCredentials = [];
+    
+    // Create demo credentials for key categories
+    const credentialData = [
+      { name: 'Identification', data: 'Name: Elizabeth Glynn, BSN, RN\nEmail: betsy.glynn1@gmail.com\nPhone: 631.560.5226\nLicense: NY RN 123456' },
+      { name: 'Education', data: 'Bachelor of Science in Nursing (BSN) Cum Laude - George Washington University (August 2018)\nBachelor of Arts in English (BA) - College of the Holy Cross (May 2016)' },
+      { name: 'Licenses', data: 'New York State RN License #123456\nExpires: 12/31/2025\nStatus: Active' },
+      { name: 'Certifications', data: 'BLS (Basic Life Support) - American Heart Association\nACLS (Advanced Cardiac Life Support) - American Heart Association\nPALS (Pediatric Advanced Life Support) - American Heart Association' },
+      { name: 'Professional Experience', data: 'Critical Care Nurse - Mount Sinai Hospital (2019-Present)\nEmergency Department Nurse - NYU Langone (2018-2019)\n5+ years of experience in high-acuity settings' }
+    ];
+    
+    for (const credData of credentialData) {
+      const category = credentialCategs.find(cat => cat.name === credData.name);
+      if (category) {
+        const [credential] = await db.insert(credentials).values({
+          userId: rossulnurse.id,
+          categoryId: category.id,
+          data: credData.data,
+          status: 'active',
+          verificationStatus: 'verified'
+        }).returning();
+        
+        createdCredentials.push(credential);
+        
+        // Create a demo document for this credential
+        await db.insert(credentialDocuments).values({
+          credentialId: credential.id,
+          documentType: 'cv',
+          filename: `${credData.name.toLowerCase().replace(' ', '_')}_demo.pdf`,
+          mimeType: 'application/pdf',
+          filePath: `demo/${credData.name.toLowerCase().replace(' ', '_')}.pdf`,
+          metadata: {
+            extractedData: {
+              category: credData.name,
+              content: credData.data,
+              processingStatus: 'completed'
+            }
+          }
+        });
+      }
+    }
+    
+    console.log(`Created ${createdCredentials.length} demo credentials and documents for rossulnurse`);
+  } catch (error) {
+    console.error('Error seeding rossulnurse demo data:', error);
+    // Don't throw - this is non-critical for app functionality
+  }
+}
+
 export function setupAuth(app: Express) {
   const MemoryStore = createMemoryStore(session);
   const sessionSettings: session.SessionOptions = {
@@ -128,7 +256,9 @@ export function setupAuth(app: Express) {
   app.use(passport.session());
 
   // Create test users after database is initialized
-  createTestUsers().catch(console.error);
+  createTestUsers()
+    .then(() => seedRossulnurseData())
+    .catch(console.error);
 
   passport.use(
     new LocalStrategy(async (username, password, done) => {
