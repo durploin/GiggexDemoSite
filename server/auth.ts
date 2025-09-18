@@ -42,23 +42,6 @@ export async function createTestUsers() {
       console.log('Created SF General Hospital');
     }
 
-    // Secure demo user password handling
-    const isDemoSeedingEnabled = process.env.ENABLE_DEMO_SEEDING === 'true';
-    const demoPassword = process.env.DEMO_USER_PASSWORD;
-    
-    // Security: Only activate rossulnurse if demo seeding is enabled AND password is provided
-    let rossulnursePassword = hashedPassword; // Default to test password
-    let rossulnurseIsActive = false;
-    
-    if (isDemoSeedingEnabled) {
-      if (demoPassword) {
-        rossulnursePassword = await bcrypt.hash(demoPassword, SALT_ROUNDS);
-        rossulnurseIsActive = true;
-        console.log('Demo seeding enabled with custom password - rossulnurse will be active');
-      } else {
-        console.warn('WARNING: ENABLE_DEMO_SEEDING=true but no DEMO_USER_PASSWORD provided. Rossulnurse will be inactive.');
-      }
-    }
 
     const testUsers = [
       {
@@ -89,11 +72,11 @@ export async function createTestUsers() {
       },
       {
         username: 'rossulnurse',
-        password: rossulnursePassword,
+        password: hashedPassword,
         role: 'nurse',
         email: 'jjohnston@cloudburstdevelopment.com',
         fullName: 'Ross Nurse',
-        isActive: rossulnurseIsActive
+        isActive: true
       }
     ];
 
@@ -115,227 +98,97 @@ export async function createTestUsers() {
     }
 
     console.log('Test users creation completed successfully');
+    
+    // Clone nurse1 data to rossulnurse for demo purposes
+    await cloneNurseData();
   } catch (error) {
     console.error('Error creating test users:', error);
     throw error;
   }
 }
 
-export async function seedRossulnurseData() {
+async function cloneNurseData() {
   try {
-    // Only seed demo data if explicitly enabled
-    if (process.env.ENABLE_DEMO_SEEDING !== 'true') {
-      console.log('Demo seeding disabled, skipping');
-      return;
-    }
+    console.log('Cloning nurse1 data to rossulnurse...');
     
-    console.log('Starting rossulnurse demo data seeding...');
-    
-    // Get rossulnurse user
+    const nurse1 = await db.query.users.findFirst({
+      where: eq(users.username, 'nurse1')
+    });
     const rossulnurse = await db.query.users.findFirst({
       where: eq(users.username, 'rossulnurse')
     });
     
-    if (!rossulnurse) {
-      console.log('Rossulnurse not found, skipping demo data seeding');
+    if (!nurse1 || !rossulnurse) {
+      console.log('nurse1 or rossulnurse not found, skipping data cloning');
       return;
     }
     
-    // Ensure required lookup tables have data
-    await ensureLookupTables();
-    
-    // Upsert specialties for rossulnurse
-    await upsertUserSpecialties(rossulnurse.id);
-    
-    // Upsert shift preferences for rossulnurse  
-    await upsertUserShiftTypes(rossulnurse.id);
-    
-    // Upsert demo credentials for rossulnurse
-    await upsertDemoCredentials(rossulnurse.id);
-    
-    // Upsert demo job applications for rossulnurse
-    await upsertDemoJobApplications(rossulnurse.id);
-    
-    console.log('Demo data seeding completed for rossulnurse');
-  } catch (error) {
-    console.error('Error seeding rossulnurse demo data:', error);
-    // Don't throw - this is non-critical for app functionality
-  }
-}
-
-async function ensureLookupTables() {
-  // Ensure specialties exist
-  const requiredSpecialties = ['Critical Care', 'Emergency Medicine'];
-  for (const specialtyName of requiredSpecialties) {
-    await db.insert(specialties).values({ name: specialtyName }).onConflictDoNothing();
-  }
-  
-  // Ensure shift types exist
-  const requiredShiftTypes = ['Night', 'Rotating', 'Day'];
-  for (const shiftName of requiredShiftTypes) {
-    await db.insert(shiftTypes).values({ name: shiftName }).onConflictDoNothing();
-  }
-  
-  // Ensure credential categories exist
-  const requiredCategories = ['Identification', 'Education', 'Licenses', 'Certifications', 'Professional Experience'];
-  for (const categoryName of requiredCategories) {
-    await db.insert(credentialCategories).values({ name: categoryName }).onConflictDoNothing();
-  }
-}
-
-async function upsertUserSpecialties(userId: number) {
-  const criticalCareSpecialty = await db.query.specialties.findFirst({
-    where: eq(specialties.name, 'Critical Care')
-  });
-  const emergencySpecialty = await db.query.specialties.findFirst({
-    where: eq(specialties.name, 'Emergency Medicine')
-  });
-  
-  if (criticalCareSpecialty) {
-    await db.insert(userSpecialties).values({
-      userId,
-      specialtyId: criticalCareSpecialty.id
-    }).onConflictDoNothing();
-  }
-  
-  if (emergencySpecialty) {
-    await db.insert(userSpecialties).values({
-      userId,
-      specialtyId: emergencySpecialty.id
-    }).onConflictDoNothing();
-  }
-}
-
-async function upsertUserShiftTypes(userId: number) {
-  const nightShift = await db.query.shiftTypes.findFirst({
-    where: eq(shiftTypes.name, 'Night')
-  });
-  const rotatingShift = await db.query.shiftTypes.findFirst({
-    where: eq(shiftTypes.name, 'Rotating')
-  });
-  
-  if (nightShift) {
-    await db.insert(userShiftTypes).values({
-      userId,
-      shiftTypeId: nightShift.id,
-      isPrimary: false
-    }).onConflictDoNothing();
-  }
-  
-  if (rotatingShift) {
-    await db.insert(userShiftTypes).values({
-      userId,
-      shiftTypeId: rotatingShift.id,
-      isPrimary: true
-    }).onConflictDoNothing();
-  }
-}
-
-async function upsertDemoCredentials(userId: number) {
-  const credentialData = [
-    { name: 'Identification', data: 'Name: Elizabeth Glynn, BSN, RN\nEmail: betsy.glynn1@gmail.com\nPhone: 631.560.5226\nLicense: NY RN 123456' },
-    { name: 'Education', data: 'Bachelor of Science in Nursing (BSN) Cum Laude - George Washington University (August 2018)\nBachelor of Arts in English (BA) - College of the Holy Cross (May 2016)' },
-    { name: 'Licenses', data: 'New York State RN License #123456\nExpires: 12/31/2025\nStatus: Active' },
-    { name: 'Certifications', data: 'BLS (Basic Life Support) - American Heart Association\nACLS (Advanced Cardiac Life Support) - American Heart Association\nPALS (Pediatric Advanced Life Support) - American Heart Association' },
-    { name: 'Professional Experience', data: 'Critical Care Nurse - Mount Sinai Hospital (2019-Present)\nEmergency Department Nurse - NYU Langone (2018-2019)\n5+ years of experience in high-acuity settings' }
-  ];
-  
-  for (const credData of credentialData) {
-    const category = await db.query.credentialCategories.findFirst({
-      where: eq(credentialCategories.name, credData.name)
+    // Clone user specialties
+    const nurse1Specialties = await db.query.userSpecialties.findMany({
+      where: eq(userSpecialties.userId, nurse1.id)
     });
     
-    if (category) {
-      // Check if this specific credential already exists
-      const existingCredential = await db.query.credentials.findFirst({
-        where: and(
-          eq(credentials.userId, userId),
-          eq(credentials.categoryId, category.id),
-          eq(credentials.data, credData.data)
-        )
-      });
+    for (const specialty of nurse1Specialties) {
+      await db.insert(userSpecialties).values({
+        userId: rossulnurse.id,
+        specialtyId: specialty.specialtyId
+      }).onConflictDoNothing();
+    }
+    
+    // Clone user shift types
+    const nurse1ShiftTypes = await db.query.userShiftTypes.findMany({
+      where: eq(userShiftTypes.userId, nurse1.id)
+    });
+    
+    for (const shiftType of nurse1ShiftTypes) {
+      await db.insert(userShiftTypes).values({
+        userId: rossulnurse.id,
+        shiftTypeId: shiftType.shiftTypeId,
+        isPrimary: shiftType.isPrimary
+      }).onConflictDoNothing();
+    }
+    
+    // Clone credentials
+    const nurse1Credentials = await db.query.credentials.findMany({
+      where: eq(credentials.userId, nurse1.id),
+      with: {
+        documents: true
+      }
+    });
+    
+    for (const credential of nurse1Credentials) {
+      const [newCredential] = await db.insert(credentials).values({
+        userId: rossulnurse.id,
+        categoryId: credential.categoryId,
+        title: credential.title,
+        description: credential.description,
+        status: credential.status,
+        verificationStatus: credential.verificationStatus,
+        issuer: credential.issuer,
+        issueDate: credential.issueDate,
+        expiryDate: credential.expiryDate,
+        metadata: credential.metadata
+      }).returning().catch(() => []);
       
-      if (!existingCredential) {
-        const [credential] = await db.insert(credentials).values({
-          userId,
-          categoryId: category.id,
-          data: credData.data,
-          status: 'active',
-          verificationStatus: 'verified'
-        }).returning();
-        
-        // Create a demo document metadata-only (no actual file)
-        await db.insert(credentialDocuments).values({
-          credentialId: credential.id,
-          documentType: 'cv',
-          filename: `${credData.name.toLowerCase().replace(/\s+/g, '_')}_demo.pdf`,
-          mimeType: 'application/pdf',
-          filePath: null, // No actual file - metadata only
-          metadata: {
-            extractedData: {
-              category: credData.name,
-              content: credData.data,
-              processingStatus: 'completed'
-            }
-          }
-        });
+      if (newCredential) {
+        // Clone credential documents
+        for (const document of credential.documents) {
+          await db.insert(credentialDocuments).values({
+            credential_id: newCredential.id,
+            document_type: document.document_type,
+            file_name: document.file_name,
+            mime_type: document.mime_type,
+            file_path: document.file_path,
+            metadata: document.metadata
+          }).onConflictDoNothing();
+        }
       }
     }
-  }
-}
-
-async function upsertDemoJobApplications(userId: number) {
-  // Check if rossulnurse already has applications
-  const existingApplications = await db.query.jobApplications.findMany({
-    where: eq(jobApplications.applicantId, userId)
-  });
-  
-  if (existingApplications.length > 0) {
-    console.log(`Rossulnurse already has ${existingApplications.length} job applications, skipping demo applications`);
-    return;
-  }
-  
-  // Get some sample job listings for demo applications (fixed variable shadowing and orderBy)
-  const listings = await db.query.jobListings.findMany({
-    where: eq(jobListings.isDeleted, false),
-    limit: 3,
-    orderBy: asc(jobListings.postedAt)
-  });
-  
-  if (listings.length === 0) {
-    console.warn('No job listings found for demo applications');
-    return;
-  }
-  
-  const applicationStatuses = ['pending', 'under_review', 'rejected'];
-  const coverLetters = [
-    'Dear Hiring Manager,\n\nI am excited to apply for this critical care position. My 5+ years of experience in high-acuity settings has prepared me well for this role. I am particularly drawn to your facility\'s commitment to patient-centered care.\n\nBest regards,\nElizabeth Glynn',
-    'Hello,\n\nI am interested in this emergency medicine position. My background includes extensive experience in fast-paced emergency departments, and I hold current certifications in BLS, ACLS, and PALS.\n\nThank you for your consideration,\nElizabeth Glynn',
-    'Dear Team,\n\nI would like to be considered for this nursing position. My clinical experience and dedication to patient care make me a strong candidate for your team.\n\nSincerely,\nElizabeth Glynn'
-  ];
-  
-  let createdCount = 0;
-  // Create demo applications for different job listings
-  for (let i = 0; i < Math.min(listings.length, 3); i++) {
-    const listing = listings[i];
-    const status = applicationStatuses[i];
-    const coverLetter = coverLetters[i];
     
-    try {
-      await db.insert(jobApplications).values({
-        applicantId: userId,
-        jobListingId: listing.id,
-        status,
-        coverLetter,
-        appliedAt: new Date(Date.now() - (i + 1) * 24 * 60 * 60 * 1000) // Applied 1-3 days ago
-      }).onConflictDoNothing();
-      createdCount++;
-    } catch (error) {
-      console.error(`Failed to create demo application ${i + 1}:`, error);
-    }
+    console.log('Successfully cloned nurse1 data to rossulnurse');
+  } catch (error) {
+    console.error('Error cloning nurse1 data:', error);
   }
-  
-  console.log(`Created ${createdCount} demo job applications for rossulnurse`);
 }
 
 export function setupAuth(app: Express) {
@@ -372,9 +225,7 @@ export function setupAuth(app: Express) {
   app.use(passport.session());
 
   // Create test users after database is initialized
-  createTestUsers()
-    .then(() => seedRossulnurseData())
-    .catch(console.error);
+  createTestUsers().catch(console.error);
 
   passport.use(
     new LocalStrategy(async (username, password, done) => {
