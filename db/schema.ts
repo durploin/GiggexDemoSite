@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, decimal, jsonb, integer, boolean, pgEnum, uuid } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, decimal, jsonb, integer, boolean, pgEnum, uuid, unique } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { relations } from 'drizzle-orm';
@@ -282,7 +282,9 @@ export const userSpecialties = pgTable("user_specialties", {
   specialtyId: integer("specialty_id").notNull().references(() => specialties.id),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  uniqueUserSpecialty: unique().on(table.userId, table.specialtyId),
+}));
 
 export const userShiftTypes = pgTable("user_shifttypes", {
   id: serial("id").primaryKey(),
