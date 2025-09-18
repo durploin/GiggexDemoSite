@@ -215,31 +215,52 @@ const MyCredentialsPage: FC = () => {
   // Object to store each section's content as arrays of lines
   const sections: Record<string, string[]> = {};
 
+  // Create predefined sections to match database categories (always initialize)
+  const predefinedSections = [
+    "Identification",
+    "Education", 
+    "Licenses",
+    "Certifications",
+    "Professional Experience",
+    "Screening and Health",
+    "Medical Employment",
+    "Insurance",
+    "Teaching",
+    "Payer Credentials",
+    "Skills & Interests",
+    "Compliance",
+    "Professional Activities",
+    "Research",
+    "Additional Qualifications",
+    "Immigration"
+  ];
+  
+  // Always initialize sections
+  predefinedSections.forEach(section => {
+    sections[section] = [];
+  });
+
+  // Handle object extractedData first (modern format)
+  if (cvData?.metadata?.extractedData && typeof cvData.metadata.extractedData === 'object') {
+    try {
+      const mappedSections = mapCVtoCredentials(cvData.metadata.extractedData);
+      
+      // Convert mapped sections from strings to string arrays
+      Object.entries(mappedSections).forEach(([sectionName, content]) => {
+        if (content && predefinedSections.includes(sectionName)) {
+          sections[sectionName] = content.split('\n').map(line => line.trim()).filter(Boolean);
+        }
+      });
+      
+      console.log('Processed object sections:', Object.keys(sections).filter(s => sections[s].length > 0));
+    } catch (error) {
+      console.error('Error processing object CV data:', error);
+    }
+  }
+
+  // Handle string extractedData (legacy format) 
   if (extractedText) {
     try {
-      // Create predefined sections to match database categories
-      const predefinedSections = [
-        "Identification",
-        "Education",
-        "Licenses",
-        "Certifications",
-        "Professional Experience",
-        "Screening and Health",
-        "Medical Employment",
-        "Insurance",
-        "Teaching",
-        "Payer Credentials",
-        "Skills & Interests",
-        "Compliance",
-        "Professional Activities",
-        "Research",
-        "Additional Qualifications",
-        "Immigration"
-      ];
-      
-      predefinedSections.forEach(section => {
-        sections[section] = [];
-      });
       
       // Find all section positions first
       const sectionPositions: {[key: string]: {start: number, end: number}} = {};
@@ -341,19 +362,29 @@ const MyCredentialsPage: FC = () => {
         }
       }
       
-      // Use comprehensive extraction system ONLY
-      const extractedSections = extractAndCategorizeContent(documents || []);
-      
-      // Replace sections entirely with extracted content (no merging with legacy)
-      Object.entries(extractedSections).forEach(([sectionName, content]) => {
-        if (content.length > 0) {
-          sections[sectionName] = content;
-        }
-      });
-      console.log('Processed sections:', Object.keys(sections).filter(s => sections[s].length > 0));
+      console.log('Processed string sections:', Object.keys(sections).filter(s => sections[s].length > 0));
     } catch (error) {
-      console.error('Error processing CV data:', error);
+      console.error('Error processing string CV data:', error);
     }
+  }
+
+  // Always run comprehensive extraction system to merge document-based data
+  try {
+    const extractedSections = extractAndCategorizeContent(documents || []);
+    
+    // Merge extracted content with existing sections (don't replace entirely)
+    Object.entries(extractedSections).forEach(([sectionName, content]) => {
+      if (content.length > 0 && predefinedSections.includes(sectionName)) {
+        // Merge unique lines to avoid duplicates
+        const existingLines = new Set(sections[sectionName] || []);
+        const newLines = content.filter(line => !existingLines.has(line));
+        sections[sectionName] = [...(sections[sectionName] || []), ...newLines];
+      }
+    });
+    
+    console.log('Final sections after comprehensive extraction:', Object.keys(sections).filter(s => sections[s].length > 0));
+  } catch (error) {
+    console.error('Error in comprehensive extraction:', error);
   }
 
   // Update credential line mutation

@@ -27,10 +27,50 @@ export function extractAndCategorizeContent(documents: any[]): Record<string, st
   const mostRecentDocuments = getMostRecentDocuments(documents);
 
   mostRecentDocuments.forEach((doc: any) => {
-    if (doc.metadata?.extractedData && typeof doc.metadata.extractedData === 'string') {
-      const data = doc.metadata.extractedData;
-      const lines = data.split('\n').map((line: string) => line.trim()).filter((line: string) => line);
-      
+    let lines: string[] = [];
+    
+    // Handle both string and object extractedData
+    if (doc.metadata?.extractedData) {
+      if (typeof doc.metadata.extractedData === 'string') {
+        // Legacy string format
+        const data = doc.metadata.extractedData;
+        lines = data.split('\n').map((line: string) => line.trim()).filter((line: string) => line);
+      } else if (typeof doc.metadata.extractedData === 'object') {
+        // Modern object format - extract relevant fields
+        const extracted = doc.metadata.extractedData;
+        
+        // Extract personal info
+        if (extracted.personalInfo) {
+          const info = extracted.personalInfo;
+          if (info.name) lines.push(`Name: ${info.name}`);
+          if (info.email) lines.push(`Email: ${info.email}`);
+          if (info.phone) lines.push(`Phone: ${info.phone}`);
+          if (info.location && info.location !== 'Unavailable') lines.push(`Location: ${info.location}`);
+        }
+        
+        // Extract education
+        if (extracted.education && Array.isArray(extracted.education)) {
+          extracted.education.forEach((edu: any) => {
+            if (edu.degree && edu.institution) {
+              lines.push(`Education: ${edu.degree} from ${edu.institution} (${edu.year || 'Unknown year'})`);
+            }
+          });
+        }
+        
+        // Extract other sections
+        if (extracted.otherSections) {
+          Object.entries(extracted.otherSections).forEach(([key, value]) => {
+            if (Array.isArray(value)) {
+              value.forEach(item => lines.push(`${key}: ${item}`));
+            } else if (typeof value === 'string') {
+              lines.push(`${key}: ${value}`);
+            }
+          });
+        }
+      }
+    }
+    
+    if (lines.length > 0) {
       // Process each line with intelligent categorization
       lines.forEach((line: string) => {
         const lowerLine = line.toLowerCase();
