@@ -11,7 +11,7 @@ import {
   jobApplications, jobListings
 } from "@db/schema";
 import { db } from "@db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, asc } from "drizzle-orm";
 
 const SALT_ROUNDS = 10;
 
@@ -42,9 +42,23 @@ export async function createTestUsers() {
       console.log('Created SF General Hospital');
     }
 
-    // Use environment variable for demo user password or default for development
-    const demoPassword = process.env.DEMO_USER_PASSWORD || '1234';
-    const rossulnursePassword = await bcrypt.hash(demoPassword, SALT_ROUNDS);
+    // Secure demo user password handling
+    const isDemoSeedingEnabled = process.env.ENABLE_DEMO_SEEDING === 'true';
+    const demoPassword = process.env.DEMO_USER_PASSWORD;
+    
+    // Security: Only activate rossulnurse if demo seeding is enabled AND password is provided
+    let rossulnursePassword = hashedPassword; // Default to test password
+    let rossulnurseIsActive = false;
+    
+    if (isDemoSeedingEnabled) {
+      if (demoPassword) {
+        rossulnursePassword = await bcrypt.hash(demoPassword, SALT_ROUNDS);
+        rossulnurseIsActive = true;
+        console.log('Demo seeding enabled with custom password - rossulnurse will be active');
+      } else {
+        console.warn('WARNING: ENABLE_DEMO_SEEDING=true but no DEMO_USER_PASSWORD provided. Rossulnurse will be inactive.');
+      }
+    }
 
     const testUsers = [
       {
@@ -79,7 +93,7 @@ export async function createTestUsers() {
         role: 'nurse',
         email: 'jjohnston@cloudburstdevelopment.com',
         fullName: 'Ross Nurse',
-        isActive: true
+        isActive: rossulnurseIsActive
       }
     ];
 
@@ -281,12 +295,17 @@ async function upsertDemoJobApplications(userId: number) {
     return;
   }
   
-  // Get some sample job listings for demo applications
-  const jobListings = await db.query.jobListings.findMany({
+  // Get some sample job listings for demo applications (fixed variable shadowing and orderBy)
+  const listings = await db.query.jobListings.findMany({
     where: eq(jobListings.isDeleted, false),
     limit: 3,
-    orderBy: [jobListings.postedAt]
+    orderBy: asc(jobListings.postedAt)
   });
+  
+  if (listings.length === 0) {
+    console.warn('No job listings found for demo applications');
+    return;
+  }
   
   const applicationStatuses = ['pending', 'under_review', 'rejected'];
   const coverLetters = [
@@ -295,22 +314,28 @@ async function upsertDemoJobApplications(userId: number) {
     'Dear Team,\n\nI would like to be considered for this nursing position. My clinical experience and dedication to patient care make me a strong candidate for your team.\n\nSincerely,\nElizabeth Glynn'
   ];
   
+  let createdCount = 0;
   // Create demo applications for different job listings
-  for (let i = 0; i < Math.min(jobListings.length, 3); i++) {
-    const jobListing = jobListings[i];
+  for (let i = 0; i < Math.min(listings.length, 3); i++) {
+    const listing = listings[i];
     const status = applicationStatuses[i];
     const coverLetter = coverLetters[i];
     
-    await db.insert(jobApplications).values({
-      applicantId: userId,
-      jobListingId: jobListing.id,
-      status,
-      coverLetter,
-      appliedAt: new Date(Date.now() - (i + 1) * 24 * 60 * 60 * 1000) // Applied 1-3 days ago
-    }).onConflictDoNothing();
+    try {
+      await db.insert(jobApplications).values({
+        applicantId: userId,
+        jobListingId: listing.id,
+        status,
+        coverLetter,
+        appliedAt: new Date(Date.now() - (i + 1) * 24 * 60 * 60 * 1000) // Applied 1-3 days ago
+      }).onConflictDoNothing();
+      createdCount++;
+    } catch (error) {
+      console.error(`Failed to create demo application ${i + 1}:`, error);
+    }
   }
   
-  console.log(`Created ${Math.min(jobListings.length, 3)} demo job applications for rossulnurse`);
+  console.log(`Created ${createdCount} demo job applications for rossulnurse`);
 }
 
 export function setupAuth(app: Express) {
