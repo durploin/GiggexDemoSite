@@ -2104,13 +2104,12 @@ export function registerRoutes(app: Express): Server {
       const [application] = await db
         .select({
           id: jobApplications.id,
-          userApplicationId: jobApplications.userApplicationId,
+          applicant_id: jobApplications.applicant_id,
         })
         .from(jobApplications)
-        .innerJoin(userApplications, eq(jobApplications.userApplicationId, userApplications.id))
         .where(and(
           eq(jobApplications.id, applicationId),
-          eq(userApplications.userId, req.user?.id!)
+          eq(jobApplications.applicant_id, req.user?.id!)
         ))
         .limit(1);
 
@@ -2120,12 +2119,12 @@ export function registerRoutes(app: Express): Server {
 
       // Update the application status to withdrawn
       await db
-        .update(userApplications)
+        .update(jobApplications)
         .set({
           status: 'withdrawn',
-          updatedAt: new Date()
+          updated_at: new Date()
         })
-        .where(eq(userApplications.id, application.userApplicationId));
+        .where(eq(jobApplications.id, applicationId));
 
       res.json({
         success: true,
