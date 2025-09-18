@@ -2102,10 +2102,7 @@ export function registerRoutes(app: Express): Server {
 
       // Find the application and ensure it belongs to the user
       const [application] = await db
-        .select({
-          id: jobApplications.id,
-          applicant_id: jobApplications.applicant_id,
-        })
+        .select()
         .from(jobApplications)
         .where(and(
           eq(jobApplications.id, applicationId),
