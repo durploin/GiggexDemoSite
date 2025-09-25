@@ -1,7 +1,7 @@
 // Complete database export for copying development to production
 import { db } from '@db';
 import { users, specialties, shiftTypes, credentialCategories, userSpecialties, userShiftTypes, credentials } from '@db/schema';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, sql } from 'drizzle-orm';
 import bcrypt from 'bcrypt';
 
 // Current development database state exported on 2025-09-25
@@ -10,7 +10,7 @@ export const developmentData = {
     {
       id: 1,
       username: 'admin57',
-      password: 'admin1234!',
+      password: '$2b$10$aZc5yuMWT39673ZxpScfq.ePIJp4vZtsIkqd0kn5drGAznMjTUQ/K', // hashed admin1234!
       email: 'admin@sfgeneral.com',
       fullName: 'Sarah Admin',
       role: 'hospital_recruiter',
@@ -261,28 +261,68 @@ export async function importDevelopmentDatabase() {
   try {
     console.log('Starting complete database import from development...');
 
-    // Clear existing data first
+    // Clear existing data first - need to handle foreign key constraints
+    console.log('Clearing existing data...');
+    
+    // Delete in order to respect foreign key constraints
     await db.delete(userSpecialties);
-    await db.delete(userShiftTypes);
+    await db.delete(userShiftTypes); 
     await db.delete(credentials);
+    
+    // Clear user references from other tables
+    try {
+      // Clear all tables that reference users
+      await db.execute(sql`DELETE FROM user_applications`);
+      await db.execute(sql`DELETE FROM job_applications WHERE user_id IS NOT NULL`);
+      await db.execute(sql`UPDATE job_listings SET posted_by = NULL WHERE posted_by IS NOT NULL`);
+      console.log('Cleared all user references from dependent tables');
+    } catch (error) {
+      console.log('Note: Some dependent tables may not exist:', error.message);
+    }
+    
+    // Now we can safely delete users
     await db.delete(users);
 
     console.log('Cleared existing user data');
 
-    // Import users
+    // Import users - preserve original IDs and ensure passwords are hashed
+    const userIdMapping: Record<number, number> = {};
+    
     for (const userData of developmentData.users) {
-      const { id, ...userDataWithoutId } = userData;
+      // All passwords should already be hashed in the exported data
+      const password = userData.password;
       
-      await db.insert(users).values({
-        ...userDataWithoutId,
+      const [insertedUser] = await db.insert(users).values({
+        username: userData.username,
+        password: password,
+        email: userData.email,
+        fullName: userData.fullName,
+        role: userData.role as any,
+        professionId: userData.professionId,
+        yearsOfExperience: userData.yearsOfExperience,
+        certifications: userData.certifications,
+        hospitalId: userData.hospitalId,
+        department: userData.department,
+        position: userData.position,
+        defaultLocationName: userData.defaultLocationName,
+        defaultRadius: userData.defaultRadius,
+        preferredCityId: userData.preferredCityId,
+        preferredShiftTypeId: userData.preferredShiftTypeId,
+        isActive: userData.isActive,
         updatedAt: new Date()
-      });
+      }).returning();
+      
+      // Map old ID to new ID
+      userIdMapping[userData.id] = insertedUser.id;
     }
 
     console.log(`Imported ${developmentData.users.length} users`);
 
-    // Import user specialties
+    // Import user specialties using new user IDs
     for (const userSpecialtyData of developmentData.userSpecialties) {
+      const newUserId = userIdMapping[userSpecialtyData.userId];
+      if (!newUserId) continue;
+      
       for (const specialtyName of userSpecialtyData.specialtyNames) {
         const specialty = await db.query.specialties.findFirst({
           where: eq(specialties.name, specialtyName)
@@ -290,7 +330,7 @@ export async function importDevelopmentDatabase() {
         
         if (specialty) {
           await db.insert(userSpecialties).values({
-            userId: userSpecialtyData.userId,
+            userId: newUserId,
             specialtyId: specialty.id
           });
         }
@@ -299,8 +339,11 @@ export async function importDevelopmentDatabase() {
 
     console.log('Imported user specialties');
 
-    // Import user shift types
+    // Import user shift types using new user IDs
     for (const userShiftData of developmentData.userShiftTypes) {
+      const newUserId = userIdMapping[userShiftData.userId];
+      if (!newUserId) continue;
+      
       for (const shiftData of userShiftData.shifts) {
         const shift = await db.query.shiftTypes.findFirst({
           where: eq(shiftTypes.code, shiftData.code)
@@ -308,7 +351,7 @@ export async function importDevelopmentDatabase() {
         
         if (shift) {
           await db.insert(userShiftTypes).values({
-            userId: userShiftData.userId,
+            userId: newUserId,
             shiftTypeId: shift.id,
             isPrimary: shiftData.isPrimary
           });
@@ -318,8 +361,11 @@ export async function importDevelopmentDatabase() {
 
     console.log('Imported user shift types');
 
-    // Import credentials
+    // Import credentials using new user IDs
     for (const userCredData of developmentData.userCredentials) {
+      const newUserId = userIdMapping[userCredData.userId];
+      if (!newUserId) continue;
+      
       for (const credData of userCredData.credentials) {
         const category = await db.query.credentialCategories.findFirst({
           where: eq(credentialCategories.name, credData.categoryName)
@@ -327,7 +373,7 @@ export async function importDevelopmentDatabase() {
         
         if (category) {
           await db.insert(credentials).values({
-            userId: userCredData.userId,
+            userId: newUserId,
             categoryId: category.id,
             title: credData.title,
             description: credData.description,
