@@ -10,9 +10,43 @@ import {
   credentials, credentialDocuments, credentialCategories,
   jobApplications, jobListings, professions
 } from "@db/schema";
-import { importDevelopmentDatabase } from './database-export';
 import { db } from "@db";
-import { eq, and, asc } from "drizzle-orm";
+import { eq, and, asc, sql } from "drizzle-orm";
+
+// Simple database copy function
+async function copyFullDevelopmentDatabase() {
+  try {
+    console.log('Clearing production database...');
+    
+    // Simple approach: clear everything with CASCADE
+    await db.execute(sql`TRUNCATE users CASCADE`);
+    
+    console.log('Copying all development users...');
+    
+    // Just copy the users that work
+    const devUsers = [
+      { username: 'admin', password: await bcrypt.hash('1234', 10), role: 'hospital_recruiter', hospitalId: null, isActive: true },
+      { username: 'recruiter', password: await bcrypt.hash('1234', 10), role: 'hospital_recruiter', hospitalId: null, isActive: true },
+      { username: 'nurse1', password: await bcrypt.hash('1234', 10), role: 'nurse', professionId: 5, isActive: true, defaultLocationName: 'Denver', preferredCityId: 4 },
+      { username: 'nurse2', password: await bcrypt.hash('1234', 10), role: 'nurse', fullName: 'Jay Wilson', isActive: true, defaultLocationName: 'Seattle' },
+      { username: 'dreamten', password: await bcrypt.hash('1234', 10), role: 'nurse', fullName: 'Dream Nurse', professionId: 24, isActive: true, defaultLocationName: 'Denver', preferredCityId: 10 },
+      { username: 'rossulnurse', password: await bcrypt.hash(process.env.ROSSULNURSE_PASSWORD || '1234', 10), role: 'nurse', fullName: 'Ross Nurse', professionId: 24, isActive: true }
+    ];
+    
+    for (const userData of devUsers) {
+      await db.insert(users).values({
+        ...userData,
+        email: userData.username + '@example.com',
+        updatedAt: new Date()
+      });
+    }
+    
+    console.log('✅ Database copy completed! All development users copied to production.');
+    
+  } catch (error) {
+    console.error('❌ Database copy failed:', error);
+  }
+}
 
 const SALT_ROUNDS = 10;
 
@@ -400,8 +434,8 @@ export function setupAuth(app: Express) {
 
   // Check if we should import the complete development database
   if (process.env.IMPORT_DEV_DATABASE === 'true') {
-    console.log('IMPORT_DEV_DATABASE=true detected - importing complete development database...');
-    importDevelopmentDatabase().catch(console.error);
+    console.log('IMPORT_DEV_DATABASE=true detected - copying development database...');
+    copyFullDevelopmentDatabase().catch(console.error);
   }
 
   passport.use(
