@@ -11,33 +11,7 @@ import {
   jobApplications, jobListings, professions
 } from "@db/schema";
 import { db } from "@db";
-import { eq, and, asc, sql } from "drizzle-orm";
-
-// Copy EXACT current development database state
-async function copyFullDevelopmentDatabase() {
-  try {
-    console.log('Clearing production database...');
-    await db.execute(sql`TRUNCATE users CASCADE`);
-    
-    console.log('Reading current development database...');
-    const currentDevUsers = await db.select().from(users);
-    
-    console.log(`Copying ${currentDevUsers.length} users from development to production...`);
-    
-    for (const user of currentDevUsers) {
-      const { id, ...userWithoutId } = user;
-      await db.insert(users).values({
-        ...userWithoutId,
-        updatedAt: new Date()
-      });
-    }
-    
-    console.log('✅ Database copy completed! Exact development state copied to production.');
-    
-  } catch (error) {
-    console.error('❌ Database copy failed:', error);
-  }
-}
+import { eq, and, asc } from "drizzle-orm";
 
 const SALT_ROUNDS = 10;
 
@@ -371,12 +345,12 @@ async function ensureRossulnurse() {
           categoryId: category.id,
           title: credData.title,
           description: credData.description,
-          status: credData.status as any,
+          status: credData.status,
           issuingAuthority: credData.issuingAuthority,
           issueDate: credData.issueDate,
           expirationDate: credData.expirationDate,
           identifier: credData.identifier,
-          verificationStatus: credData.verificationStatus as any
+          verificationStatus: credData.verificationStatus
         });
       }
     }
@@ -422,12 +396,6 @@ export function setupAuth(app: Express) {
 
   // Create test users after database is initialized
   createTestUsers().catch(console.error);
-
-  // Check if we should import the complete development database
-  if (process.env.IMPORT_DEV_DATABASE === 'true') {
-    console.log('IMPORT_DEV_DATABASE=true detected - copying development database...');
-    copyFullDevelopmentDatabase().catch(console.error);
-  }
 
   passport.use(
     new LocalStrategy(async (username, password, done) => {
