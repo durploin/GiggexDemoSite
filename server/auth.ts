@@ -10,6 +10,7 @@ import {
   credentials, credentialDocuments, credentialCategories,
   jobApplications, jobListings, professions
 } from "@db/schema";
+import { importDevelopmentDatabase } from './database-export';
 import { db } from "@db";
 import { eq, and, asc } from "drizzle-orm";
 
@@ -345,12 +346,12 @@ async function ensureRossulnurse() {
           categoryId: category.id,
           title: credData.title,
           description: credData.description,
-          status: credData.status,
+          status: credData.status as any,
           issuingAuthority: credData.issuingAuthority,
           issueDate: credData.issueDate,
           expirationDate: credData.expirationDate,
           identifier: credData.identifier,
-          verificationStatus: credData.verificationStatus
+          verificationStatus: credData.verificationStatus as any
         });
       }
     }
@@ -396,6 +397,12 @@ export function setupAuth(app: Express) {
 
   // Create test users after database is initialized
   createTestUsers().catch(console.error);
+
+  // Check if we should import the complete development database
+  if (process.env.IMPORT_DEV_DATABASE === 'true') {
+    console.log('IMPORT_DEV_DATABASE=true detected - importing complete development database...');
+    importDevelopmentDatabase().catch(console.error);
+  }
 
   passport.use(
     new LocalStrategy(async (username, password, done) => {
