@@ -27,19 +27,6 @@ export async function createTestUsers() {
     console.log('Starting test users creation...');
     console.log('Environment:', process.env.NODE_ENV);
     const hashedPassword = await bcrypt.hash('1234', SALT_ROUNDS);
-    
-    // Get rossulnurse password from environment or use default in development
-    const rossulnursePlainPassword = process.env.ROSSULNURSE_PASSWORD ?? 
-      (process.env.NODE_ENV === 'production' ? null : '$bluemonkIES5!');
-    
-    if (!rossulnursePlainPassword) {
-      console.log('ROSSULNURSE_PASSWORD not set in production - skipping rossulnurse creation');
-      console.log('Set ROSSULNURSE_PASSWORD and ROSSULNURSE_ACTIVE=true to create rossulnurse in production');
-      return;
-    }
-    
-    const rossulnursePassword = await bcrypt.hash(rossulnursePlainPassword, SALT_ROUNDS);
-    console.log('ROSSULNURSE_PASSWORD found, creating rossulnurse user...');
 
     // Check for existing hospital
     let sfGeneral = await db.query.hospitals.findFirst({
@@ -57,11 +44,9 @@ export async function createTestUsers() {
     }
 
 
-    const testUsers = [];
-    
     // Only create test users in development
     if (process.env.NODE_ENV !== 'production') {
-      testUsers.push(
+      const testUsers = [
         {
           username: 'admin',
           password: hashedPassword,
@@ -80,7 +65,7 @@ export async function createTestUsers() {
           username: 'nurse1',
           password: hashedPassword,
           role: 'nurse',
-          isActive: false
+          isActive: true
         },
         {
           username: 'nurse2',
@@ -88,57 +73,27 @@ export async function createTestUsers() {
           role: 'nurse',
           isActive: false
         }
-      );
-    }
-    
-    // Always create rossulnurse (but inactive by default in production)
-    const isRossulnurseActive = process.env.NODE_ENV === 'production' 
-      ? process.env.ROSSULNURSE_ACTIVE === 'true'  // Inactive by default in production
-      : process.env.ROSSULNURSE_ACTIVE !== 'false';  // Active by default in development
-    
-    console.log('rossulnurse will be active:', isRossulnurseActive);
-    if (process.env.NODE_ENV === 'production' && !isRossulnurseActive) {
-      console.log('rossulnurse will be INACTIVE in production. Set ROSSULNURSE_ACTIVE=true to activate.');
-    }
-    
-    testUsers.push({
-      username: 'rossulnurse',
-      password: rossulnursePassword,
-      role: 'nurse',
-      email: 'jjohnston@cloudburstdevelopment.com',
-      fullName: 'Ross Nurse',
-      isActive: isRossulnurseActive
-    });
+      ];
 
-    for (const userData of testUsers) {
-      const existingUser = await db.query.users.findFirst({
-        where: eq(users.username, userData.username)
-      });
+      for (const userData of testUsers) {
+        const existingUser = await db.query.users.findFirst({
+          where: eq(users.username, userData.username)
+        });
 
-      if (existingUser) {
-        await db
-          .update(users)
-          .set(userData)
-          .where(eq(users.id, existingUser.id));
-        console.log(`Updated existing user: ${userData.username}`);
-      } else {
-        await db.insert(users).values(userData);
-        console.log(`Created new user: ${userData.username}`);
+        if (existingUser) {
+          await db
+            .update(users)
+            .set(userData)
+            .where(eq(users.id, existingUser.id));
+          console.log(`Updated existing user: ${userData.username}`);
+        } else {
+          await db.insert(users).values(userData);
+          console.log(`Created new user: ${userData.username}`);
+        }
       }
     }
 
     console.log('Test users creation completed successfully');
-    
-    // Set up rossulnurse with complete profile data whenever rossulnurse user exists
-    const rossulnurseExists = await db.query.users.findFirst({
-      where: eq(users.username, 'rossulnurse')
-    });
-    
-    if (rossulnurseExists) {
-      await ensureRossulnurse();
-    } else {
-      console.log('rossulnurse user not found, skipping profile setup');
-    }
   } catch (error) {
     console.error('Error creating test users:', error);
     throw error;
@@ -233,133 +188,6 @@ async function ensureBaseData() {
   }
 }
 
-async function ensureRossulnurse() {
-  try {
-    console.log('Copying rossulnurse data from development...');
-    
-    // First ensure base data exists
-    const { nursingProfession } = await ensureBaseData();
-    
-    const rossulnurse = await db.query.users.findFirst({
-      where: eq(users.username, 'rossulnurse')
-    });
-    
-    if (!rossulnurse) {
-      console.log('rossulnurse not found, cannot set up profile data');
-      return;
-    }
-    
-    // Update user with exact development data
-    await db.update(users)
-      .set({ 
-        professionId: nursingProfession.id,
-        yearsOfExperience: 8,
-        certifications: ['BLS', 'ACLS', 'NIH Stroke Scale']
-      })
-      .where(eq(users.id, rossulnurse.id));
-    
-    // Clear existing data to ensure exact copy
-    await db.delete(userSpecialties).where(eq(userSpecialties.userId, rossulnurse.id));
-    await db.delete(userShiftTypes).where(eq(userShiftTypes.userId, rossulnurse.id));
-    await db.delete(credentials).where(eq(credentials.userId, rossulnurse.id));
-    
-    // Copy exact specialties from development: Emergency, Home Health, ICU, OB/Labor
-    const devSpecialties = ['Emergency', 'Home Health', 'ICU', 'OB/Labor'];
-    for (const specialtyName of devSpecialties) {
-      const specialty = await db.query.specialties.findFirst({
-        where: eq(specialties.name, specialtyName)
-      });
-      if (specialty) {
-        await db.insert(userSpecialties).values({
-          userId: rossulnurse.id,
-          specialtyId: specialty.id
-        });
-      }
-    }
-    
-    // Copy exact shift preferences from development
-    const devShifts = [
-      { code: 'on_call', isPrimary: false },  // Call
-      { code: 'day', isPrimary: true },       // Day Shift  
-      { code: 'night', isPrimary: false },    // Night Shift
-      { code: 'rotating', isPrimary: true },  // Rotating
-      { code: 'swing', isPrimary: false }     // Swing Shift
-    ];
-    for (const shiftData of devShifts) {
-      const shift = await db.query.shiftTypes.findFirst({
-        where: eq(shiftTypes.code, shiftData.code)
-      });
-      if (shift) {
-        await db.insert(userShiftTypes).values({
-          userId: rossulnurse.id,
-          shiftTypeId: shift.id,
-          isPrimary: shiftData.isPrimary
-        });
-      }
-    }
-    
-    // Copy exact credentials from development
-    const devCredentials = [
-      {
-        category: 'Nursing License',
-        title: 'Registered Nurse License',
-        description: 'California RN License',
-        status: 'active',
-        issuingAuthority: 'California Board of Registered Nursing',
-        issueDate: new Date('2015-06-01'),
-        expirationDate: new Date('2025-06-01'),
-        identifier: 'RN123456789',
-        verificationStatus: 'verified'
-      },
-      {
-        category: 'Certifications', 
-        title: 'ACLS Certification',
-        description: 'Advanced Cardiovascular Life Support',
-        status: 'active',
-        issuingAuthority: 'American Heart Association',
-        issueDate: new Date('2023-03-15'),
-        expirationDate: new Date('2025-03-15'),
-        identifier: 'ACLS2023-456',
-        verificationStatus: 'verified'
-      },
-      {
-        category: 'Education',
-        title: 'Bachelor of Science in Nursing', 
-        description: 'BSN from University of California, San Francisco',
-        status: 'active',
-        issuingAuthority: 'University of California, San Francisco',
-        issueDate: new Date('2015-05-15'),
-        expirationDate: null,
-        identifier: null,
-        verificationStatus: 'verified'
-      }
-    ];
-    
-    for (const credData of devCredentials) {
-      const category = await db.query.credentialCategories.findFirst({
-        where: eq(credentialCategories.name, credData.category)
-      });
-      if (category) {
-        await db.insert(credentials).values({
-          userId: rossulnurse.id,
-          categoryId: category.id,
-          title: credData.title,
-          description: credData.description,
-          status: credData.status,
-          issuingAuthority: credData.issuingAuthority,
-          issueDate: credData.issueDate,
-          expirationDate: credData.expirationDate,
-          identifier: credData.identifier,
-          verificationStatus: credData.verificationStatus
-        });
-      }
-    }
-    
-    console.log('Successfully copied rossulnurse data from development');
-  } catch (error) {
-    console.error('Error copying rossulnurse data:', error);
-  }
-}
 
 export function setupAuth(app: Express) {
   const MemoryStore = createMemoryStore(session);
